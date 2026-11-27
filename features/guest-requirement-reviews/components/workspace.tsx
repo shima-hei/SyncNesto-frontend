@@ -225,6 +225,9 @@ export function SharedRequirementReviewWorkspace({
         ) : (
           <>
             <header className="grid gap-3 border-b pb-4">
+              <p className="text-sm font-medium text-muted-foreground">
+                要件の認識合わせ
+              </p>
               <h1 className="text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl">
                 {review.title}
               </h1>
@@ -244,6 +247,11 @@ export function SharedRequirementReviewWorkspace({
                   </time>
                 ) : null}
               </div>
+              {review.status === "requested" && !review.responded ? (
+                <p className="text-sm leading-6">
+                  対象版の要件を読み、合っているところを確認済みにしてください。修正が必要な箇所へコメントを残し、確認結果を提出します。
+                </p>
+              ) : null}
               {review.note ? (
                 <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
                   {review.note}

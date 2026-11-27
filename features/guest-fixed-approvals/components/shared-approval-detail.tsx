@@ -273,7 +273,7 @@ export function SharedApprovalDetail({
                 <span className="text-sm">承認者：あなた</span>
                 {row.status === "requested" && row.can_decide ? (
                   <Button asChild size="sm">
-                    <a href="#shared-approval-decision">判断入力へ</a>
+                    <a href="#shared-approval-decision">承認・差し戻しへ</a>
                   </Button>
                 ) : null}
               </div>
@@ -284,6 +284,11 @@ export function SharedApprovalDetail({
               <h1 className="mt-3 break-words text-2xl font-semibold tracking-tight">
                 {row.title}
               </h1>
+              {row.status === "requested" && row.can_decide ? (
+                <p className="mt-2 text-sm leading-6">
+                  固定本文と添付を読んでください。内容に問題がなければこの版を承認し、修正が必要なら理由を書いて差し戻します。
+                </p>
+              ) : null}
             </div>
             {row.status === "requested" && !row.can_decide ? (
               <Alert>
