@@ -52,6 +52,10 @@ import { formatDateTime } from "@/lib/format/date";
 import { useProjectObjectives } from "../../hooks/use-project-objectives";
 import { ProjectObjectiveFields } from "../shared/project-objective-fields";
 
+function objectivePreview(value: string | null | undefined) {
+  return value && value.length > 240 ? `${value.slice(0, 240)}…` : value;
+}
+
 export function ProjectObjectivesCard({ projectId }: { projectId: number }) {
   const query = useProjectObjectives(projectId);
   const queryClient = useQueryClient();
@@ -147,7 +151,9 @@ export function ProjectObjectivesCard({ projectId }: { projectId: number }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>ゴール・目指すもの</CardTitle>
+          <CardTitle role="heading" aria-level={2}>
+            案件の目標・範囲・完了条件
+          </CardTitle>
           <CardDescription>
             要件定義書を閲覧する権限が必要です。
           </CardDescription>
@@ -160,7 +166,9 @@ export function ProjectObjectivesCard({ projectId }: { projectId: number }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>ゴール・目指すもの</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          案件の目標・範囲・完了条件
+        </CardTitle>
         <CardDescription>
           要件定義書を正本として、チームで同じ目標を確認します。
         </CardDescription>
@@ -168,13 +176,6 @@ export function ProjectObjectivesCard({ projectId }: { projectId: number }) {
       <CardContent className="flex flex-col gap-4">
         {data.document ? (
           <>
-            <p className="text-sm leading-7 whitespace-pre-wrap break-words">
-              {data.document.project_goal
-                ? data.document.project_goal.length > 280
-                  ? `${data.document.project_goal.slice(0, 280)}…`
-                  : data.document.project_goal
-                : "ゴールは未登録です。必要になったときに要件定義書へ追記できます。"}
-            </p>
             <p className="text-sm text-muted-foreground">
               出典：
               <Link
@@ -185,14 +186,16 @@ export function ProjectObjectivesCard({ projectId }: { projectId: number }) {
               </Link>
               （現在の版 {data.document.version}）
             </p>
-            <details className="border-t pt-3">
-              <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2">
-                対象範囲・完了条件とゴール全文
-              </summary>
-              <div className="pt-4">
-                <ProjectObjectiveFields values={data.document} />
-              </div>
-            </details>
+            <ProjectObjectiveFields
+              values={{
+                project_goal: objectivePreview(data.document.project_goal),
+                project_scope: objectivePreview(data.document.project_scope),
+                project_completion_criteria: objectivePreview(
+                  data.document.project_completion_criteria,
+                ),
+              }}
+              document
+            />
           </>
         ) : (
           <p className="text-sm text-muted-foreground">

@@ -177,7 +177,9 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>要件から次の作業を確認する</CardTitle>
+          <CardTitle role="heading" aria-level={2}>
+            要件別の設計・タスク・テスト
+          </CardTitle>
           <CardDescription>要件を閲覧する権限が必要です。</CardDescription>
         </CardHeader>
       </Card>
@@ -189,15 +191,15 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
+        <CardTitle role="heading" aria-level={2}>
           {scheduleRequested
             ? "要件から予定を確認する"
-            : "要件から次の作業を確認する"}
+            : "要件別の設計・タスク・テスト"}
         </CardTitle>
         <CardDescription>
           {scheduleRequested
             ? "タスクの予定を参照します。日程変更はガントで行います。"
-            : "何を満たすかを選び、設計・作業・テストと判断の根拠をたどれます。文書の絞り込みは案件の共通ゴールを変更しません。"}
+            : "要件を選ぶと、関連する設計・担当作業・テストと、合意や検証の根拠を確認できます。"}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-4">
