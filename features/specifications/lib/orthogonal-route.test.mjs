@@ -7,6 +7,7 @@ const { outputText } = ts.transpileModule(
   readFileSync(new URL("./orthogonal-route.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext } },
 );
+const routerModule = `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`;
 const {
   routeConnection,
   orthogonalPreview,
@@ -16,11 +17,89 @@ const {
   moveSegment,
   addBends,
   removeBends,
+} = await import(routerModule);
+
+const geometry = ts.transpileModule(
+  readFileSync(
+    new URL("./screen-diagram-geometry.ts", import.meta.url),
+    "utf8",
+  ).replace('"./orthogonal-route"', JSON.stringify(routerModule)),
+  { compilerOptions: { module: ts.ModuleKind.ESNext } },
+).outputText;
+const {
+  legalScreenMove,
+  intersects,
+  placeScreenLabels,
+  resolveScreenPositions,
 } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+  `data:text/javascript;base64,${Buffer.from(geometry).toString("base64")}`
 );
 
 const rect = (x, y) => ({ x, y, width: 212, height: 96 });
+
+test("saved collisions are repaired only in the projection and variable-height cards reject a colliding move", () => {
+  const saved = new Map([
+    [1, { x: 60, y: 80 }],
+    [2, { x: 90, y: 85 }],
+  ]);
+  const defaults = new Map([[3, { x: 90, y: 110 }]]);
+  const sizes = new Map([
+    [1, { width: 212, height: 142 }],
+    [2, { width: 212, height: 101 }],
+    [3, { width: 180, height: 96 }],
+  ]);
+  const { placed, repaired } = resolveScreenPositions(
+    sizes,
+    defaults,
+    saved,
+    false,
+  );
+  assert.deepEqual([...repaired], [2]);
+  assert.deepEqual(saved.get(2), { x: 90, y: 85 });
+  assert.equal(placed.get(1).y, 80);
+  const cards = [...placed.values()];
+  for (const [index, card] of cards.entries())
+    for (const neighbor of cards.slice(index + 1))
+      assert.ok(!intersects(card, neighbor));
+  assert.equal(
+    legalScreenMove(placed, new Map([[2, { x: 70, y: 170 }]])),
+    false,
+  );
+  assert.equal(
+    legalScreenMove(placed, new Map([[2, { x: 510, y: 170 }]])),
+    true,
+  );
+});
+
+test("labels avoid node and label intersections, and a four-sided blockage is not drawn", () => {
+  const source = rect(400, 270);
+  const target = rect(760, 270);
+  const blocked = [
+    source,
+    target,
+    rect(188, 270),
+    rect(612, 270),
+    rect(400, 174),
+    rect(400, 366),
+  ];
+  assert.equal(routeConnection(source, target, blocked), undefined);
+  const route = routeConnection(source, target, [source, target]);
+  const labels = placeScreenLabels(
+    [
+      { key: "first", text: "順方向", points: route.points },
+      { key: "second", text: "逆方向", points: [...route.points].reverse() },
+      { key: "oversize", text: "長い名称".repeat(20), points: route.points },
+    ],
+    [source, target],
+  );
+  assert.ok(labels.has("first"));
+  assert.ok(!labels.has("oversize"));
+  const all = [...labels.values()];
+  for (const [index, label] of all.entries()) {
+    assert.ok(![source, target].some((card) => intersects(label, card)));
+    assert.ok(!all.slice(index + 1).some((other) => intersects(label, other)));
+  }
+});
 function assertOrthogonal(points) {
   assert.ok(points.length > 1);
   for (let index = 1; index < points.length; index++) {

@@ -4,10 +4,13 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PublicationNodeRead } from "@/lib/api/generated/model";
 import {
+  pathSegments,
   polylinePath,
   routeConnection,
   type ManualRoute,
+  type RouteSegment,
 } from "@/features/specifications/lib/orthogonal-route";
+import { resolveScreenPositions } from "@/features/specifications/lib/screen-diagram-geometry";
 
 type Kind = "screen" | "database";
 type Point = { x: number; y: number };
@@ -111,10 +114,10 @@ export function PublicDesignDiagrams({
   const kind = available.includes(choice) ? choice : available[0];
   const designs = kind === "screen" ? screens : tables;
   const byOrder = new Map(designs.map((node) => [node.ordinal, node]));
-  const positions = new Map<number, Point>(
+  const defaults = new Map<number, Point>(
     designs.map((node, index) => [
       node.ordinal,
-      node.position ?? {
+      {
         x: 24 + (index % maxColumns) * 284,
         y: 24 + Math.floor(index / maxColumns) * 158,
       },
@@ -142,14 +145,28 @@ export function PublicDesignDiagrams({
       ];
     }),
   );
-  const widthOfNode =
-    kind === "screen" && designs.some((item) => item.orthogonal)
-      ? 212
-      : nodeWidth;
-  const heightOfNode =
-    kind === "screen" && designs.some((item) => item.orthogonal)
-      ? 96
-      : nodeHeight;
+  const safeScreen =
+    kind === "screen" && designs.some((item) => item.orthogonal);
+  const widthOfNode = safeScreen ? 212 : nodeWidth;
+  const heightOfNode = safeScreen ? 96 : nodeHeight;
+  const saved = new Map(
+    designs.flatMap((node) =>
+      node.position ? [[node.ordinal, node.position] as const] : [],
+    ),
+  );
+  const positions = safeScreen
+    ? resolveScreenPositions(
+        new Map(
+          designs.map((node) => [
+            node.ordinal,
+            { width: widthOfNode, height: heightOfNode },
+          ]),
+        ),
+        defaults,
+        saved,
+        false,
+      ).placed
+    : new Map([...defaults, ...saved]);
   const rectangles = new Map(
     [...positions].map(([key, point]) => [
       key,
@@ -157,6 +174,7 @@ export function PublicDesignDiagrams({
     ]),
   );
   const obstacles = [...rectangles.values()];
+  const occupied: RouteSegment[] = [];
   const drawn = links.map((link) => {
     const from = rectangles.get(link.source.ordinal)!;
     const to = rectangles.get(link.target.ordinal)!;
@@ -165,16 +183,17 @@ export function PublicDesignDiagrams({
     const result =
       (link.route &&
         routeConnection(from, to, obstacles, { manual: link.route })) ??
-      routeConnection(from, to, obstacles);
+      routeConnection(from, to, obstacles, { occupied });
+    if (result) occupied.push(...pathSegments(result.points));
     return { link, d: result ? polylinePath(result.points) : undefined };
   });
   const width = Math.max(
     100 + Math.min(designs.length, maxColumns) * 284,
-    ...Array.from(positions.values(), (point) => point.x + nodeWidth + 64),
+    ...Array.from(positions.values(), (point) => point.x + widthOfNode + 64),
   );
   const height = Math.max(
     158 * Math.ceil(designs.length / maxColumns),
-    ...Array.from(positions.values(), (point) => point.y + nodeHeight + 64),
+    ...Array.from(positions.values(), (point) => point.y + heightOfNode + 64),
   );
   return (
     <section

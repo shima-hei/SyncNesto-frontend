@@ -19,4 +19,5 @@ export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetP
      * @maximum 100
      */
     page_size?: number;
+    api_ids?: number[] | null;
   };

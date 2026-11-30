@@ -6,6 +6,7 @@
  */
 import type { DesignImpactItem } from "./designImpactItem";
 import type { ScreenDatabaseReference } from "./screenDatabaseReference";
+import type { ScreenDesignReference } from "./screenDesignReference";
 
 /**
  * 比較元と現在版を明示した変更影響。
@@ -15,4 +16,5 @@ export interface DesignImpactRead {
   base_version: number | null;
   items: DesignImpactItem[];
   database_uses?: ScreenDatabaseReference[];
+  related_designs?: ScreenDesignReference[];
 }

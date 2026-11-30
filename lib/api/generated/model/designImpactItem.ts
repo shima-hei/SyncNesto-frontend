@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignImpactDifference } from "./designImpactDifference";
 import type { DesignImpactItemLevel } from "./designImpactItemLevel";
 import type { DesignImpactItemStatus } from "./designImpactItemStatus";
 
@@ -20,4 +21,5 @@ export interface DesignImpactItem {
   target_version?: number | null;
   detail: string;
   status?: DesignImpactItemStatus;
+  change?: DesignImpactDifference | null;
 }

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import {
+  useId,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -11,7 +13,9 @@ import {
 import {
   CopyIcon,
   GripIcon,
+  HandIcon,
   MaximizeIcon,
+  MousePointer2Icon,
   PlusIcon,
   Redo2Icon,
   Undo2Icon,
@@ -212,6 +216,8 @@ export function WireframeEditor({
   renderField,
   renderEvent,
   onChangeField,
+  designPreview,
+  layoutOnly = false,
 }: {
   projectId?: number;
   canRegisterParts: boolean;
@@ -236,6 +242,15 @@ export function WireframeEditor({
   ) => React.ReactNode;
   renderEvent?: (event: ScreenEvent) => React.ReactNode;
   onChangeField?: (field: SpecificationField) => void;
+  designPreview?: {
+    showNumbers?: boolean;
+    selectedField?: string;
+    selectedEvent?: string;
+    onField?: (id: string) => void;
+    onEvent?: (id: string) => void;
+    fitRequest?: number;
+  };
+  layoutOnly?: boolean;
 }) {
   const [focusedArea] = useState(() => readWireframeArea(focusPath));
   const focus = focusPath?.match(
@@ -252,9 +267,40 @@ export function WireframeEditor({
     "appearance" | "field" | "event"
   >();
   const [showNumbers, setShowNumbers] = useState(true);
+  const [palette, setPalette] = useState<"parts" | "layers">("parts");
+  const paletteId = useId();
+  const [narrowPalette, setNarrowPalette] = useState(false);
+  const [partSearch, setPartSearch] = useState("");
+  const [boardSettings, setBoardSettings] = useState(false);
+  const [panMode, setPanMode] = useState(false);
+  const pan = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const previewViewport = useRef<HTMLDivElement>(null);
   const [template, setTemplate] = useState("blank");
   const [zoom, setZoom] = useState((items[0]?.width ?? 0) >= 1400 ? 0.5 : 1);
   const [large, setLarge] = useState(false);
+  const fitPreview = () => {
+    const width = previewViewport.current?.clientWidth ?? 0;
+    if (width > 24)
+      setZoom(Math.min(1, (width - 24) / (items[0]?.width ?? 1024)));
+  };
+  const previewWidth = items[0]?.width ?? 1024;
+  const embeddedPreview = !!designPreview;
+  useEffect(() => {
+    const viewport = previewViewport.current;
+    if (!embeddedPreview || !viewport) return;
+    const observer = new ResizeObserver(() => {
+      if (viewport.clientWidth > 24)
+        setZoom(Math.min(1, (viewport.clientWidth - 24) / previewWidth));
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [embeddedPreview, previewWidth, designPreview?.fitRequest]);
   const [preview, setPreview] = useState(initialPreview);
   const [previewState, setPreviewState] = useState("");
   const [previewAudience, setPreviewAudience] = useState("");
@@ -343,7 +389,8 @@ export function WireframeEditor({
   const field = fields.find((item) => item.id && item.id === active?.field_id);
   const event = events.find((item) => item.id && item.id === active?.event_id);
   const inspectorView =
-    inspector ?? (active?.kind === "button" ? "event" : "field");
+    inspector ??
+    (layoutOnly ? "appearance" : active?.kind === "button" ? "event" : "field");
   const partPlacement = active ? enclosingPart(components, active) : undefined;
   const save = (next: WireframeArtboard[]) => {
     setHistory({ past: [...history.past.slice(-29), items], future: [] });
@@ -620,13 +667,26 @@ export function WireframeEditor({
         const held = !inherited && offset && item.id && offset.ids.has(item.id);
         const current = held ? moved(item, offset, offset.resize) : item;
         const selected =
-          !inherited && Boolean(item.id && selection.has(item.id)) && !preview;
+          !inherited &&
+          (designPreview
+            ? !!(
+                (item.field_id &&
+                  item.field_id === designPreview.selectedField) ||
+                (item.event_id && item.event_id === designPreview.selectedEvent)
+              )
+            : Boolean(item.id && selection.has(item.id)) && !preview);
         const fieldIndex =
           !inherited && item.field_id
             ? fields.findIndex((field) => field.id === item.field_id)
             : -1;
         const title =
           (inherited ? undefined : fields[fieldIndex]?.name) || item.name || "";
+        const pick =
+          !inherited && item.event_id && designPreview?.onEvent
+            ? () => designPreview.onEvent?.(item.event_id!)
+            : !inherited && item.field_id && designPreview?.onField
+              ? () => designPreview.onField?.(item.field_id!)
+              : undefined;
         const style: CSSProperties = {
           width: layout === "grid" ? "auto" : (current.width ?? 160),
           height: current.height ?? 40,
@@ -676,12 +736,22 @@ export function WireframeEditor({
         return (
           <div
             key={item.id}
-            role={preview || inherited ? undefined : "group"}
-            aria-label={preview || inherited ? undefined : title}
+            role={pick ? "button" : preview || inherited ? undefined : "group"}
+            tabIndex={pick ? 0 : undefined}
+            aria-label={
+              pick
+                ? `${title}の仕様を表示`
+                : preview || inherited
+                  ? undefined
+                  : title
+            }
+            aria-pressed={pick ? selected : undefined}
             aria-disabled={disabled || undefined}
             title={note || (readOnlyInPreview ? "読取専用" : undefined)}
             className={cn(
               "relative shrink-0 border border-transparent text-sm",
+              pick &&
+                "cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600",
               selected && "border-blue-500",
               disabled && "opacity-45",
               readOnlyInPreview && "outline outline-slate-400/50",
@@ -689,14 +759,30 @@ export function WireframeEditor({
             )}
             style={style}
             onClick={
-              inherited || preview
-                ? undefined
-                : (event) => {
-                    if (!item.id) return;
+              pick
+                ? (event) => {
                     event.stopPropagation();
-                    setInspector(undefined);
-                    choose(item.id, event.shiftKey);
+                    pick();
                   }
+                : inherited || preview
+                  ? undefined
+                  : (event) => {
+                      if (!item.id) return;
+                      event.stopPropagation();
+                      setInspector(undefined);
+                      choose(item.id, event.shiftKey);
+                    }
+            }
+            onKeyDown={
+              pick
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      pick();
+                    }
+                  }
+                : undefined
             }
           >
             {item.kind === "container" ? (
@@ -716,7 +802,7 @@ export function WireframeEditor({
                 {componentPreview(item, value || title)}
               </div>
             )}
-            {showNumbers && fieldIndex >= 0 && (
+            {(designPreview?.showNumbers ?? showNumbers) && fieldIndex >= 0 && (
               <span className="pointer-events-none absolute -top-2 -left-2 z-10 rounded-full bg-blue-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                 {String(fieldIndex + 1).padStart(2, "0")}
               </span>
@@ -777,316 +863,394 @@ export function WireframeEditor({
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b pb-2">
-        <select
-          className={selectStyle}
-          aria-label="アートボード"
-          value={board?.id ?? ""}
-          onChange={(event) => {
-            setBoardId(event.target.value);
-            setSelection(new Set());
-            setReviewArea(undefined);
-          }}
-        >
-          {!items.length && <option value="">アートボードなし</option>}
-          {items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        {!readOnly && (
-          <>
-            <select
-              className={selectStyle}
-              aria-label="ワイヤーフレームテンプレート"
-              value={template}
-              onChange={(event) => setTemplate(event.target.value)}
-            >
-              <option value="blank">空白</option>
-              <option value="list">一覧画面</option>
-              <option value="form">登録・編集</option>
-              <option value="detail">詳細画面</option>
-              <option value="dashboard">ダッシュボード</option>
-              <option value="login">ログイン</option>
-            </select>
-            <Button variant="outline" size="sm" onClick={addBoard}>
-              <PlusIcon />
-              アートボード
+      {designPreview ? (
+        designPreview.fitRequest === undefined && (
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" onClick={fitPreview}>
+              フィット
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="元に戻す"
-              disabled={!history.past.length}
-              onClick={() => undo()}
-            >
-              <Undo2Icon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="やり直す"
-              disabled={!history.future.length}
-              onClick={() => undo(true)}
-            >
-              <Redo2Icon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="選択要素を複製"
-              disabled={!active}
-              onClick={() => duplicate(selectionWithParts())}
-            >
-              <CopyIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!active}
-              onClick={() => {
-                clipboard.current = selectionWithParts();
-              }}
-            >
-              コピー
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => duplicate(clipboard.current)}
-            >
-              貼り付け
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={selection.size < 2}
-              onClick={() => {
-                const container = part("container");
-                updateComponents([
-                  ...components.map((item) =>
-                    item.id && selection.has(item.id) && !item.locked
-                      ? { ...item, parent_id: container.id }
-                      : item,
-                  ),
-                  container,
-                ]);
-              }}
-            >
-              グループ化
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={selection.size < 2}
-              onClick={() => {
-                if (active)
-                  updateComponents(
-                    components.map((item) =>
-                      item.id && selection.has(item.id) && !item.locked
-                        ? { ...item, x: active.x }
-                        : item,
-                    ),
-                  );
-              }}
-            >
-              左揃え
-            </Button>
-            {projectId !== undefined && board && !preview && (
-              <WireframePartDialog
-                key={board.id}
-                projectId={projectId}
-                canRegister={canRegisterParts}
-                placement={partPlacement?.locked ? undefined : partPlacement}
-                selection={() =>
-                  wireframePartDefinition(
-                    board,
-                    wireframeSubtree(
-                      components,
-                      new Set(
-                        selectedItems().flatMap((item) =>
-                          item.id ? [item.id] : [],
-                        ),
-                      ),
-                    ),
-                  )
-                }
-                revision={() =>
-                  partPlacement?.id
-                    ? wireframePartDefinition(
-                        board,
-                        wireframeSubtree(
-                          components,
-                          new Set([partPlacement.id]),
-                        ).filter((layer) => layer.id !== partPlacement.id),
-                        partPlacement,
-                      )
-                    : null
-                }
-                onApply={(part, target) => {
-                  const next = applyWireframePart(components, part, target);
-                  if (next.components.length > 200) return false;
-                  updateComponents(next.components);
-                  setSelection(new Set([next.rootId]));
-                  return true;
-                }}
-              />
-            )}
-          </>
-        )}
-        {board && onReview && (
-          <Button
-            type="button"
-            size="sm"
-            variant={reviewArea ? "secondary" : "ghost"}
-            aria-pressed={Boolean(reviewArea)}
-            onClick={() =>
-              setReviewArea((area) =>
-                area ? undefined : { x: 0, y: 0, width: 120, height: 80 },
-              )
-            }
+          </div>
+        )
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 border-b pb-2">
+          <select
+            className={selectStyle}
+            aria-label="アートボード"
+            value={board?.id ?? ""}
+            onChange={(event) => {
+              setBoardId(event.target.value);
+              setSelection(new Set());
+              setReviewArea(undefined);
+            }}
           >
-            指摘する範囲を選択
+            {!items.length && <option value="">アートボードなし</option>}
+            {items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          {!readOnly && (
+            <>
+              <select
+                className={selectStyle}
+                aria-label="ワイヤーフレームテンプレート"
+                value={template}
+                onChange={(event) => setTemplate(event.target.value)}
+              >
+                <option value="blank">空白</option>
+                <option value="list">一覧画面</option>
+                <option value="form">登録・編集</option>
+                <option value="detail">詳細画面</option>
+                <option value="dashboard">ダッシュボード</option>
+                <option value="login">ログイン</option>
+              </select>
+              <Button variant="outline" size="sm" onClick={addBoard}>
+                <PlusIcon />
+                アートボード
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="元に戻す"
+                disabled={!history.past.length}
+                onClick={() => undo()}
+              >
+                <Undo2Icon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="やり直す"
+                disabled={!history.future.length}
+                onClick={() => undo(true)}
+              >
+                <Redo2Icon />
+              </Button>
+              {layoutOnly && (
+                <div className="flex items-center rounded-md border px-0.5">
+                  <Button
+                    size="icon-sm"
+                    variant={panMode ? "ghost" : "secondary"}
+                    aria-label="選択モード"
+                    aria-pressed={!panMode}
+                    onClick={() => setPanMode(false)}
+                  >
+                    <MousePointer2Icon />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant={panMode ? "secondary" : "ghost"}
+                    aria-label="パンモード"
+                    aria-pressed={panMode}
+                    onClick={() => setPanMode(true)}
+                  >
+                    <HandIcon />
+                  </Button>
+                </div>
+              )}
+              <details className="relative">
+                <summary className="cursor-pointer rounded px-2 py-1.5 text-xs hover:bg-muted focus-visible:outline-ring">
+                  作図の補助操作
+                </summary>
+                <div className="absolute left-0 z-20 mt-1 grid w-48 gap-1 rounded-md border bg-popover p-2 shadow-md [&_button]:justify-start">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="選択要素を複製"
+                    disabled={!active}
+                    onClick={() => duplicate(selectionWithParts())}
+                  >
+                    <CopyIcon />
+                    選択要素を複製
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!active}
+                    onClick={() => {
+                      clipboard.current = selectionWithParts();
+                    }}
+                  >
+                    コピー
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => duplicate(clipboard.current)}
+                  >
+                    貼り付け
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={selection.size < 2}
+                    onClick={() => {
+                      const container = part("container");
+                      updateComponents([
+                        ...components.map((item) =>
+                          item.id && selection.has(item.id) && !item.locked
+                            ? { ...item, parent_id: container.id }
+                            : item,
+                        ),
+                        container,
+                      ]);
+                    }}
+                  >
+                    グループ化
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={selection.size < 2}
+                    onClick={() => {
+                      if (active)
+                        updateComponents(
+                          components.map((item) =>
+                            item.id && selection.has(item.id) && !item.locked
+                              ? { ...item, x: active.x }
+                              : item,
+                          ),
+                        );
+                    }}
+                  >
+                    左揃え
+                  </Button>
+                  {projectId !== undefined && board && !preview && (
+                    <WireframePartDialog
+                      key={board.id}
+                      projectId={projectId}
+                      canRegister={canRegisterParts}
+                      placement={
+                        partPlacement?.locked ? undefined : partPlacement
+                      }
+                      selection={() =>
+                        wireframePartDefinition(
+                          board,
+                          wireframeSubtree(
+                            components,
+                            new Set(
+                              selectedItems().flatMap((item) =>
+                                item.id ? [item.id] : [],
+                              ),
+                            ),
+                          ),
+                        )
+                      }
+                      revision={() =>
+                        partPlacement?.id
+                          ? wireframePartDefinition(
+                              board,
+                              wireframeSubtree(
+                                components,
+                                new Set([partPlacement.id]),
+                              ).filter(
+                                (layer) => layer.id !== partPlacement.id,
+                              ),
+                              partPlacement,
+                            )
+                          : null
+                      }
+                      onApply={(part, target) => {
+                        const next = applyWireframePart(
+                          components,
+                          part,
+                          target,
+                        );
+                        if (next.components.length > 200) return false;
+                        updateComponents(next.components);
+                        setSelection(new Set([next.rootId]));
+                        return true;
+                      }}
+                    />
+                  )}
+                </div>
+              </details>
+            </>
+          )}
+          {board && onReview && (
+            <Button
+              type="button"
+              size="sm"
+              variant={reviewArea ? "secondary" : "ghost"}
+              aria-pressed={Boolean(reviewArea)}
+              onClick={() =>
+                setReviewArea((area) =>
+                  area ? undefined : { x: 0, y: 0, width: 120, height: 80 },
+                )
+              }
+            >
+              指摘する範囲を選択
+            </Button>
+          )}
+          <Button
+            variant={preview ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={preview}
+            onClick={() => setPreview((value) => !value)}
+          >
+            プレビュー
           </Button>
-        )}
-        <Button
-          variant={preview ? "secondary" : "ghost"}
-          size="sm"
-          aria-pressed={preview}
-          onClick={() => setPreview((value) => !value)}
-        >
-          プレビュー
-        </Button>
-        {preview && stateNames.length > 0 && (
-          <label className="flex items-center gap-1 text-xs">
-            状態
-            <select
-              className={selectStyle}
-              value={previewState}
-              onChange={(e) => {
-                setPreviewState(e.target.value);
-                const stateIds = new Set(
-                  states
-                    .filter((rule) => rule.name === e.target.value)
-                    .map((rule) => rule.id),
-                );
-                const stateBoard = items.find(
-                  (item) => item.state_id && stateIds.has(item.state_id),
-                );
-                if (stateBoard) setBoardId(stateBoard.id);
+          {preview && stateNames.length > 0 && (
+            <label className="flex items-center gap-1 text-xs">
+              状態
+              <select
+                className={selectStyle}
+                value={previewState}
+                onChange={(e) => {
+                  setPreviewState(e.target.value);
+                  const stateIds = new Set(
+                    states
+                      .filter((rule) => rule.name === e.target.value)
+                      .map((rule) => rule.id),
+                  );
+                  const stateBoard = items.find(
+                    (item) => item.state_id && stateIds.has(item.state_id),
+                  );
+                  if (stateBoard) setBoardId(stateBoard.id);
+                }}
+              >
+                <option value="">通常</option>
+                {stateNames.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {preview && audiences.size > 0 && (
+            <label className="flex items-center gap-1 text-xs">
+              利用者
+              <select
+                className={selectStyle}
+                value={previewAudience}
+                onChange={(e) => setPreviewAudience(e.target.value)}
+              >
+                <option value="">共通</option>
+                {[...audiences].map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {conflictingComponents > 0 && (
+            <span role="status" className="text-xs text-muted-foreground">
+              ルールが競合する部品 {conflictingComponents}件 ·
+              非表示・無効・読取専用を優先
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={showNumbers}
+            onClick={() => setShowNumbers((value) => !value)}
+          >
+            項目番号
+          </Button>
+          {!layoutOnly && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={large ? "専用編集を閉じる" : "専用編集モード"}
+              onClick={() => setLarge((value) => !value)}
+            >
+              <MaximizeIcon />
+            </Button>
+          )}
+          {layoutOnly && board && !readOnly && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={boardSettings}
+              onClick={() => {
+                setSelection(new Set());
+                setBoardSettings(!boardSettings);
               }}
             >
-              <option value="">通常</option>
-              {stateNames.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        {preview && audiences.size > 0 && (
+              アートボード設定
+            </Button>
+          )}
           <label className="flex items-center gap-1 text-xs">
-            利用者
-            <select
-              className={selectStyle}
-              value={previewAudience}
-              onChange={(e) => setPreviewAudience(e.target.value)}
-            >
-              <option value="">共通</option>
-              {[...audiences].map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            ズーム
+            <input
+              type="range"
+              min={0.3}
+              max={1.5}
+              step={0.1}
+              value={zoom}
+              onChange={(event) => setZoom(Number(event.target.value))}
+            />
+            {Math.round(zoom * 100)}%
           </label>
-        )}
-        {conflictingComponents > 0 && (
-          <span role="status" className="text-xs text-muted-foreground">
-            ルールが競合する部品 {conflictingComponents}件 ·
-            非表示・無効・読取専用を優先
-          </span>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={showNumbers}
-          onClick={() => setShowNumbers((value) => !value)}
-        >
-          項目番号
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={large ? "専用編集を閉じる" : "専用編集モード"}
-          onClick={() => setLarge((value) => !value)}
-        >
-          <MaximizeIcon />
-        </Button>
-        <label className="flex items-center gap-1 text-xs">
-          ズーム
-          <input
-            type="range"
-            min={0.3}
-            max={1.5}
-            step={0.1}
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
-          />
-          {Math.round(zoom * 100)}%
-        </label>
-        {!initialPreview && (
-          <details className="relative">
-            <summary className="cursor-pointer rounded px-2 py-1.5 text-xs hover:bg-muted">
-              ペイン設定
-            </summary>
-            <div className="absolute top-full right-0 z-20 flex w-60 flex-col gap-2 rounded-md border bg-popover p-3 text-xs shadow-md">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={layersOpen}
-                  onChange={(e) => setLayersOpen(e.target.checked)}
-                />
-                レイヤーを表示
-              </label>
-              {layersOpen && (
-                <label className="grid gap-1">
-                  レイヤーの幅
+          {layoutOnly && board && layersOpen && !initialPreview && (
+            <Button
+              type="button"
+              size="sm"
+              variant={narrowPalette ? "secondary" : "outline"}
+              className="xl:hidden"
+              aria-controls={paletteId}
+              aria-expanded={narrowPalette}
+              onClick={() => setNarrowPalette(!narrowPalette)}
+            >
+              部品・レイヤー
+            </Button>
+          )}
+          {!initialPreview && (
+            <details className="relative">
+              <summary className="cursor-pointer rounded px-2 py-1.5 text-xs hover:bg-muted">
+                ペイン設定
+              </summary>
+              <div className="absolute top-full right-0 z-20 flex w-60 flex-col gap-2 rounded-md border bg-popover p-3 text-xs shadow-md">
+                <label className="flex items-center gap-2">
                   <input
-                    type="range"
-                    min={136}
-                    max={280}
-                    step={8}
-                    value={layersWidth}
-                    onChange={(e) => setLayersWidth(Number(e.target.value))}
+                    type="checkbox"
+                    checked={layersOpen}
+                    onChange={(e) => setLayersOpen(e.target.checked)}
                   />
+                  レイヤーを表示
                 </label>
-              )}
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={inspectorOpen}
-                  onChange={(e) => setInspectorOpen(e.target.checked)}
-                />
-                プロパティを表示
-              </label>
-              {inspectorOpen && (
-                <label className="grid gap-1">
-                  プロパティの幅
+                {layersOpen && (
+                  <label className="grid gap-1">
+                    レイヤーの幅
+                    <input
+                      type="range"
+                      min={136}
+                      max={280}
+                      step={8}
+                      value={layersWidth}
+                      onChange={(e) => setLayersWidth(Number(e.target.value))}
+                    />
+                  </label>
+                )}
+                <label className="flex items-center gap-2">
                   <input
-                    type="range"
-                    min={224}
-                    max={424}
-                    step={10}
-                    value={inspectorWidth}
-                    onChange={(e) => setInspectorWidth(Number(e.target.value))}
+                    type="checkbox"
+                    checked={inspectorOpen}
+                    onChange={(e) => setInspectorOpen(e.target.checked)}
                   />
+                  プロパティを表示
                 </label>
-              )}
-            </div>
-          </details>
-        )}
-      </div>
+                {inspectorOpen && (
+                  <label className="grid gap-1">
+                    プロパティの幅
+                    <input
+                      type="range"
+                      min={224}
+                      max={424}
+                      step={10}
+                      value={inspectorWidth}
+                      onChange={(e) =>
+                        setInspectorWidth(Number(e.target.value))
+                      }
+                    />
+                  </label>
+                )}
+              </div>
+            </details>
+          )}
+        </div>
+      )}
       {!!sharedLayouts.length && projectId && (
         <ul
           aria-label="適用中の共通レイアウト"
@@ -1136,58 +1300,105 @@ export function WireframeEditor({
           }
         >
           {layersOpen && !initialPreview && (
-            <aside className="max-h-[70dvh] space-y-2 overflow-auto rounded-md border p-2">
-              {!readOnly && !preview && (
-                <div
-                  className="grid grid-cols-2 gap-1"
-                  aria-label="コンポーネントパレット"
-                >
-                  {(Object.entries(componentLabels) as [Layer, string][]).map(
-                    ([kind, name]) => (
-                      <Button
-                        key={kind}
-                        size="sm"
-                        variant="outline"
-                        className="h-8 px-1 text-[0.68rem]"
-                        draggable
-                        onDragStart={(event) =>
-                          event.dataTransfer.setData(
-                            "application/x-syncnesto-wireframe-component",
-                            kind,
-                          )
-                        }
-                        onClick={() => add(kind)}
-                      >
-                        {name}
-                      </Button>
-                    ),
-                  )}
+            <aside
+              id={paletteId}
+              className={cn(
+                "max-h-[40dvh] space-y-2 overflow-auto rounded-md border p-2 xl:max-h-[70dvh]",
+                layoutOnly && !narrowPalette && "hidden xl:block",
+              )}
+            >
+              {layoutOnly && !readOnly && !preview && (
+                <div className="flex flex-wrap gap-1 border-b pb-1">
+                  <Button
+                    size="sm"
+                    variant={palette === "parts" ? "secondary" : "ghost"}
+                    onClick={() => setPalette("parts")}
+                  >
+                    部品
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={palette === "layers" ? "secondary" : "ghost"}
+                    onClick={() => setPalette("layers")}
+                  >
+                    レイヤー
+                  </Button>
                 </div>
               )}
-              <h4 className="border-b py-1 text-sm font-semibold">レイヤー</h4>
-              <ul className="space-y-1">
-                {components.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={cn(
-                        "w-full truncate rounded p-1 text-left text-xs hover:bg-muted",
-                        item.id && selection.has(item.id) && "bg-primary/10",
-                      )}
-                      style={{ paddingInlineStart: item.parent_id ? 14 : 4 }}
-                      onClick={(event) => {
-                        setInspector(undefined);
-                        if (item.id) choose(item.id, event.shiftKey);
-                      }}
-                    >
-                      {item.name}
-                      {item.part_pin ? ` · 版 ${item.part_pin.version}` : ""}
-                      {item.locked ? " · ロック" : ""}
-                      {item.hidden ? " · 非表示" : ""}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {!readOnly &&
+                !preview &&
+                (!layoutOnly || palette === "parts") && (
+                  <div
+                    className="grid grid-cols-1 gap-0.5"
+                    aria-label="コンポーネントパレット"
+                  >
+                    <Input
+                      className="h-8"
+                      placeholder="部品を検索"
+                      aria-label="部品を検索"
+                      value={partSearch}
+                      onChange={(event) => setPartSearch(event.target.value)}
+                    />
+                    {(Object.entries(componentLabels) as [Layer, string][]).map(
+                      ([kind, name]) =>
+                        name.includes(partSearch.trim()) && (
+                          <Button
+                            key={kind}
+                            size="sm"
+                            variant="ghost"
+                            className="h-auto min-h-8 min-w-0 justify-start px-1 text-left text-xs whitespace-normal"
+                            draggable
+                            onDragStart={(event) =>
+                              event.dataTransfer.setData(
+                                "application/x-syncnesto-wireframe-component",
+                                kind,
+                              )
+                            }
+                            onClick={() => add(kind)}
+                          >
+                            <PlusIcon className="size-3 text-muted-foreground" />
+                            {name}
+                          </Button>
+                        ),
+                    )}
+                  </div>
+                )}
+              {(!layoutOnly || palette === "layers" || preview) && (
+                <>
+                  <h4 className="border-b py-1 text-sm font-semibold">
+                    レイヤー
+                  </h4>
+                  <ul className="space-y-1">
+                    {components.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className={cn(
+                            "w-full truncate rounded p-1 text-left text-xs hover:bg-muted",
+                            item.id &&
+                              selection.has(item.id) &&
+                              "bg-primary/10",
+                          )}
+                          style={{
+                            paddingInlineStart: item.parent_id ? 14 : 4,
+                          }}
+                          onClick={(event) => {
+                            setInspector(undefined);
+                            if (item.id) choose(item.id, event.shiftKey);
+                          }}
+                        >
+                          {item.name}
+                          {item.part_pin
+                            ? ` · 版 ${item.part_pin.version}`
+                            : ""}
+                          {item.locked ? " · ロック" : ""}
+                          {item.hidden ? " · 非表示" : ""}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {!readOnly && !preview && !!fields.length && (
                 <details className="border-t pt-2 text-xs">
                   <summary className="cursor-pointer font-medium">
@@ -1235,9 +1446,41 @@ export function WireframeEditor({
             </aside>
           )}
           <div
+            ref={designPreview ? previewViewport : undefined}
             tabIndex={0}
             aria-label="ワイヤーフレームキャンバス"
-            className="max-h-[70dvh] min-h-80 min-w-0 overflow-auto rounded-md border bg-muted p-3"
+            className={cn(
+              "max-h-[70dvh] min-w-0 overflow-auto rounded-md border bg-muted p-3",
+              !designPreview && "min-h-80",
+              panMode && "cursor-grab touch-none active:cursor-grabbing",
+            )}
+            onPointerDownCapture={(event) => {
+              if (!panMode || event.button !== 0) return;
+              event.stopPropagation();
+              const viewport = event.currentTarget;
+              pan.current = {
+                pointer: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                left: viewport.scrollLeft,
+                top: viewport.scrollTop,
+              };
+              viewport.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              const origin = pan.current;
+              if (origin?.pointer !== event.pointerId) return;
+              event.currentTarget.scrollTo(
+                origin.left + origin.x - event.clientX,
+                origin.top + origin.y - event.clientY,
+              );
+            }}
+            onLostPointerCapture={() => {
+              pan.current = null;
+            }}
+            onClickCapture={(event) => {
+              if (panMode) event.stopPropagation();
+            }}
             onDragOver={(event) => {
               if (!readOnly && !preview) event.preventDefault();
             }}
@@ -1325,457 +1568,471 @@ export function WireframeEditor({
               </div>
             </div>
           </div>
-          {!preview && inspectorOpen && (
-            <aside className="max-h-[70dvh] space-y-2 overflow-auto rounded-md border p-2 text-xs">
-              <h4 className="text-sm font-semibold">
-                {active ? "要素プロパティ" : "アートボード設定"}
-              </h4>
-              {active ? (
-                <>
-                  <div
-                    className="flex flex-wrap gap-1 border-b pb-2"
-                    aria-label="選択要素の設計"
-                  >
-                    {(
-                      [
-                        ["appearance", "外観"],
-                        ["field", "仕様"],
-                        ["event", "操作"],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <Button
-                        key={value}
-                        size="sm"
-                        variant={
-                          inspectorView === value ? "secondary" : "ghost"
-                        }
-                        aria-pressed={inspectorView === value}
-                        onClick={() => setInspector(value)}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                  {inspectorView === "appearance" && (
-                    <>
-                      {partPlacement?.part_pin && (
-                        <p className="rounded-md bg-muted px-2 py-1 font-medium">
-                          共通部品 {partPlacement.name} · 配置版{" "}
-                          {partPlacement.part_pin.version}
-                        </p>
-                      )}
-                      <Input
-                        aria-label="要素の名前"
-                        value={active.name ?? ""}
-                        readOnly={readOnly || active.locked}
-                        onChange={(event) =>
-                          update({ ...active, name: event.target.value })
-                        }
-                      />
-                      <div className="grid grid-cols-2 gap-1">
-                        {(
-                          [
-                            "x",
-                            "y",
-                            "width",
-                            "height",
-                            "gap",
-                            "padding",
-                            "columns",
-                            "column_span",
-                          ] as const
-                        ).map((key) => (
-                          <label key={key} className="space-y-1">
-                            {
+          {!preview &&
+            inspectorOpen &&
+            (!layoutOnly || !!active || boardSettings) && (
+              <aside className="max-h-[70dvh] space-y-2 overflow-auto rounded-md border p-2 text-xs">
+                <h4 className="text-sm font-semibold">
+                  {active ? "要素プロパティ" : "アートボード設定"}
+                </h4>
+                {active ? (
+                  <>
+                    <div
+                      className="flex flex-wrap gap-1 border-b pb-2"
+                      aria-label="選択要素の設計"
+                    >
+                      {(
+                        [
+                          ["appearance", "外観"],
+                          ["field", "仕様"],
+                          ["event", "操作"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <Button
+                          key={value}
+                          size="sm"
+                          variant={
+                            inspectorView === value ? "secondary" : "ghost"
+                          }
+                          aria-pressed={inspectorView === value}
+                          onClick={() => setInspector(value)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                    {inspectorView === "appearance" && (
+                      <>
+                        {partPlacement?.part_pin && (
+                          <p className="rounded-md bg-muted px-2 py-1 font-medium">
+                            共通部品 {partPlacement.name} · 配置版{" "}
+                            {partPlacement.part_pin.version}
+                          </p>
+                        )}
+                        <Input
+                          aria-label="要素の名前"
+                          value={active.name ?? ""}
+                          readOnly={readOnly || active.locked}
+                          onChange={(event) =>
+                            update({ ...active, name: event.target.value })
+                          }
+                        />
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              "x",
+                              "y",
+                              "width",
+                              "height",
+                              "gap",
+                              "padding",
+                              "columns",
+                              "column_span",
+                            ] as const
+                          ).map((key) => (
+                            <label key={key} className="space-y-1">
                               {
-                                x: "X",
-                                y: "Y",
-                                width: "幅",
-                                height: "高さ",
-                                gap: "間隔",
-                                padding: "余白",
-                                columns: "列数",
-                                column_span: "列の占有数",
-                              }[key]
-                            }
-                            <Input
-                              type="number"
-                              readOnly={readOnly || active.locked}
-                              value={active[key] ?? ""}
-                              min={0}
+                                {
+                                  x: "X",
+                                  y: "Y",
+                                  width: "幅",
+                                  height: "高さ",
+                                  gap: "間隔",
+                                  padding: "余白",
+                                  columns: "列数",
+                                  column_span: "列の占有数",
+                                }[key]
+                              }
+                              <Input
+                                type="number"
+                                readOnly={readOnly || active.locked}
+                                value={active[key] ?? ""}
+                                min={0}
+                                onChange={(event) =>
+                                  update({
+                                    ...active,
+                                    [key]: Number(event.target.value),
+                                  })
+                                }
+                              />
+                            </label>
+                          ))}
+                        </div>
+                        {active.kind === "container" && (
+                          <label className="flex flex-col gap-1">
+                            レイアウト
+                            <select
+                              className={selectStyle}
+                              disabled={readOnly}
+                              value={active.layout ?? "free"}
                               onChange={(event) =>
                                 update({
                                   ...active,
-                                  [key]: Number(event.target.value),
+                                  layout: event.target.value as Layout,
                                 })
                               }
-                            />
+                            >
+                              {Object.entries(layouts).map(([key, value]) => (
+                                <option value={key} key={key}>
+                                  {value}
+                                </option>
+                              ))}
+                            </select>
                           </label>
-                        ))}
-                      </div>
-                      {active.kind === "container" && (
+                        )}
                         <label className="flex flex-col gap-1">
-                          レイアウト
+                          コンテナ
                           <select
                             className={selectStyle}
                             disabled={readOnly}
-                            value={active.layout ?? "free"}
+                            value={active.parent_id ?? ""}
                             onChange={(event) =>
                               update({
                                 ...active,
-                                layout: event.target.value as Layout,
+                                parent_id: event.target.value || null,
                               })
                             }
                           >
-                            {Object.entries(layouts).map(([key, value]) => (
-                              <option value={key} key={key}>
-                                {value}
-                              </option>
-                            ))}
+                            <option value="">アートボード直下</option>
+                            {components
+                              .filter(
+                                (item) =>
+                                  item.kind === "container" &&
+                                  item.id !== active.id,
+                              )
+                              .map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name}
+                                </option>
+                              ))}
                           </select>
                         </label>
-                      )}
-                      <label className="flex flex-col gap-1">
-                        コンテナ
-                        <select
-                          className={selectStyle}
-                          disabled={readOnly}
-                          value={active.parent_id ?? ""}
-                          onChange={(event) =>
-                            update({
-                              ...active,
-                              parent_id: event.target.value || null,
-                            })
-                          }
-                        >
-                          <option value="">アートボード直下</option>
-                          {components
-                            .filter(
-                              (item) =>
-                                item.kind === "container" &&
-                                item.id !== active.id,
-                            )
-                            .map((item) => (
+                      </>
+                    )}
+                    {inspectorView === "field" && (
+                      <>
+                        <label className="flex flex-col gap-1">
+                          関連項目
+                          <select
+                            className={selectStyle}
+                            disabled={readOnly}
+                            value={active.field_id ?? ""}
+                            onChange={(event) =>
+                              update({
+                                ...active,
+                                field_id: event.target.value || null,
+                              })
+                            }
+                          >
+                            <option value="">なし</option>
+                            {fields.map((item) => (
                               <option key={item.id} value={item.id}>
                                 {item.name}
                               </option>
                             ))}
-                        </select>
-                      </label>
-                    </>
-                  )}
-                  {inspectorView === "field" && (
-                    <>
-                      <label className="flex flex-col gap-1">
-                        関連項目
-                        <select
-                          className={selectStyle}
-                          disabled={readOnly}
-                          value={active.field_id ?? ""}
-                          onChange={(event) =>
-                            update({
-                              ...active,
-                              field_id: event.target.value || null,
-                            })
-                          }
-                        >
-                          <option value="">なし</option>
-                          {fields.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {!readOnly && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            const item: SpecificationField = {
-                              id: crypto.randomUUID(),
-                              name: active.name,
-                              location:
-                                active.kind === "button" ? "action" : "display",
-                              category:
-                                active.kind === "button"
-                                  ? "action"
-                                  : active.kind === "table"
-                                    ? "list"
-                                    : ["select", "checkbox", "radio"].includes(
-                                          active.kind ?? "",
-                                        )
-                                      ? "select"
+                          </select>
+                        </label>
+                        {!readOnly && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              const item: SpecificationField = {
+                                id: crypto.randomUUID(),
+                                name: active.name,
+                                location:
+                                  active.kind === "button"
+                                    ? "action"
+                                    : "display",
+                                category:
+                                  active.kind === "button"
+                                    ? "action"
+                                    : active.kind === "table"
+                                      ? "list"
                                       : [
-                                            "input",
-                                            "number",
-                                            "textarea",
-                                            "date",
-                                            "file",
+                                            "select",
+                                            "checkbox",
+                                            "radio",
                                           ].includes(active.kind ?? "")
-                                        ? "input"
-                                        : "display",
-                            };
-                            onCreateReference(
-                              "field",
-                              item,
-                              items.map((value) =>
-                                value.id === board.id
-                                  ? {
-                                      ...board,
-                                      components: components.map((component) =>
-                                        component.id === active.id
-                                          ? { ...active, field_id: item.id }
-                                          : component,
-                                      ),
-                                    }
-                                  : value,
-                              ),
-                            );
-                          }}
-                        >
-                          項目を作って関連付け
-                        </Button>
+                                        ? "select"
+                                        : [
+                                              "input",
+                                              "number",
+                                              "textarea",
+                                              "date",
+                                              "file",
+                                            ].includes(active.kind ?? "")
+                                          ? "input"
+                                          : "display",
+                              };
+                              onCreateReference(
+                                "field",
+                                item,
+                                items.map((value) =>
+                                  value.id === board.id
+                                    ? {
+                                        ...board,
+                                        components: components.map(
+                                          (component) =>
+                                            component.id === active.id
+                                              ? { ...active, field_id: item.id }
+                                              : component,
+                                        ),
+                                      }
+                                    : value,
+                                ),
+                              );
+                            }}
+                          >
+                            項目を作って関連付け
+                          </Button>
+                        )}
+                        {field &&
+                          onChangeField &&
+                          renderField?.(field, onChangeField)}
+                      </>
+                    )}
+                    {inspectorView === "event" && (
+                      <>
+                        <label className="flex flex-col gap-1">
+                          関連イベント
+                          <select
+                            className={selectStyle}
+                            disabled={readOnly}
+                            value={active.event_id ?? ""}
+                            onChange={(event) =>
+                              update({
+                                ...active,
+                                event_id: event.target.value || null,
+                              })
+                            }
+                          >
+                            <option value="">なし</option>
+                            {events.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {!readOnly && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              const item: ScreenEvent = {
+                                id: crypto.randomUUID(),
+                                name: active.name,
+                                trigger: "クリック",
+                                field_id: active.field_id,
+                              };
+                              onCreateReference(
+                                "event",
+                                item,
+                                items.map((value) =>
+                                  value.id === board.id
+                                    ? {
+                                        ...board,
+                                        components: components.map(
+                                          (component) =>
+                                            component.id === active.id
+                                              ? { ...active, event_id: item.id }
+                                              : component,
+                                        ),
+                                      }
+                                    : value,
+                                ),
+                              );
+                            }}
+                          >
+                            イベントを作って関連付け
+                          </Button>
+                        )}
+                        {event ? (
+                          renderEvent?.(event)
+                        ) : (
+                          <p className="text-muted-foreground">
+                            {active.kind === "button"
+                              ? "操作未定義"
+                              : "関連する操作はありません。"}
+                          </p>
+                        )}
+                      </>
+                    )}
+                    {inspectorView === "appearance" &&
+                      active.kind === "table" && (
+                        <label className="flex flex-col gap-1">
+                          テーブルのサンプル（TSV）
+                          <textarea
+                            className="rounded border p-1"
+                            readOnly={readOnly}
+                            value={
+                              active.table_rows
+                                ?.map((row) => row.join("\t"))
+                                .join("\n") ?? ""
+                            }
+                            onChange={(event) =>
+                              update({
+                                ...active,
+                                table_rows: event.target.value
+                                  .split("\n")
+                                  .map((row) => row.split("\t")),
+                              })
+                            }
+                          />
+                        </label>
                       )}
-                      {field &&
-                        onChangeField &&
-                        renderField?.(field, onChangeField)}
-                    </>
-                  )}
-                  {inspectorView === "event" && (
-                    <>
-                      <label className="flex flex-col gap-1">
-                        関連イベント
-                        <select
-                          className={selectStyle}
-                          disabled={readOnly}
-                          value={active.event_id ?? ""}
-                          onChange={(event) =>
-                            update({
-                              ...active,
-                              event_id: event.target.value || null,
-                            })
-                          }
-                        >
-                          <option value="">なし</option>
-                          {events.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {!readOnly && (
+                    {inspectorView === "appearance" && !readOnly && (
+                      <>
+                        <label className="flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            checked={active.hidden ?? false}
+                            onChange={(event) =>
+                              update({
+                                ...active,
+                                hidden: event.target.checked,
+                              })
+                            }
+                          />
+                          非表示
+                        </label>
+                        <label className="flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            checked={active.locked ?? false}
+                            onChange={(event) =>
+                              update({
+                                ...active,
+                                locked: event.target.checked,
+                              })
+                            }
+                          />
+                          ロック
+                        </label>
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => {
-                            const item: ScreenEvent = {
-                              id: crypto.randomUUID(),
-                              name: active.name,
-                              trigger: "クリック",
-                              field_id: active.field_id,
-                            };
-                            onCreateReference(
-                              "event",
-                              item,
-                              items.map((value) =>
-                                value.id === board.id
-                                  ? {
-                                      ...board,
-                                      components: components.map((component) =>
-                                        component.id === active.id
-                                          ? { ...active, event_id: item.id }
-                                          : component,
-                                      ),
-                                    }
-                                  : value,
+                          disabled={active.locked}
+                          onClick={() =>
+                            updateComponents([
+                              ...components.filter(
+                                (item) => item.id !== active.id,
                               ),
-                            );
-                          }}
+                              active,
+                            ])
+                          }
                         >
-                          イベントを作って関連付け
+                          前面へ
                         </Button>
-                      )}
-                      {event ? (
-                        renderEvent?.(event)
-                      ) : (
-                        <p className="text-muted-foreground">
-                          {active.kind === "button"
-                            ? "操作未定義"
-                            : "関連する操作はありません。"}
-                        </p>
-                      )}
-                    </>
-                  )}
-                  {inspectorView === "appearance" &&
-                    active.kind === "table" && (
-                      <label className="flex flex-col gap-1">
-                        テーブルのサンプル（TSV）
-                        <textarea
-                          className="rounded border p-1"
-                          readOnly={readOnly}
-                          value={
-                            active.table_rows
-                              ?.map((row) => row.join("\t"))
-                              .join("\n") ?? ""
-                          }
-                          onChange={(event) =>
-                            update({
-                              ...active,
-                              table_rows: event.target.value
-                                .split("\n")
-                                .map((row) => row.split("\t")),
-                            })
-                          }
-                        />
-                      </label>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={active.locked}
+                          onClick={remove}
+                        >
+                          削除
+                        </Button>
+                      </>
                     )}
-                  {inspectorView === "appearance" && !readOnly && (
-                    <>
-                      <label className="flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={active.hidden ?? false}
-                          onChange={(event) =>
-                            update({ ...active, hidden: event.target.checked })
-                          }
-                        />
-                        非表示
-                      </label>
-                      <label className="flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={active.locked ?? false}
-                          onChange={(event) =>
-                            update({ ...active, locked: event.target.checked })
-                          }
-                        />
-                        ロック
-                      </label>
+                    {onReview && (
                       <Button
                         size="sm"
-                        variant="ghost"
-                        disabled={active.locked}
+                        variant="outline"
                         onClick={() =>
-                          updateComponents([
-                            ...components.filter(
-                              (item) => item.id !== active.id,
-                            ),
-                            active,
-                          ])
+                          onReview(
+                            `content/artboards/${board.id}/components/${active.id}/name`,
+                          )
                         }
                       >
-                        前面へ
+                        要素に指摘
                       </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Input
+                      aria-label="アートボード名"
+                      readOnly={readOnly}
+                      value={board.name ?? ""}
+                      onChange={(event) =>
+                        updateBoard({ ...board, name: event.target.value })
+                      }
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["width", "height"] as const).map((key) => (
+                        <label key={key}>
+                          {key === "width" ? "幅" : "高さ"}
+                          <Input
+                            type="number"
+                            min={240}
+                            max={3840}
+                            readOnly={readOnly}
+                            value={board[key] ?? 650}
+                            onChange={(event) =>
+                              updateBoard({
+                                ...board,
+                                [key]: Number(event.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <select
+                      className={selectStyle}
+                      aria-label="アートボードのレイアウト"
+                      disabled={readOnly}
+                      value={board.layout ?? "free"}
+                      onChange={(event) =>
+                        updateBoard({
+                          ...board,
+                          layout: event.target.value as Layout,
+                        })
+                      }
+                    >
+                      {Object.entries(layouts).map(([key, value]) => (
+                        <option value={key} key={key}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className={selectStyle}
+                      aria-label="アートボードの状態"
+                      disabled={readOnly}
+                      value={board.state_id ?? ""}
+                      onChange={(event) =>
+                        updateBoard({
+                          ...board,
+                          state_id: event.target.value || null,
+                        })
+                      }
+                    >
+                      <option value="">共通状態</option>
+                      {states.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                    {!readOnly && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        disabled={active.locked}
-                        onClick={remove}
+                        onClick={() => {
+                          save(items.filter((item) => item.id !== board.id));
+                          setBoardId(undefined);
+                          setReviewArea(undefined);
+                        }}
                       >
-                        削除
+                        アートボードを削除
                       </Button>
-                    </>
-                  )}
-                  {onReview && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        onReview(
-                          `content/artboards/${board.id}/components/${active.id}/name`,
-                        )
-                      }
-                    >
-                      要素に指摘
-                    </Button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Input
-                    aria-label="アートボード名"
-                    readOnly={readOnly}
-                    value={board.name ?? ""}
-                    onChange={(event) =>
-                      updateBoard({ ...board, name: event.target.value })
-                    }
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["width", "height"] as const).map((key) => (
-                      <label key={key}>
-                        {key === "width" ? "幅" : "高さ"}
-                        <Input
-                          type="number"
-                          min={240}
-                          max={3840}
-                          readOnly={readOnly}
-                          value={board[key] ?? 650}
-                          onChange={(event) =>
-                            updateBoard({
-                              ...board,
-                              [key]: Number(event.target.value),
-                            })
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                  <select
-                    className={selectStyle}
-                    aria-label="アートボードのレイアウト"
-                    disabled={readOnly}
-                    value={board.layout ?? "free"}
-                    onChange={(event) =>
-                      updateBoard({
-                        ...board,
-                        layout: event.target.value as Layout,
-                      })
-                    }
-                  >
-                    {Object.entries(layouts).map(([key, value]) => (
-                      <option value={key} key={key}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className={selectStyle}
-                    aria-label="アートボードの状態"
-                    disabled={readOnly}
-                    value={board.state_id ?? ""}
-                    onChange={(event) =>
-                      updateBoard({
-                        ...board,
-                        state_id: event.target.value || null,
-                      })
-                    }
-                  >
-                    <option value="">共通状態</option>
-                    {states.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  {!readOnly && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        save(items.filter((item) => item.id !== board.id));
-                        setBoardId(undefined);
-                        setReviewArea(undefined);
-                      }}
-                    >
-                      アートボードを削除
-                    </Button>
-                  )}
-                </>
-              )}
-            </aside>
-          )}
+                    )}
+                  </>
+                )}
+              </aside>
+            )}
         </div>
       )}
     </section>

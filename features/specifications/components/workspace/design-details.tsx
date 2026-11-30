@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ import type {
 import { readSpecification } from "../../lib/api";
 import {
   reviewElementId,
+  specificationCode,
+  specificationHref,
   specificationKeys,
   type Content,
   type Values,
@@ -187,6 +190,10 @@ export function DesignDetails({
   openSpecification,
   openField,
   openCanvas,
+  startLayout,
+  layoutOnly = false,
+  selectedPreviewField,
+  onPreviewField,
 }: {
   id?: number;
   values: Values;
@@ -203,6 +210,10 @@ export function DesignDetails({
   openSpecification?: () => void;
   openField?: (id: string) => void;
   openCanvas?: (boardId: string, componentId: string) => void;
+  startLayout?: "wireframe" | "html" | "image";
+  layoutOnly?: boolean;
+  selectedPreviewField?: string;
+  onPreviewField?: (id: string) => void;
 } & (
   | { projectId: number; revision?: number }
   | { projectId?: never; revision: number; readOnly: true }
@@ -222,7 +233,8 @@ export function DesignDetails({
   const layout =
     chosenLayout && chosenLayout.focus === focusPath
       ? chosenLayout.choice
-      : (annotation?.target_kind ??
+      : (startLayout ??
+        annotation?.target_kind ??
         (focusPath?.startsWith("content/mockups/") ? "html" : "wireframe"));
   const setLayout = (choice: ScreenLayout) =>
     setChosenLayout({ focus: focusPath, choice });
@@ -441,7 +453,8 @@ export function DesignDetails({
     if (tab === "content")
       return (
         <section className="min-w-0 space-y-3">
-          {!readOnly &&
+          {!layoutOnly &&
+            !readOnly &&
             !(
               content.artboards?.length ||
               content.mockups?.length ||
@@ -518,16 +531,21 @@ export function DesignDetails({
               readOnly={readOnly}
               onReview={onReview}
               focusPath={focusPath}
-              renderField={(field, update) => (
-                <ScreenElementField
-                  projectId={projectId}
-                  groupId={defaultGroup}
-                  field={field}
-                  readOnly={readOnly}
-                  update={update}
-                  register={registerApi}
-                />
-              )}
+              layoutOnly={layoutOnly}
+              renderField={
+                layoutOnly
+                  ? undefined
+                  : (field, update) => (
+                      <ScreenElementField
+                        projectId={projectId}
+                        groupId={defaultGroup}
+                        field={field}
+                        readOnly={readOnly}
+                        update={update}
+                        register={registerApi}
+                      />
+                    )
+              }
               onChangeField={(field) =>
                 set({
                   ...content,
@@ -536,19 +554,23 @@ export function DesignDetails({
                   ),
                 })
               }
-              renderEvent={(event) => (
-                <ScreenEventSteps
-                  key={event.id}
-                  projectId={projectId}
-                  groupId={defaultGroup}
-                  content={content}
-                  event={event}
-                  readOnly={readOnly}
-                  onChange={(next) => set({ ...next, type: "screen" })}
-                  onReview={onReview}
-                  register={registerApi}
-                />
-              )}
+              renderEvent={
+                layoutOnly
+                  ? undefined
+                  : (event) => (
+                      <ScreenEventSteps
+                        key={event.id}
+                        projectId={projectId}
+                        groupId={defaultGroup}
+                        content={content}
+                        event={event}
+                        readOnly={readOnly}
+                        onChange={(next) => set({ ...next, type: "screen" })}
+                        onReview={onReview}
+                        register={registerApi}
+                      />
+                    )
+              }
               onChange={(artboards) =>
                 set({
                   ...content,
@@ -670,6 +692,8 @@ export function DesignDetails({
             projectId,
             defaultGroup,
             registerApi,
+            selectedPreviewField,
+            onPreviewField,
             onCanvas: openCanvas
               ? (fieldId) => {
                   const board = content.artboards?.find((item) =>
@@ -954,11 +978,18 @@ function FieldGrid({
     registerApi?: RegisterRelatedApi;
     onCanvas?: (fieldId: string) => void;
     placedFields: Set<string>;
+    selectedPreviewField?: string;
+    onPreviewField?: (id: string) => void;
   };
 }) {
   return (
     <DesignGrid<SpecificationField>
       editCell={Boolean(screenOptions)}
+      initiallyHidden={
+        screenOptions ? ["logical_id", "location", "ui_component"] : undefined
+      }
+      highlightedId={screenOptions?.selectedPreviewField}
+      onRowSelect={screenOptions?.onPreviewField}
       rows={rows}
       onChange={onChange}
       readOnly={readOnly}
@@ -980,6 +1011,7 @@ function FieldGrid({
               {
                 key: "category" as const,
                 label: "分類",
+                emptyLabel: "要分類",
                 nullable: true,
                 choices: [
                   ["input", "入力"],
@@ -1240,7 +1272,7 @@ function ProcessingGrid({
   );
 }
 
-function ScreenElementField({
+export function ScreenElementField({
   projectId,
   groupId,
   field,
@@ -1286,7 +1318,7 @@ function ScreenElementField({
             })
           }
         >
-          <option value="">未分類</option>
+          <option value="">要分類</option>
           {Object.entries(categories).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -1370,7 +1402,7 @@ function ScreenElementField({
   );
 }
 
-function ScreenEventSteps({
+export function ScreenEventSteps({
   projectId,
   groupId,
   content,
@@ -1382,6 +1414,7 @@ function ScreenEventSteps({
   focusedStep,
   focusPath,
   revision,
+  compact = false,
 }: {
   projectId: number;
   groupId?: string;
@@ -1394,6 +1427,7 @@ function ScreenEventSteps({
   focusedStep?: string;
   focusPath?: string | null;
   revision?: number;
+  compact?: boolean;
 }) {
   const steps = event.steps ?? [];
   const [selected, setSelected] = useState(focusedStep);
@@ -1421,13 +1455,15 @@ function ScreenEventSteps({
   const base = `content/actions/${event.id}/steps`;
   return (
     <section className="space-y-2" aria-label="イベントの処理">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <strong>{event.name || "イベント"}</strong>
-        <span className="text-muted-foreground">
-          {event.trigger || "トリガー未定"}
-        </span>
-      </div>
-      {!readOnly && (
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <strong>{event.name || "イベント"}</strong>
+          <span className="text-muted-foreground">
+            {event.trigger || "トリガー未定"}
+          </span>
+        </div>
+      )}
+      {!compact && !readOnly && (
         <label className="grid gap-1 text-xs">
           実行のきっかけ
           <select
@@ -1464,15 +1500,33 @@ function ScreenEventSteps({
         {steps.map((item, index) => (
           <li key={item.id} className="flex items-center gap-1">
             <Button
-              className="h-auto min-h-8 flex-1 justify-start whitespace-normal text-left"
+              className="h-auto min-h-8 min-w-0 flex-1 justify-start whitespace-normal text-left"
               size="sm"
               variant={item.id === selected ? "secondary" : "outline"}
+              aria-pressed={item.id === selected}
+              aria-label={`${index + 1}. ${item.name || stepKinds[item.kind ?? "other"]}`}
               onClick={() => {
                 setSelected(item.id);
                 setUsageOpen(false);
               }}
             >
-              {index + 1}. {item.name || stepKinds[item.kind ?? "other"]}
+              <span className="min-w-0 break-words">
+                <span className="block">
+                  {index + 1}. {item.name || stepKinds[item.kind ?? "other"]}
+                </span>
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {[
+                    item.kind && stepKinds[item.kind],
+                    item.condition && `条件 ${item.condition}`,
+                    item.on_success &&
+                      `成功時 ${steps.find((value) => value.id === item.on_success)?.name || "未定"}`,
+                    item.on_failure &&
+                      `失敗時 ${steps.find((value) => value.id === item.on_failure)?.name || "未定"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
             </Button>
             {!readOnly && (
               <Button
@@ -1495,37 +1549,6 @@ function ScreenEventSteps({
           </li>
         ))}
       </ol>
-      {steps.length > 1 && (
-        <details className="rounded-md border px-2 py-1 text-xs">
-          <summary className="cursor-pointer font-medium">処理フロー</summary>
-          <ol className="flex flex-wrap items-center gap-2 py-2">
-            {steps.map((item, index) => (
-              <li key={item.id} className="flex items-center gap-2">
-                {index > 0 && <span aria-hidden="true">→</span>}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-auto min-h-8 whitespace-normal"
-                  onClick={() => {
-                    setSelected(item.id);
-                    setUsageOpen(false);
-                  }}
-                >
-                  {item.name || stepKinds[item.kind ?? "other"]}
-                </Button>
-                {(item.on_success || item.on_failure) && (
-                  <span className="text-muted-foreground">
-                    {item.on_success &&
-                      `成功 → ${steps.find((value) => value.id === item.on_success)?.name ?? "未定"}`}{" "}
-                    {item.on_failure &&
-                      `失敗 → ${steps.find((value) => value.id === item.on_failure)?.name ?? "未定"}`}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-1">
           <select
@@ -1855,167 +1878,433 @@ function ScreenEvents({
   register?: RegisterRelatedApi;
   groupId?: string;
 }) {
-  const options = useQuery({
-    queryKey: [...designKey(projectId), "transition-targets"],
-    queryFn: () =>
-      readDesignDiagram(projectId, { kind: "screen", page_size: 100 }),
-    enabled: !revision,
-  });
   const focus = focusPath?.match(
     /^content\/actions\/([^/]+)(?:\/steps\/([^/]+))?/,
   );
-  const [eventId, setEventId] = useState(focus?.[1]);
+  const initialTransition = focusPath?.match(
+    /^content\/transitions\/([^/]+)/,
+  )?.[1];
   const events = content.actions ?? [];
-  const active = events.find((event) => event.id === eventId);
   const transitions = content.transitions ?? [];
-  return (
-    <div className="space-y-4">
-      <DesignGrid<ScreenEvent>
-        editCell
-        rows={events}
-        onChange={(actions) => {
-          const ids = new Set(actions.map((action) => action.id));
-          const impacted = (content.states ?? []).filter(
-            (rule) => rule.event_id && !ids.has(rule.event_id),
-          );
-          if (
-            impacted.length &&
-            !window.confirm(
-              `イベントに紐づく権限ルール${impacted.length}件も削除しますか？`,
-            )
+  const [search, setSearch] = useState("");
+  const options = useQuery({
+    queryKey: [...designKey(projectId), "transition-targets", search],
+    queryFn: ({ signal }) =>
+      readDesignDiagram(
+        projectId,
+        { kind: "screen", q: search, page_size: 50 },
+        { signal },
+      ),
+    enabled: !revision && !readOnly,
+  });
+  const byEvent = new Map(
+    events.flatMap((event) => (event.id ? [[event.id, event]] : [])),
+  );
+  const owner = (transition: ScreenTransition) => {
+    if (transition.event_id && byEvent.has(transition.event_id))
+      return transition.event_id;
+    const references = events.filter((event) =>
+      event.steps?.some(
+        (step) =>
+          step.kind === "transition" && step.transition_id === transition.id,
+      ),
+    );
+    return references.length === 1 ? references[0].id : undefined;
+  };
+  const initialEdge = transitions.find(
+    ({ id }) => id && id === initialTransition,
+  );
+  const initialEvent = focus?.[1] ?? (initialEdge && owner(initialEdge));
+  const [open, setOpen] = useState<string[]>(() =>
+    initialEvent ? [initialEvent] : [],
+  );
+  const unassigned = transitions.filter((transition) => !owner(transition));
+  const changeEvent = (event: ScreenEvent) =>
+    onChange({
+      ...content,
+      actions: events.map((item) => (item.id === event.id ? event : item)),
+    });
+  const changeTransition = (transition: ScreenTransition) =>
+    onChange({
+      ...content,
+      transitions: transitions.map((item) =>
+        item.id === transition.id ? transition : item,
+      ),
+    });
+  const newEvent = (transition?: ScreenTransition) => {
+    const id = uid();
+    onChange({
+      ...content,
+      actions: [
+        ...events,
+        {
+          id,
+          name: transition?.name || "新しいイベント",
+          trigger: transition?.trigger ?? "",
+        },
+      ],
+      transitions: transition
+        ? transitions.map((item) =>
+            item.id === transition.id ? { ...item, event_id: id } : item,
           )
-            return;
-          onChange({
-            ...content,
-            actions,
-            states: impacted.length
-              ? content.states?.filter((rule) => !impacted.includes(rule))
-              : content.states,
-          });
-        }}
-        create={() => ({ id: uid(), name: "", trigger: "クリック" })}
-        label="イベント"
-        path="content/actions"
-        readOnly={readOnly}
-        onReview={onReview}
-        columns={[
-          { key: "name", label: "イベント名" },
-          { key: "trigger", label: "トリガー" },
-          { key: "description", label: "概要" },
-        ]}
-        details={(event) => (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setEventId(event.id)}
+        : transitions,
+    });
+    setOpen((previous) => [...previous, id]);
+  };
+  const showTransition = (edge: ScreenTransition, unassigned: boolean) => (
+    <details
+      key={edge.id}
+      open={initialTransition === edge.id || undefined}
+      className="rounded border px-2 py-1 text-sm"
+    >
+      <summary className="cursor-pointer break-words py-1">
+        {edge.name || "画面遷移"} →{" "}
+        {specificationCode({ id: edge.target_id, kind: "screen" })}
+        {edge.condition && ` · ${edge.condition}`}
+      </summary>
+      <div className="grid min-w-0 gap-2 py-2">
+        {!revision && (
+          <Link
+            className="text-primary underline"
+            href={specificationHref(projectId, edge.target_id)}
           >
-            処理フローを開く
-          </Button>
+            遷移先の画面設計を開く
+          </Link>
         )}
-      />
-      {active && (
-        <ScreenEventSteps
-          key={`${active.id}:${focus?.[2] ?? ""}`}
-          projectId={projectId}
-          groupId={groupId}
-          content={content}
-          event={active}
-          readOnly={readOnly}
-          onChange={onChange}
-          onReview={onReview}
-          register={register}
-          revision={revision}
-          focusedStep={focus?.[2]}
-          focusPath={focusPath}
-        />
-      )}
-      <DesignGrid<ScreenTransition>
-        editCell
-        rows={transitions}
-        onChange={(value) => onChange({ ...content, transitions: value })}
-        create={() => ({
-          id: uid(),
-          target_id: options.data?.nodes[0]?.id ?? 1,
-          name: "",
-          mode: "page",
-        })}
-        label="遷移"
-        path="content/transitions"
-        readOnly={readOnly}
-        onReview={onReview}
-        columns={[
-          { key: "name", label: "遷移名" },
-          { key: "trigger", label: "トリガー" },
-          { key: "condition", label: "条件" },
-          {
-            key: "mode",
-            label: "遷移方式",
-            choices: [
-              ["page", "ページ"],
-              ["modal", "モーダル"],
-              ["drawer", "ドロワー"],
-              ["new_tab", "別タブ"],
-              ["other", "その他"],
-            ],
-          },
-        ]}
-        details={(row, update) => (
+        {(
+          [
+            ["name", "遷移名"],
+            ["trigger", "トリガー"],
+            ["condition", "遷移条件"],
+            ["parameters", "引き渡す値"],
+            ["description", "補足仕様"],
+          ] as const
+        ).map(([key, label]) => (
+          <TextField
+            key={key}
+            path={`content/transitions/${edge.id}/${key}`}
+            label={label}
+            value={edge[key]}
+            readOnly={readOnly}
+            multiline={key === "description"}
+            onReview={onReview}
+            onChange={(value) => changeTransition({ ...edge, [key]: value })}
+          />
+        ))}
+        <label className="grid gap-1 text-xs">
+          遷移方式
+          <select
+            className={select}
+            disabled={readOnly}
+            value={edge.mode ?? "page"}
+            onChange={(event) =>
+              changeTransition({
+                ...edge,
+                mode: event.target.value as ScreenTransition["mode"],
+              })
+            }
+          >
+            <option value="page">ページ</option>
+            <option value="modal">モーダル</option>
+            <option value="drawer">ドロワー</option>
+            <option value="new_tab">別タブ</option>
+            <option value="other">その他</option>
+          </select>
+        </label>
+        {!readOnly && (
           <>
-            <label className="flex flex-col gap-1 text-xs">
+            <label className="grid gap-1 text-xs">
               接続先
               <select
                 className={select}
-                disabled={readOnly}
-                value={row.target_id}
+                value={edge.target_id}
                 onChange={(event) =>
-                  update({ ...row, target_id: Number(event.target.value) })
+                  changeTransition({
+                    ...edge,
+                    target_id: Number(event.target.value),
+                  })
                 }
               >
                 {!options.data?.nodes.some(
-                  (node) => node.id === row.target_id,
+                  (node) => node.id === edge.target_id,
                 ) && (
-                  <option value={row.target_id}>画面ID {row.target_id}</option>
+                  <option value={edge.target_id}>
+                    画面ID {edge.target_id}
+                  </option>
                 )}
                 {options.data?.nodes.map((node) => (
-                  <option value={node.id} key={node.id}>
+                  <option key={node.id} value={node.id}>
                     {node.title}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs">
-              イベント
+            <label className="grid gap-1 text-xs">
+              イベントへの割当
               <select
                 className={select}
-                disabled={readOnly}
-                value={row.event_id ?? ""}
+                value={edge.event_id ?? ""}
                 onChange={(event) =>
-                  update({ ...row, event_id: event.target.value || null })
+                  changeTransition({
+                    ...edge,
+                    event_id: event.target.value || null,
+                  })
                 }
               >
-                <option value="">関連なし</option>
+                <option value="">未割当</option>
                 {events.map((event) => (
-                  <option value={event.id} key={event.id}>
+                  <option key={event.id} value={event.id}>
                     {event.name}
                   </option>
                 ))}
               </select>
             </label>
-            <Property
-              label="パラメータ"
-              value={row.parameters}
-              readOnly={readOnly}
-              onChange={(parameters) => update({ ...row, parameters })}
-            />
-            <Property
-              label="補足仕様"
-              value={row.description}
-              readOnly={readOnly}
-              onChange={(description) => update({ ...row, description })}
-            />
+            <div className="flex flex-wrap gap-2">
+              {unassigned && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => newEvent(edge)}
+                >
+                  新しいイベントへ割り当て
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (
+                    !window.confirm(
+                      "この画面遷移を削除しますか？関連する処理ステップは未割当になります。",
+                    )
+                  )
+                    return;
+                  onChange({
+                    ...content,
+                    transitions: transitions.filter(
+                      (item) => item.id !== edge.id,
+                    ),
+                    actions: events.map((event) => ({
+                      ...event,
+                      steps: event.steps?.map((step) =>
+                        step.transition_id === edge.id
+                          ? { ...step, transition_id: null }
+                          : step,
+                      ),
+                    })),
+                  });
+                }}
+              >
+                遷移を削除
+              </Button>
+            </div>
           </>
         )}
-      />
+      </div>
+    </details>
+  );
+  return (
+    <div className="min-w-0 space-y-3">
+      {!readOnly && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => newEvent()}>
+            イベントを追加
+          </Button>
+          <Input
+            className="h-8 max-w-56"
+            aria-label="遷移先の画面を検索"
+            placeholder="遷移先の画面を検索"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <select
+            aria-label="遷移先を選択して追加"
+            className={select}
+            value=""
+            onChange={(event) => {
+              if (!event.target.value) return;
+              onChange({
+                ...content,
+                transitions: [
+                  ...transitions,
+                  {
+                    id: uid(),
+                    target_id: Number(event.target.value),
+                    name: "画面遷移",
+                    mode: "page",
+                  },
+                ],
+              });
+            }}
+          >
+            <option value="">未割当の画面遷移を追加</option>
+            {options.data?.nodes.map((node) => (
+              <option key={node.id} value={node.id}>
+                {node.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!events.length && !unassigned.length && (
+        <p className="text-sm text-muted-foreground">
+          イベントと画面遷移は未定義です。
+        </p>
+      )}
+      {events.map((event) => {
+        const linked = transitions.filter(
+          (transition) => owner(transition) === event.id,
+        );
+        const expanded = !!event.id && open.includes(event.id);
+        const field = content.fields?.find(
+          (item) => item.id === event.field_id,
+        );
+        return (
+          <details
+            key={event.id}
+            open={expanded}
+            onToggle={(change) => {
+              if (!event.id) return;
+              const opened = change.currentTarget.open;
+              setOpen((previous) =>
+                opened
+                  ? previous.includes(event.id!)
+                    ? previous
+                    : [...previous, event.id!]
+                  : previous.filter((id) => id !== event.id),
+              );
+            }}
+            className="min-w-0 rounded-md border px-3 py-2"
+          >
+            <summary className="cursor-pointer break-words text-sm">
+              <span className="font-semibold">
+                {event.name || "名称未定のイベント"}
+              </span>{" "}
+              <span className="text-xs text-muted-foreground">
+                {event.trigger || "トリガー未定"} · {field?.name || "画面全体"}
+                {event.steps?.length
+                  ? ` · 処理 ${event.steps.length}件`
+                  : " · 処理未定義"}
+              </span>
+            </summary>
+            {event.description && !expanded && (
+              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                {event.description}
+              </p>
+            )}
+            {expanded && (
+              <div className="mt-2 space-y-3 border-t pt-2">
+                {(
+                  [
+                    ["name", "イベント名"],
+                    ["trigger", "トリガー"],
+                    ["description", "処理概要"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <TextField
+                    key={key}
+                    path={`content/actions/${event.id}/${key}`}
+                    label={label}
+                    value={event[key]}
+                    readOnly={readOnly}
+                    multiline={key === "description"}
+                    onReview={onReview}
+                    onChange={(value) =>
+                      changeEvent({ ...event, [key]: value })
+                    }
+                  />
+                ))}
+                {!readOnly && (
+                  <label className="grid gap-1 text-xs">
+                    対象項目
+                    <select
+                      className={select}
+                      value={event.field_id ?? ""}
+                      onChange={(e) =>
+                        changeEvent({
+                          ...event,
+                          field_id: e.target.value || null,
+                        })
+                      }
+                    >
+                      <option value="">画面全体</option>
+                      {content.fields?.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <ScreenEventSteps
+                  key={`${event.id}:${focus?.[2] ?? ""}`}
+                  projectId={projectId}
+                  groupId={groupId}
+                  content={content}
+                  event={event}
+                  readOnly={readOnly}
+                  onChange={onChange}
+                  onReview={onReview}
+                  register={register}
+                  revision={revision}
+                  focusedStep={event.id === focus?.[1] ? focus?.[2] : undefined}
+                  focusPath={focusPath}
+                />
+                {!!linked.length && (
+                  <div className="grid gap-1">
+                    <h3 className="text-xs font-semibold">
+                      このイベントの遷移
+                    </h3>
+                    {linked.map((edge) => showTransition(edge, false))}
+                  </div>
+                )}
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const impacted = (content.states ?? []).filter(
+                        (rule) => rule.event_id === event.id,
+                      );
+                      if (
+                        !window.confirm(
+                          impacted.length
+                            ? `イベントと関連する状態・権限ルール${impacted.length}件を削除しますか？遷移は未割当として残ります。`
+                            : "このイベントを削除しますか？遷移は未割当として残ります。",
+                        )
+                      )
+                        return;
+                      onChange({
+                        ...content,
+                        actions: events.filter((item) => item.id !== event.id),
+                        states: content.states?.filter(
+                          (item) => !impacted.includes(item),
+                        ),
+                        transitions: transitions.map((edge) =>
+                          edge.event_id === event.id
+                            ? { ...edge, event_id: null }
+                            : edge,
+                        ),
+                      });
+                    }}
+                  >
+                    イベントを削除
+                  </Button>
+                )}
+              </div>
+            )}
+          </details>
+        );
+      })}
+      {!!unassigned.length && (
+        <section
+          className="space-y-2 border-t pt-2"
+          aria-label="未割当の画面遷移"
+        >
+          <h3 className="text-sm font-semibold">未割当の画面遷移</h3>
+          {unassigned.map((edge) => showTransition(edge, true))}
+        </section>
+      )}
     </div>
   );
 }

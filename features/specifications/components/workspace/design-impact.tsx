@@ -311,10 +311,14 @@ export function DesignImpactPanel({
   projectId,
   id,
   canEdit,
+  onFocus,
+  hideDatabase = false,
 }: {
   projectId: number;
   id: number;
   canEdit: boolean;
+  onFocus?: (path: string) => void;
+  hideDatabase?: boolean;
 }) {
   const cache = useQueryClient();
   const key = [...specificationKeys.detail(projectId, id), "impact"];
@@ -334,7 +338,7 @@ export function DesignImpactPanel({
       <FormApiError error={query.error ?? save.error} />
       {query.data && (
         <>
-          {!!query.data.database_uses?.length && (
+          {!hideDatabase && !!query.data.database_uses?.length && (
             <details className="rounded-md border p-2 text-sm">
               <summary className="cursor-pointer font-medium">
                 APIを介したDB設計
@@ -396,7 +400,43 @@ export function DesignImpactPanel({
                   >
                     {item.title}
                   </Link>
-                  <p>{item.detail}</p>
+                  <p className="break-words">{item.detail}</p>
+                  {item.change && (
+                    <div className="mt-2 min-w-0 space-y-2 rounded-md bg-muted/40 p-2 text-xs">
+                      <dl className="grid min-w-0 gap-2 sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <dt className="font-medium">
+                            変更前 · 版 {item.change.base_version}
+                          </dt>
+                          <dd className="[overflow-wrap:anywhere]">
+                            {item.change.before}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="font-medium">
+                            変更後 · 版 {item.change.current_version}
+                          </dt>
+                          <dd className="[overflow-wrap:anywhere]">
+                            {item.change.after}
+                          </dd>
+                        </div>
+                      </dl>
+                      {item.change.subject && (
+                        <p className="break-words">
+                          対象　{item.change.subject}
+                        </p>
+                      )}
+                      {onFocus && item.change.source_path && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onFocus(item.change!.source_path!)}
+                        >
+                          対象の利用要求を開く
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {canEdit ? (
                   <div className="flex gap-1">

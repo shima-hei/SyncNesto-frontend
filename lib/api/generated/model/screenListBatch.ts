@@ -13,4 +13,5 @@ export interface ScreenListBatch {
    * @maxItems 100
    */
   edits: ScreenListEdit[];
+  new_group_name?: string | null;
 }

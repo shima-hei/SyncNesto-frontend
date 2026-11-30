@@ -26,6 +26,7 @@ export interface DesignNode {
   group_ids?: string[];
   placement?: PlacementRead | null;
   field_labels?: string[];
+  pending_count?: number;
   tags?: string[];
   thumbnail?: ScreenThumbnailLayer[];
   thumbnail_html?: boolean;

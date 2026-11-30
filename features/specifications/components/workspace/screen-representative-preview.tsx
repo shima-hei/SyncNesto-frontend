@@ -32,6 +32,13 @@ export function ScreenRepresentativePreview({
   focusAnnotation,
   onReview,
   initialOpen = false,
+  embedded = false,
+  shownLayout,
+  showNumbers = true,
+  selectedField,
+  selectedEvent,
+  onEvent,
+  fitRequest,
 }: {
   projectId: number;
   content: ScreenSpecification;
@@ -45,6 +52,13 @@ export function ScreenRepresentativePreview({
   focusAnnotation?: string;
   onReview?: (path: string) => void;
   initialOpen?: boolean;
+  embedded?: boolean;
+  shownLayout?: RepresentativePreview;
+  showNumbers?: boolean;
+  selectedField?: string;
+  selectedEvent?: string;
+  onEvent?: (id: string) => void;
+  fitRequest?: number;
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [stateId, setStateId] = useState("");
@@ -122,6 +136,7 @@ export function ScreenRepresentativePreview({
     stateLayouts[0] ??
     (focusImage &&
       ({ kind: "image", target_id: focusImage.target_id } as const)) ??
+    shownLayout ??
     representative;
   const activeImage =
     choice?.kind === "image"
@@ -135,21 +150,39 @@ export function ScreenRepresentativePreview({
     choice?.kind === "html"
       ? content.mockups?.find((item) => item.id === choice.target_id)
       : undefined;
+  const mockupId = mockup?.id;
+  const requestPreview = preview.mutate;
+  useEffect(() => {
+    if (embedded && mockupId) requestPreview(mockupId);
+  }, [embedded, mockupId, requestPreview]);
+  const activeAnnotation =
+    focusAnnotation ??
+    (selectedField
+      ? content.annotations?.find(
+          (item) =>
+            item.field_id === selectedField &&
+            item.target_id === choice?.target_id,
+        )?.id
+      : undefined);
   if (readOnly && !choice) return null;
   return (
     <details
-      className="min-w-0 rounded-md border px-3 py-2"
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className={embedded ? "min-w-0" : "min-w-0 rounded-md border px-3 py-2"}
+      open={embedded || open}
+      onToggle={(event) => {
+        if (!embedded) setOpen(event.currentTarget.open);
+      }}
     >
-      <summary className="cursor-pointer text-sm font-medium">
+      <summary hidden={embedded} className="cursor-pointer text-sm font-medium">
         {stateId ? "状態別のプレビュー" : "代表プレビュー"}
         {choice
           ? ` · ${board?.name ?? mockup?.name ?? (activeImage?.name || "参考画像")}`
           : ""}
       </summary>
-      {open && (
-        <div className="mt-3 min-w-0 space-y-3">
+      {(embedded || open) && (
+        <div
+          className={embedded ? "min-w-0 space-y-2" : "mt-3 min-w-0 space-y-3"}
+        >
           {!readOnly && (
             <div className="flex flex-wrap items-end gap-3">
               <label htmlFor={id} className="grid gap-1 text-xs">
@@ -318,11 +351,11 @@ export function ScreenRepresentativePreview({
               key={choice.target_id}
               targetId={choice.target_id}
               targetKind="image"
-              values={content.annotations ?? []}
+              values={showNumbers ? (content.annotations ?? []) : []}
               fields={content.fields ?? []}
               onChange={onAnnotations}
               onField={onField}
-              focusId={focusAnnotation}
+              focusId={activeAnnotation}
               onReview={onReview}
               knownImageIds={images.map((item) => item.image_id)}
             >
@@ -346,6 +379,18 @@ export function ScreenRepresentativePreview({
               onChange={() => undefined}
               onCreateReference={() => undefined}
               initialPreview
+              designPreview={
+                embedded || onField || onEvent
+                  ? {
+                      showNumbers,
+                      selectedField,
+                      selectedEvent,
+                      onField,
+                      onEvent,
+                      fitRequest,
+                    }
+                  : undefined
+              }
               readOnly
             />
           )}
@@ -369,9 +414,10 @@ export function ScreenRepresentativePreview({
                     width={mockup.width ?? 1024}
                     height={mockup.height ?? 650}
                     source={`${mockup.html ?? ""}\u0000${mockup.css ?? ""}`}
-                    values={content.annotations ?? []}
+                    values={showNumbers ? (content.annotations ?? []) : []}
                     fields={content.fields ?? []}
                     onField={onField}
+                    focusId={activeAnnotation}
                     renderHtml={(annotationOffset) => (
                       <MockupPreviewFrame
                         document={preview.data.document}

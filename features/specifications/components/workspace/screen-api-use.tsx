@@ -94,14 +94,23 @@ function contractChoices(
       );
   }
   if (direction === "input" && Array.isArray(operation.parameters)) {
-    for (const value of operation.parameters) {
-      const parameter = asObject(value);
-      const id = asString(parameter["x-syncnesto-id"]);
+    const parameters = operation.parameters.map(asObject);
+    for (const parameter of parameters) {
+      const location = asString(parameter.in);
+      const name = asString(parameter.name);
+      const unique =
+        location &&
+        name &&
+        parameters.filter((item) => item.in === location && item.name === name)
+          .length === 1;
+      const id =
+        asString(parameter.id ?? parameter["x-syncnesto-id"]) ||
+        (unique ? `@${location}:${name}` : "");
       if (id)
         properties(
           parameter.schema,
           `content/operation/parameters/${pointer(id)}/schema`,
-          `${asString(parameter.in)} / ${asString(parameter.name)}`,
+          `${location} / ${name}`,
         );
     }
   }
@@ -539,6 +548,7 @@ export function ScreenApiRequirementEditor({
   path,
   focusPath,
   onReview,
+  mappingOnly = false,
 }: {
   projectId: number;
   apiId: number;
@@ -549,6 +559,7 @@ export function ScreenApiRequirementEditor({
   path?: string;
   focusPath?: string | null;
   onReview?: (path: string) => void;
+  mappingOnly?: boolean;
 }) {
   const api = useQuery({
     queryKey: specificationKeys.detail(projectId, apiId),
@@ -582,6 +593,154 @@ export function ScreenApiRequirementEditor({
         item.id === id ? { ...item, ...change } : item,
       ),
     });
+  if (mappingOnly)
+    return (
+      <div className="min-w-0 space-y-3">
+        <FormApiError error={api.error} />
+        {api.isPending && (
+          <p role="status" className="text-sm text-muted-foreground">
+            API契約を読み込み中…
+          </p>
+        )}
+        {!contract && !api.isPending && (
+          <p className="text-sm text-muted-foreground">
+            正式契約が未確定です。利用要求はイベントから編集できます。
+          </p>
+        )}
+        {(["input", "output"] as const).map((direction) => {
+          const rows = items.filter((item) => item.direction === direction);
+          const input = direction === "input";
+          return (
+            <section
+              key={direction}
+              className="space-y-1"
+              aria-label={
+                input ? "リクエストマッピング" : "レスポンスマッピング"
+              }
+            >
+              <h3 className="text-sm font-semibold">
+                {input
+                  ? "リクエスト · 画面からAPIへ"
+                  : "レスポンス · APIから画面へ"}
+              </h3>
+              {!rows.length ? (
+                <p className="text-xs text-muted-foreground">利用要求なし</p>
+              ) : (
+                <div className="overflow-x-auto rounded border">
+                  <table className="w-full min-w-100 text-left text-xs">
+                    <thead className="bg-muted/70">
+                      <tr>
+                        <th className="p-2" scope="col">
+                          {input ? "画面の要求項目" : "正式API項目"}
+                        </th>
+                        <th className="p-2" scope="col">
+                          {input ? "正式API項目" : "画面の要求項目"}
+                        </th>
+                        <th className="p-2" scope="col">
+                          変換・固定値
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {rows.map((item) => {
+                        const contractSelect = (
+                          <>
+                            <select
+                              className={selectClass}
+                              aria-label={`${item.name || "名称未定"}の正式契約`}
+                              value={item.contract_path ?? ""}
+                              disabled={readOnly || !contract}
+                              onChange={(event) =>
+                                update(item.id, {
+                                  contract_path: event.target.value,
+                                  contract_version: event.target.value
+                                    ? api.data?.version
+                                    : null,
+                                })
+                              }
+                            >
+                              <option value="">対応未確定</option>
+                              {item.contract_path &&
+                                !contract?.[direction].some(
+                                  ({ path }) => path === item.contract_path,
+                                ) && (
+                                  <option value={item.contract_path}>
+                                    旧契約の対応先
+                                  </option>
+                                )}
+                              {contract?.[direction].map(({ path, title }) => (
+                                <option value={path} key={path}>
+                                  {title}
+                                </option>
+                              ))}
+                            </select>
+                            {api.data &&
+                              item.contract_version &&
+                              item.contract_version !== api.data?.version && (
+                                <p className="mt-1 text-muted-foreground">
+                                  旧版の対応先を確認してください。
+                                </p>
+                              )}
+                          </>
+                        );
+                        const name = (
+                          <>
+                            <p className="font-medium break-words">
+                              {item.name || "名称未定"}
+                            </p>
+                            {!!item.field_ids?.length && (
+                              <p className="break-words text-muted-foreground">
+                                {fields
+                                  .filter(
+                                    (field) =>
+                                      field.id &&
+                                      item.field_ids?.includes(field.id),
+                                  )
+                                  .map((field) => field.name)
+                                  .join("、")}
+                              </p>
+                            )}
+                            {item.binding && (
+                              <p className="break-words text-muted-foreground">
+                                {item.binding}
+                              </p>
+                            )}
+                          </>
+                        );
+                        return (
+                          <tr key={item.id}>
+                            <td className="p-2 align-top">
+                              {input ? name : contractSelect}
+                            </td>
+                            <td className="p-2 align-top">
+                              {input ? contractSelect : name}
+                            </td>
+                            <td className="p-2 align-top">
+                              <Input
+                                aria-label={`${item.name || "要求項目"}の変換・固定値`}
+                                className="h-8 min-w-24"
+                                readOnly={readOnly}
+                                maxLength={2000}
+                                value={item.transform ?? ""}
+                                onChange={(event) =>
+                                  update(item.id, {
+                                    transform: event.target.value,
+                                  })
+                                }
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
   return (
     <section
       className="space-y-3 rounded-md border p-3"

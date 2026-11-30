@@ -15,6 +15,7 @@ export type Column<T> = {
   choices?: readonly (readonly [string, string])[];
   type?: "text" | "number" | "boolean";
   nullable?: boolean;
+  emptyLabel?: string;
 };
 
 export function DesignGrid<T extends Row>({
@@ -30,6 +31,8 @@ export function DesignGrid<T extends Row>({
   bulkLimit,
   initiallyHidden = [],
   editCell = false,
+  highlightedId,
+  onRowSelect,
 }: {
   rows: T[];
   onChange: (rows: T[]) => void;
@@ -43,6 +46,8 @@ export function DesignGrid<T extends Row>({
   bulkLimit?: number;
   initiallyHidden?: (keyof T & string)[];
   editCell?: boolean;
+  highlightedId?: string;
+  onRowSelect?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<string>();
   const [cellFocus, setCellFocus] = useState<string>();
@@ -291,7 +296,9 @@ export function DesignGrid<T extends Row>({
                 tabIndex={row.id ? -1 : undefined}
                 className={cn(
                   "focus:outline focus:outline-ring",
-                  row.id === selected && "bg-primary/5",
+                  (row.id === selected ||
+                    (row.id && row.id === highlightedId)) &&
+                    "bg-primary/5",
                 )}
               >
                 <td className="p-1">
@@ -300,7 +307,10 @@ export function DesignGrid<T extends Row>({
                     size="icon-sm"
                     aria-label={`${row.name || at + 1}の詳細`}
                     aria-pressed={row.id === selected}
-                    onClick={() => setSelected(row.id)}
+                    onClick={() => {
+                      setSelected(row.id);
+                      if (row.id) onRowSelect?.(row.id);
+                    }}
                   >
                     {at + 1}
                   </Button>
@@ -449,7 +459,12 @@ export function DesignGrid<T extends Row>({
                               : "いいえ"
                             : (column.choices?.find(
                                 ([key]) => key === value,
-                              )?.[1] ?? String(value ?? ""))}
+                              )?.[1] ??
+                              String(
+                                value == null || value === ""
+                                  ? (column.emptyLabel ?? "")
+                                  : value,
+                              ))}
                         </span>
                       ) : column.type === "boolean" ? (
                         <input

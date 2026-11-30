@@ -1,0 +1,156 @@
+import type {
+  CollectionRead,
+  DesignDiagram,
+  DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
+  DesignEdge,
+  DesignNode,
+} from "@/lib/api/generated/model";
+import { readDesignDiagram } from "./workspace";
+
+const graphPageSize = 100;
+const maximumGraphPages = 5;
+
+export async function readScreenGraph(
+  projectId: number,
+  params: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
+  signal?: AbortSignal,
+): Promise<DesignDiagram & { displayedPrimary?: number }> {
+  const getPage = (page: number) =>
+    readDesignDiagram(
+      projectId,
+      {
+        ...params,
+        page,
+        page_size: graphPageSize,
+        include_references: true,
+      },
+      { signal },
+    );
+  const first = await getPage(1);
+  const pageCount = Math.min(
+    maximumGraphPages,
+    Math.ceil(first.total / graphPageSize),
+  );
+  if (pageCount <= 1) return first;
+  const rest = await Promise.all(
+    Array.from({ length: pageCount - 1 }, (_, index) => getPage(index + 2)),
+  );
+  const nodes = new Map<number, DesignNode>();
+  const primary = new Set<number>();
+  const edges = new Map<string, DesignEdge>();
+  for (const packet of [first, ...rest]) {
+    const references = new Set(packet.reference_ids);
+    for (const node of packet.nodes) {
+      if (!references.has(node.id)) {
+        primary.add(node.id);
+        nodes.set(node.id, node);
+      } else if (!primary.has(node.id)) nodes.set(node.id, node);
+    }
+    for (const edge of packet.edges)
+      edges.set(`${edge.source_id}:${edge.id}`, edge);
+  }
+  return {
+    ...first,
+    nodes: [...nodes.values()].sort((left, right) => left.id - right.id),
+    edges: [...edges.values()],
+    reference_ids: [...nodes.keys()].filter((id) => !primary.has(id)),
+    has_more_references: [first, ...rest].some(
+      (packet) => packet.has_more_references,
+    ),
+    displayedPrimary: primary.size,
+  };
+}
+
+export function groupOverview(
+  nodes: DesignNode[],
+  edges: DesignEdge[],
+  collections: CollectionRead[],
+) {
+  const byId = new Map(collections.map((group) => [group.id, group]));
+  function rootOf(id: string) {
+    let group = byId.get(id);
+    const seen = new Set<string>();
+    while (
+      group?.parent_id &&
+      byId.has(group.parent_id) &&
+      !seen.has(group.id)
+    ) {
+      seen.add(group.id);
+      group = byId.get(group.parent_id);
+    }
+    return group?.id;
+  }
+  const keyIds = new Map(
+    ["", ...[...byId.keys()].sort()].map((key, index) => [key, -(index + 1)]),
+  );
+  const keys = new Map<number, string>();
+  const membership = new Map<number, number[]>();
+  const summaries = new Map<
+    number,
+    { sample: DesignNode; count: number; pending: number }
+  >();
+  for (const node of nodes) {
+    const roots = new Set(
+      (node.group_ids ?? []).flatMap((key) => rootOf(key) ?? []),
+    );
+    if (!roots.size) roots.add("");
+    const assigned = [...roots].map((root) => {
+      const id = keyIds.get(root)!;
+      if (node.subtype !== "layout") {
+        keys.set(id, root);
+        summaries.set(id, {
+          sample: node,
+          count: (summaries.get(id)?.count ?? 0) + 1,
+          pending:
+            (summaries.get(id)?.pending ?? 0) + (node.pending_count ?? 0),
+        });
+      }
+      return id;
+    });
+    membership.set(node.id, assigned);
+  }
+  const links = new Map<string, { edge: DesignEdge; count: number }>();
+  for (const edge of edges) {
+    for (const source of membership.get(edge.source_id) ?? []) {
+      for (const target of membership.get(edge.target_id) ?? []) {
+        if (
+          source === target ||
+          !summaries.has(source) ||
+          !summaries.has(target)
+        )
+          continue;
+        const key = `${source}:${target}`;
+        const existing = links.get(key);
+        if (existing) existing.count++;
+        else
+          links.set(key, {
+            edge: {
+              ...edge,
+              id: key,
+              source_id: source,
+              target_id: target,
+              route_placement: null,
+              mode: null,
+            },
+            count: 1,
+          });
+      }
+    }
+  }
+  return {
+    groups: keys,
+    nodes: [...summaries].map(([id, { sample, count, pending }]) => ({
+      ...sample,
+      id,
+      title: byId.get(keys.get(id)!)?.name ?? "未分類",
+      identifier: `${count}画面`,
+      pending_count: pending,
+      field_labels: pending ? [`未確定 ${pending}件`] : [],
+      placement: null,
+    })),
+    edges: [...links.values()].map(({ edge, count }) => ({
+      ...edge,
+      name: `${count}件の遷移`,
+    })),
+  };
+}

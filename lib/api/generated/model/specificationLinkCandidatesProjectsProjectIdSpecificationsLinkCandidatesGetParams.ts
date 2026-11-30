@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetArtifactKind } from "./specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetArtifactKind";
 import type { SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetTargetType } from "./specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetTargetType";
 
 export type SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetParams =
@@ -11,4 +12,5 @@ export type SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandid
     target_type: SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetTargetType;
     /** @maxLength 200 */
     q?: string;
+    artifact_kind?: SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetArtifactKind;
   };

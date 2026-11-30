@@ -49,6 +49,7 @@ import {
   screenKinds,
 } from "../../lib/workspace";
 import { DesignReviewRequestDialog } from "./design-review-requests";
+import { ClassifyScreensDialog } from "./classify-screens-dialog";
 
 type Filters =
   DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams;
@@ -152,6 +153,8 @@ export function ScreenListTable({
   canCreate,
   groups,
   groupId,
+  unclassified,
+  onUnclassified,
   search,
   page,
   onPage,
@@ -161,6 +164,8 @@ export function ScreenListTable({
   canCreate: boolean;
   groups: CollectionRead[];
   groupId: string;
+  unclassified: boolean;
+  onUnclassified: (value: boolean) => void;
   search: string;
   page: number;
   onPage: (page: number) => void;
@@ -179,6 +184,7 @@ export function ScreenListTable({
   const [batch, setBatch] = useState<ScreenListBatch>(emptyBatch);
   const [paste, setPaste] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [classification, setClassification] = useState<ScreenListRow[]>();
   const viewport = useRef<HTMLDivElement>(null);
   const [range, setRange] = useState({ top: 0, height: 540 });
   const [heights, setHeights] = useState(new Map<number, number>());
@@ -205,6 +211,7 @@ export function ScreenListTable({
   const filters: Filters = {
     q: search,
     group_id: groupId || undefined,
+    unclassified: unclassified || undefined,
     page,
     page_size: 50,
     sort,
@@ -680,6 +687,32 @@ export function ScreenListTable({
         </details>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={unclassified}
+            onChange={(event) => {
+              setSelected(new Set());
+              onUnclassified(event.target.checked);
+            }}
+          />
+          未分類のみ
+        </label>
+        {canEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!checked.length || !!batch.edits.length || save.isPending}
+            title={
+              batch.edits.length
+                ? "一覧の変更を保存してから分類してください"
+                : undefined
+            }
+            onClick={() => setClassification(checked)}
+          >
+            グループに分類{checked.length > 0 && `（${checked.length}）`}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -739,6 +772,24 @@ export function ScreenListTable({
         )}
       </div>
       <FormApiError error={save.error ?? members.error} />
+      {classification && (
+        <ClassifyScreensDialog
+          projectId={projectId}
+          rows={classification}
+          groups={groups}
+          onClose={() => setClassification(undefined)}
+          onSaved={async (count) => {
+            setSelected(new Set());
+            setNotice(`${count}画面の所属を保存しました。`);
+            await Promise.all([
+              cache.invalidateQueries({ queryKey: designKey(projectId) }),
+              cache.invalidateQueries({
+                queryKey: specificationKeys.all(projectId),
+              }),
+            ]);
+          }}
+        />
+      )}
       {notice && (
         <p role="status" className="text-sm">
           {notice}

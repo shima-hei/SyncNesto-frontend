@@ -22,6 +22,7 @@ import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-di
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -89,6 +90,8 @@ import { SpecificationLinks } from "./specification-links";
 import { RelatedSpecifications } from "./related-specifications";
 import {
   DesignDetails,
+  ScreenElementField,
+  ScreenEventSteps,
   designTabs,
   detailsTab,
 } from "./workspace/design-details";
@@ -99,6 +102,12 @@ import { ScreenNavigation } from "./workspace/screen-navigation";
 import { ApiUseSummary } from "./workspace/screen-api-use";
 import { ApiMergePanel } from "./workspace/api-merge-panel";
 import { ScreenRepresentativePreview } from "./workspace/screen-representative-preview";
+import {
+  ScreenDesignWorkspace,
+  type LayoutKind,
+} from "./workspace/screen-design-workspace";
+import { ScreenApiSection } from "./workspace/screen-api-section";
+import { ScreenRelatedWorkspace } from "./workspace/screen-related-workspace";
 import { SharedLayoutUses } from "./workspace/shared-layout-uses";
 import {
   FixedDesignDependencies,
@@ -178,7 +187,7 @@ function SpecificationActions({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button size="sm" variant="outline" className="ml-auto">
-          画面の操作
+          その他
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -200,8 +209,24 @@ function SpecificationActions({
 }
 
 type Draft = { values: Values; original: Values; version: number };
+function focusedLayout(content: ScreenSpecification, path: string | null) {
+  if (!path) return undefined;
+  const parts = path.split("/");
+  const kind: LayoutKind | undefined =
+    parts[1] === "artboards"
+      ? "wireframe"
+      : parts[1] === "mockups"
+        ? "html"
+        : parts[1] === "layout_images"
+          ? "image"
+          : parts[1] === "annotations"
+            ? content.annotations?.find((item) => item.id === parts[2])
+                ?.target_kind
+            : undefined;
+  return kind ? { kind, target: path } : undefined;
+}
 const screenTabs = [
-  ["content", "画面エディタ"],
+  ["content", "画面設計"],
   ["spec", "画面仕様書"],
   ["links", "関連・影響"],
 ] as const;
@@ -211,8 +236,10 @@ const screenSections = [
   ["fields", "項目定義"],
   ["events", "イベント・遷移"],
   ["api", "利用API・要求"],
+  ["references", "画面参照"],
   ["states", "状態・権限"],
   ["pending", "未確定事項"],
+  ["evidence", "実装参照・調査根拠"],
 ] as const;
 
 function DesignEditor({
@@ -294,6 +321,18 @@ function DesignEditor({
   }, [tab]);
   const [treeOpen, setTreeOpen] = useState<boolean>();
   const [specEditing, setSpecEditing] = useState(false);
+  const [selectedPreviewField, setSelectedPreviewField] = useState<string>();
+  const [layoutMode, setLayoutMode] = useState<
+    | {
+        kind: LayoutKind;
+        target?: string;
+      }
+    | undefined
+  >(() =>
+    row.content.type === "screen"
+      ? focusedLayout(row.content, params.get("focus"))
+      : undefined,
+  );
   const [lastScreen, setLastScreen] = useScreenViewPreference<string>(
     projectId,
     "last-screen",
@@ -615,14 +654,34 @@ function DesignEditor({
       event.preventDefault();
   };
   const mobile = useIsMobile();
-  const navigationOpen =
-    treeOpen ??
-    (!mobile && (tab !== "content" || !selectedScreenHasLayout(current)));
-  const details = (section: string, readOnly = !canEdit) => (
+  const navigationOpen = treeOpen ?? false;
+  const startLayout = (kind: LayoutKind, targetId?: string) =>
+    setLayoutMode({
+      kind,
+      target:
+        targetId &&
+        `content/${kind === "wireframe" ? "artboards" : kind === "html" ? "mockups" : "layout_images"}/${targetId}`,
+    });
+  const layoutFocus = layoutMode?.target ?? focused;
+  const changeContent = (content: Values["content"]) =>
+    setDraft({
+      values: { ...current, content },
+      original,
+      version: draft?.version ?? row.version,
+    });
+  const registerScreenApi =
+    canEdit && canRegisterParts && current.title.trim() && !conflict
+      ? relatedSave.mutateAsync
+      : undefined;
+  const details = (
+    section: string,
+    readOnly = !canEdit,
+    editingLayout = false,
+  ) => (
     <DesignDetails
       key={
         section === "events" || section === "content"
-          ? `${section}:${focused ?? ""}`
+          ? `${section}:${editingLayout ? (layoutFocus ?? "") : (focused ?? "")}`
           : section
       }
       projectId={projectId}
@@ -631,13 +690,13 @@ function DesignEditor({
       tab={section}
       readOnly={readOnly}
       canRegisterParts={canRegisterParts}
-      focusPath={focused}
+      focusPath={editingLayout ? layoutFocus : focused}
+      startLayout={editingLayout ? layoutMode?.kind : undefined}
+      layoutOnly={editingLayout}
+      selectedPreviewField={tab === "spec" ? selectedPreviewField : undefined}
+      onPreviewField={tab === "spec" ? setSelectedPreviewField : undefined}
       focusQuote={focusedQuote}
-      registerApi={
-        !readOnly && canRegisterParts && current.title.trim() && !conflict
-          ? relatedSave.mutateAsync
-          : undefined
-      }
+      registerApi={!readOnly ? registerScreenApi : undefined}
       defaultGroup={selectedGroups[0]}
       openSpecification={() => chooseTab("spec")}
       openField={(id) => {
@@ -646,8 +705,19 @@ function DesignEditor({
         chooseTab("fields", path);
       }}
       openCanvas={(boardId, componentId) => {
+        if (tab === "spec" && current.content.type === "screen") {
+          const fieldId = current.content.artboards
+            ?.find((board) => board.id === boardId)
+            ?.components?.find((item) => item.id === componentId)?.field_id;
+          if (fieldId) setSelectedPreviewField(fieldId);
+          document
+            .getElementById("screen-spec-layout")
+            ?.scrollIntoView({ block: "start" });
+          return;
+        }
         const path = `content/artboards/${boardId}/components/${componentId}/name`;
         setFocused(path);
+        setLayoutMode({ kind: "wireframe", target: path });
         chooseTab("content", path);
       }}
       onChange={(values) =>
@@ -658,7 +728,13 @@ function DesignEditor({
     />
   );
   const editor = (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div
+      className={
+        row.kind === "screen"
+          ? "flex min-w-0 flex-col gap-2.5"
+          : "flex min-w-0 flex-col gap-4"
+      }
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Link
           href={`${specificationHref(projectId)}?kind=${row.kind}`}
@@ -804,46 +880,31 @@ function DesignEditor({
             次版の下書き
           </Button>
         )}
-        <SpecificationActions condensed={mobile && row.kind === "screen"}>
-          {row.kind === "screen" && (
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => chooseTab("review")}
-              >
-                コメント
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => chooseTab("history")}
-              >
-                版履歴
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-pressed={navigationOpen}
-                onClick={() => setTreeOpen(!navigationOpen)}
-              >
-                画面構成
-              </Button>
-              <Button asChild size="sm" variant="ghost">
-                <Link
-                  onNavigate={guardNavigation}
-                  href={`${specificationHref(projectId)}?kind=screen&screen=${row.id}`}
-                >
-                  この画面の遷移
-                </Link>
-              </Button>
-            </>
-          )}
+        {row.kind === "screen" && (
+          <>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => chooseTab("review")}
+            >
+              コメント
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => chooseTab("history")}
+            >
+              版履歴
+            </Button>
+          </>
+        )}
+        <SpecificationActions condensed={row.kind === "screen"}>
           <ArtifactReleaseLink
             projectId={projectId}
             kind="specification"
             sourceId={row.id}
             version={row.version}
+            label={row.kind === "screen" ? "固定版・添付資料" : undefined}
           />
           <ArtifactPublicationLink
             projectId={projectId}
@@ -965,7 +1026,29 @@ function DesignEditor({
           </section>
         </div>
       )}
-      {tab === "links" ? (
+      {(tab === "links" || tab === "impact") &&
+      current.content.type === "screen" ? (
+        <ScreenRelatedWorkspace
+          key={tab}
+          projectId={projectId}
+          id={row.id}
+          content={current.content}
+          canEdit={canEdit}
+          defaultView={tab === "impact" ? "impact" : "related"}
+          onChange={(next) => changeContent({ ...next, type: "screen" })}
+          onReview={canEdit ? review : undefined}
+          onFocus={(path) => {
+            const section = detailsTab("screen", path);
+            if (
+              canEdit &&
+              ["basic", "fields", "events", "states"].includes(section)
+            )
+              setSpecEditing(true);
+            setFocused(path);
+            chooseTab(section, path);
+          }}
+        />
+      ) : tab === "links" ? (
         <div className="space-y-5">
           <DesignMappings
             projectId={projectId}
@@ -991,16 +1074,6 @@ function DesignEditor({
             targetType="specification"
             targetId={String(row.id)}
           />
-          {current.content.type === "screen" && (
-            <ScreenUsageLinks projectId={projectId} content={current.content} />
-          )}
-          {row.kind === "screen" && (
-            <DesignImpactPanel
-              projectId={projectId}
-              id={row.id}
-              canEdit={canEdit}
-            />
-          )}
         </div>
       ) : tab === "impact" ? (
         <DesignImpactPanel
@@ -1025,6 +1098,8 @@ function DesignEditor({
               onNavigate={(path, quote) => {
                 setFocused(path);
                 setFocusedQuote(quote);
+                if (current.content.type === "screen")
+                  setLayoutMode(focusedLayout(current.content, path));
                 chooseTab(detailsTab(row.kind, path), path);
               }}
               onHistory={(version, path, quote) => {
@@ -1062,20 +1137,48 @@ function DesignEditor({
         </div>
       ) : tab === "spec" && current.content.type === "screen" ? (
         <div className="flex min-w-0 flex-col gap-4 xl:flex-row">
-          <nav
-            aria-label="画面仕様書の目次"
-            className="flex flex-wrap gap-2 self-start rounded-md border bg-muted/25 p-2 text-xs xl:sticky xl:top-3 xl:w-32 xl:shrink-0 xl:flex-col"
-          >
-            {screenSections.map(([key, label]) => (
-              <a
-                className="rounded px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                key={key}
-                href={`#screen-spec-${key}`}
+          <aside className="self-start xl:sticky xl:top-3 xl:w-40 xl:shrink-0">
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={!navigationOpen}
+                onClick={() => setTreeOpen(false)}
               >
-                {label}
-              </a>
-            ))}
-          </nav>
+                目次
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={navigationOpen}
+                onClick={() => setTreeOpen(true)}
+              >
+                画面切替
+              </Button>
+            </div>
+            {navigationOpen ? (
+              <ScreenNavigation
+                projectId={projectId}
+                activeId={row.id}
+                onNavigate={guardNavigation}
+              />
+            ) : (
+              <nav
+                aria-label="画面仕様書の目次"
+                className="flex flex-wrap gap-1 rounded-md bg-muted/25 p-2 text-xs xl:flex-col"
+              >
+                {screenSections.map(([key, label]) => (
+                  <a
+                    className="rounded px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    key={key}
+                    href={`#screen-spec-${key}`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            )}
+          </aside>
           <div className="min-w-0 flex-1 space-y-6">
             {canEdit && (
               <div className="flex justify-end border-b pb-2">
@@ -1114,11 +1217,11 @@ function DesignEditor({
                     <dd className="whitespace-pre-wrap">
                       {current.summary || "未定"}
                     </dd>
-                    {current.content.notes && (
+                    {screenNotes(current.content.notes).summary && (
                       <>
                         <dt className="text-muted-foreground">補足</dt>
-                        <dd className="whitespace-pre-wrap">
-                          {current.content.notes}
+                        <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {screenNotes(current.content.notes).summary}
                         </dd>
                       </>
                     )}
@@ -1141,19 +1244,80 @@ function DesignEditor({
                     ))}
                   </dl>
                 ) : key === "api" && current.content.type === "screen" ? (
-                  <ScreenUsageLinks
+                  <ScreenApiSection
                     projectId={projectId}
                     content={current.content}
+                    onEvent={(id) => {
+                      const path = `content/actions/${id}/name`;
+                      setFocused(path);
+                      chooseTab("events", path);
+                    }}
                   />
+                ) : key === "references" &&
+                  current.content.type === "screen" ? (
+                  <div className="space-y-2 text-sm">
+                    <Button size="sm" variant="outline" asChild>
+                      <Link
+                        onNavigate={guardNavigation}
+                        href={`${specificationHref(projectId)}?kind=screen&screen=${row.id}`}
+                      >
+                        この画面の遷移図
+                      </Link>
+                    </Button>
+                    <ul className="space-y-1">
+                      {[
+                        ...new Set(
+                          current.content.transitions?.map(
+                            (item) => item.target_id,
+                          ) ?? [],
+                        ),
+                      ].map((id) => (
+                        <li key={id}>
+                          <Link
+                            className="font-mono text-primary underline"
+                            href={specificationHref(projectId, id)}
+                            onNavigate={guardNavigation}
+                          >
+                            {specificationCode({ id, kind: "screen" })}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => chooseTab("links")}
+                    >
+                      関連情報を開く
+                    </Button>
+                  </div>
+                ) : key === "evidence" && current.content.type === "screen" ? (
+                  current.content.notes && (
+                    <details className="rounded border px-3 py-2 text-sm">
+                      <summary className="cursor-pointer">
+                        {screenNotes(current.content.notes).evidence
+                          ? "実装参照・調査根拠を表示"
+                          : "補足の原文を表示"}
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {current.content.notes}
+                      </p>
+                    </details>
+                  )
                 ) : key === "layout" ? (
                   <ScreenRepresentativePreview
                     projectId={projectId}
                     content={screenWithLayoutPreview(current.content)}
                     readOnly={!canEdit || !specEditing}
                     initialOpen
+                    selectedField={selectedPreviewField}
                     onField={(id) => {
-                      setFocused(`content/fields/${id}/name`);
-                      chooseTab("fields");
+                      setSelectedPreviewField(id);
+                      document
+                        .getElementById(
+                          reviewElementId(`content/fields/${id}/name`),
+                        )
+                        ?.scrollIntoView({ block: "center" });
                     }}
                     onChange={(representative_preview, layout_images) => {
                       if (current.content.type === "screen")
@@ -1203,19 +1367,189 @@ function DesignEditor({
             ))}
           </div>
         </div>
-      ) : tab === "content" &&
-        row.content.type === "screen" &&
-        row.content.screen_kind === "layout" &&
-        current.content.type === "screen" ? (
+      ) : tab === "content" && current.content.type === "screen" ? (
         <div className="space-y-4">
-          <SharedLayoutUses
-            key={row.id}
-            projectId={projectId}
-            layoutId={row.id}
-            transitions={current.content.transitions ?? []}
-            onNavigate={guardNavigation}
-          />
-          {details(tab)}
+          <div hidden={!!layoutMode}>
+            {current.content.screen_kind === "layout" && (
+              <SharedLayoutUses
+                key={row.id}
+                projectId={projectId}
+                layoutId={row.id}
+                transitions={current.content.transitions ?? []}
+                onNavigate={guardNavigation}
+              />
+            )}
+            <ScreenDesignWorkspace
+              projectId={projectId}
+              content={current.content}
+              readOnly={!canEdit}
+              onChange={(content) =>
+                changeContent({ ...content, type: "screen" })
+              }
+              onEditLayout={startLayout}
+              onOpenSpec={() => chooseTab("spec")}
+              switchScreen={
+                <ScreenNavigation
+                  projectId={projectId}
+                  activeId={row.id}
+                  onNavigate={guardNavigation}
+                />
+              }
+              renderInspector={(selection) => {
+                const content = current.content;
+                if (content.type !== "screen") return null;
+                if (selection.type === "field") {
+                  const field = content.fields?.find(
+                    (item) => item.id === selection.id,
+                  );
+                  return (
+                    field && (
+                      <>
+                        <h2 className="text-sm font-semibold">項目仕様</h2>
+                        <ScreenElementField
+                          key={field.id}
+                          projectId={projectId}
+                          groupId={selectedGroups[0]}
+                          field={field}
+                          readOnly={!canEdit}
+                          register={registerScreenApi}
+                          update={(next) =>
+                            changeContent({
+                              ...content,
+                              fields: content.fields?.map((item) =>
+                                item.id === field.id ? next : item,
+                              ),
+                            })
+                          }
+                        />
+                      </>
+                    )
+                  );
+                }
+                if (selection.type === "event") {
+                  const event = content.actions?.find(
+                    (item) => item.id === selection.id,
+                  );
+                  if (!event) return null;
+                  const update = (values: Partial<typeof event>) =>
+                    changeContent({
+                      ...content,
+                      actions: content.actions?.map((item) =>
+                        item.id === event.id ? { ...item, ...values } : item,
+                      ),
+                    });
+                  return (
+                    <div className="space-y-2 text-sm">
+                      <h2 className="text-sm font-semibold">イベント仕様</h2>
+                      <label className="grid gap-1">
+                        イベント名
+                        <Input
+                          value={event.name}
+                          readOnly={!canEdit}
+                          maxLength={200}
+                          onChange={(input) =>
+                            update({ name: input.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="grid gap-1">
+                        トリガー
+                        <Input
+                          value={event.trigger ?? ""}
+                          readOnly={!canEdit}
+                          onChange={(input) =>
+                            update({ trigger: input.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="grid gap-1">
+                        対象項目
+                        <select
+                          className="h-8 min-w-0 rounded border bg-background px-2"
+                          disabled={!canEdit}
+                          value={event.field_id ?? ""}
+                          onChange={(input) =>
+                            update({ field_id: input.target.value || null })
+                          }
+                        >
+                          <option value="">画面全体</option>
+                          {content.fields?.map((field) => (
+                            <option key={field.id} value={field.id}>
+                              {field.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <ScreenEventSteps
+                        key={event.id}
+                        compact
+                        projectId={projectId}
+                        groupId={selectedGroups[0]}
+                        content={content}
+                        event={event}
+                        readOnly={!canEdit}
+                        register={registerScreenApi}
+                        onReview={canEdit ? review : undefined}
+                        onChange={(next) =>
+                          changeContent({ ...next, type: "screen" })
+                        }
+                      />
+                    </div>
+                  );
+                }
+                if (selection.type === "layout")
+                  return (
+                    <>
+                      <h2 className="text-sm font-semibold">レイアウト</h2>
+                      <p className="text-sm text-muted-foreground">
+                        中央のレイアウトから項目やイベントを選択できます。
+                      </p>
+                      <Button size="sm" variant="ghost" asChild>
+                        <Link
+                          onNavigate={guardNavigation}
+                          href={`${specificationHref(projectId)}?kind=screen&screen=${row.id}`}
+                        >
+                          この画面の遷移
+                        </Link>
+                      </Button>
+                    </>
+                  );
+                return (
+                  <>
+                    <h2 className="text-sm font-semibold">
+                      {selection.type === "states" ? "状態・権限" : "基本情報"}
+                    </h2>
+                    <div className="[&>section]:grid-cols-1 [&>section>*]:col-span-1">
+                      {details(selection.type)}
+                    </div>
+                  </>
+                );
+              }}
+            />
+          </div>
+          {layoutMode && (
+            <section
+              className="min-w-0 space-y-3"
+              aria-label="専用レイアウト編集"
+            >
+              <header className="flex flex-wrap items-center gap-2 border-b pb-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setLayoutMode(undefined)}
+                >
+                  画面設計へ戻る
+                </Button>
+                <h2 className="mr-auto text-base font-semibold">
+                  レイアウト編集
+                </h2>
+                <Button size="sm" onClick={() => setLayoutMode(undefined)}>
+                  編集完了
+                </Button>
+              </header>
+              {details(tab, !canEdit, true)}
+            </section>
+          )}
         </div>
       ) : (
         details(tab)
@@ -1309,39 +1643,7 @@ function DesignEditor({
       )}
     </div>
   );
-  return row.kind === "screen" && !inline ? (
-    <div
-      className={
-        navigationOpen
-          ? "flex min-w-0 flex-col gap-3 md:flex-row md:items-start"
-          : "min-w-0"
-      }
-    >
-      {navigationOpen && (
-        <ScreenNavigation
-          projectId={projectId}
-          activeId={row.id}
-          onNavigate={guardNavigation}
-        />
-      )}
-      <div className="min-w-0 flex-1" key="screen-editor">
-        {editor}
-      </div>
-    </div>
-  ) : (
-    editor
-  );
-}
-
-function selectedScreenHasLayout(values: Values) {
-  return (
-    values.content.type === "screen" &&
-    Boolean(
-      values.content.artboards?.length ||
-      values.content.mockups?.length ||
-      values.content.representative_preview,
-    )
-  );
+  return editor;
 }
 
 function screenWithLayoutPreview(
@@ -1361,76 +1663,17 @@ function screenWithLayoutPreview(
   };
 }
 
-function ScreenUsageLinks({
-  projectId,
-  content,
-}: {
-  projectId: number;
-  content: ScreenSpecification;
-}) {
-  const calls = (content.actions ?? []).flatMap((event) =>
-    (event.steps ?? [])
-      .filter((step) => step.kind === "api" && step.specification_id)
-      .map((step) => ({ event, step })),
-  );
-  const options = (content.fields ?? []).filter(
-    (field) => field.options_api_id,
-  );
-  const transitions = content.transitions ?? [];
-  return (
-    <section className="space-y-2 text-sm" aria-label="設計内容からの関連">
-      <h3 className="font-medium">設計内容からの関連</h3>
-      {!calls.length && !options.length && !transitions.length && (
-        <p className="text-muted-foreground">
-          関連するAPIや遷移先があると、ここに表示されます。
-        </p>
-      )}
-      <ul className="divide-y rounded-md border empty:hidden">
-        {calls.map(({ event, step }) => (
-          <li
-            key={`${event.id}:${step.id}`}
-            className="flex flex-wrap items-baseline gap-2 px-3 py-2"
-          >
-            <Link
-              className="font-mono text-primary underline"
-              href={`${specificationHref(projectId, step.specification_id!)}?tab=usage`}
-            >
-              API-{step.specification_id}
-            </Link>
-            <span>
-              {event.name || "名称未定のイベント"} /{" "}
-              {step.name || "API呼び出し"}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              利用要求 {step.api_use?.items?.length ?? 0}件
-            </span>
-          </li>
-        ))}
-        {options.map((field) => (
-          <li key={field.id} className="flex flex-wrap gap-2 px-3 py-2">
-            <Link
-              className="font-mono text-primary underline"
-              href={`${specificationHref(projectId, field.options_api_id!)}?tab=usage`}
-            >
-              API-{field.options_api_id}
-            </Link>
-            <span>{field.name}の選択肢</span>
-          </li>
-        ))}
-        {transitions.map((edge) => (
-          <li key={edge.id} className="flex flex-wrap gap-2 px-3 py-2">
-            <Link
-              className="font-mono text-primary underline"
-              href={specificationHref(projectId, edge.target_id)}
-            >
-              SCR-{edge.target_id}
-            </Link>
-            <span>{edge.name || "画面遷移"}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+function screenNotes(notes: string | undefined) {
+  const source = notes ?? "";
+  const marker =
+    /^\s*(?:実装参照|調査根拠|根拠[：:]|稼働版ソース|\d{4}稼働版|コミット[：:]|ソースパス[：:])/m.exec(
+      source,
+    );
+  const purpose = (marker ? source.slice(0, marker.index) : source).trim();
+  return {
+    summary: purpose.length > 300 ? `${purpose.slice(0, 300)}…` : purpose,
+    evidence: !!marker,
+  };
 }
 
 function DesignHistory({
@@ -1448,7 +1691,11 @@ function DesignHistory({
 }) {
   const [version, setVersion] = useState(initialVersion);
   const [tab, setTab] = useState(
-    focusPath ? detailsTab(row.kind, focusPath) : "content",
+    focusPath
+      ? detailsTab(row.kind, focusPath)
+      : row.kind === "screen"
+        ? "screen-spec"
+        : "content",
   );
   const revisions = useQuery({
     queryKey: [...specificationKeys.detail(projectId, row.id), "history"],
@@ -1487,7 +1734,7 @@ function DesignHistory({
             size="sm"
             onClick={() => {
               setVersion(entry.number);
-              setTab("content");
+              setTab(row.kind === "screen" ? "screen-spec" : "content");
             }}
           >
             版 {entry.number} · {formatDateTime(entry.created_at)}
@@ -1516,7 +1763,13 @@ function DesignHistory({
             </p>
           )}
           <div className="flex flex-wrap gap-1">
-            {designTabs[past.kind].map(([key, label]) => (
+            {(past.kind === "screen"
+              ? [
+                  ["screen-spec", "画面仕様書"],
+                  ["content", "レイアウト原本"],
+                ]
+              : designTabs[past.kind]
+            ).map(([key, label]) => (
               <Button
                 size="sm"
                 key={key}
@@ -1545,7 +1798,18 @@ function DesignHistory({
               </Button>
             )}
           </div>
-          {tab === "fixed-dependencies" ? (
+          {(tab === "screen-spec" ||
+            (past.kind === "screen" &&
+              ["basic", "fields", "events", "states"].includes(tab))) &&
+          past.content.type === "screen" ? (
+            <FixedScreenSpecification
+              key={past.version}
+              projectId={projectId}
+              past={past}
+              content={past.content}
+              focusPath={focusPath}
+            />
+          ) : tab === "fixed-dependencies" ? (
             <FixedDesignDependencies
               key={past.version}
               projectId={projectId}
@@ -1584,5 +1848,151 @@ function DesignHistory({
         </div>
       )}
     </section>
+  );
+}
+
+function FixedScreenSpecification({
+  projectId,
+  past,
+  content,
+  focusPath,
+}: {
+  projectId: number;
+  past: DesignSnapshot;
+  content: ScreenSpecification;
+  focusPath?: string | null;
+}) {
+  const [field, setField] = useState<string>();
+  const api = past.dependencies?.filter((item) => item.kind === "api") ?? [];
+  const references =
+    past.dependencies?.filter((item) => item.kind === "screen") ?? [];
+  const values = initialValues("screen", past);
+  return (
+    <div className="flex min-w-0 flex-col gap-3 xl:flex-row">
+      <nav
+        aria-label="固定版仕様の目次"
+        className="flex flex-wrap gap-1 self-start rounded-md bg-muted/30 p-2 text-xs xl:sticky xl:top-3 xl:w-40 xl:flex-col"
+      >
+        {screenSections
+          .filter(([key]) => key !== "pending")
+          .map(([key, label]) => (
+            <a
+              key={key}
+              className="rounded px-2 py-1 hover:bg-accent"
+              href={`#fixed-screen-${past.version}-${key}`}
+            >
+              {label}
+            </a>
+          ))}
+      </nav>
+      <div className="min-w-0 flex-1 space-y-4">
+        {screenSections
+          .filter(([key]) => key !== "pending")
+          .map(([key, label]) => (
+            <section
+              className="min-w-0 scroll-mt-4 space-y-2"
+              key={key}
+              id={`fixed-screen-${past.version}-${key}`}
+            >
+              <h3 className="border-b pb-1 text-sm font-semibold">{label}</h3>
+              {key === "basic" ? (
+                <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[6rem_1fr]">
+                  <dt>画面名</dt>
+                  <dd>{past.title}</dd>
+                  <dt>目的</dt>
+                  <dd className="whitespace-pre-wrap break-words">
+                    {past.summary || "未定"}
+                  </dd>
+                  <dt>画面種別</dt>
+                  <dd>{screenKinds[content.screen_kind ?? "other"]}</dd>
+                  <dt>URL</dt>
+                  <dd className="font-mono break-all">
+                    {content.route || "未定"}
+                  </dd>
+                </dl>
+              ) : key === "layout" ? (
+                <ScreenRepresentativePreview
+                  projectId={projectId}
+                  content={screenWithLayoutPreview(values.content)}
+                  readOnly
+                  initialOpen
+                  selectedField={field}
+                  onChange={() => undefined}
+                  onField={(id) => {
+                    setField(id);
+                    document
+                      .getElementById(
+                        reviewElementId(`content/fields/${id}/name`),
+                      )
+                      ?.scrollIntoView({ block: "center" });
+                  }}
+                />
+              ) : key === "api" ? (
+                api.length ? (
+                  <ul className="divide-y text-sm">
+                    {api.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex flex-wrap gap-2 py-1 break-words"
+                      >
+                        <span>{item.title}</span>
+                        <span className="text-muted-foreground">
+                          版 {item.version}
+                        </span>
+                        {item.api_contract && (
+                          <span>
+                            {item.api_contract.defined
+                              ? `${item.api_contract.method} ${item.api_contract.path}`
+                              : "契約未確定"}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    この版に固定したAPI契約情報はありません。利用要求はイベントから確認できます。
+                  </p>
+                )
+              ) : key === "references" ? (
+                <ul className="space-y-1 text-sm">
+                  {references.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        className="text-primary underline"
+                        href={`${specificationHref(projectId, item.id)}?tab=history&version=${item.version}`}
+                      >
+                        {item.title} · 版 {item.version}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : key === "evidence" ? (
+                content.notes && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer">原文を表示</summary>
+                    <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {content.notes}
+                    </p>
+                  </details>
+                )
+              ) : (
+                <DesignDetails
+                  projectId={projectId}
+                  id={past.id}
+                  values={values}
+                  readOnly
+                  revision={past.version}
+                  tab={key}
+                  focusPath={focusPath}
+                  selectedPreviewField={field}
+                  onPreviewField={setField}
+                  onChange={() => undefined}
+                />
+              )}
+            </section>
+          ))}
+      </div>
+    </div>
   );
 }

@@ -104,13 +104,18 @@ function detour(
   b: Point,
   obstacles: Rect[],
   initialAxis: number,
+  penalty: (a: Point, b: Point) => number = () => 0,
 ): Point[] | undefined {
   const xs = [
     ...new Set([a.x, b.x, ...obstacles.flatMap((r) => [r.x, r.x + r.width])]),
-  ].sort((l, r) => l - r);
+  ]
+    .filter((value) => value >= 0)
+    .sort((l, r) => l - r);
   const ys = [
     ...new Set([a.y, b.y, ...obstacles.flatMap((r) => [r.y, r.y + r.height])]),
-  ].sort((l, r) => l - r);
+  ]
+    .filter((value) => value >= 0)
+    .sort((l, r) => l - r);
   type State = {
     x: number;
     y: number;
@@ -183,7 +188,10 @@ function detour(
       const next = { x: xs[x], y: ys[y] };
       const axis = dx ? 0 : 1;
       const cost =
-        state.cost + distance(point, next) + (axis === state.axis ? 0 : 24);
+        state.cost +
+        distance(point, next) +
+        penalty(point, next) +
+        (axis === state.axis ? 0 : 24);
       const nextKey = key(x, y, axis);
       if (
         cost >= (best.get(nextKey) ?? Infinity) ||
@@ -203,6 +211,50 @@ function detour(
   }
 }
 
+export type RouteSegment = {
+  horizontal: boolean;
+  axis: number;
+  start: number;
+  end: number;
+};
+
+function segment(a: Point, b: Point): RouteSegment {
+  const horizontal = a.y === b.y;
+  const start = horizontal ? a.x : a.y;
+  const end = horizontal ? b.x : b.y;
+  return {
+    horizontal,
+    axis: horizontal ? a.y : a.x,
+    start: Math.min(start, end),
+    end: Math.max(start, end),
+  };
+}
+
+export function pathSegments(points: Point[]): RouteSegment[] {
+  return points.slice(1).map((point, i) => segment(points[i], point));
+}
+
+function congestion(a: Point, b: Point, occupied: RouteSegment[]) {
+  const next = segment(a, b);
+  let cost = 0;
+  for (const other of occupied) {
+    if (next.horizontal === other.horizontal) {
+      const gap = Math.abs(next.axis - other.axis);
+      if (gap >= clearance) continue;
+      const overlap =
+        Math.min(next.end, other.end) - Math.max(next.start, other.start);
+      if (overlap > 0) cost += overlap * (gap === 0 ? 6 : 1 - gap / clearance);
+    } else if (
+      next.start < other.axis &&
+      other.axis < next.end &&
+      other.start < next.axis &&
+      next.axis < other.end
+    )
+      cost += 32;
+  }
+  return cost;
+}
+
 export function routeConnection(
   source: Rect,
   target: Rect,
@@ -212,9 +264,10 @@ export function routeConnection(
     lane?: number;
     manual?: ManualRoute;
     ports?: [Port, Port];
+    occupied?: RouteSegment[];
   } = {},
 ): { points: Point[]; route: ManualRoute } | undefined {
-  const { vertical, lane = 0, manual } = options;
+  const { vertical, lane = 0, manual, occupied = [] } = options;
   const obstacles = nodes.map(inflate);
   const sourceOthers = nodes.filter((node) => node !== source);
   const targetOthers = nodes.filter((node) => node !== target);
@@ -230,7 +283,11 @@ export function routeConnection(
         : ["left", "right"];
   const alternatives: [Port, Port][] = [
     preferred,
-    ...ports.flatMap((from) => ports.map((to): [Port, Port] => [from, to])),
+    ...ports.flatMap((from) =>
+      ports.flatMap((to): [Port, Port][] =>
+        from === preferred[0] && to === preferred[1] ? [] : [[from, to]],
+      ),
+    ),
   ];
   const pairs = manual
     ? [[manual.source_port, manual.target_port] as [Port, Port]]
@@ -281,19 +338,45 @@ export function routeConnection(
     if (valid(path)) return finish(candidate, path);
     return;
   }
-  for (const candidate of candidates) {
-    const direct = shortRoutes(candidate.a, candidate.b).find(valid);
-    if (direct) return finish(candidate, direct);
+  const penalty = (a: Point, b: Point) => congestion(a, b, occupied);
+  let best:
+    | { result: ReturnType<typeof finish>; cost: number; congestion: number }
+    | undefined;
+  function consider(candidate: (typeof candidates)[number], path: Point[]) {
+    if (!valid(path)) return;
+    const result = finish(candidate, path);
+    const crowded = result.points
+      .slice(1)
+      .reduce((sum, point, i) => sum + penalty(result.points[i], point), 0);
+    const length = result.points
+      .slice(1)
+      .reduce((sum, point, i) => sum + distance(result.points[i], point), 0);
+    const cost =
+      length +
+      crowded +
+      (result.points.length - 2) * 24 +
+      (candidate === candidates[0] ? 0 : 18);
+    if (!best || cost < best.cost) best = { result, cost, congestion: crowded };
   }
-  for (const candidate of candidates.slice(0, 6)) {
+  for (const candidate of candidates) {
+    for (const path of shortRoutes(candidate.a, candidate.b))
+      consider(candidate, path);
+    if (best?.result.points.length === 2 && !best.congestion)
+      return best.result;
+  }
+  if (best && best.congestion <= 36) return best.result;
+  for (const candidate of candidates.slice(0, best ? 3 : candidates.length)) {
     const path = detour(
       candidate.a,
       candidate.b,
       obstacles,
       directions[candidate.source_port].x ? 0 : 1,
+      penalty,
     );
-    if (path && valid(path)) return finish(candidate, path);
+    if (path) consider(candidate, path);
+    if (best && best.congestion <= 36) break;
   }
+  return best?.result;
 }
 
 export function moveSegment(
@@ -397,6 +480,7 @@ export function layoutScreenDiagram(
   ids: number[],
   edges: { source_id: number; target_id: number }[],
   vertical: boolean,
+  sizes?: Map<number, Pick<Rect, "width" | "height">>,
 ): Map<number, Point> {
   const ordered = new Set(ids);
   const outgoing = new Map<number, number[]>();
@@ -427,9 +511,19 @@ export function layoutScreenDiagram(
   for (const [id, rank] of ranks) buckets[rank % buckets.length].push(id);
   const count = Math.max(0, ...buckets.map((bucket) => bucket.length));
   const positions = new Map<number, Point>();
+  const maxWidth =
+    sizes && Math.max(212, ...[...sizes.values()].map((size) => size.width));
+  const maxHeight =
+    sizes && Math.max(96, ...[...sizes.values()].map((size) => size.height));
   const coordinate = (column: number, row: number) => ({
-    x: 36 + (vertical ? row : column) * 306,
-    y: 42 + (vertical ? column : row) * 158,
+    x:
+      36 +
+      (vertical ? row : column) *
+        (maxWidth ? maxWidth + (vertical ? 40 : 100) : 306),
+    y:
+      42 +
+      (vertical ? column : row) *
+        (maxHeight ? maxHeight + (vertical ? 100 : 40) : 158),
   });
   for (const [column, bucket] of buckets.entries())
     bucket.forEach((id, row) => positions.set(id, coordinate(column, row)));

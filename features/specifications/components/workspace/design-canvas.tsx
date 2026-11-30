@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -35,12 +38,21 @@ import {
   layoutScreenDiagram,
   moveSegment,
   orthogonalPreview,
+  pathSegments,
   polylinePath,
   removeBends,
   routeConnection,
   type ManualRoute,
   type Port,
+  type RouteSegment,
 } from "../../lib/orthogonal-route";
+import {
+  legalScreenMove,
+  placeScreenLabels,
+  resolveScreenPositions,
+  screenNodeWidth,
+  type Size,
+} from "../../lib/screen-diagram-geometry";
 
 type Position = { x: number; y: number };
 type DiagramNode = Pick<
@@ -57,12 +69,22 @@ type DiagramNode = Pick<
   | "thumbnail_image_id"
   | "subtype"
 >;
-const nodeWidth = 212;
+const nodeWidth = screenNodeWidth;
 const nodeHeight = 96;
 const step = 12;
+const edgeKey = (edge: DesignEdge) => `${edge.source_id}:${edge.id}`;
 
 function defaultPosition(index: number): Position {
   return { x: 36 + (index % 3) * 294, y: 40 + Math.floor(index / 3) * 194 };
+}
+
+function shifted(positions: Map<number, Position>, x: number, y: number) {
+  return new Map(
+    [...positions].map(([id, start]) => [
+      id,
+      { x: Math.max(0, start.x + x), y: Math.max(0, start.y + y) },
+    ]),
+  );
 }
 
 export function DesignCanvas({
@@ -163,9 +185,12 @@ export function DesignCanvas({
     route: ManualRoute;
   }>();
   const [routeError, setRouteError] = useState<string>();
+  const [layoutError, setLayoutError] = useState<string>();
   const [routeUndo, setRouteUndo] = useState<{
     key: string;
-    route: ManualRoute | null;
+    before: ManualRoute | null;
+    after: ManualRoute | null;
+    state: "before" | "after";
   }>();
   const [segmentIndex, setSegmentIndex] = useState(0);
   const [routePreview, setRoutePreview] = useState<{
@@ -183,18 +208,135 @@ export function DesignCanvas({
   const [offset, setOffset] = useState<
     (Position & { ids: Map<number, Position> }) | null
   >(null);
-  const defaults = screenDiagram
-    ? layoutScreenDiagram(
-        nodes.map((node) => node.id),
-        edges,
-        vertical,
-      )
-    : undefined;
-  const positions = new Map(
-    nodes.map((node, index) => [
-      node.id,
-      node.placement ?? defaults?.get(node.id) ?? defaultPosition(index),
-    ]),
+  const [measured, setMeasured] = useState<Map<number, Size>>(() => new Map());
+  const [textSizes, setTextSizes] = useState<Map<string, Size>>(
+    () => new Map(),
+  );
+  useLayoutEffect(() => {
+    const element = stage.current;
+    if (!screenDiagram || !element) return;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+    const measure = () => {
+      context.font = `11px ${getComputedStyle(element).fontFamily}`;
+      const sizes = new Map(
+        [...new Set(edges.map((edge) => edge.name))].map((label) => {
+          const bounds = context.measureText(label);
+          return [
+            label,
+            {
+              width: Math.ceil(bounds.width) + 8,
+              height: Math.max(
+                18,
+                Math.ceil(
+                  bounds.actualBoundingBoxAscent +
+                    bounds.actualBoundingBoxDescent,
+                ) + 8,
+              ),
+            },
+          ] as const;
+        }),
+      );
+      setTextSizes((previous) =>
+        previous.size === sizes.size &&
+        [...sizes].every(([label, size]) => {
+          const before = previous.get(label);
+          return before?.width === size.width && before.height === size.height;
+        })
+          ? previous
+          : sizes,
+      );
+    };
+    measure();
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => document.fonts.removeEventListener("loadingdone", measure);
+  }, [edges, screenDiagram]);
+  useLayoutEffect(() => {
+    if (!screenDiagram || !stage.current) return;
+    const targets = [
+      ...stage.current.querySelectorAll<HTMLElement>("[data-screen-node-id]"),
+    ];
+    const report = () => {
+      const next = new Map(
+        targets.map((element) => [
+          Number(element.dataset.screenNodeId),
+          { width: element.offsetWidth, height: element.offsetHeight },
+        ]),
+      );
+      setMeasured((previous) =>
+        previous.size === next.size &&
+        [...next].every(([id, size]) => {
+          const old = previous.get(id);
+          return size.width === old?.width && size.height === old.height;
+        })
+          ? previous
+          : next,
+      );
+    };
+    report();
+    const observer = new ResizeObserver(report);
+    targets.forEach((element) =>
+      observer.observe(element, { box: "border-box" }),
+    );
+    return () => observer.disconnect();
+  }, [nodes, screenDiagram, previewNodes]);
+  const sizes = useMemo(
+    () =>
+      new Map(
+        nodes.map((node) => [
+          node.id,
+          {
+            width: measured.get(node.id)?.width || nodeWidth,
+            height: Math.max(
+              previewNodes && node.id > 0 ? 108 : nodeHeight,
+              measured.get(node.id)?.height ?? 0,
+            ),
+          },
+        ]),
+      ),
+    [measured, nodes, previewNodes],
+  );
+  const defaults = useMemo(
+    () =>
+      screenDiagram
+        ? layoutScreenDiagram(
+            nodes.map((node) => node.id),
+            edges,
+            vertical,
+            sizes,
+          )
+        : undefined,
+    [nodes, edges, vertical, screenDiagram, sizes],
+  );
+  const resolved = useMemo(
+    () =>
+      defaults
+        ? resolveScreenPositions(
+            sizes,
+            defaults,
+            new Map(
+              nodes.flatMap((node) =>
+                node.placement ? [[node.id, node.placement]] : [],
+              ),
+            ),
+            vertical,
+          )
+        : undefined,
+    [defaults, nodes, sizes, vertical],
+  );
+  const positions = useMemo(
+    () =>
+      resolved?.placed ??
+      new Map(
+        nodes.map((node, index) => [
+          node.id,
+          {
+            ...sizes.get(node.id)!,
+            ...(node.placement ?? defaultPosition(index)),
+          },
+        ]),
+      ),
+    [resolved, nodes, sizes],
   );
   const detailHref = (node: DiagramNode) => {
     const href = specificationHref(projectId, node.id);
@@ -202,27 +344,31 @@ export function DesignCanvas({
   };
   const selectedNode =
     selected.size === 1 && nodes.find((node) => selected.has(node.id));
-  const point = (id: number): Position => {
-    const start = positions.get(id) ?? defaultPosition(0);
-    return offset?.ids.has(id)
-      ? {
-          x: Math.max(0, start.x + offset.x),
-          y: Math.max(0, start.y + offset.y),
-        }
-      : start;
-  };
+  const point = useCallback(
+    (id: number): Position => {
+      const start = positions.get(id) ?? defaultPosition(0);
+      return offset?.ids.has(id)
+        ? {
+            x: Math.max(0, start.x + offset.x),
+            y: Math.max(0, start.y + offset.y),
+          }
+        : start;
+    },
+    [offset, positions],
+  );
   const width = Math.max(
     780,
-    ...nodes.map((node) => point(node.id).x + nodeWidth + 44),
+    ...nodes.map((node) => point(node.id).x + sizes.get(node.id)!.width + 52),
   );
   const height = Math.max(
     520,
-    ...nodes.map((node) => point(node.id).y + nodeHeight + 88),
+    ...nodes.map((node) => point(node.id).y + sizes.get(node.id)!.height + 88),
   );
   const save = (entries: Iterable<[number, Position]>) => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
-    const values = Array.from(entries, ([specification_id, position]) => ({
-      ...position,
+    const values = Array.from(entries, ([specification_id, { x, y }]) => ({
+      x,
+      y,
       specification_id,
       version: byId.get(specification_id)?.placement?.version ?? 0,
     }));
@@ -232,6 +378,7 @@ export function DesignCanvas({
     if (event.button !== 0 || busy || !canEdit || referenceIds.has(node.id))
       return;
     event.stopPropagation();
+    setLayoutError(undefined);
     const ids = selected.has(node.id) ? selected : new Set([node.id]);
     if (!selected.has(node.id)) onSelect(node.id, false);
     drag.current = {
@@ -249,24 +396,28 @@ export function DesignCanvas({
   function move(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (current?.pointer !== event.pointerId) return;
-    setOffset({
-      x: Math.round((event.clientX - current.x) / zoom),
-      y: Math.round((event.clientY - current.y) / zoom),
-      ids: current.positions,
-    });
+    const x = Math.round((event.clientX - current.x) / zoom);
+    const y = Math.round((event.clientY - current.y) / zoom);
+    if (
+      !screenDiagram ||
+      legalScreenMove(positions, shifted(current.positions, x, y))
+    ) {
+      setOffset({ x, y, ids: current.positions });
+    }
   }
   function finish(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (current?.pointer !== event.pointerId) return;
     const x = Math.round((event.clientX - current.x) / zoom / step) * step;
     const y = Math.round((event.clientY - current.y) / zoom / step) * step;
-    if (x || y)
-      save(
-        Array.from(current.positions, ([id, start]) => [
-          id,
-          { x: Math.max(0, start.x + x), y: Math.max(0, start.y + y) },
-        ]),
-      );
+    const next = shifted(current.positions, x, y);
+    if (x || y) {
+      if (!screenDiagram || legalScreenMove(positions, next)) save(next);
+      else
+        setLayoutError(
+          "画面が重なるため移動しませんでした。空いている位置へ移動してください。",
+        );
+    }
     drag.current = null;
     setOffset(null);
   }
@@ -281,15 +432,11 @@ export function DesignCanvas({
     if (!delta || busy) return;
     event.preventDefault();
     const previous = point(node.id);
-    save([
-      [
-        node.id,
-        {
-          x: Math.max(0, previous.x + delta.x),
-          y: Math.max(0, previous.y + delta.y),
-        },
-      ],
-    ]);
+    const next = shifted(new Map([[node.id, previous]]), delta.x, delta.y);
+    if (!screenDiagram || legalScreenMove(positions, next)) {
+      setLayoutError(undefined);
+      save(next);
+    } else setLayoutError("隣の画面と重なるため移動できません。");
   }
   function connectionTarget(clientX: number, clientY: number) {
     const node = document
@@ -345,58 +492,102 @@ export function DesignCanvas({
     );
     area.scrollTo(0, 0);
   };
-  const rectangles = new Map(
-    nodes.map((node) => [
-      node.id,
-      { ...point(node.id), width: nodeWidth, height: nodeHeight },
-    ]),
+  const rectangles = useMemo(
+    () =>
+      new Map(
+        nodes.map((node) => [
+          node.id,
+          { ...point(node.id), ...sizes.get(node.id)! },
+        ]),
+      ),
+    [nodes, point, sizes],
   );
-  const obstacles = [...rectangles.values()];
-  const visible = new Set(rectangles.keys());
-  const connections = edges.filter(
-    (edge) => visible.has(edge.source_id) && visible.has(edge.target_id),
+  const obstacles = useMemo(() => [...rectangles.values()], [rectangles]);
+  const connections = useMemo(
+    () =>
+      edges.filter(
+        (edge) =>
+          rectangles.has(edge.source_id) && rectangles.has(edge.target_id),
+      ),
+    [edges, rectangles],
   );
-  const parallelEdges = new Map<string, DesignEdge[]>();
-  for (const edge of connections) {
-    const key = [edge.source_id, edge.target_id]
-      .sort((a, b) => a - b)
-      .join(":");
-    const group = parallelEdges.get(key) ?? [];
-    group.push(edge);
-    parallelEdges.set(key, group);
-  }
-  const edgeKey = (edge: DesignEdge) => `${edge.source_id}:${edge.id}`;
-  const routes = screenDiagram
-    ? [...parallelEdges.values()].flatMap((parallel) =>
-        parallel.map((edge, index) => {
-          const from = rectangles.get(edge.source_id)!;
-          const to = rectangles.get(edge.target_id)!;
-          const lane = Math.round(
-            (index - (parallel.length - 1) / 2) *
-              Math.min(10, 48 / parallel.length),
-          );
-          const key = edgeKey(edge);
-          const manual =
-            routePreview?.key === key
-              ? routePreview.route
-              : routeDraft?.key === key
-                ? routeDraft.route
-                : (edge.route_placement?.route ?? undefined);
-          const routed = routeConnection(from, to, obstacles, {
-            vertical,
-            lane,
-            manual,
-          });
-          const auto =
-            routed ??
-            (manual
-              ? routeConnection(from, to, obstacles, { vertical, lane })
-              : undefined);
-          return { edge, from, to, lane, routed, auto, manual };
-        }),
-      )
-    : [];
+  const parallelEdges = useMemo(() => {
+    const groups = new Map<string, DesignEdge[]>();
+    for (const edge of connections) {
+      const key = [edge.source_id, edge.target_id]
+        .sort((a, b) => a - b)
+        .join(":");
+      const group = groups.get(key) ?? [];
+      group.push(edge);
+      groups.set(key, group);
+    }
+    return groups;
+  }, [connections]);
+  const routes = useMemo(() => {
+    if (!screenDiagram) return [];
+    const occupied: RouteSegment[] = [];
+    return [...parallelEdges.values()].flatMap((parallel) =>
+      parallel.map((edge, index) => {
+        const from = rectangles.get(edge.source_id)!;
+        const to = rectangles.get(edge.target_id)!;
+        const lane = Math.round(
+          (index - (parallel.length - 1) / 2) *
+            Math.min(12, 56 / parallel.length),
+        );
+        const key = edgeKey(edge);
+        const manual =
+          routePreview?.key === key
+            ? routePreview.route
+            : routeDraft?.key === key
+              ? routeDraft.route
+              : (edge.route_placement?.route ?? undefined);
+        const routed = routeConnection(from, to, obstacles, {
+          vertical,
+          lane,
+          manual,
+          occupied,
+        });
+        const auto =
+          routed ??
+          (manual
+            ? routeConnection(from, to, obstacles, { vertical, lane, occupied })
+            : undefined);
+        if (auto) occupied.push(...pathSegments(auto.points));
+        return { edge, from, to, lane, routed, auto, manual };
+      }),
+    );
+  }, [
+    screenDiagram,
+    parallelEdges,
+    rectangles,
+    vertical,
+    routePreview,
+    routeDraft,
+    obstacles,
+  ]);
   const invalidRoutes = routes.filter(({ auto }) => !auto);
+  const invalidManualRoutes = routes.filter(
+    ({ manual, routed, auto }) => manual && !routed && auto,
+  );
+  const labels = useMemo(
+    () =>
+      placeScreenLabels(
+        routes.flatMap(({ edge, auto }) =>
+          auto
+            ? [
+                {
+                  key: edgeKey(edge),
+                  text: edge.name,
+                  points: auto.points,
+                },
+              ]
+            : [],
+        ),
+        obstacles,
+        textSizes,
+      ),
+    [routes, obstacles, textSizes],
+  );
   const activeRoute = routes.find(
     ({ edge }) => selectedEdge && edgeKey(edge) === edgeKey(selectedEdge),
   );
@@ -431,7 +622,7 @@ export function DesignCanvas({
   }
 
   function editRoute(route: ManualRoute) {
-    if (!activeRoute) return;
+    if (!activeRoute) return false;
     if (
       route.points.length > 80 ||
       !routeConnection(activeRoute.from, activeRoute.to, obstacles, {
@@ -440,22 +631,28 @@ export function DesignCanvas({
       })
     ) {
       setRouteError("経路を確定できません。ノードとの重なりを避けてください。");
-      return;
+      return false;
     }
     setRouteError(undefined);
     setRouteDraft({ key: edgeKey(activeRoute.edge), route });
+    return true;
   }
 
-  async function saveRoute(route: ManualRoute | null, undo = false) {
+  async function saveRoute(
+    route: ManualRoute | null,
+    action?: "undo" | "redo",
+  ) {
     if (!activeRoute || !onRoute) return;
     try {
       await onRoute(activeRoute.edge, route);
-      setRouteUndo(
-        undo
-          ? undefined
+      setRouteUndo((history) =>
+        action && history
+          ? { ...history, state: action === "undo" ? "before" : "after" }
           : {
               key: edgeKey(activeRoute.edge),
-              route: activeRoute.edge.route_placement?.route ?? null,
+              before: activeRoute.edge.route_placement?.route ?? null,
+              after: route,
+              state: "after",
             },
       );
       setRouteDraft(undefined);
@@ -564,16 +761,7 @@ export function DesignCanvas({
                           .map((value) => value.auto!.points),
                       )
                     : polylinePath(auto.points);
-                const segment = auto.points
-                  .slice(1)
-                  .map((next, i) => ({
-                    next,
-                    prev: auto.points[i],
-                    length:
-                      Math.abs(next.x - auto.points[i].x) +
-                      Math.abs(next.y - auto.points[i].y),
-                  }))
-                  .sort((a, b) => b.length - a.length)[0];
+                const label = labels.get(edgeKey(edge));
                 return (
                   <g
                     key={edgeKey(edge)}
@@ -582,8 +770,13 @@ export function DesignCanvas({
                       selected.size > 0 && !related && "opacity-40",
                     )}
                   >
+                    {edge.name && <title>{edge.name}</title>}
                     <path
                       data-screen-edge-id={edge.id}
+                      data-source-id={edge.source_id}
+                      data-target-id={edge.target_id}
+                      data-source-port={auto.route.source_port}
+                      data-target-port={auto.route.target_port}
                       d={d}
                       fill="none"
                       stroke="currentColor"
@@ -612,30 +805,17 @@ export function DesignCanvas({
                         onEdge(edge);
                       }}
                     />
-                    {segment && edge.name && (
+                    {label && (
                       <text
-                        x={
-                          (segment.prev.x + segment.next.x) / 2 +
-                          (segment.prev.x === segment.next.x ? 7 : 0)
-                        }
-                        y={
-                          (segment.prev.y + segment.next.y) / 2 +
-                          (segment.prev.x === segment.next.x
-                            ? 4
-                            : segment.prev.x < segment.next.x
-                              ? -6
-                              : 12)
-                        }
+                        x={label.x + label.width / 2}
+                        y={label.y + label.height / 2}
                         className="fill-current stroke-background text-[11px]"
-                        textAnchor={
-                          segment.prev.x === segment.next.x ? "start" : "middle"
-                        }
-                        strokeWidth={4}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        strokeWidth={3}
                         paintOrder="stroke"
                       >
-                        {edge.name.length > 22
-                          ? `${edge.name.slice(0, 22)}…`
-                          : edge.name}
+                        {label.text}
                       </text>
                     )}
                   </g>
@@ -822,7 +1002,11 @@ export function DesignCanvas({
                     left: position.x,
                     top: position.y,
                     width: nodeWidth,
-                    height: screenDiagram ? nodeHeight : undefined,
+                    minHeight: screenDiagram
+                      ? previewNodes && node.id > 0
+                        ? 108
+                        : nodeHeight
+                      : undefined,
                   }}
                 >
                   <div className="flex min-h-16 items-start gap-1">
@@ -1008,8 +1192,8 @@ export function DesignCanvas({
                   key={node.id}
                   x={position.x}
                   y={position.y}
-                  width={nodeWidth}
-                  height={nodeHeight}
+                  width={sizes.get(node.id)!.width}
+                  height={sizes.get(node.id)!.height}
                   className={
                     selected.has(node.id)
                       ? "fill-primary"
@@ -1023,10 +1207,42 @@ export function DesignCanvas({
         </button>
       )}
       <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t bg-background/95 p-2">
+        {layoutError && (
+          <p role="status" className="w-full text-xs">
+            {layoutError}
+          </p>
+        )}
+        {!!resolved?.repaired.size && (
+          <div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            重なっていた保存座標を表示上で補正しました。
+            {canEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy || resolved.repaired.size > 100}
+                onClick={() =>
+                  save(
+                    [...resolved.repaired]
+                      .filter((id) => !referenceIds.has(id))
+                      .map((id) => [id, point(id)]),
+                  )
+                }
+              >
+                補正した位置を保存
+              </Button>
+            )}
+          </div>
+        )}
         {invalidRoutes.length > 0 && (
           <p role="status" className="w-full text-xs text-muted-foreground">
             経路要確認 {invalidRoutes.length}
             件。ノードを移動して経路を確保してください。
+          </p>
+        )}
+        {invalidManualRoutes.length > 0 && (
+          <p role="status" className="w-full text-xs text-muted-foreground">
+            保存済みの手動経路 {invalidManualRoutes.length}
+            件を確認してください。図には有効な自動経路を表示しています。
           </p>
         )}
         {activeRoute && onRoute && (
@@ -1070,12 +1286,16 @@ export function DesignCanvas({
                       segmentIndex,
                       route.points.length - 2,
                     );
-                    const points = addBends(route.points, index);
-                    if (points === route.points)
-                      setRouteError(
-                        "折れ点を追加できる長さの線分を選択してください。",
-                      );
-                    else editRoute({ ...route, points });
+                    for (const distance of [24, -24, 12, -12]) {
+                      const points = addBends(route.points, index, distance);
+                      if (points === route.points) {
+                        setRouteError(
+                          "折れ点を追加できる長さの線分を選択してください。",
+                        );
+                        return;
+                      }
+                      if (editRoute({ ...route, points })) return;
+                    }
                   }}
                 >
                   折れ点を追加
@@ -1105,9 +1325,15 @@ export function DesignCanvas({
                 size="sm"
                 variant="ghost"
                 disabled={busy}
-                onClick={() => void saveRoute(routeUndo.route, true)}
+                onClick={() =>
+                  routeUndo.state === "after"
+                    ? void saveRoute(routeUndo.before, "undo")
+                    : void saveRoute(routeUndo.after, "redo")
+                }
               >
-                経路保存を元に戻す
+                {routeUndo.state === "after"
+                  ? "経路保存を元に戻す"
+                  : "経路保存をやり直す"}
               </Button>
             )}
             {activeRoute.auto &&
@@ -1209,7 +1435,14 @@ export function DesignCanvas({
             <Button
               variant="ghost"
               size="sm"
-              disabled={busy || !nodes.length}
+              disabled={
+                busy || !nodes.length || nodes.length - referenceIds.size > 100
+              }
+              title={
+                screenDiagram
+                  ? "この図で編集できる画面の配置を整列します。100画面を超える場合は機能別で整列してください。"
+                  : undefined
+              }
               onClick={() => {
                 const editable = nodes.filter(
                   (node) => !referenceIds.has(node.id),
@@ -1217,10 +1450,22 @@ export function DesignCanvas({
                 setPreviousLayout(
                   new Map(editable.map((node) => [node.id, point(node.id)])),
                 );
+                const proposed =
+                  defaults &&
+                  resolveScreenPositions(
+                    sizes,
+                    defaults,
+                    new Map(
+                      [...referenceIds]
+                        .filter((id) => positions.has(id))
+                        .map((id) => [id, point(id)]),
+                    ),
+                    vertical,
+                  ).placed;
                 save(
                   editable.map((node, index) => [
                     node.id,
-                    defaults?.get(node.id) ?? defaultPosition(index),
+                    proposed?.get(node.id) ?? defaultPosition(index),
                   ]),
                 );
               }}
@@ -1267,6 +1512,29 @@ export function DesignCanvas({
             </Button>
           )}
         </div>
+        {screenDiagram && connections.length > 0 && (
+          <details className="min-w-0 text-xs">
+            <summary className="cursor-pointer rounded px-2 py-1 focus-visible:outline-ring">
+              遷移 {connections.length}件
+              {invalidRoutes.length > 0 &&
+                `・経路要確認 ${invalidRoutes.length}件`}
+            </summary>
+            <ul className="max-h-44 max-w-96 overflow-auto">
+              {routes.map(({ edge, auto }) => (
+                <li key={edgeKey(edge)}>
+                  <button
+                    type="button"
+                    className="w-full px-2 py-1 text-left break-words hover:bg-muted focus-visible:outline-ring"
+                    onClick={() => onEdge(edge)}
+                  >
+                    {edge.name || "遷移"}
+                    {!auto && "（経路要確認）"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     </div>
   );

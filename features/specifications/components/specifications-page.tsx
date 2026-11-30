@@ -22,6 +22,13 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import {
@@ -73,6 +80,7 @@ import {
   updateMemberships,
 } from "../lib/workspace";
 import type { ManualRoute } from "../lib/orthogonal-route";
+import { groupOverview, readScreenGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
 import { SpecificationPage } from "./specification-page";
 import { ApiSetSettings } from "./workspace/api-set-settings";
@@ -150,6 +158,8 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
           kind={kind}
           initialGroup={params.get("group") ?? ""}
           initialView={params.get("view") ?? ""}
+          expanded={params.get("expanded") === "1"}
+          unclassified={params.get("unclassified") === "1"}
           focusScreen={Number(params.get("screen")) || undefined}
           onNavigate={navigate}
         />
@@ -163,6 +173,8 @@ function DesignBrowser({
   kind,
   initialGroup,
   initialView,
+  expanded,
+  unclassified,
   focusScreen,
   onNavigate,
 }: {
@@ -170,6 +182,8 @@ function DesignBrowser({
   kind: Kind;
   initialGroup: string;
   initialView: string;
+  expanded: boolean;
+  unclassified: boolean;
   focusScreen?: number;
   onNavigate: (updates: Record<string, string>) => void;
 }) {
@@ -183,7 +197,14 @@ function DesignBrowser({
   const setGroup = (group: string) => {
     setEdge(undefined);
     setSelected(new Set());
-    if (kind === "screen") onNavigate({ group, screen: "", view: "diagram" });
+    if (kind === "screen")
+      onNavigate({
+        group,
+        screen: "",
+        view: "diagram",
+        expanded: "",
+        unclassified: "",
+      });
     else setLocalGroup(group);
   };
   const [setId, setSetId] = useState("");
@@ -230,11 +251,18 @@ function DesignBrowser({
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [logical, setLogical] = useState(false);
-  const [expanded, setExpanded] = useScreenViewPreference<boolean>(
-    projectId,
-    "expanded",
-    false,
-  );
+  const [confirmExpand, setConfirmExpand] = useState(false);
+  const setExpanded = (value: boolean) => {
+    setEdge(undefined);
+    setSelected(new Set());
+    onNavigate({
+      expanded: value ? "1" : "",
+      group: "",
+      screen: "",
+      view: "diagram",
+      unclassified: "",
+    });
+  };
   const [common, setCommon] = useScreenViewPreference<boolean>(
     projectId,
     "common",
@@ -261,12 +289,8 @@ function DesignBrowser({
   const screenId =
     kind === "screen" && view === "diagram" ? focusScreen : undefined;
   const collapsed =
-    kind === "screen" &&
-    view === "diagram" &&
-    !group &&
-    !screenId &&
-    !expanded &&
-    !search;
+    kind === "screen" && view === "diagram" && !group && !screenId && !expanded;
+  const screenGraph = kind === "screen" && view === "diagram";
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -292,26 +316,30 @@ function DesignBrowser({
       setId,
       search,
       schema,
-      page,
+      screenGraph ? null : page,
       view === "diagram",
       view === "layouts",
       screenId,
-      kind === "screen" && previewNodes,
+      screenGraph && !collapsed && previewNodes,
     ],
-    queryFn: () =>
-      readDesignDiagram(projectId, {
+    queryFn: ({ signal }) => {
+      const params = {
         kind,
         group_id: screenId ? undefined : group || undefined,
         screen_id: screenId,
-        screen_kind: view === "layouts" ? "layout" : undefined,
-        thumbnails: kind === "screen" && view === "diagram" && previewNodes,
+        screen_kind: view === "layouts" ? ("layout" as const) : undefined,
+        thumbnails: screenGraph && !collapsed && previewNodes,
         collection_id: setId || undefined,
         include_references: view === "diagram",
         q: screenId ? undefined : search,
         namespace: kind === "database" ? schema : undefined,
         page,
-        page_size: kind === "screen" && view === "diagram" ? 100 : 50,
-      }),
+        page_size: 50,
+      };
+      return screenGraph
+        ? readScreenGraph(projectId, params, signal)
+        : readDesignDiagram(projectId, params, { signal });
+    },
     retry: false,
     enabled: !screenList && view !== "output",
   });
@@ -764,6 +792,9 @@ function DesignBrowser({
                       ? "border-b md:w-52 md:max-w-[45%] md:min-w-42 md:shrink-0 md:resize-x md:overflow-auto md:border-r md:border-b-0"
                       : view !== "list" &&
                           "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
+                    kind === "screen" &&
+                      view === "diagram" &&
+                      "max-h-[35dvh] overflow-auto md:max-h-[min(42rem,70dvh)]",
                   )}
                 >
                   {!screenList && searchInput}
@@ -808,7 +839,23 @@ function DesignBrowser({
                         setSelected(new Set());
                         setEdge(undefined);
                         setPage(1);
-                        onNavigate({ view: next, group: "", screen: "" });
+                        onNavigate({
+                          view: next,
+                          group: "",
+                          screen: "",
+                          expanded: "",
+                          unclassified: "",
+                        });
+                      }}
+                      onUnclassified={() => {
+                        setPage(1);
+                        onNavigate({
+                          view: "list",
+                          group: "",
+                          screen: "",
+                          expanded: "",
+                          unclassified: "1",
+                        });
                       }}
                       onSelect={select}
                       onOpen={(id) =>
@@ -912,12 +959,20 @@ function DesignBrowser({
                       canCreate={canCreate}
                       groups={groups}
                       groupId={group}
+                      unclassified={unclassified}
+                      onUnclassified={(value) => {
+                        setPage(1);
+                        onNavigate({
+                          group: "",
+                          unclassified: value ? "1" : "",
+                        });
+                      }}
                       search={search}
                       page={page}
                       onPage={setPage}
                     />
                   </>
-                ) : graph.isPending ? (
+                ) : graph.isPending || (collapsed && collections.isPending) ? (
                   <p className="p-4" role="status">
                     設計を読み込み中…
                   </p>
@@ -927,7 +982,7 @@ function DesignBrowser({
                       <div className="flex flex-wrap items-center gap-2 border-b p-2">
                         <Button
                           size="sm"
-                          variant={!group && !screenId ? "secondary" : "ghost"}
+                          variant={collapsed ? "secondary" : "ghost"}
                           onClick={() => {
                             setPage(1);
                             setGroup("");
@@ -963,6 +1018,7 @@ function DesignBrowser({
                               onNavigate({
                                 group: "",
                                 screen: String(active.id),
+                                expanded: "",
                               });
                             }
                           }}
@@ -975,11 +1031,12 @@ function DesignBrowser({
                             variant="outline"
                             aria-pressed={expanded}
                             onClick={() => {
-                              setExpanded((value) => !value);
-                              setEdge(undefined);
+                              if (!expanded && (graph.data?.total ?? 0) >= 50)
+                                setConfirmExpand(true);
+                              else setExpanded(!expanded);
                             }}
                           >
-                            全画面展開
+                            {expanded ? "集約表示に戻る" : "全画面展開"}
                           </Button>
                         )}
                         <label className="ml-auto flex items-center gap-1 text-xs">
@@ -1016,6 +1073,52 @@ function DesignBrowser({
                         </select>
                       </div>
                     )}
+                    {screenGraph &&
+                      graph.data &&
+                      matches.length < graph.data.total && (
+                        <p
+                          role="status"
+                          className="px-3 py-2 text-xs text-muted-foreground"
+                        >
+                          {graph.data.total}画面のうち{matches.length}
+                          画面を表示しています。機能または検索条件で絞り込めます。
+                        </p>
+                      )}
+                    {collapsed && (
+                      <p className="px-3 py-2 text-xs text-muted-foreground">
+                        最上位の機能グループごとに集約しています。複数所属の画面はグループ内で1件ずつ数え、グループ間では同じ画面が複数回含まれます。
+                      </p>
+                    )}
+                    <Dialog
+                      open={confirmExpand}
+                      onOpenChange={setConfirmExpand}
+                    >
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>全画面を展開</DialogTitle>
+                          <DialogDescription>
+                            {graph.data?.total ?? 0}
+                            画面の図を開きます。集約表示にはいつでも戻れます。
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => setConfirmExpand(false)}
+                          >
+                            キャンセル
+                          </Button>
+                          <Button
+                            onClick={() => {
+                              setConfirmExpand(false);
+                              setExpanded(true);
+                            }}
+                          >
+                            展開する
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                     {kind === "database" && (
                       <div className="border-b p-2">
                         <Button
@@ -1065,9 +1168,7 @@ function DesignBrowser({
                       }
                       onPlace={(positions) => place.mutate(positions)}
                       onAdd={(position) => setCreation(position ?? {})}
-                      referenceIds={
-                        screenId || aggregate ? new Set() : referenceIds
-                      }
+                      referenceIds={aggregate ? new Set() : referenceIds}
                       logical={logical}
                       busy={
                         place.isPending ||
@@ -1079,7 +1180,9 @@ function DesignBrowser({
                       vertical={vertical}
                       previewNodes={previewNodes}
                       viewScope={
-                        screenId ? `screen:${screenId}` : group || "all"
+                        screenId
+                          ? `screen:${screenId}`
+                          : group || (collapsed ? "overview" : "all")
                       }
                       selectedEdge={edge}
                       onRoute={
@@ -1094,7 +1197,16 @@ function DesignBrowser({
                               if (aggregate) {
                                 const group = aggregate.groups.get(id);
                                 if (group) setGroup(group);
-                                else setExpanded(true);
+                                else {
+                                  setPage(1);
+                                  onNavigate({
+                                    view: "list",
+                                    group: "",
+                                    screen: "",
+                                    expanded: "",
+                                    unclassified: "1",
+                                  });
+                                }
                                 return true;
                               }
                               if (group && referenceIds.has(id)) {
@@ -1333,15 +1445,18 @@ function DesignBrowser({
                 )}
             </div>
           )}
-          {!screenList && !!graph.data && graph.data.total > 50 && (
-            <DataPagination
-              page={page}
-              total={graph.data.total}
-              pageSize={50}
-              currentCount={matches.length}
-              onPageChange={setPage}
-            />
-          )}
+          {!screenList &&
+            !screenGraph &&
+            !!graph.data &&
+            graph.data.total > 50 && (
+              <DataPagination
+                page={page}
+                total={graph.data.total}
+                pageSize={50}
+                currentCount={matches.length}
+                onPageChange={setPage}
+              />
+            )}
         </>
       )}
     </div>
@@ -1367,6 +1482,7 @@ function ScreenBrowserTree({
   selected,
   onGroup,
   onView,
+  onUnclassified,
   onSelect,
   onOpen,
 }: {
@@ -1377,6 +1493,7 @@ function ScreenBrowserTree({
   selected: Set<number>;
   onGroup: (id: string) => void;
   onView: (view: string) => void;
+  onUnclassified: () => void;
   onSelect: (id: number, multiple?: boolean) => void;
   onOpen: (id: number) => void;
 }) {
@@ -1468,6 +1585,13 @@ function ScreenBrowserTree({
               未分類
             </summary>
             <div className="ml-2 border-l pl-1">
+              <button
+                type="button"
+                onClick={onUnclassified}
+                className="w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-accent"
+              >
+                未分類の画面一覧
+              </button>
               {items(rows.filter((row) => !row.group_ids?.length))}
             </div>
           </details>
@@ -1475,71 +1599,6 @@ function ScreenBrowserTree({
       )}
     </nav>
   );
-}
-
-function groupOverview(
-  nodes: DesignNode[],
-  edges: DesignEdge[],
-  collections: CollectionRead[],
-) {
-  const byCollection = new Map(collections.map((group) => [group.id, group]));
-  const groups = new Map<number, string>();
-  const clusterIds = new Map<string, number>();
-  const screens = new Map<number, number>();
-  const summaries = new Map<
-    number,
-    { sample: DesignNode; count: number; title: string }
-  >();
-  for (const node of nodes) {
-    let root = byCollection.get(node.group_ids?.[0] ?? "");
-    while (root?.parent_id && byCollection.has(root.parent_id))
-      root = byCollection.get(root.parent_id);
-    const key = root?.id ?? "";
-    const id = clusterIds.get(key) ?? -(clusterIds.size + 1);
-    const summary = summaries.get(id);
-    clusterIds.set(key, id);
-    groups.set(id, key);
-    screens.set(node.id, id);
-    summaries.set(id, {
-      sample: node,
-      count: (summary?.count ?? 0) + 1,
-      title: root?.name ?? "未分類",
-    });
-  }
-  const links = new Map<string, { edge: DesignEdge; count: number }>();
-  for (const edge of edges) {
-    const source = screens.get(edge.source_id);
-    const target = screens.get(edge.target_id);
-    if (source === undefined || target === undefined || source === target)
-      continue;
-    const key = `${source}:${target}`;
-    const previous = links.get(key);
-    links.set(key, {
-      edge: previous?.edge ?? {
-        ...edge,
-        source_id: source,
-        target_id: target,
-        route_placement: null,
-        mode: null,
-      },
-      count: (previous?.count ?? 0) + 1,
-    });
-  }
-  return {
-    groups,
-    nodes: [...summaries].map(([id, { sample, count, title }]) => ({
-      ...sample,
-      id,
-      title,
-      identifier: `${count}画面`,
-      field_labels: [],
-      placement: null,
-    })),
-    edges: [...links.values()].map(({ edge, count }) => ({
-      ...edge,
-      name: `${count}件の遷移`,
-    })),
-  };
 }
 
 function orderedGroups(
