@@ -18,6 +18,9 @@ export interface ApiSpecification {
   type?: "api";
   collection_id?: string | null;
   operation?: ApiSpecificationOperation;
+  provisional?: boolean;
+  superseded_by_id?: number | null;
+  detail_confirmed?: boolean;
   /** @maxItems 100 */
   mappings?: DesignMapping[];
   /** @maxItems 100 */

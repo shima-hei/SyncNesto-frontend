@@ -20,6 +20,8 @@ export interface ScreenState {
   destination?: string;
   /** @maxLength 200 */
   audience?: string;
+  audience_id?: string | null;
+  event_id?: string | null;
   /** @maxLength 1000 */
   message?: string;
   field_id?: string | null;

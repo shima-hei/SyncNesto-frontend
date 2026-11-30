@@ -6,11 +6,14 @@
  */
 import type { DesignMapping } from "./designMapping";
 import type { HtmlMockup } from "./htmlMockup";
+import type { LayoutAnnotation } from "./layoutAnnotation";
 import type { RepresentativePreview } from "./representativePreview";
 import type { ScreenEvent } from "./screenEvent";
+import type { ScreenLayoutImage } from "./screenLayoutImage";
 import type { ScreenSpecificationScreenKind } from "./screenSpecificationScreenKind";
 import type { ScreenState } from "./screenState";
 import type { ScreenTransition } from "./screenTransition";
+import type { SharedLayoutAssignment } from "./sharedLayoutAssignment";
 import type { SpecificationField } from "./specificationField";
 import type { WireframeArtboard } from "./wireframeArtboard";
 
@@ -28,6 +31,12 @@ export interface ScreenSpecification {
   mappings?: DesignMapping[];
   /** @maxItems 15 */
   mockups?: HtmlMockup[];
+  /** @maxItems 15 */
+  layout_images?: ScreenLayoutImage[];
+  /** @maxItems 150 */
+  annotations?: LayoutAnnotation[];
+  /** @maxItems 15 */
+  shared_layouts?: SharedLayoutAssignment[];
   representative_preview?: RepresentativePreview | null;
   /** @maxLength 1000 */
   route?: string;

@@ -136,7 +136,8 @@ export function reviewPathLabel(values: Values, path: string): string {
     response_fields: "レスポンス項目",
     fields: "画面項目",
     actions: "操作・遷移",
-    states: "状態ごとの表示",
+    states: "状態・権限",
+    mappings: "項目の対応・変換",
     responses: "成功・エラー時の応答",
     name: "項目名",
     data_type: "データ型",
@@ -148,6 +149,36 @@ export function reviewPathLabel(values: Values, path: string): string {
     destination: "遷移先・応答例",
   };
   const parts = path.split("/");
+  if (parts[1] === "annotations" && values.content.type === "screen") {
+    const content = values.content;
+    const annotation = content.annotations?.find(
+      (item) => item.id === parts[2],
+    );
+    const field = content.fields?.find(
+      (item) => item.id === annotation?.field_id,
+    );
+    return field?.name
+      ? `レイアウトの領域 / ${field.name}`
+      : "レイアウトの領域";
+  }
+  if (
+    values.content.type === "screen" &&
+    parts[1] === "actions" &&
+    parts[5] === "api_use" &&
+    parts[6] === "items"
+  ) {
+    const step = values.content.actions
+      ?.find((event) => event.id === parts[2])
+      ?.steps?.find((entry) => entry.id === parts[4]);
+    const name = step?.api_use?.items?.find(
+      (item) => item.id === parts[7],
+    )?.name;
+    const subject =
+      parts[8] === "contract_path"
+        ? "API利用要求の契約マッピング"
+        : "API利用要求";
+    return name ? `${subject} / ${name}` : subject;
+  }
   if (parts.length <= 2) return labels[parts.at(-1) ?? ""] ?? "設計内容";
   const content = values.content as unknown as Record<string, unknown>;
   const rows = content[parts[1]];

@@ -10,4 +10,5 @@ export interface DesignReviewDecision {
   status: DesignReviewDecisionStatus;
   /** @maxLength 2000 */
   note?: string;
+  pending_api_acknowledged?: boolean;
 }

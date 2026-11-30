@@ -5,12 +5,16 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind";
+import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind";
 
 export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   kind: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind;
   group_id?: string | null;
   collection_id?: string | null;
   include_references?: boolean;
+  screen_id?: number | null;
+  screen_kind?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind;
+  thumbnails?: boolean;
   /** @maxLength 63 */
   namespace?: string;
   /** @maxLength 200 */

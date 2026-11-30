@@ -11,6 +11,7 @@ import type { PlacementInput } from "./placementInput";
  */
 export interface PlacementUpdate {
   group_id?: string | null;
+  screen_id?: number | null;
   /**
    * @minItems 1
    * @maxItems 100

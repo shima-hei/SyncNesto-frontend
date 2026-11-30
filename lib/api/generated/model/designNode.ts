@@ -7,6 +7,7 @@
 import type { DesignNodeKind } from "./designNodeKind";
 import type { DesignNodeStatus } from "./designNodeStatus";
 import type { PlacementRead } from "./placementRead";
+import type { ScreenThumbnailLayer } from "./screenThumbnailLayer";
 
 /**
  * 詳細文書を含めずに図・一覧を表示する。
@@ -26,4 +27,7 @@ export interface DesignNode {
   placement?: PlacementRead | null;
   field_labels?: string[];
   tags?: string[];
+  thumbnail?: ScreenThumbnailLayer[];
+  thumbnail_html?: boolean;
+  thumbnail_image_id?: string | null;
 }

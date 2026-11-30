@@ -21,6 +21,12 @@ import {
   type DesignReviewQuote,
 } from "../../lib/specification";
 import { MockupPreviewFrame } from "./mockup-preview-frame";
+import { LayoutAnnotations, type AnnotationChange } from "./layout-annotations";
+import type {
+  LayoutAnnotation,
+  ScreenState,
+  SpecificationField,
+} from "@/lib/api/generated/model";
 
 const maxImageBytes = 65_000;
 
@@ -47,6 +53,12 @@ export function HtmlMockupEditor({
   onReview,
   focusPath,
   focusQuote,
+  annotations = [],
+  fields = [],
+  states = [],
+  onAnnotations,
+  onField,
+  focusAnnotation,
 }: {
   projectId: number;
   items: HtmlMockup[];
@@ -55,9 +67,20 @@ export function HtmlMockupEditor({
   onReview?: (path: string, quote?: DesignReviewQuote) => void;
   focusPath?: string | null;
   focusQuote?: DesignReviewQuote;
+  annotations?: LayoutAnnotation[];
+  fields?: SpecificationField[];
+  states?: ScreenState[];
+  onAnnotations?: AnnotationChange;
+  onField?: (id: string) => void;
+  focusAnnotation?: string;
 }) {
   const focused = focusPath?.match(/^content\/mockups\/([^/]+)\/(html|css)$/);
-  const [selected, setSelected] = useState(focused?.[1] ?? items[0]?.id);
+  const annotationTarget = annotations.find(
+    (item) => item.id === focusAnnotation,
+  )?.target_id;
+  const [selected, setSelected] = useState(
+    focused?.[1] ?? annotationTarget ?? items[0]?.id,
+  );
   const [mode, setMode] = useState<"split" | "code" | "preview">("split");
   const [notice, setNotice] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -107,6 +130,20 @@ export function HtmlMockupEditor({
   const preview = useMutation({
     mutationFn: (data: HtmlMockup) => previewMockup(projectId, data),
   });
+  const previewedAnnotation = useRef<string | undefined>(undefined);
+  const requestPreview = preview.mutate;
+  const matchesFocus = items.find((mockup) => mockup.id === annotationTarget);
+  useEffect(() => {
+    if (
+      !focusAnnotation ||
+      !matchesFocus ||
+      previewedAnnotation.current === focusAnnotation
+    )
+      return;
+    previewedAnnotation.current = focusAnnotation;
+    setSelected(matchesFocus.id);
+    requestPreview(matchesFocus);
+  }, [focusAnnotation, matchesFocus, requestPreview]);
   const activePreview =
     preview.variables?.id === item?.id ? preview.data : undefined;
   const update = (next: HtmlMockup) =>
@@ -199,6 +236,9 @@ export function HtmlMockupEditor({
           {items.map((value) => (
             <option value={value.id} key={value.id}>
               {value.name}
+              {value.state_id
+                ? ` · ${states.find((state) => state.id === value.state_id)?.name ?? "状態"}`
+                : ""}
             </option>
           ))}
         </select>
@@ -245,6 +285,25 @@ export function HtmlMockupEditor({
                   update({ ...item, name: event.target.value })
                 }
               />
+              <select
+                className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm"
+                aria-label="HTMLを表示する状態"
+                value={item.state_id ?? ""}
+                onChange={(event) =>
+                  update({ ...item, state_id: event.target.value || null })
+                }
+              >
+                <option value="">全状態</option>
+                {states
+                  .filter(
+                    (state) => state.name && !state.field_id && !state.audience,
+                  )
+                  .map((state) => (
+                    <option key={state.id} value={state.id}>
+                      {state.name}
+                    </option>
+                  ))}
+              </select>
               <Input
                 className="w-24"
                 aria-label="プレビューの幅"
@@ -469,11 +528,36 @@ export function HtmlMockupEditor({
             )}
             {mode !== "code" && (
               <div className="min-w-0 overflow-auto rounded-md border bg-muted/30 p-2">
-                {activePreview ? (
-                  <MockupPreviewFrame
-                    document={activePreview.document}
-                    width={item.width}
-                    height={item.height}
+                {activePreview && item.id ? (
+                  <LayoutAnnotations
+                    key={item.id}
+                    targetId={item.id}
+                    targetKind="html"
+                    width={preview.variables?.width ?? 1024}
+                    height={preview.variables?.height ?? 650}
+                    source={`${preview.variables?.html ?? ""}\u0000${preview.variables?.css ?? ""}`}
+                    values={annotations}
+                    fields={fields}
+                    onField={onField}
+                    focusId={focusAnnotation}
+                    onReview={onReview}
+                    onChange={
+                      !readOnly &&
+                      preview.variables?.html === item.html &&
+                      preview.variables?.css === item.css &&
+                      preview.variables?.width === item.width &&
+                      preview.variables?.height === item.height
+                        ? onAnnotations
+                        : undefined
+                    }
+                    renderHtml={(annotationOffset) => (
+                      <MockupPreviewFrame
+                        document={activePreview.document}
+                        width={preview.variables?.width}
+                        height={preview.variables?.height}
+                        annotationOffset={annotationOffset}
+                      />
+                    )}
                   />
                 ) : (
                   <p className="p-4 text-sm text-muted-foreground">

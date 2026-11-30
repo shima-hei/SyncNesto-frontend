@@ -22,4 +22,6 @@ export interface ScreenListRow {
   related_apis: ScreenListReference[];
   related_requirements: ScreenListReference[];
   assignee: ScreenListMember | null;
+  field_count?: number;
+  pending_count?: number;
 }

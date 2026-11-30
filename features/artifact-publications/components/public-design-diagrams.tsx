@@ -3,6 +3,11 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PublicationNodeRead } from "@/lib/api/generated/model";
+import {
+  polylinePath,
+  routeConnection,
+  type ManualRoute,
+} from "@/features/specifications/lib/orthogonal-route";
 
 type Kind = "screen" | "database";
 type Point = { x: number; y: number };
@@ -14,6 +19,7 @@ type PublishedDesign = {
   subtitle: string;
   links: unknown[];
   position?: Point;
+  orthogonal: boolean;
 };
 
 const titles = { screen: "画面遷移図", database: "ER図" } as const;
@@ -51,6 +57,7 @@ function publishedDesigns(nodes: PublicationNodeRead[], kind: Kind) {
         name: String(node.payload.title ?? ""),
         subtitle: typeof identifier === "string" ? identifier : "",
         version: node.source_version,
+        orthogonal: node.payload.diagram_style === "orthogonal",
         position:
           typeof placement?.x === "number" && typeof placement?.y === "number"
             ? { x: placement.x, y: placement.y }
@@ -129,10 +136,38 @@ export function PublicDesignDiagrams({
           target,
           name: typeof link.name === "string" ? link.name : "",
           detail: typeof link.detail === "string" ? link.detail : "",
+          mode: link.mode,
+          route: record(link.route) as ManualRoute | undefined,
         },
       ];
     }),
   );
+  const widthOfNode =
+    kind === "screen" && designs.some((item) => item.orthogonal)
+      ? 212
+      : nodeWidth;
+  const heightOfNode =
+    kind === "screen" && designs.some((item) => item.orthogonal)
+      ? 96
+      : nodeHeight;
+  const rectangles = new Map(
+    [...positions].map(([key, point]) => [
+      key,
+      { ...point, width: widthOfNode, height: heightOfNode },
+    ]),
+  );
+  const obstacles = [...rectangles.values()];
+  const drawn = links.map((link) => {
+    const from = rectangles.get(link.source.ordinal)!;
+    const to = rectangles.get(link.target.ordinal)!;
+    if (kind !== "screen" || !link.source.orthogonal)
+      return { link, d: edgePath(from, to) };
+    const result =
+      (link.route &&
+        routeConnection(from, to, obstacles, { manual: link.route })) ??
+      routeConnection(from, to, obstacles);
+    return { link, d: result ? polylinePath(result.points) : undefined };
+  });
   const width = Math.max(
     100 + Math.min(designs.length, maxColumns) * 284,
     ...Array.from(positions.values(), (point) => point.x + nodeWidth + 64),
@@ -199,20 +234,26 @@ export function PublicDesignDiagrams({
                 <path d="M 0 0 L 8 4 L 0 8 z" fill="currentColor" />
               </marker>
             </defs>
-            {links.map((link) => (
-              <path
-                key={link.id}
-                d={edgePath(
-                  positions.get(link.source.ordinal)!,
-                  positions.get(link.target.ordinal)!,
-                )}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeDasharray={relation === "logical" ? "6 4" : undefined}
-                markerEnd={`url(#${markerId})`}
-              />
-            ))}
+            {drawn.map(
+              ({ link, d }) =>
+                d && (
+                  <path
+                    key={link.id}
+                    d={d}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeDasharray={
+                      relation === "logical" ||
+                      link.mode === "modal" ||
+                      link.mode === "drawer"
+                        ? "6 4"
+                        : undefined
+                    }
+                    markerEnd={`url(#${markerId})`}
+                  />
+                ),
+            )}
           </svg>
           {designs.map((node) => (
             <a
@@ -222,8 +263,8 @@ export function PublicDesignDiagrams({
               style={{
                 left: positions.get(node.ordinal)?.x,
                 top: positions.get(node.ordinal)?.y,
-                width: nodeWidth,
-                height: nodeHeight,
+                width: widthOfNode,
+                height: heightOfNode,
               }}
             >
               <span className="line-clamp-2 font-medium">{node.name}</span>
@@ -241,6 +282,11 @@ export function PublicDesignDiagrams({
           ))}
         </div>
       </div>
+      {drawn.some(({ d }) => !d) && (
+        <p className="text-xs text-muted-foreground">
+          配置により表示できない経路があります。遷移先は下の一覧で確認できます。
+        </p>
+      )}
       {links.length > 0 && (
         <details className="rounded-md border px-3 py-2">
           <summary className="cursor-pointer text-sm font-medium">

@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DesignImpactItem } from "./designImpactItem";
+import type { ScreenDatabaseReference } from "./screenDatabaseReference";
 
 /**
  * 比較元と現在版を明示した変更影響。
@@ -13,4 +14,5 @@ export interface DesignImpactRead {
   source_version: number;
   base_version: number | null;
   items: DesignImpactItem[];
+  database_uses?: ScreenDatabaseReference[];
 }

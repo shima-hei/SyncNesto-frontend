@@ -13,4 +13,6 @@ export interface DesignReviewTargetRead {
   version: number;
   title: string;
   kind: DesignReviewTargetReadKind;
+  pending_api_count?: number;
+  unmapped_requirement_count?: number;
 }

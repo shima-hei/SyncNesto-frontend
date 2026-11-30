@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { ApiUse } from "./apiUse";
 import type { ProcessingStepKind } from "./processingStepKind";
 
 /**
@@ -21,4 +22,6 @@ export interface ProcessingStep {
   on_success?: string | null;
   on_failure?: string | null;
   specification_id?: number | null;
+  transition_id?: string | null;
+  api_use?: ApiUse | null;
 }

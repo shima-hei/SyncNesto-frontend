@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { DesignEdge, SpecificationRead } from "@/lib/api/generated/model";
+import type {
+  DesignEdge,
+  ScreenEdgePlacementRead,
+  SpecificationRead,
+} from "@/lib/api/generated/model";
 import {
   specificationCode,
   specificationHref,
@@ -18,6 +22,11 @@ type Dependency = Pick<
 > & {
   identifier: string;
   placements: FixedPlacement[];
+  api_contract?: {
+    method?: string | null;
+    path?: string | null;
+    defined: boolean;
+  };
 };
 
 export type DesignSnapshot = SpecificationRead & {
@@ -25,9 +34,14 @@ export type DesignSnapshot = SpecificationRead & {
   dependencies?: Dependency[];
   placements?: FixedPlacement[];
   groups?: { id: string; name: string }[];
+  edge_placements?: (ScreenEdgePlacementRead & { view: string; id: string })[];
+  pending_api_acknowledged?: boolean;
 };
 
-function fixedEdges({ id, content }: DesignSnapshot): DesignEdge[] {
+function fixedEdges(
+  { id, content, edge_placements }: DesignSnapshot,
+  view: string,
+): DesignEdge[] {
   const edge = (
     item: { id?: string; target_id: number; name?: string },
     kind: DesignEdge["kind"],
@@ -47,7 +61,13 @@ function fixedEdges({ id, content }: DesignSnapshot): DesignEdge[] {
       : [];
   if (content.type === "screen")
     return (content.transitions ?? []).flatMap((item) =>
-      edge(item, "transition", item.condition),
+      edge(item, "transition", item.condition).map((line) => ({
+        ...line,
+        mode: item.mode,
+        route_placement: edge_placements?.find(
+          (saved) => saved.view === view && saved.id === line.id,
+        ),
+      })),
     );
   if (content.type === "database")
     return [
@@ -76,7 +96,7 @@ export function FixedDesignDependencies({
   const [selected, setSelected] = useState(new Set([snapshot.id]));
   const [activeEdge, setActiveEdge] = useState<DesignEdge>();
   if (!snapshot.dependencies) return null;
-  const edges = fixedEdges(snapshot);
+  const edges = fixedEdges(snapshot, view);
   const { content } = snapshot;
   const root: Dependency = {
     id: snapshot.id,
@@ -125,6 +145,13 @@ export function FixedDesignDependencies({
                   <span className="text-muted-foreground">
                     版 {item.version}
                   </span>
+                  {item.api_contract && (
+                    <span className="text-muted-foreground">
+                      {item.api_contract.defined
+                        ? `${item.api_contract.method} ${item.api_contract.path}`
+                        : "当時は契約未定"}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -201,6 +228,10 @@ export function FixedDesignDependencies({
               busy={false}
               logical={logical}
               historical
+              screenDiagram={
+                snapshot.kind === "screen" && !!snapshot.edge_placements
+              }
+              selectedEdge={activeEdge}
             />
           )}
           {activeEdge?.condition && (

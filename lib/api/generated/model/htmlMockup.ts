@@ -28,4 +28,5 @@ export interface HtmlMockup {
    * @maximum 3840
    */
   height?: number;
+  state_id?: string | null;
 }

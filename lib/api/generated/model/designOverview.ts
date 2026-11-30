@@ -18,6 +18,8 @@ export interface DesignOverview {
   pending: SpecificationListItem[];
   unresolved_reviews?: SpecificationListItem[];
   impact_candidates?: SpecificationListItem[];
+  undefined_operations?: SpecificationListItem[];
+  unmapped_requirements?: SpecificationListItem[];
   groups: CollectionRead[];
   group_counts: DesignOverviewGroupCounts;
   linked_requirements: number;

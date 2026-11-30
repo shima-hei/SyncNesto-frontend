@@ -4,6 +4,14 @@ import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type {
@@ -22,6 +30,7 @@ import type {
 } from "@/lib/api/generated/model";
 import { readSpecification } from "../../lib/api";
 import {
+  reviewElementId,
   specificationKeys,
   type Content,
   type Values,
@@ -37,6 +46,13 @@ import { ApiOperationMetadata, TextField } from "../specification-fields";
 import { DesignGrid } from "./design-grid";
 import { DesignFormats } from "./design-formats";
 import { ApiOperationEditor } from "./api-operation-editor";
+import { ScreenStateMatrix } from "./screen-state-matrix";
+import { SharedScreenLayouts } from "./shared-screen-layouts";
+import {
+  ScreenApiPicker,
+  ScreenApiRequirementEditor,
+  type RegisterRelatedApi,
+} from "./screen-api-use";
 
 const Wireframes = dynamic(() =>
   import("./wireframe-editor").then((module) => module.WireframeEditor),
@@ -123,11 +139,14 @@ export function detailsTab(kind: Content["type"], path: string): string {
   if (!path.startsWith("content/"))
     return kind === "screen" ? "basic" : "content";
   const field = path.split("/")[1];
+  if (field === "mappings") return "links";
   if (kind === "screen") {
     if (field === "fields") return "fields";
     if (field === "actions" || field === "transitions") return "events";
     if (field === "states") return "states";
-    return field === "artboards" || field === "mockups" ? "content" : "basic";
+    return ["artboards", "mockups", "annotations"].includes(field)
+      ? "content"
+      : "basic";
   }
   if (kind === "api")
     return (
@@ -163,6 +182,11 @@ export function DesignDetails({
   canRegisterParts = false,
   focusPath,
   focusQuote,
+  registerApi,
+  defaultGroup,
+  openSpecification,
+  openField,
+  openCanvas,
 }: {
   id?: number;
   values: Values;
@@ -174,15 +198,34 @@ export function DesignDetails({
   canRegisterParts?: boolean;
   focusPath?: string | null;
   focusQuote?: DesignReviewQuote;
+  registerApi?: RegisterRelatedApi;
+  defaultGroup?: string;
+  openSpecification?: () => void;
+  openField?: (id: string) => void;
+  openCanvas?: (boardId: string, componentId: string) => void;
 } & (
   | { projectId: number; revision?: number }
   | { projectId?: never; revision: number; readOnly: true }
 )) {
   const projectId = scopedProjectId ?? 0;
   const { content } = values;
-  const [layout, setLayout] = useState(
-    focusPath?.startsWith("content/mockups/") ? "html" : "wireframe",
-  );
+  const annotationId = focusPath?.match(/^content\/annotations\/([^/]+)$/)?.[1];
+  const annotation =
+    content.type === "screen" && annotationId
+      ? content.annotations?.find((item) => item.id === annotationId)
+      : undefined;
+  type ScreenLayout = "wireframe" | "html" | "image" | "references";
+  const [chosenLayout, setChosenLayout] = useState<{
+    focus?: string | null;
+    choice: ScreenLayout;
+  }>();
+  const layout =
+    chosenLayout && chosenLayout.focus === focusPath
+      ? chosenLayout.choice
+      : (annotation?.target_kind ??
+        (focusPath?.startsWith("content/mockups/") ? "html" : "wireframe"));
+  const setLayout = (choice: ScreenLayout) =>
+    setChosenLayout({ focus: focusPath, choice });
   const set = (next: Content) => onChange({ ...values, content: next });
   const isBasic =
     content.type === "screen" ? tab === "basic" : tab === "content";
@@ -249,6 +292,20 @@ export function DesignDetails({
               onChange={(route) => set({ ...content, route })}
               onReview={onReview}
             />
+            {scopedProjectId &&
+              !revision &&
+              content.screen_kind !== "layout" && (
+                <div className="sm:col-span-2">
+                  <SharedScreenLayouts
+                    projectId={projectId}
+                    content={content}
+                    readOnly={readOnly}
+                    onChange={(shared_layouts) =>
+                      set({ ...content, shared_layouts })
+                    }
+                  />
+                </div>
+              )}
           </>
         )}
         {content.type === "api" && (
@@ -297,6 +354,22 @@ export function DesignDetails({
                 readOnly={readOnly}
                 onReview={onReview}
               />
+              {content.operation && content.method && content.path && (
+                <label className="mt-3 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    disabled={readOnly}
+                    checked={content.detail_confirmed ?? false}
+                    onChange={(event) =>
+                      set({
+                        ...content,
+                        detail_confirmed: event.target.checked,
+                      })
+                    }
+                  />
+                  詳細設計の確認済み
+                </label>
+              )}
             </div>
           </>
         )}
@@ -368,19 +441,57 @@ export function DesignDetails({
     if (tab === "content")
       return (
         <section className="min-w-0 space-y-3">
-          <RepresentativePreview
-            projectId={projectId}
-            content={content}
-            readOnly={readOnly}
-            onChange={(representative_preview) =>
-              set({ ...content, representative_preview })
-            }
-          />
+          {!readOnly &&
+            !(
+              content.artboards?.length ||
+              content.mockups?.length ||
+              content.representative_preview
+            ) && (
+              <div className="rounded-md border bg-muted/30 px-5 py-6">
+                <h2 className="text-lg font-semibold">画面の設計を始める</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  用意した項目やイベントは、どの方法で始めても使えます。
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setLayout("wireframe")}
+                  >
+                    白紙・テンプレート
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setLayout("html")}
+                  >
+                    HTML・CSSを使用
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setLayout("image")}
+                  >
+                    画像を使用
+                  </Button>
+                  {openSpecification && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={openSpecification}
+                    >
+                      画面仕様書から始める
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
           <div className="flex flex-wrap gap-1">
             {(
               [
                 ["wireframe", "ワイヤーフレーム"],
                 ["html", "HTMLモックアップ"],
+                ["image", "代表プレビュー・画像"],
                 ["references", "参考資料"],
               ] as const
             ).map(([key, label]) => (
@@ -400,12 +511,44 @@ export function DesignDetails({
               projectId={projectId}
               canRegisterParts={canRegisterParts}
               items={content.artboards ?? []}
+              sharedLayouts={content.shared_layouts}
               fields={content.fields ?? []}
               events={content.actions ?? []}
               states={content.states ?? []}
               readOnly={readOnly}
               onReview={onReview}
               focusPath={focusPath}
+              renderField={(field, update) => (
+                <ScreenElementField
+                  projectId={projectId}
+                  groupId={defaultGroup}
+                  field={field}
+                  readOnly={readOnly}
+                  update={update}
+                  register={registerApi}
+                />
+              )}
+              onChangeField={(field) =>
+                set({
+                  ...content,
+                  fields: content.fields?.map((value) =>
+                    value.id === field.id ? field : value,
+                  ),
+                })
+              }
+              renderEvent={(event) => (
+                <ScreenEventSteps
+                  key={event.id}
+                  projectId={projectId}
+                  groupId={defaultGroup}
+                  content={content}
+                  event={event}
+                  readOnly={readOnly}
+                  onChange={(next) => set({ ...next, type: "screen" })}
+                  onReview={onReview}
+                  register={registerApi}
+                />
+              )}
               onChange={(artboards) =>
                 set({
                   ...content,
@@ -457,6 +600,49 @@ export function DesignDetails({
               onReview={onReview}
               focusPath={focusPath}
               focusQuote={focusQuote}
+              annotations={content.annotations}
+              focusAnnotation={annotationId}
+              fields={content.fields}
+              states={content.states}
+              onField={openField}
+              onAnnotations={(annotations, field) =>
+                set({
+                  ...content,
+                  annotations,
+                  fields: field
+                    ? [...(content.fields ?? []), field]
+                    : content.fields,
+                })
+              }
+            />
+          ) : layout === "image" ? (
+            <RepresentativePreview
+              projectId={projectId}
+              content={content}
+              readOnly={readOnly}
+              initialOpen
+              onField={openField}
+              onReview={onReview}
+              focusAnnotation={annotationId}
+              onAnnotations={
+                readOnly
+                  ? undefined
+                  : (annotations, field) =>
+                      set({
+                        ...content,
+                        annotations,
+                        fields: field
+                          ? [...(content.fields ?? []), field]
+                          : content.fields,
+                      })
+              }
+              onChange={(representative_preview, layout_images) =>
+                set({
+                  ...content,
+                  representative_preview,
+                  layout_images: layout_images ?? content.layout_images,
+                })
+              }
             />
           ) : (
             <TextField
@@ -480,6 +666,32 @@ export function DesignDetails({
           path="content/fields"
           readOnly={readOnly}
           onReview={onReview}
+          screenOptions={{
+            projectId,
+            defaultGroup,
+            registerApi,
+            onCanvas: openCanvas
+              ? (fieldId) => {
+                  const board = content.artboards?.find((item) =>
+                    item.components?.some(
+                      (component) => component.field_id === fieldId,
+                    ),
+                  );
+                  const component = board?.components?.find(
+                    (item) => item.field_id === fieldId,
+                  );
+                  if (board?.id && component?.id)
+                    openCanvas(board.id, component.id);
+                }
+              : undefined,
+            placedFields: new Set(
+              content.artboards?.flatMap((board) =>
+                (board.components ?? [])
+                  .filter((item) => item.field_id)
+                  .map((item) => item.field_id!),
+              ),
+            ),
+          }}
         />
       );
     if (tab === "events")
@@ -491,97 +703,116 @@ export function DesignDetails({
           readOnly={readOnly}
           onReview={onReview}
           revision={revision}
+          focusPath={focusPath}
+          register={registerApi}
+          groupId={defaultGroup}
         />
       );
     if (tab === "states")
       return (
         <section className="space-y-3">
-          <TextField
-            path="content/audience"
-            label="対象システムの利用者・操作権限"
-            value={content.audience}
+          <ScreenStateMatrix
+            key={focusPath}
+            projectId={projectId}
+            values={content}
             readOnly={readOnly}
-            multiline
-            onChange={(audience) => set({ ...content, audience })}
+            canCreateAudience={canRegisterParts}
+            focusPath={focusPath}
             onReview={onReview}
-          />
-          <DesignGrid<ScreenState>
-            rows={content.states ?? []}
             onChange={(states) => set({ ...content, states })}
-            create={() => ({
-              id: uid(),
-              name: "",
-              display: "unchanged",
-              access: "unchanged",
-            })}
-            columns={[
-              { key: "name", label: "状態" },
-              { key: "audience", label: "利用者区分" },
-              {
-                key: "display",
-                label: "表示",
-                choices: [
-                  ["unchanged", "共通"],
-                  ["visible", "表示"],
-                  ["hidden", "非表示"],
-                ],
-              },
-              {
-                key: "access",
-                label: "操作",
-                choices: [
-                  ["unchanged", "共通"],
-                  ["enabled", "有効"],
-                  ["disabled", "無効"],
-                  ["read_only", "読取専用"],
-                ],
-              },
-            ]}
-            label="状態"
-            path="content/states"
-            readOnly={readOnly}
-            onReview={onReview}
-            details={(row, update) => (
-              <>
-                <label className="flex flex-col gap-1 text-xs">
-                  対象項目
-                  <select
-                    className={select}
-                    value={row.field_id ?? ""}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                      update({ ...row, field_id: event.target.value || null })
-                    }
-                  >
-                    <option value="">画面全体</option>
-                    {content.fields?.map((field) => (
-                      <option value={field.id} key={field.id}>
-                        {field.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Property
-                  label="メッセージ"
-                  value={row.message}
-                  readOnly={readOnly}
-                  onChange={(message) => update({ ...row, message })}
-                />
-                <Property
-                  label="値"
-                  value={row.value}
-                  readOnly={readOnly}
-                  onChange={(value) => update({ ...row, value })}
-                />
-                <Property
-                  label="説明"
-                  value={row.description}
-                  readOnly={readOnly}
-                  onChange={(description) => update({ ...row, description })}
-                />
-              </>
-            )}
           />
+          <details className="space-y-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              状態・権限の詳細設定
+            </summary>
+            <TextField
+              path="content/audience"
+              label="対象システムの利用者・操作権限"
+              value={content.audience}
+              readOnly={readOnly}
+              multiline
+              onChange={(audience) => set({ ...content, audience })}
+              onReview={onReview}
+            />
+            <DesignGrid<ScreenState>
+              editCell
+              rows={content.states ?? []}
+              onChange={(states) => set({ ...content, states })}
+              create={() => ({
+                id: uid(),
+                name: "",
+                display: "unchanged",
+                access: "unchanged",
+              })}
+              columns={[
+                { key: "name", label: "状態" },
+                { key: "audience", label: "利用者区分" },
+                {
+                  key: "display",
+                  label: "表示",
+                  choices: [
+                    ["unchanged", "共通"],
+                    ["visible", "表示"],
+                    ["hidden", "非表示"],
+                  ],
+                },
+                {
+                  key: "access",
+                  label: "操作",
+                  choices: [
+                    ["unchanged", "共通"],
+                    ["enabled", "有効"],
+                    ["disabled", "無効"],
+                    ["read_only", "読取専用"],
+                  ],
+                },
+              ]}
+              label="状態"
+              path="content/states"
+              readOnly={readOnly}
+              onReview={onReview}
+              details={(row, update) => (
+                <>
+                  <label className="flex flex-col gap-1 text-xs">
+                    対象項目
+                    <select
+                      className={select}
+                      value={row.field_id ?? ""}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        update({ ...row, field_id: event.target.value || null })
+                      }
+                    >
+                      <option value="">画面全体</option>
+                      {content.fields?.map((field) => (
+                        <option value={field.id} key={field.id}>
+                          {field.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Property
+                    label="メッセージ"
+                    value={row.message}
+                    readOnly={readOnly}
+                    onChange={(message) => update({ ...row, message })}
+                  />
+                  <Property
+                    label="値"
+                    value={row.value}
+                    readOnly={readOnly}
+                    onChange={(value) => update({ ...row, value })}
+                  />
+                  <Property
+                    label="説明"
+                    value={row.description}
+                    readOnly={readOnly}
+                    onChange={(description) => update({ ...row, description })}
+                  />
+                </>
+              )}
+            />
+          </details>
         </section>
       );
     return null;
@@ -710,15 +941,24 @@ function FieldGrid({
   readOnly,
   onReview,
   path,
+  screenOptions,
 }: {
   rows: SpecificationField[];
   onChange: (data: SpecificationField[]) => void;
   readOnly: boolean;
   onReview?: Review;
   path: string;
+  screenOptions?: {
+    projectId: number;
+    defaultGroup?: string;
+    registerApi?: RegisterRelatedApi;
+    onCanvas?: (fieldId: string) => void;
+    placedFields: Set<string>;
+  };
 }) {
   return (
     <DesignGrid<SpecificationField>
+      editCell={Boolean(screenOptions)}
       rows={rows}
       onChange={onChange}
       readOnly={readOnly}
@@ -735,9 +975,26 @@ function FieldGrid({
       columns={[
         { key: "logical_id", label: "論理ID" },
         { key: "name", label: "項目名" },
+        ...(screenOptions
+          ? [
+              {
+                key: "category" as const,
+                label: "分類",
+                nullable: true,
+                choices: [
+                  ["input", "入力"],
+                  ["select", "選択"],
+                  ["display", "表示"],
+                  ["action", "操作"],
+                  ["list", "一覧"],
+                  ["decoration", "装飾"],
+                ] as const,
+              },
+            ]
+          : []),
         {
           key: "location",
-          label: "分類",
+          label: "従来の項目種別",
           choices: [
             ["body", "入力"],
             ["display", "表示"],
@@ -754,6 +1011,51 @@ function FieldGrid({
       ]}
       details={(row, update) => (
         <>
+          {screenOptions && (
+            <>
+              {row.id &&
+                screenOptions.onCanvas &&
+                screenOptions.placedFields.has(row.id) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => screenOptions.onCanvas?.(row.id!)}
+                  >
+                    レイアウト上の位置を開く
+                  </Button>
+                )}
+              <label className="grid gap-1 text-xs">
+                親項目
+                <select
+                  className={select}
+                  value={row.parent_id ?? ""}
+                  disabled={readOnly}
+                  onChange={(event) =>
+                    update({ ...row, parent_id: event.target.value || null })
+                  }
+                >
+                  <option value="">なし</option>
+                  {rows
+                    .filter((item) => item.id !== row.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {row.category === "select" && (
+                <ScreenElementField
+                  field={row}
+                  projectId={screenOptions.projectId}
+                  groupId={screenOptions.defaultGroup}
+                  readOnly={readOnly}
+                  update={update}
+                  register={screenOptions.registerApi}
+                />
+              )}
+            </>
+          )}
           {(
             [
               ["description", "説明"],
@@ -938,6 +1240,600 @@ function ProcessingGrid({
   );
 }
 
+function ScreenElementField({
+  projectId,
+  groupId,
+  field,
+  readOnly,
+  update,
+  register,
+}: {
+  projectId: number;
+  groupId?: string;
+  field: SpecificationField;
+  update: (value: SpecificationField) => void;
+  readOnly: boolean;
+  register?: RegisterRelatedApi;
+}) {
+  const [picking, setPicking] = useState(false);
+  const categories = {
+    input: "入力",
+    select: "選択",
+    display: "表示",
+    action: "操作",
+    list: "一覧",
+    decoration: "装飾",
+  } as const;
+  return (
+    <div className="space-y-2 border-t pt-2">
+      <Property
+        label="項目名"
+        value={field.name}
+        readOnly={readOnly}
+        onChange={(name) => update({ ...field, name })}
+      />
+      <label className="grid gap-1">
+        分類
+        <select
+          className={select}
+          value={field.category ?? ""}
+          disabled={readOnly}
+          onChange={(event) =>
+            update({
+              ...field,
+              category: (event.target.value ||
+                null) as SpecificationField["category"],
+            })
+          }
+        >
+          <option value="">未分類</option>
+          {Object.entries(categories).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {field.category === "input" && (
+        <>
+          <Property
+            label="入力形式"
+            value={field.data_type}
+            readOnly={readOnly}
+            onChange={(data_type) => update({ ...field, data_type })}
+          />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={field.required ?? false}
+              disabled={readOnly}
+              onChange={(event) =>
+                update({ ...field, required: event.target.checked })
+              }
+            />
+            必須
+          </label>
+          <Property
+            label="入力制約"
+            value={field.constraints}
+            readOnly={readOnly}
+            onChange={(constraints) => update({ ...field, constraints })}
+          />
+        </>
+      )}
+      {field.category === "select" && (
+        <>
+          <Property
+            label="選択肢"
+            value={field.choices?.join(", ")}
+            readOnly={readOnly}
+            onChange={(choices) =>
+              update({
+                ...field,
+                choices: choices
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+          {field.options_api_id && <p>取得元 API-{field.options_api_id}</p>}
+          {!readOnly && field.id && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPicking(true)}
+            >
+              取得元APIを検索
+            </Button>
+          )}
+          {picking && field.id && (
+            <ScreenApiPicker
+              projectId={projectId}
+              groupId={groupId}
+              location={{ field_id: field.id }}
+              currentId={field.options_api_id}
+              onSelect={(id) => update({ ...field, options_api_id: id })}
+              onRegister={register}
+              onClose={() => setPicking(false)}
+            />
+          )}
+        </>
+      )}
+      <Property
+        label="項目の仕様"
+        value={field.description}
+        readOnly={readOnly}
+        onChange={(description) => update({ ...field, description })}
+      />
+    </div>
+  );
+}
+
+function ScreenEventSteps({
+  projectId,
+  groupId,
+  content,
+  event,
+  readOnly,
+  onChange,
+  onReview,
+  register,
+  focusedStep,
+  focusPath,
+  revision,
+}: {
+  projectId: number;
+  groupId?: string;
+  content: ScreenSpecification;
+  event: ScreenEvent;
+  readOnly: boolean;
+  onChange: (value: ScreenSpecification) => void;
+  onReview?: Review;
+  register?: RegisterRelatedApi;
+  focusedStep?: string;
+  focusPath?: string | null;
+  revision?: number;
+}) {
+  const steps = event.steps ?? [];
+  const [selected, setSelected] = useState(focusedStep);
+  const [picker, setPicker] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(() =>
+    Boolean(
+      focusedStep &&
+      steps.find((candidate) => candidate.id === focusedStep)?.api_use,
+    ),
+  );
+  const step = steps.find((item) => item.id === selected);
+  const [kind, setKind] = useState<NonNullable<ProcessingStep["kind"]>>("api");
+  const updateEvent = (value: ScreenEvent) =>
+    onChange({
+      ...content,
+      actions: content.actions?.map((item) =>
+        item.id === value.id ? value : item,
+      ),
+    });
+  const updateStep = (value: ProcessingStep) =>
+    updateEvent({
+      ...event,
+      steps: steps.map((item) => (item.id === value.id ? value : item)),
+    });
+  const base = `content/actions/${event.id}/steps`;
+  return (
+    <section className="space-y-2" aria-label="イベントの処理">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <strong>{event.name || "イベント"}</strong>
+        <span className="text-muted-foreground">
+          {event.trigger || "トリガー未定"}
+        </span>
+      </div>
+      {!readOnly && (
+        <label className="grid gap-1 text-xs">
+          実行のきっかけ
+          <select
+            className={select}
+            value={event.trigger ?? ""}
+            onChange={(e) => updateEvent({ ...event, trigger: e.target.value })}
+          >
+            <option value="">未定</option>
+            {[
+              ...new Set(
+                [
+                  "初期表示",
+                  "クリック",
+                  "入力変更",
+                  "送信",
+                  "行選択",
+                  "タブ切替",
+                  "モーダル表示",
+                  "モーダル終了",
+                  "その他",
+                  event.trigger,
+                ].filter(Boolean),
+              ),
+            ].map((trigger) => (
+              <option key={trigger}>{trigger}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!steps.length && (
+        <p className="text-xs text-muted-foreground">処理未定義</p>
+      )}
+      <ol className="space-y-1">
+        {steps.map((item, index) => (
+          <li key={item.id} className="flex items-center gap-1">
+            <Button
+              className="h-auto min-h-8 flex-1 justify-start whitespace-normal text-left"
+              size="sm"
+              variant={item.id === selected ? "secondary" : "outline"}
+              onClick={() => {
+                setSelected(item.id);
+                setUsageOpen(false);
+              }}
+            >
+              {index + 1}. {item.name || stepKinds[item.kind ?? "other"]}
+            </Button>
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`${index + 1}番目のステップを上へ`}
+                disabled={index === 0}
+                onClick={() => {
+                  const next = [...steps];
+                  [next[index], next[index - 1]] = [
+                    next[index - 1],
+                    next[index],
+                  ];
+                  updateEvent({ ...event, steps: next });
+                }}
+              >
+                ↑
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {steps.length > 1 && (
+        <details className="rounded-md border px-2 py-1 text-xs">
+          <summary className="cursor-pointer font-medium">処理フロー</summary>
+          <ol className="flex flex-wrap items-center gap-2 py-2">
+            {steps.map((item, index) => (
+              <li key={item.id} className="flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true">→</span>}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-auto min-h-8 whitespace-normal"
+                  onClick={() => {
+                    setSelected(item.id);
+                    setUsageOpen(false);
+                  }}
+                >
+                  {item.name || stepKinds[item.kind ?? "other"]}
+                </Button>
+                {(item.on_success || item.on_failure) && (
+                  <span className="text-muted-foreground">
+                    {item.on_success &&
+                      `成功 → ${steps.find((value) => value.id === item.on_success)?.name ?? "未定"}`}{" "}
+                    {item.on_failure &&
+                      `失敗 → ${steps.find((value) => value.id === item.on_failure)?.name ?? "未定"}`}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      {!readOnly && (
+        <div className="flex flex-wrap items-center gap-1">
+          <select
+            className={select}
+            aria-label="追加する処理の種別"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as typeof kind)}
+          >
+            {Object.entries(stepKinds).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={steps.length >= 100}
+            onClick={() => {
+              const id = uid();
+              updateEvent({
+                ...event,
+                steps: [...steps, { id, kind, name: stepKinds[kind] }],
+              });
+              setSelected(id);
+            }}
+          >
+            処理を追加
+          </Button>
+        </div>
+      )}
+      {step && (
+        <div
+          className="space-y-2 rounded-md border bg-background p-2"
+          tabIndex={-1}
+          id={reviewElementId(`${base}/${step.id}`)}
+        >
+          <Property
+            label="処理名"
+            value={step.name}
+            readOnly={readOnly}
+            onChange={(name) => updateStep({ ...step, name })}
+          />
+          <Property
+            label="条件・処理内容"
+            value={step.description}
+            readOnly={readOnly}
+            onChange={(description) => updateStep({ ...step, description })}
+          />
+          <Property
+            label="条件"
+            value={step.condition}
+            readOnly={readOnly}
+            onChange={(condition) => updateStep({ ...step, condition })}
+          />
+          {(["on_success", "on_failure"] as const).map(
+            (key) =>
+              (steps.length > 1 || step[key]) && (
+                <label key={key} className="grid gap-1 text-xs">
+                  {key === "on_success" ? "成功時の処理" : "失敗時の処理"}
+                  <select
+                    className={select}
+                    value={step[key] ?? ""}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      updateStep({ ...step, [key]: e.target.value || null })
+                    }
+                  >
+                    <option value="">指定なし</option>
+                    {steps
+                      .filter((item) => item.id !== step.id)
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ),
+          )}
+          {step.kind === "api" && (
+            <>
+              {!readOnly && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPicker(true)}
+                >
+                  {step.specification_id
+                    ? `API-${step.specification_id}を付け替え`
+                    : "APIを検索・再利用"}
+                </Button>
+              )}
+              {picker && event.id && step.id && (
+                <ScreenApiPicker
+                  projectId={projectId}
+                  groupId={groupId}
+                  location={{ event_id: event.id, step_id: step.id }}
+                  currentId={step.specification_id}
+                  onSelect={(id) => {
+                    if (
+                      step.specification_id &&
+                      step.specification_id !== id &&
+                      step.api_use?.items?.length &&
+                      !window.confirm(
+                        `利用要求${step.api_use.items.length}件を新しいAPIへ移し、従来の正式契約との対応を解除します。続けますか？`,
+                      )
+                    )
+                      return false;
+                    updateStep({
+                      ...step,
+                      specification_id: id,
+                      api_use:
+                        step.specification_id === id
+                          ? (step.api_use ?? { id: uid() })
+                          : {
+                              ...step.api_use,
+                              id: step.api_use?.id ?? uid(),
+                              status: "pending",
+                              items: step.api_use?.items?.map((item) => ({
+                                ...item,
+                                contract_path: "",
+                                contract_version: null,
+                              })),
+                            },
+                    });
+                  }}
+                  requirementCount={step.api_use?.items?.length}
+                  onRegister={register}
+                  onClose={() => setPicker(false)}
+                />
+              )}
+              {step.specification_id &&
+                !revision &&
+                (step.api_use ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setUsageOpen(true)}
+                      >
+                        {readOnly ? "利用要求を見る" : "利用要求を編集"}
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        {step.api_use.items?.length ?? 0}件の利用要求
+                      </span>
+                    </div>
+                    <Dialog open={usageOpen} onOpenChange={setUsageOpen}>
+                      <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-3xl">
+                        <DialogHeader>
+                          <DialogTitle>APIの利用要求</DialogTitle>
+                          <DialogDescription>
+                            {readOnly
+                              ? event.name
+                              : "画面の保存で利用要求を確定します。"}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <ScreenApiRequirementEditor
+                          projectId={projectId}
+                          apiId={step.specification_id}
+                          usage={step.api_use}
+                          fields={content.fields ?? []}
+                          readOnly={readOnly}
+                          path={`${base}/${step.id}/api_use/items`}
+                          focusPath={focusPath}
+                          onReview={
+                            onReview
+                              ? (path) => {
+                                  setUsageOpen(false);
+                                  onReview(path);
+                                }
+                              : undefined
+                          }
+                          onChange={(api_use) =>
+                            updateStep({ ...step, api_use })
+                          }
+                        />
+                        <DialogFooter>
+                          <Button onClick={() => setUsageOpen(false)}>
+                            {readOnly ? "閉じる" : "画面に反映"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                ) : (
+                  !readOnly && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        updateStep({ ...step, api_use: { id: uid() } })
+                      }
+                    >
+                      利用要求を追加
+                    </Button>
+                  )
+                ))}
+              {revision && step.specification_id && (
+                <div className="text-xs">
+                  <p>
+                    API-{step.specification_id} {step.api_use?.name}
+                  </p>
+                  {step.api_use?.items?.map((item) => {
+                    const path = `${base}/${step.id}/api_use/items/${item.id}`;
+                    return (
+                      <div
+                        key={item.id}
+                        id={reviewElementId(path)}
+                        tabIndex={-1}
+                        className={
+                          focusPath?.startsWith(path)
+                            ? "rounded border px-2 py-1"
+                            : undefined
+                        }
+                      >
+                        <p>
+                          {item.direction === "input" ? "入力" : "出力"}　
+                          {item.name}
+                        </p>
+                        {item.contract_path && (
+                          <p
+                            id={reviewElementId(`${path}/contract_path`)}
+                            tabIndex={-1}
+                          >
+                            対応先　{item.contract_path}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+          {step.kind === "transition" && (
+            <label className="grid gap-1 text-xs">
+              遷移図と共有する遷移
+              <select
+                className={select}
+                value={step.transition_id ?? ""}
+                disabled={readOnly}
+                onChange={(e) =>
+                  updateStep({
+                    ...step,
+                    transition_id: e.target.value || null,
+                    specification_id: null,
+                  })
+                }
+              >
+                <option value="">
+                  {step.specification_id
+                    ? `従来の遷移先ID ${step.specification_id}`
+                    : "未定"}
+                </option>
+                {content.transitions
+                  ?.filter(
+                    (item) => !item.event_id || item.event_id === event.id,
+                  )
+                  .map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.name || `画面 ${item.target_id}`}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          {onReview && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onReview(`${base}/${step.id}/name`)}
+            >
+              処理を指摘
+            </Button>
+          )}
+          {!readOnly && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                if (
+                  window.confirm("処理ステップとその利用要求を削除しますか？")
+                )
+                  updateEvent({
+                    ...event,
+                    steps: steps
+                      .filter((item) => item.id !== step.id)
+                      .map((item) => ({
+                        ...item,
+                        on_success:
+                          item.on_success === step.id ? null : item.on_success,
+                        on_failure:
+                          item.on_failure === step.id ? null : item.on_failure,
+                      })),
+                  });
+              }}
+            >
+              処理を削除
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ScreenEvents({
   projectId,
   content,
@@ -945,6 +1841,9 @@ function ScreenEvents({
   readOnly,
   onReview,
   revision,
+  focusPath,
+  register,
+  groupId,
 }: {
   projectId: number;
   content: ScreenSpecification;
@@ -952,6 +1851,9 @@ function ScreenEvents({
   readOnly: boolean;
   onReview?: Review;
   revision?: number;
+  focusPath?: string | null;
+  register?: RegisterRelatedApi;
+  groupId?: string;
 }) {
   const options = useQuery({
     queryKey: [...designKey(projectId), "transition-targets"],
@@ -959,15 +1861,38 @@ function ScreenEvents({
       readDesignDiagram(projectId, { kind: "screen", page_size: 100 }),
     enabled: !revision,
   });
-  const [eventId, setEventId] = useState<string>();
+  const focus = focusPath?.match(
+    /^content\/actions\/([^/]+)(?:\/steps\/([^/]+))?/,
+  );
+  const [eventId, setEventId] = useState(focus?.[1]);
   const events = content.actions ?? [];
   const active = events.find((event) => event.id === eventId);
   const transitions = content.transitions ?? [];
   return (
     <div className="space-y-4">
       <DesignGrid<ScreenEvent>
+        editCell
         rows={events}
-        onChange={(actions) => onChange({ ...content, actions })}
+        onChange={(actions) => {
+          const ids = new Set(actions.map((action) => action.id));
+          const impacted = (content.states ?? []).filter(
+            (rule) => rule.event_id && !ids.has(rule.event_id),
+          );
+          if (
+            impacted.length &&
+            !window.confirm(
+              `イベントに紐づく権限ルール${impacted.length}件も削除しますか？`,
+            )
+          )
+            return;
+          onChange({
+            ...content,
+            actions,
+            states: impacted.length
+              ? content.states?.filter((rule) => !impacted.includes(rule))
+              : content.states,
+          });
+        }}
         create={() => ({ id: uid(), name: "", trigger: "クリック" })}
         label="イベント"
         path="content/actions"
@@ -989,23 +1914,23 @@ function ScreenEvents({
         )}
       />
       {active && (
-        <ProcessingGrid
-          key={active.id}
-          steps={active.steps ?? []}
-          path={`content/actions/${active.id}/steps`}
-          onChange={(steps) =>
-            onChange({
-              ...content,
-              actions: events.map((event) =>
-                event.id === active.id ? { ...event, steps } : event,
-              ),
-            })
-          }
+        <ScreenEventSteps
+          key={`${active.id}:${focus?.[2] ?? ""}`}
+          projectId={projectId}
+          groupId={groupId}
+          content={content}
+          event={active}
           readOnly={readOnly}
+          onChange={onChange}
           onReview={onReview}
+          register={register}
+          revision={revision}
+          focusedStep={focus?.[2]}
+          focusPath={focusPath}
         />
       )}
       <DesignGrid<ScreenTransition>
+        editCell
         rows={transitions}
         onChange={(value) => onChange({ ...content, transitions: value })}
         create={() => ({

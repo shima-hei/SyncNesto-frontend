@@ -14,6 +14,7 @@ import type {
 import { readSpecification } from "../../lib/api";
 import {
   relatedHref,
+  reviewElementId,
   specificationHref,
   specificationKeys,
   type Content,
@@ -80,12 +81,14 @@ export function DesignMappings({
   content,
   readOnly,
   onChange,
+  onReview,
 }: {
   projectId: number;
   id: number;
   content: Content;
   readOnly: boolean;
   onChange: (value: Content) => void;
+  onReview?: (path: string) => void;
 }) {
   const [kind, setKind] = useState<Content["type"]>("api");
   const [target, setTarget] = useState(0);
@@ -250,8 +253,14 @@ export function DesignMappings({
       <ul className="divide-y">
         {mappings.map((item) => (
           <li
-            className="flex flex-wrap items-center gap-3 py-2 text-sm"
+            className="flex flex-wrap items-center gap-3 py-2 text-sm focus:outline focus:outline-ring"
             key={item.id}
+            id={
+              item.id
+                ? reviewElementId(`content/mappings/${item.id}`)
+                : undefined
+            }
+            tabIndex={item.id ? -1 : undefined}
           >
             <span className="font-mono text-xs">{item.source_path}</span>
             <span aria-hidden="true">→</span>
@@ -262,6 +271,16 @@ export function DesignMappings({
               {item.target_path}
             </Link>
             <span>{item.description || item.name}</span>
+            {onReview && item.id && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => onReview(`content/mappings/${item.id}`)}
+              >
+                対応に指摘
+              </Button>
+            )}
             {!readOnly && (
               <Button
                 size="sm"
@@ -315,6 +334,35 @@ export function DesignImpactPanel({
       <FormApiError error={query.error ?? save.error} />
       {query.data && (
         <>
+          {!!query.data.database_uses?.length && (
+            <details className="rounded-md border p-2 text-sm">
+              <summary className="cursor-pointer font-medium">
+                APIを介したDB設計
+              </summary>
+              <ul className="divide-y pt-1">
+                {query.data.database_uses.map((item) => (
+                  <li
+                    key={`${item.api_id}:${item.database_id}`}
+                    className="flex flex-wrap items-baseline gap-2 py-1.5"
+                  >
+                    <Link
+                      href={specificationHref(projectId, item.api_id)}
+                      className="text-primary hover:underline"
+                    >
+                      {item.api_title}
+                    </Link>
+                    <span aria-hidden>→</span>
+                    <Link
+                      href={specificationHref(projectId, item.database_id)}
+                      className="text-primary hover:underline"
+                    >
+                      {item.database_title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <p className="text-sm text-muted-foreground">
             {query.data.base_version
               ? `比較元 版${query.data.base_version} → 現在 版${query.data.source_version}`

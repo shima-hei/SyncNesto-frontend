@@ -19,6 +19,7 @@ export interface ScreenEvent {
   destination?: string;
   /** @maxLength 200 */
   trigger?: string;
+  field_id?: string | null;
   /** @maxItems 100 */
   steps?: ProcessingStep[];
 }

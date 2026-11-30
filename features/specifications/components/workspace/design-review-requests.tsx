@@ -398,6 +398,9 @@ function ReviewRequestRow({
   );
   const [note, setNote] = useState("");
   const [cancel, setCancel] = useState(false);
+  const hasPendingApiWork = request.targets.some(
+    (target) => target.pending_api_count || target.unmapped_requirement_count,
+  );
   const decide = useMutation({
     mutationFn: (data: DesignReviewDecision) =>
       decideDesignReviewRequest(projectId, request.id, data),
@@ -421,16 +424,26 @@ function ReviewRequestRow({
           {formatDateTime(request.created_at)}
         </p>
         <ul className="space-y-1 text-sm">
-          {request.targets.map((target) => (
-            <li key={target.specification_id}>
-              <Link
-                className="hover:underline"
-                href={`${specificationHref(projectId, target.specification_id)}?tab=history&version=${target.version}`}
-              >
-                {target.title} · 固定版 {target.version}
-              </Link>
-            </li>
-          ))}
+          {request.targets.map((target) => {
+            const pending = target.pending_api_count ?? 0;
+            const unmapped = target.unmapped_requirement_count ?? 0;
+            return (
+              <li key={target.specification_id}>
+                <Link
+                  className="hover:underline"
+                  href={`${specificationHref(projectId, target.specification_id)}?tab=history&version=${target.version}`}
+                >
+                  {target.title} · 固定版 {target.version}
+                </Link>
+                {pending + unmapped > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    契約未確定のAPI {pending}件 · 対応先未確定の利用要求{" "}
+                    {unmapped}件
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {request.note && (
           <p className="whitespace-pre-wrap break-words text-sm">
@@ -447,7 +460,13 @@ function ReviewRequestRow({
             className="space-y-2"
             onSubmit={(event) => {
               event.preventDefault();
-              decide.mutate({ status, note });
+              decide.mutate({
+                status,
+                note,
+                pending_api_acknowledged: new FormData(event.currentTarget).has(
+                  "pending_api_acknowledged",
+                ),
+              });
             }}
           >
             <label className="block max-w-56 space-y-1 text-sm">
@@ -469,14 +488,31 @@ function ReviewRequestRow({
                 <option value="changes_requested">修正依頼</option>
               </select>
             </label>
-            <Textarea
-              aria-label="判断のメモ"
-              rows={2}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={2000}
-              required={status === "changes_requested"}
-            />
+            <label className="block space-y-1 text-sm">
+              <span>
+                {status === "changes_requested"
+                  ? "修正を依頼する理由"
+                  : "判断のメモ（任意）"}
+              </span>
+              <Textarea
+                rows={2}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                maxLength={2000}
+                required={status === "changes_requested"}
+              />
+            </label>
+            {status === "approved" && hasPendingApiWork && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="pending_api_acknowledged"
+                  className="size-4 shrink-0 accent-primary"
+                  required
+                />
+                対象の固定版に残る契約未確定のAPI・利用要求を確認しました
+              </label>
+            )}
             <Button
               type="submit"
               size="sm"

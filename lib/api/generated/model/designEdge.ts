@@ -5,6 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DesignEdgeKind } from "./designEdgeKind";
+import type { DesignEdgeMode } from "./designEdgeMode";
+import type { ScreenEdgePlacementRead } from "./screenEdgePlacementRead";
 
 /**
  * 遷移・外部キー・論理関連から導出した接続線。
@@ -16,4 +18,7 @@ export interface DesignEdge {
   name: string;
   kind: DesignEdgeKind;
   condition?: string;
+  mode?: DesignEdgeMode;
+  common?: boolean;
+  route_placement?: ScreenEdgePlacementRead | null;
 }

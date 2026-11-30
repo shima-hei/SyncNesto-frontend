@@ -21,9 +21,15 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ApiCandidates,
+  ApiMergeApply,
+  ApiMergePlan,
+  ApiUses,
   CollectionInput,
   CollectionRead,
+  DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
   DesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetParams,
+  DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
   DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetParams,
   DesignDiagram,
   DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
@@ -36,6 +42,7 @@ import type {
   DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetParams,
   DesignReviewer,
   DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams,
+  DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
   ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams,
   ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetParams,
   FormatExport,
@@ -48,12 +55,18 @@ import type {
   OpenApiUsageRead,
   PlacementRead,
   PlacementUpdate,
+  PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
   ReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetParams,
   ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetParams,
+  RelatedDraftCreate,
+  RelatedDraftRead,
+  ScreenEdgePlacementRead,
+  ScreenEdgePlacementUpdate,
   ScreenListBatch,
   ScreenListMember,
   ScreenListRead,
   ScreenListSaved,
+  SharedLayoutUses,
   SpecificationRead,
   WireframePartCreate,
   WireframePartRead,
@@ -3741,6 +3754,1622 @@ export const useUpdateDesignPlacementsProjectsProjectIdDesignWorkspacePlacements
   > => {
     return useMutation(
       getUpdateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPutMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/design-workspace/screen-edge-placement`;
+  };
+
+/**
+ * 遷移仕様を変更せず、共有図の経路を保存する。
+ * @summary Update Screen Edge Placement
+ */
+export const updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut =
+  async (
+    projectId: number,
+    screenEdgePlacementUpdate: ScreenEdgePlacementUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenEdgePlacementRead> => {
+    return apiClient<ScreenEdgePlacementRead>(
+      getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "PUT",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(screenEdgePlacementUpdate),
+      },
+    );
+  };
+
+export const getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationKey =
+  () =>
+    [
+      "updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut",
+    ] as const;
+
+export const getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+        >
+      >,
+      TError,
+      UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+      >
+    >,
+    TError,
+    UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+        >
+      >,
+      UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+      >
+    >
+  >;
+export type UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationBody =
+  BodyType<ScreenEdgePlacementUpdate>;
+export type UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables =
+  { projectId: number; data: BodyType<ScreenEdgePlacementUpdate> };
+
+/**
+ * 遷移仕様を変更せず、共有図の経路を保存する。
+ * @summary Update Screen Edge Placement
+ */
+export const useUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+          >
+        >,
+        TError,
+        UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut
+      >
+    >,
+    TError,
+    UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetUrl =
+  (
+    projectId: number,
+    params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/api-candidates?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/api-candidates`;
+  };
+
+/**
+ * @summary Design Api Candidates
+ */
+export const designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet =
+  async (
+    projectId: number,
+    params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApiCandidates> => {
+    return apiClient<ApiCandidates>(
+      getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryKey =
+  (
+    projectId: number,
+    params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/api-candidates`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+        >
+      >
+    > = ({ signal }) =>
+      designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >
+  >;
+export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Design Api Candidates */
+export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    | undefined
+    | DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Candidates */
+export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Candidates */
+export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Candidates */
+export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetUrl =
+  (
+    projectId: number,
+    apiId: number,
+    params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/api-uses/${apiId}?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/api-uses/${apiId}`;
+  };
+
+/**
+ * @summary Design Api Uses
+ */
+export const designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet =
+  async (
+    projectId: number,
+    apiId: number,
+    params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApiUses> => {
+    return apiClient<ApiUses>(
+      getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetUrl(
+        projectId,
+        apiId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryKey =
+  (
+    projectId: number,
+    apiId: number,
+    params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/api-uses/${apiId}`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    apiId: number,
+    params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryKey(
+        projectId,
+        apiId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+        >
+      >
+    > = ({ signal }) =>
+      designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet(
+        projectId,
+        apiId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        apiId !== null &&
+        apiId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >
+  >;
+export type DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Design Api Uses */
+export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  apiId: number,
+  params:
+    | undefined
+    | DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Uses */
+export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  apiId: number,
+  params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Uses */
+export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  apiId: number,
+  params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Api Uses */
+export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  apiId: number,
+  params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryOptions(
+      projectId,
+      apiId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetUrl =
+  (
+    projectId: number,
+    params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/api-merges/preview?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/api-merges/preview`;
+  };
+
+/**
+ * @summary Preview Design Api Merge
+ */
+export const previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet =
+  async (
+    projectId: number,
+    params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApiMergePlan> => {
+    return apiClient<ApiMergePlan>(
+      getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryKey =
+  (
+    projectId: number,
+    params?: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/api-merges/preview`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+        >
+      >
+    > = ({ signal }) =>
+      previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >
+  >;
+export type PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Preview Design Api Merge */
+export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
+  TData = Awaited<
+    ReturnType<
+      typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Preview Design Api Merge */
+export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
+  TData = Awaited<
+    ReturnType<
+      typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Preview Design Api Merge */
+export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
+  TData = Awaited<
+    ReturnType<
+      typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Preview Design Api Merge */
+export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
+  TData = Awaited<
+    ReturnType<
+      typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/design-workspace/api-merges`;
+  };
+
+/**
+ * @summary Apply Design Api Merge
+ */
+export const applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost =
+  async (
+    projectId: number,
+    apiMergeApply: ApiMergeApply,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ApiMergePlan> => {
+    return apiClient<ApiMergePlan>(
+      getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(apiMergeApply),
+      },
+    );
+  };
+
+export const getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationKey =
+  () =>
+    [
+      "applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost",
+    ] as const;
+
+export const getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+        >
+      >,
+      TError,
+      ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+      >
+    >,
+    TError,
+    ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+        >
+      >,
+      ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+      >
+    >
+  >;
+export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationBody =
+  BodyType<ApiMergeApply>;
+export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables =
+  { projectId: number; data: BodyType<ApiMergeApply> };
+
+/** @summary Apply Design Api Merge */
+export const useApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+          >
+        >,
+        TError,
+        ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost
+      >
+    >,
+    TError,
+    ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetUrl =
+  (
+    projectId: number,
+    layoutId: number,
+    params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/shared-layouts/${layoutId}/uses?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/shared-layouts/${layoutId}/uses`;
+  };
+
+/**
+ * @summary Design Shared Layout Uses
+ */
+export const designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet =
+  async (
+    projectId: number,
+    layoutId: number,
+    params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SharedLayoutUses> => {
+    return apiClient<SharedLayoutUses>(
+      getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetUrl(
+        projectId,
+        layoutId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryKey =
+  (
+    projectId: number,
+    layoutId: number,
+    params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/shared-layouts/${layoutId}/uses`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    layoutId: number,
+    params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryKey(
+        projectId,
+        layoutId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+        >
+      >
+    > = ({ signal }) =>
+      designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet(
+        projectId,
+        layoutId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        layoutId !== null &&
+        layoutId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >
+  >;
+export type DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Design Shared Layout Uses */
+export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  layoutId: number,
+  params:
+    | undefined
+    | DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Shared Layout Uses */
+export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  layoutId: number,
+  params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Shared Layout Uses */
+export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  layoutId: number,
+  params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Shared Layout Uses */
+export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  layoutId: number,
+  params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryOptions(
+      projectId,
+      layoutId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/design-workspace/related-drafts`;
+  };
+
+/**
+ * @summary Create Related Design Draft
+ */
+export const createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost =
+  async (
+    projectId: number,
+    relatedDraftCreate: RelatedDraftCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<RelatedDraftRead> => {
+    return apiClient<RelatedDraftRead>(
+      getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(relatedDraftCreate),
+      },
+    );
+  };
+
+export const getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationKey =
+  () =>
+    [
+      "createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost",
+    ] as const;
+
+export const getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+        >
+      >,
+      TError,
+      CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+      >
+    >,
+    TError,
+    CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+        >
+      >,
+      CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+      >
+    >
+  >;
+export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationBody =
+  BodyType<RelatedDraftCreate>;
+export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables =
+  { projectId: number; data: BodyType<RelatedDraftCreate> };
+
+/** @summary Create Related Design Draft */
+export const useCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+          >
+        >,
+        TError,
+        CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost
+      >
+    >,
+    TError,
+    CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationOptions(
         options,
       ),
       queryClient,

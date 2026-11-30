@@ -29,6 +29,7 @@ export function DesignGrid<T extends Row>({
   details,
   bulkLimit,
   initiallyHidden = [],
+  editCell = false,
 }: {
   rows: T[];
   onChange: (rows: T[]) => void;
@@ -41,12 +42,34 @@ export function DesignGrid<T extends Row>({
   details?: (row: T, update: (value: T) => void) => ReactNode;
   bulkLimit?: number;
   initiallyHidden?: (keyof T & string)[];
+  editCell?: boolean;
 }) {
   const [selected, setSelected] = useState<string>();
+  const [cellFocus, setCellFocus] = useState<string>();
+  const [editing, setEditing] = useState<{ path: string; text: string }>();
   const [hidden, setHidden] = useState<string[]>(initiallyHidden);
   const [batchSize, setBatchSize] = useState(2);
   const [message, setMessage] = useState("");
   const shown = columns.filter((column) => !hidden.includes(column.key));
+  const firstCell =
+    rows.length && shown.length
+      ? `${path}/${rows[0].id}/${shown[0].key}`
+      : undefined;
+  const cellPosition =
+    cellFocus &&
+    shown.some((column) => cellFocus.endsWith(`/${column.key}`)) &&
+    rows.some((row) => cellFocus.startsWith(`${path}/${row.id}/`))
+      ? cellFocus
+      : firstCell;
+  const focusCell = (at: number, offset: number) => {
+    const row = rows[at];
+    const column = shown[offset];
+    if (!row || !column) return false;
+    document
+      .getElementById(reviewElementId(`${path}/${row.id}/${column.key}`))
+      ?.focus();
+    return true;
+  };
   const active = rows.find((item) => item.id === selected);
   const index = active ? rows.indexOf(active) : -1;
   const apply = (row: T, column: Column<T>, value: string): T => ({
@@ -264,7 +287,12 @@ export function DesignGrid<T extends Row>({
             {rows.map((row, at) => (
               <tr
                 key={row.id ?? at}
-                className={cn(row.id === selected && "bg-primary/5")}
+                id={row.id ? reviewElementId(`${path}/${row.id}`) : undefined}
+                tabIndex={row.id ? -1 : undefined}
+                className={cn(
+                  "focus:outline focus:outline-ring",
+                  row.id === selected && "bg-primary/5",
+                )}
               >
                 <td className="p-1">
                   <Button
@@ -281,17 +309,106 @@ export function DesignGrid<T extends Row>({
                   const value = row[column.key];
                   const cellPath = `${path}/${row.id}/${column.key}`;
                   const cellLabel = `${at + 1}行目 ${column.label}`;
+                  const inEdit = editCell && editing?.path === cellPath;
+                  const editorValue = inEdit
+                    ? editing.text
+                    : String(value ?? "");
+                  const change = (next: string) => {
+                    if (inEdit) setEditing({ path: cellPath, text: next });
+                    else update(at, apply(row, column, next));
+                  };
+                  const finish = (cancel = false) => {
+                    if (
+                      inEdit &&
+                      !cancel &&
+                      editorValue !== String(value ?? "")
+                    )
+                      update(at, apply(row, column, editorValue));
+                    setEditing(undefined);
+                  };
+                  const begin = () =>
+                    setEditing({
+                      path: cellPath,
+                      text: String(
+                        value ?? (column.type === "boolean" ? false : ""),
+                      ),
+                    });
                   return (
                     <td
                       key={column.key}
                       id={reviewElementId(cellPath)}
-                      tabIndex={-1}
+                      tabIndex={
+                        editCell && !readOnly && cellPosition === cellPath
+                          ? 0
+                          : -1
+                      }
                       className="border-l p-1 text-sm focus:outline-ring"
+                      onFocus={() => {
+                        if (editCell && !readOnly) setCellFocus(cellPath);
+                      }}
+                      onDoubleClick={() => {
+                        if (editCell && !readOnly && !inEdit) begin();
+                      }}
+                      onBlur={(event) => {
+                        if (
+                          inEdit &&
+                          !event.currentTarget.contains(event.relatedTarget)
+                        )
+                          finish();
+                      }}
+                      onKeyDown={(event) => {
+                        if (
+                          !editCell ||
+                          readOnly ||
+                          event.nativeEvent.isComposing ||
+                          event.defaultPrevented
+                        )
+                          return;
+                        const offsetForTab =
+                          at * shown.length +
+                          offset +
+                          (event.shiftKey ? -1 : 1);
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          if (inEdit) {
+                            focusCell(at, offset);
+                            finish();
+                          } else begin();
+                        } else if (event.key === "Escape" && inEdit) {
+                          event.preventDefault();
+                          focusCell(at, offset);
+                          finish(true);
+                        } else if (
+                          event.key === "Tab" &&
+                          offsetForTab >= 0 &&
+                          offsetForTab < rows.length * shown.length
+                        ) {
+                          event.preventDefault();
+                          if (inEdit) finish();
+                          focusCell(
+                            Math.floor(offsetForTab / shown.length),
+                            offsetForTab % shown.length,
+                          );
+                        } else if (
+                          !inEdit &&
+                          event.target === event.currentTarget
+                        ) {
+                          const move = {
+                            ArrowLeft: [0, -1],
+                            ArrowRight: [0, 1],
+                            ArrowUp: [-1, 0],
+                            ArrowDown: [1, 0],
+                          }[event.key];
+                          if (move && focusCell(at + move[0], offset + move[1]))
+                            event.preventDefault();
+                        }
+                      }}
                       onPaste={(event) => {
                         if (readOnly) return;
                         const text = event.clipboardData.getData("text/plain");
                         if (!/[\t\n]/.test(text)) return;
                         event.preventDefault();
+                        if (inEdit) setEditing(undefined);
                         if (bulkLimit) {
                           paste(text, at, offset);
                           return;
@@ -324,7 +441,7 @@ export function DesignGrid<T extends Row>({
                         onChange(previous);
                       }}
                     >
-                      {readOnly ? (
+                      {readOnly || (editCell && !inEdit) ? (
                         <span className="block min-w-0 break-words p-1">
                           {column.type === "boolean"
                             ? value
@@ -338,23 +455,22 @@ export function DesignGrid<T extends Row>({
                         <input
                           className="ml-2 accent-primary"
                           type="checkbox"
+                          autoFocus={inEdit}
                           aria-label={cellLabel}
-                          checked={Boolean(value)}
+                          checked={
+                            inEdit ? editorValue === "true" : Boolean(value)
+                          }
                           onChange={(event) =>
-                            update(
-                              at,
-                              apply(row, column, String(event.target.checked)),
-                            )
+                            change(String(event.target.checked))
                           }
                         />
                       ) : column.choices ? (
                         <select
                           className="h-8 w-full min-w-0 rounded bg-transparent px-1"
+                          autoFocus={inEdit}
                           aria-label={cellLabel}
-                          value={String(value ?? "")}
-                          onChange={(event) =>
-                            update(at, apply(row, column, event.target.value))
-                          }
+                          value={editorValue}
+                          onChange={(event) => change(event.target.value)}
                         >
                           <option value="">未設定</option>
                           {column.choices.map(([key, title]) => (
@@ -367,11 +483,10 @@ export function DesignGrid<T extends Row>({
                         <Input
                           className="h-8 border-transparent bg-transparent shadow-none focus-visible:border-input"
                           type={column.type === "number" ? "number" : "text"}
+                          autoFocus={inEdit}
                           aria-label={cellLabel}
-                          value={String(value ?? "")}
-                          onChange={(event) =>
-                            update(at, apply(row, column, event.target.value))
-                          }
+                          value={editorValue}
+                          onChange={(event) => change(event.target.value)}
                         />
                       )}
                     </td>

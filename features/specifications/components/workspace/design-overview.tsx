@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { Button } from "@/components/ui/button";
 import { canUpdateDocument } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { formatDateTime } from "@/lib/format/date";
 import type { SpecificationListItem } from "@/lib/api/generated/model";
-import { designKey, readDesignOverview } from "../../lib/workspace";
+import {
+  designKey,
+  readDesignOverview,
+  searchDesignApis,
+} from "../../lib/workspace";
+import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import {
   kindLabels,
   specificationCode,
@@ -16,9 +22,20 @@ import { DesignReviewQueue } from "./design-review-requests";
 
 export function DesignOverview({ projectId }: { projectId: number }) {
   const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const [lastScreen] = useScreenViewPreference<string>(
+    projectId,
+    "last-screen",
+    "",
+  );
+  const last = lastScreen.match(/^(\d+)\/(content|spec|links)$/);
   const overview = useQuery({
     queryKey: [...designKey(projectId), "overview"],
     queryFn: () => readDesignOverview(projectId),
+  });
+  const provisional = useQuery({
+    queryKey: [...designKey(projectId), "overview-provisional"],
+    queryFn: () =>
+      searchDesignApis(projectId, { maturity: "provisional", page_size: 5 }),
   });
   if (overview.isPending) return <p role="status">設計概要を読み込み中…</p>;
   if (overview.error)
@@ -39,8 +56,14 @@ export function DesignOverview({ projectId }: { projectId: number }) {
     linked_requirements,
     unresolved_reviews = [],
     impact_candidates = [],
+    undefined_operations = [],
+    unmapped_requirements = [],
   } = overview.data;
-  const row = (item: SpecificationListItem, tab?: "review" | "impact") => (
+  const row = (
+    item: SpecificationListItem,
+    tab?: "review" | "impact" | "content" | "spec",
+    hash?: string,
+  ) => (
     <li
       className="grid grid-cols-[auto_1fr_auto] items-center gap-2 py-2 text-sm"
       key={item.id}
@@ -53,6 +76,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
         href={{
           pathname: specificationHref(projectId, item.id),
           query: tab ? { tab } : undefined,
+          hash,
         }}
       >
         {item.title}
@@ -64,6 +88,22 @@ export function DesignOverview({ projectId }: { projectId: number }) {
   );
   return (
     <div className="space-y-7">
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="sm">
+          <Link href={`${specificationHref(projectId)}?kind=screen`}>
+            画面設計を開く
+          </Link>
+        </Button>
+        {last && (
+          <Button asChild size="sm" variant="outline">
+            <Link
+              href={`${specificationHref(projectId, Number(last[1]))}?tab=${last[2]}`}
+            >
+              前回開いた画面を再開
+            </Link>
+          </Button>
+        )}
+      </div>
       <section className="grid gap-4 sm:grid-cols-3">
         {(["screen", "api", "database"] as const).map((kind) => {
           const relevant = counts.filter((count) => count.kind === kind);
@@ -143,6 +183,28 @@ export function DesignOverview({ projectId }: { projectId: number }) {
               </ul>
             </>
           )}
+          {undefined_operations.length > 0 && (
+            <>
+              <h2 className="mt-5 border-b pb-2 text-base font-semibold">
+                操作が未定義の画面
+              </h2>
+              <ul className="divide-y">
+                {undefined_operations.map((item) => row(item, "content"))}
+              </ul>
+            </>
+          )}
+          {unmapped_requirements.length > 0 && (
+            <>
+              <h2 className="mt-5 border-b pb-2 text-base font-semibold">
+                API利用要求の対応が未確定の画面
+              </h2>
+              <ul className="divide-y">
+                {unmapped_requirements.map((item) =>
+                  row(item, "spec", "screen-spec-api"),
+                )}
+              </ul>
+            </>
+          )}
           <h2 className="mt-6 border-b pb-2 text-base font-semibold">
             最近更新された設計
           </h2>
@@ -175,6 +237,34 @@ export function DesignOverview({ projectId }: { projectId: number }) {
           )}
         </section>
         <section className="text-sm">
+          <h2 className="border-b pb-2 text-base font-semibold">
+            契約が未確定のAPI
+          </h2>
+          {provisional.data?.items.length ? (
+            <ul className="mb-5 divide-y">
+              {provisional.data.items.map((api) => (
+                <li className="flex justify-between gap-2 py-2" key={api.id}>
+                  <Link
+                    className="min-w-0 truncate hover:underline"
+                    href={`${specificationHref(projectId, api.id)}?tab=usage`}
+                  >
+                    {api.title}
+                  </Link>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    利用画面 {api.screen_count}件
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-5 py-2 text-muted-foreground">
+              {provisional.isPending
+                ? "取得中…"
+                : provisional.isError
+                  ? "契約の状態を取得できませんでした。"
+                  : "契約未確定のAPIはありません。"}
+            </p>
+          )}
           <h2 className="border-b pb-2 text-base font-semibold">
             機能グループ別の設計
           </h2>

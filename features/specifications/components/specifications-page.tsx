@@ -29,6 +29,7 @@ import {
   canUpdateDocument,
 } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 import type {
@@ -40,7 +41,9 @@ import type {
   DesignEdge,
   DesignNode,
   PlacementInput,
+  RelatedDraftCreate,
 } from "@/lib/api/generated/model";
+import { getConflictCurrent } from "@/lib/api/conflict";
 import {
   createSpecification,
   listLinks,
@@ -59,20 +62,27 @@ import {
 } from "../lib/specification";
 import {
   createDesignCollection,
+  createRelatedDesignDraft,
   designKey,
   readDesignCollections,
   readDesignDiagram,
   savePlacements,
+  saveScreenEdgePlacement,
   screenKinds,
   updateDesignCollection,
   updateMemberships,
 } from "../lib/workspace";
+import type { ManualRoute } from "../lib/orthogonal-route";
 import { asObject, asString } from "../lib/openapi-schema";
 import { SpecificationPage } from "./specification-page";
 import { ApiSetSettings } from "./workspace/api-set-settings";
 import { DesignCanvas } from "./workspace/design-canvas";
 import { ConstraintDetails } from "./workspace/design-details";
 import { DesignNodeList } from "./workspace/design-node-list";
+import {
+  useScreenPaneWidth,
+  useScreenViewPreference,
+} from "../lib/screen-view-preference";
 import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
 import { ScreenListTable } from "./workspace/screen-list-table";
@@ -100,7 +110,7 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    router.replace(next.size ? `${pathname}?${next}` : pathname, {
+    router.push(next.size ? `${pathname}?${next}` : pathname, {
       scroll: false,
     });
   };
@@ -140,7 +150,8 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
           kind={kind}
           initialGroup={params.get("group") ?? ""}
           initialView={params.get("view") ?? ""}
-          onView={(view) => navigate({ view })}
+          focusScreen={Number(params.get("screen")) || undefined}
+          onNavigate={navigate}
         />
       )}
     </div>
@@ -152,19 +163,29 @@ function DesignBrowser({
   kind,
   initialGroup,
   initialView,
-  onView,
+  focusScreen,
+  onNavigate,
 }: {
   projectId: number;
   kind: Kind;
   initialGroup: string;
   initialView: string;
-  onView: (value: string) => void;
+  focusScreen?: number;
+  onNavigate: (updates: Record<string, string>) => void;
 }) {
+  const router = useRouter();
   const cache = useQueryClient();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateDocument(currentProjectRole);
   const canEdit = canUpdateDocument(currentProjectRole);
-  const [group, setGroup] = useState(initialGroup);
+  const [localGroup, setLocalGroup] = useState(initialGroup);
+  const group = kind === "screen" ? initialGroup : localGroup;
+  const setGroup = (group: string) => {
+    setEdge(undefined);
+    setSelected(new Set());
+    if (kind === "screen") onNavigate({ group, screen: "", view: "diagram" });
+    else setLocalGroup(group);
+  };
   const [setId, setSetId] = useState("");
   const [q, setQ] = useState("");
   const [namespace, setNamespace] = useState("");
@@ -180,15 +201,55 @@ function DesignBrowser({
   const connectionRequest = useRef(0);
   const [connectionSaving, setConnectionSaving] = useState(false);
   const [name, setName] = useState("");
+  const createRequest = useRef<{
+    signature: string;
+    command: RelatedDraftCreate;
+  }>(null);
   const [creation, setCreation] = useState<{
     x?: number;
     y?: number;
     source?: number;
   } | null>(null);
-  const [left, setLeft] = useState(true);
+  const mobile = useIsMobile();
+  const [leftChoice, setLeft] = useScreenViewPreference<
+    "default" | "open" | "closed"
+  >(projectId, "workspace-tree", "default");
+  const [otherLeft, setOtherLeft] = useState(true);
+  const left =
+    kind === "screen"
+      ? leftChoice === "default"
+        ? !mobile
+        : leftChoice === "open"
+      : otherLeft;
+  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 208);
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    "diagram-inspector-width",
+    248,
+  );
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [logical, setLogical] = useState(false);
+  const [expanded, setExpanded] = useScreenViewPreference<boolean>(
+    projectId,
+    "expanded",
+    false,
+  );
+  const [common, setCommon] = useScreenViewPreference<boolean>(
+    projectId,
+    "common",
+    false,
+  );
+  const [vertical, setVertical] = useScreenViewPreference<boolean>(
+    projectId,
+    "vertical",
+    false,
+  );
+  const [previewNodes, setPreviewNodes] = useScreenViewPreference<boolean>(
+    projectId,
+    "preview",
+    false,
+  );
   const [apiSort, setApiSort] = useState("path");
   const [order, setOrder] = useState<"ascending" | "descending">("ascending");
   const [showStatus, setShowStatus] = useState(true);
@@ -197,6 +258,15 @@ function DesignBrowser({
   >(null);
   const view = initialView || (kind === "api" ? "tree" : "diagram");
   const screenList = kind === "screen" && view === "list";
+  const screenId =
+    kind === "screen" && view === "diagram" ? focusScreen : undefined;
+  const collapsed =
+    kind === "screen" &&
+    view === "diagram" &&
+    !group &&
+    !screenId &&
+    !expanded &&
+    !search;
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -224,17 +294,23 @@ function DesignBrowser({
       schema,
       page,
       view === "diagram",
+      view === "layouts",
+      screenId,
+      kind === "screen" && previewNodes,
     ],
     queryFn: () =>
       readDesignDiagram(projectId, {
         kind,
-        group_id: group || undefined,
+        group_id: screenId ? undefined : group || undefined,
+        screen_id: screenId,
+        screen_kind: view === "layouts" ? "layout" : undefined,
+        thumbnails: kind === "screen" && view === "diagram" && previewNodes,
         collection_id: setId || undefined,
         include_references: view === "diagram",
-        q: search,
+        q: screenId ? undefined : search,
         namespace: kind === "database" ? schema : undefined,
         page,
-        page_size: 50,
+        page_size: kind === "screen" && view === "diagram" ? 100 : 50,
       }),
     retry: false,
     enabled: !screenList && view !== "output",
@@ -246,6 +322,7 @@ function DesignBrowser({
     (node) =>
       !outsidePage.has(node.id) &&
       (!group || node.group_ids?.includes(group)) &&
+      (view !== "layouts" || node.subtype === "layout") &&
       (!setId || node.collection_id === setId),
   );
   const matchingIds = new Set(matches.map((node) => node.id));
@@ -253,6 +330,7 @@ function DesignBrowser({
     (item) =>
       (kind !== "database" ||
         item.kind === (logical ? "logical" : "foreign_key")) &&
+      (kind !== "screen" || common || !item.common) &&
       (matchingIds.has(item.source_id) || matchingIds.has(item.target_id)),
   );
   const referenceIds = new Set(
@@ -263,8 +341,13 @@ function DesignBrowser({
   const diagram = nodes.filter(
     (node) =>
       !node.placement?.hidden &&
-      (matchingIds.has(node.id) || referenceIds.has(node.id)),
+      (matchingIds.has(node.id) || referenceIds.has(node.id)) &&
+      (kind !== "screen" ||
+        common ||
+        node.subtype !== "layout" ||
+        node.id === screenId),
   );
+  const aggregate = collapsed ? groupOverview(diagram, edgeList, groups) : null;
   const active = nodes.find((node) => node.id === id);
   const select = (value: number, multiple = false) => {
     setEdge(undefined);
@@ -284,10 +367,30 @@ function DesignBrowser({
   const place = useMutation({
     mutationFn: (positions: PlacementInput[]) =>
       savePlacements(projectId, {
-        group_id: group || null,
+        group_id: screenId ? null : group || null,
+        screen_id: screenId,
         placements: positions,
       }),
     onSuccess: refresh,
+  });
+  const routeSave = useMutation({
+    mutationFn: ({
+      edge,
+      route,
+    }: {
+      edge: DesignEdge;
+      route: ManualRoute | null;
+    }) =>
+      saveScreenEdgePlacement(projectId, {
+        group_id: screenId ? null : group || null,
+        screen_id: screenId,
+        source_id: edge.source_id,
+        transition_id: edge.id,
+        version: edge.route_placement?.version ?? 0,
+        route,
+      }),
+    onSuccess: refresh,
+    onError: () => void graph.refetch(),
   });
   const create = useMutation({
     mutationFn: async ({
@@ -298,10 +401,47 @@ function DesignBrowser({
       asGroup: string;
     }) => {
       const { content } = initialValues(kind);
+      if (content.type === "screen" && view === "layouts")
+        content.screen_kind = "layout";
+      if (content.type === "api") {
+        content.method = null;
+        content.provisional = true;
+      }
       if ((content.type === "api" || content.type === "database") && setId)
         content.collection_id = setId;
       if (content.type === "database" && namespace)
         content.namespace = namespace;
+      if (creation?.source && kind === "screen") {
+        const signature = JSON.stringify({
+          title,
+          asGroup,
+          source: creation.source,
+        });
+        if (createRequest.current?.signature !== signature) {
+          const source = await readSpecification(projectId, creation.source);
+          createRequest.current = {
+            signature,
+            command: {
+              request_id: crypto.randomUUID(),
+              title,
+              kind: "screen",
+              source_id: source.id,
+              source: {
+                title: source.title,
+                summary: source.summary,
+                content: source.content,
+                version: source.version,
+              },
+              group_ids: asGroup ? [asGroup] : [],
+            },
+          };
+        }
+        const result = await createRelatedDesignDraft(
+          projectId,
+          createRequest.current.command,
+        );
+        return { row: result.created };
+      }
       const created = await createSpecification(projectId, {
         title,
         summary: "",
@@ -334,27 +474,6 @@ function DesignBrowser({
             ],
           });
         }
-        if (creation?.source && kind !== "api") {
-          const source = await readSpecification(projectId, creation.source);
-          if (source.content.type === "screen") {
-            await updateSpecification(projectId, source.id, {
-              title: source.title,
-              summary: source.summary,
-              version: source.version,
-              content: {
-                ...source.content,
-                transitions: [
-                  ...(source.content.transitions ?? []),
-                  {
-                    id: crypto.randomUUID(),
-                    target_id: created.id,
-                    name: title,
-                  },
-                ],
-              },
-            });
-          }
-        }
       } catch {
         return {
           row: created,
@@ -365,6 +484,7 @@ function DesignBrowser({
       return { row: created };
     },
     onSuccess: async ({ row }) => {
+      createRequest.current = null;
       setName("");
       setCreation(null);
       if (
@@ -377,10 +497,15 @@ function DesignBrowser({
       select(row.id);
       await refresh();
     },
+    onError: (error) => {
+      if (getConflictCurrent(error)) createRequest.current = null;
+    },
   });
   const createLabel =
     kind === "screen"
-      ? "画面を追加"
+      ? view === "layouts"
+        ? "共通レイアウトを追加"
+        : "画面を追加"
       : kind === "api"
         ? "APIを追加"
         : "テーブルを追加";
@@ -396,6 +521,18 @@ function DesignBrowser({
   const reviewTargets = matches.filter(
     (design) => selected.has(design.id) && design.status !== "approved",
   );
+  const searchInput = (
+    <Input
+      aria-label="設計を検索"
+      placeholder="設計を検索"
+      value={q}
+      maxLength={200}
+      onChange={(event) => {
+        setPage(1);
+        setQ(event.target.value);
+      }}
+    />
+  );
   const content = (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
@@ -405,8 +542,9 @@ function DesignBrowser({
         >
           {(kind === "screen"
             ? [
-                ["diagram", "画面遷移図"],
+                ["diagram", "画面構成・遷移"],
                 ["list", "画面一覧"],
+                ["layouts", "共通レイアウト"],
               ]
             : kind === "api"
               ? [
@@ -425,7 +563,14 @@ function DesignBrowser({
               size="sm"
               variant={view === key ? "secondary" : "ghost"}
               aria-pressed={view === key}
-              onClick={() => onView(key)}
+              onClick={() =>
+                onNavigate({
+                  view: key,
+                  ...(kind === "screen" && key === "layouts"
+                    ? { group: "", screen: "" }
+                    : {}),
+                })
+              }
             >
               {label}
             </Button>
@@ -438,17 +583,23 @@ function DesignBrowser({
               defaults={reviewTargets}
             />
           )}
+          {(view === "diagram" || kind === "screen") && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={kind === "screen" ? "画面構成ツリー" : "左ペイン"}
+              aria-pressed={left}
+              onClick={() =>
+                kind === "screen"
+                  ? setLeft(left ? "closed" : "open")
+                  : setOtherLeft(!left)
+              }
+            >
+              <PanelLeftIcon />
+            </Button>
+          )}
           {view === "diagram" && (
             <>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="左ペイン"
-                aria-pressed={left}
-                onClick={() => setLeft((value) => !value)}
-              >
-                <PanelLeftIcon />
-              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -476,7 +627,7 @@ function DesignBrowser({
           )}
         </div>
       </div>
-      {(creation || view === "list") && canCreate && (
+      {(creation || (view === "list" && !screenList)) && canCreate && (
         <form className="flex max-w-xl gap-2" onSubmit={saveName}>
           <Input
             aria-label="新しい設計の名前"
@@ -592,47 +743,79 @@ function DesignBrowser({
             <div
               className={cn(
                 "min-w-0 overflow-hidden rounded-md border",
-                view !== "list" && "flex flex-col lg:flex-row",
+                kind === "screen"
+                  ? "flex flex-col md:flex-row"
+                  : view !== "list" && "flex flex-col lg:flex-row",
               )}
             >
-              {(left || view !== "diagram") && (
+              {(kind === "screen" ? left : left || view !== "diagram") && (
                 <aside
+                  style={
+                    kind === "screen" && !mobile
+                      ? { width: treeSize.width }
+                      : undefined
+                  }
+                  onPointerUp={
+                    kind === "screen" ? treeSize.saveResize : undefined
+                  }
                   className={cn(
                     "min-w-0 space-y-3 bg-muted/20 p-3",
-                    view !== "list" &&
-                      "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
+                    kind === "screen"
+                      ? "border-b md:w-52 md:max-w-[45%] md:min-w-42 md:shrink-0 md:resize-x md:overflow-auto md:border-r md:border-b-0"
+                      : view !== "list" &&
+                          "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
                   )}
                 >
-                  <Input
-                    aria-label="設計を検索"
-                    placeholder="設計を検索"
-                    value={q}
-                    maxLength={200}
-                    onChange={(event) => {
-                      setPage(1);
-                      setQ(event.target.value);
-                    }}
-                  />
-                  <label className="flex flex-col gap-1 text-xs font-medium">
-                    機能グループ
-                    <select
-                      aria-label="機能グループ"
-                      className={selectClass}
-                      value={group}
-                      onChange={(event) => {
+                  {!screenList && searchInput}
+                  {kind !== "screen" && (
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      機能グループ
+                      <select
+                        aria-label="機能グループ"
+                        className={selectClass}
+                        value={group}
+                        onChange={(event) => {
+                          setPage(1);
+                          setGroup(event.target.value);
+                        }}
+                      >
+                        <option value="">すべての機能</option>
+                        {orderedGroups(groups).map(({ item, depth }) => (
+                          <option
+                            key={item.id}
+                            value={item.id}
+                          >{`${"　".repeat(depth)}${item.name}`}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {kind === "screen" && (
+                    <ScreenBrowserTree
+                      groups={groups}
+                      rows={
+                        view === "layouts"
+                          ? matches
+                          : nodes.filter((row) => !outsidePage.has(row.id))
+                      }
+                      openGroup={group}
+                      currentView={view}
+                      selected={selected}
+                      onGroup={(id) => {
                         setPage(1);
-                        setGroup(event.target.value);
+                        setGroup(id);
                       }}
-                    >
-                      <option value="">すべての機能</option>
-                      {orderedGroups(groups).map(({ item, depth }) => (
-                        <option
-                          key={item.id}
-                          value={item.id}
-                        >{`${"　".repeat(depth)}${item.name}`}</option>
-                      ))}
-                    </select>
-                  </label>
+                      onView={(next) => {
+                        setSelected(new Set());
+                        setEdge(undefined);
+                        setPage(1);
+                        onNavigate({ view: next, group: "", screen: "" });
+                      }}
+                      onSelect={select}
+                      onOpen={(id) =>
+                        router.push(specificationHref(projectId, id))
+                      }
+                    />
+                  )}
                   {kind === "database" && (
                     <label className="flex flex-col gap-1 text-xs font-medium">
                       スキーマで絞り込む
@@ -707,7 +890,7 @@ function DesignBrowser({
                       </select>
                     </label>
                   )}
-                  {view !== "list" && (
+                  {view !== "list" && kind !== "screen" && (
                     <DesignNodeList
                       nodes={matches}
                       selected={selected}
@@ -721,22 +904,118 @@ function DesignBrowser({
               )}
               <div className="min-w-0 flex-1">
                 {screenList ? (
-                  <ScreenListTable
-                    projectId={projectId}
-                    canEdit={canEdit}
-                    canCreate={canCreate}
-                    groups={groups}
-                    groupId={group}
-                    search={search}
-                    page={page}
-                    onPage={setPage}
-                  />
+                  <>
+                    <div className="max-w-sm px-3 pt-3">{searchInput}</div>
+                    <ScreenListTable
+                      projectId={projectId}
+                      canEdit={canEdit}
+                      canCreate={canCreate}
+                      groups={groups}
+                      groupId={group}
+                      search={search}
+                      page={page}
+                      onPage={setPage}
+                    />
+                  </>
                 ) : graph.isPending ? (
                   <p className="p-4" role="status">
                     設計を読み込み中…
                   </p>
                 ) : view === "diagram" && kind !== "api" ? (
                   <>
+                    {kind === "screen" && (
+                      <div className="flex flex-wrap items-center gap-2 border-b p-2">
+                        <Button
+                          size="sm"
+                          variant={!group && !screenId ? "secondary" : "ghost"}
+                          onClick={() => {
+                            setPage(1);
+                            setGroup("");
+                          }}
+                        >
+                          全体構成
+                        </Button>
+                        <select
+                          aria-label="機能別"
+                          className={selectClass}
+                          value={screenId ? "" : group}
+                          onChange={(event) => {
+                            setPage(1);
+                            setGroup(event.target.value);
+                          }}
+                        >
+                          <option value="">機能別</option>
+                          {orderedGroups(groups).map(({ item, depth }) => (
+                            <option key={item.id} value={item.id}>
+                              {"　".repeat(depth)}
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          size="sm"
+                          variant={screenId ? "secondary" : "ghost"}
+                          disabled={!active && !screenId}
+                          onClick={() => {
+                            if (active) {
+                              setPage(1);
+                              setEdge(undefined);
+                              onNavigate({
+                                group: "",
+                                screen: String(active.id),
+                              });
+                            }
+                          }}
+                        >
+                          画面別
+                        </Button>
+                        {!group && !screenId && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-pressed={expanded}
+                            onClick={() => {
+                              setExpanded((value) => !value);
+                              setEdge(undefined);
+                            }}
+                          >
+                            全画面展開
+                          </Button>
+                        )}
+                        <label className="ml-auto flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={common}
+                            onChange={(event) =>
+                              setCommon(event.target.checked)
+                            }
+                          />
+                          共通遷移
+                        </label>
+                        <select
+                          aria-label="画面の表示密度"
+                          className={selectClass}
+                          value={previewNodes ? "preview" : "compact"}
+                          onChange={(event) =>
+                            setPreviewNodes(event.target.value === "preview")
+                          }
+                        >
+                          <option value="compact">コンパクト</option>
+                          <option value="preview">プレビュー</option>
+                        </select>
+                        <select
+                          aria-label="接続の方向"
+                          className={selectClass}
+                          value={vertical ? "vertical" : "horizontal"}
+                          onChange={(event) =>
+                            setVertical(event.target.value === "vertical")
+                          }
+                        >
+                          <option value="horizontal">左右</option>
+                          <option value="vertical">上下</option>
+                        </select>
+                      </div>
+                    )}
                     {kind === "database" && (
                       <div className="border-b p-2">
                         <Button
@@ -756,10 +1035,15 @@ function DesignBrowser({
                       </div>
                     )}
                     <DesignCanvas
+                      key={`${group}:${screenId ?? ""}:${collapsed}`}
                       projectId={projectId}
-                      nodes={diagram}
-                      edges={edgeList}
-                      selected={selected}
+                      nodes={aggregate?.nodes ?? diagram}
+                      edges={aggregate?.edges ?? edgeList}
+                      selected={
+                        screenId && !selected.size
+                          ? new Set([screenId])
+                          : selected
+                      }
                       onSelect={select}
                       onEdge={(item) => {
                         setNewConnection(undefined);
@@ -768,7 +1052,7 @@ function DesignBrowser({
                         setSelected(new Set([item.source_id]));
                       }}
                       onConnect={
-                        canEdit
+                        canEdit && !aggregate
                           ? (sourceId, targetId) => {
                               select(sourceId);
                               connectionRequest.current += 1;
@@ -781,10 +1065,54 @@ function DesignBrowser({
                       }
                       onPlace={(positions) => place.mutate(positions)}
                       onAdd={(position) => setCreation(position ?? {})}
-                      referenceIds={referenceIds}
+                      referenceIds={
+                        screenId || aggregate ? new Set() : referenceIds
+                      }
                       logical={logical}
-                      busy={place.isPending || connectionSaving}
-                      canEdit={canEdit}
+                      busy={
+                        place.isPending ||
+                        connectionSaving ||
+                        routeSave.isPending
+                      }
+                      canEdit={canEdit && !aggregate}
+                      screenDiagram={kind === "screen"}
+                      vertical={vertical}
+                      previewNodes={previewNodes}
+                      viewScope={
+                        screenId ? `screen:${screenId}` : group || "all"
+                      }
+                      selectedEdge={edge}
+                      onRoute={
+                        kind === "screen" && canEdit && !aggregate
+                          ? (edge, route) =>
+                              routeSave.mutateAsync({ edge, route })
+                          : undefined
+                      }
+                      onActivate={
+                        kind === "screen"
+                          ? (id) => {
+                              if (aggregate) {
+                                const group = aggregate.groups.get(id);
+                                if (group) setGroup(group);
+                                else setExpanded(true);
+                                return true;
+                              }
+                              if (group && referenceIds.has(id)) {
+                                router.push(specificationHref(projectId, id));
+                                return true;
+                              }
+                              return false;
+                            }
+                          : undefined
+                      }
+                      onOpen={
+                        kind === "screen"
+                          ? (id) => {
+                              if (!aggregate)
+                                router.push(specificationHref(projectId, id));
+                            }
+                          : undefined
+                      }
                     />
                     {graph.data?.has_more_references && (
                       <p
@@ -795,12 +1123,14 @@ function DesignBrowser({
                       </p>
                     )}
                   </>
-                ) : view === "tree" ? (
+                ) : view === "tree" || view === "layouts" ? (
                   <div className="space-y-3 p-4">
                     <p className="text-sm text-muted-foreground">
                       {active
                         ? active.title
-                        : "左側のツリーからAPIを選択してください。"}
+                        : view === "layouts"
+                          ? "左のツリーから共通レイアウトを選択してください。"
+                          : "左側のツリーからAPIを選択してください。"}
                     </p>
                     {active && (
                       <SpecificationPage
@@ -815,7 +1145,7 @@ function DesignBrowser({
                         size="sm"
                         onClick={() => setCreation({})}
                       >
-                        最初のAPIを追加
+                        {createLabel}
                       </Button>
                     )}
                   </div>
@@ -917,73 +1247,90 @@ function DesignBrowser({
                   </div>
                 )}
               </div>
-              {view === "diagram" && right && (
-                <aside className="min-w-0 space-y-3 border-t p-3 lg:w-62 lg:max-w-[45%] lg:min-w-48 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-t-0 lg:border-l">
-                  <h2 className="border-b pb-2 text-sm font-semibold">
-                    {edge || newConnection
-                      ? "接続プロパティ"
-                      : "設計プロパティ"}
-                  </h2>
-                  {active ? (
-                    <NodeInspector
-                      key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
-                      projectId={projectId}
-                      node={active}
-                      groups={groups}
-                      nodes={nodes}
-                      logical={logical}
-                      canEdit={canEdit}
-                      onSave={async () => {
-                        await refresh();
-                        setNewConnection((current) =>
-                          current?.request === newConnection?.request
+              {view === "diagram" &&
+                right &&
+                (kind !== "screen" || (!!active && !aggregate)) && (
+                  <aside
+                    style={
+                      kind === "screen" && !mobile
+                        ? { width: inspectorSize.width }
+                        : undefined
+                    }
+                    onPointerUp={
+                      kind === "screen" ? inspectorSize.saveResize : undefined
+                    }
+                    className={cn(
+                      "min-w-0 space-y-3 border-t p-3",
+                      kind === "screen"
+                        ? "md:max-w-[45%] md:min-w-48 md:shrink-0 md:resize-x md:overflow-auto md:border-t-0 md:border-l"
+                        : "lg:w-62 lg:max-w-[45%] lg:min-w-48 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-t-0 lg:border-l",
+                    )}
+                  >
+                    <h2 className="border-b pb-2 text-sm font-semibold">
+                      {edge || newConnection
+                        ? "接続プロパティ"
+                        : "設計プロパティ"}
+                    </h2>
+                    {active ? (
+                      <NodeInspector
+                        key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
+                        projectId={projectId}
+                        node={active}
+                        groups={groups}
+                        nodes={nodes}
+                        logical={logical}
+                        canEdit={canEdit}
+                        onSave={async () => {
+                          await refresh();
+                          setNewConnection((current) =>
+                            current?.request === newConnection?.request
+                              ? undefined
+                              : current,
+                          );
+                        }}
+                        onConnectionSaving={setConnectionSaving}
+                        edge={edge}
+                        newConnection={newConnection}
+                        onNewTarget={
+                          canCreate && kind === "screen"
+                            ? () => setCreation({ source: active.id })
+                            : undefined
+                        }
+                        onPlacement={
+                          referenceIds.has(active.id)
                             ? undefined
-                            : current,
-                        );
-                      }}
-                      onConnectionSaving={setConnectionSaving}
-                      edge={edge}
-                      newConnection={newConnection}
-                      onNewTarget={
-                        canCreate && kind === "screen"
-                          ? () => setCreation({ source: active.id })
-                          : undefined
-                      }
-                      onPlacement={
-                        referenceIds.has(active.id)
-                          ? undefined
-                          : () =>
-                              place.mutate([
-                                {
-                                  specification_id: active.id,
-                                  x: active.placement?.x ?? 38,
-                                  y: active.placement?.y ?? 40,
-                                  version: active.placement?.version ?? 0,
-                                  hidden: !active.placement?.hidden,
-                                },
-                              ])
-                      }
-                      onReference={
-                        referenceIds.has(active.id)
-                          ? () => {
-                              setPage(1);
-                              setQ(active.title);
-                              setGroup(active.group_ids?.[0] ?? "");
-                              if (kind === "database") {
-                                setSetId(active.collection_id ?? "");
-                                setNamespace(active.subtype ?? "");
+                            : () =>
+                                place.mutate([
+                                  {
+                                    specification_id: active.id,
+                                    x: active.placement?.x ?? 38,
+                                    y: active.placement?.y ?? 40,
+                                    version: active.placement?.version ?? 0,
+                                    hidden: !active.placement?.hidden,
+                                  },
+                                ])
+                        }
+                        onReference={
+                          referenceIds.has(active.id)
+                            ? () => {
+                                setPage(1);
+                                setQ(active.title);
+                                setGroup(active.group_ids?.[0] ?? "");
+                                if (kind === "database") {
+                                  setSetId(active.collection_id ?? "");
+                                  setNamespace(active.subtype ?? "");
+                                }
                               }
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      図または一覧で設計を選択
-                    </p>
-                  )}
-                </aside>
-              )}
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        図または一覧で設計を選択
+                      </p>
+                    )}
+                  </aside>
+                )}
             </div>
           )}
           {!screenList && !!graph.data && graph.data.total > 50 && (
@@ -1010,6 +1357,189 @@ function DesignBrowser({
   ) : (
     content
   );
+}
+
+function ScreenBrowserTree({
+  groups,
+  rows,
+  openGroup,
+  currentView,
+  selected,
+  onGroup,
+  onView,
+  onSelect,
+  onOpen,
+}: {
+  groups: CollectionRead[];
+  rows: DesignNode[];
+  openGroup: string;
+  currentView: string;
+  selected: Set<number>;
+  onGroup: (id: string) => void;
+  onView: (view: string) => void;
+  onSelect: (id: number, multiple?: boolean) => void;
+  onOpen: (id: number) => void;
+}) {
+  const activeGroups = new Set<string>();
+  let active = groups.find((item) => item.id === openGroup);
+  while (active && !activeGroups.has(active.id)) {
+    activeGroups.add(active.id);
+    active = groups.find((item) => item.id === active?.parent_id);
+  }
+  const items = (list: DesignNode[]) => (
+    <ul className="space-y-0.5">
+      {list.map((row) => (
+        <li key={row.id}>
+          <button
+            type="button"
+            aria-pressed={selected.has(row.id)}
+            onClick={(e) => onSelect(row.id, e.shiftKey)}
+            onDoubleClick={() => onOpen(row.id)}
+            className={cn(
+              "w-full rounded px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+              selected.has(row.id) && "bg-accent font-semibold",
+            )}
+          >
+            <span className="font-mono text-[10px] text-muted-foreground">
+              {specificationCode(row)}
+            </span>{" "}
+            {row.title}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const branches = (parent: string | null): React.ReactNode =>
+    groups
+      .filter((group) => (group.parent_id ?? null) === parent)
+      .map((group) => (
+        <details open={activeGroups.has(group.id) || undefined} key={group.id}>
+          <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-medium hover:bg-accent">
+            {group.name}
+          </summary>
+          <div className="ml-2 border-l pl-1">
+            <button
+              type="button"
+              onClick={() => onGroup(group.id)}
+              className="w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-accent"
+            >
+              機能別の遷移図
+            </button>
+            {items(rows.filter((row) => row.group_ids?.includes(group.id)))}
+            {branches(group.id)}
+          </div>
+        </details>
+      ));
+  return (
+    <nav aria-label="画面構成" className="space-y-1">
+      <h2 className="px-2 text-sm font-semibold">画面構成</h2>
+      {(
+        [
+          ["diagram", "全体構成"],
+          ["list", "画面一覧"],
+          ["layouts", "共通レイアウト"],
+        ] as const
+      ).map(([key, title]) => (
+        <button
+          type="button"
+          key={key}
+          onClick={() => onView(key)}
+          className={cn(
+            "block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-accent",
+            currentView === key && !openGroup && "bg-accent font-semibold",
+          )}
+        >
+          {title}
+        </button>
+      ))}
+      {currentView === "layouts" ? (
+        items(rows)
+      ) : (
+        <div className="space-y-1 border-t pt-1">
+          {branches(null)}
+          <details
+            open={
+              rows.some(
+                (row) => selected.has(row.id) && !row.group_ids?.length,
+              ) || undefined
+            }
+          >
+            <summary className="cursor-pointer px-2 py-1.5 text-xs font-medium">
+              未分類
+            </summary>
+            <div className="ml-2 border-l pl-1">
+              {items(rows.filter((row) => !row.group_ids?.length))}
+            </div>
+          </details>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+function groupOverview(
+  nodes: DesignNode[],
+  edges: DesignEdge[],
+  collections: CollectionRead[],
+) {
+  const byCollection = new Map(collections.map((group) => [group.id, group]));
+  const groups = new Map<number, string>();
+  const clusterIds = new Map<string, number>();
+  const screens = new Map<number, number>();
+  const summaries = new Map<
+    number,
+    { sample: DesignNode; count: number; title: string }
+  >();
+  for (const node of nodes) {
+    let root = byCollection.get(node.group_ids?.[0] ?? "");
+    while (root?.parent_id && byCollection.has(root.parent_id))
+      root = byCollection.get(root.parent_id);
+    const key = root?.id ?? "";
+    const id = clusterIds.get(key) ?? -(clusterIds.size + 1);
+    const summary = summaries.get(id);
+    clusterIds.set(key, id);
+    groups.set(id, key);
+    screens.set(node.id, id);
+    summaries.set(id, {
+      sample: node,
+      count: (summary?.count ?? 0) + 1,
+      title: root?.name ?? "未分類",
+    });
+  }
+  const links = new Map<string, { edge: DesignEdge; count: number }>();
+  for (const edge of edges) {
+    const source = screens.get(edge.source_id);
+    const target = screens.get(edge.target_id);
+    if (source === undefined || target === undefined || source === target)
+      continue;
+    const key = `${source}:${target}`;
+    const previous = links.get(key);
+    links.set(key, {
+      edge: previous?.edge ?? {
+        ...edge,
+        source_id: source,
+        target_id: target,
+        route_placement: null,
+        mode: null,
+      },
+      count: (previous?.count ?? 0) + 1,
+    });
+  }
+  return {
+    groups,
+    nodes: [...summaries].map(([id, { sample, count, title }]) => ({
+      ...sample,
+      id,
+      title,
+      identifier: `${count}画面`,
+      field_labels: [],
+      placement: null,
+    })),
+    edges: [...links.values()].map(({ edge, count }) => ({
+      ...edge,
+      name: `${count}件の遷移`,
+    })),
+  };
 }
 
 function orderedGroups(
@@ -1415,27 +1945,72 @@ function NodeInspector({
         const existing = (content.transitions ?? []).find(
           (item) => item.id === edge?.id,
         );
+        const transitionId = existing?.id ?? crypto.randomUUID();
+        const relatedEvent =
+          eventId === undefined
+            ? existing?.event_id
+            : eventId === "new"
+              ? crypto.randomUUID()
+              : eventId || null;
+        const invalidated = (content.actions ?? []).filter(
+          (event) =>
+            (remove || (relatedEvent && event.id !== relatedEvent)) &&
+            event.steps?.some((step) => step.transition_id === transitionId),
+        );
+        if (
+          invalidated.length &&
+          !window.confirm(
+            `遷移を参照するイベント ${invalidated.length}件から参照を解除します。処理ステップは残ります。続けますか？`,
+          )
+        )
+          return row;
+        const actions = (content.actions ?? []).map((event) =>
+          invalidated.includes(event)
+            ? {
+                ...event,
+                steps: event.steps?.map((step) =>
+                  step.transition_id === transitionId
+                    ? { ...step, transition_id: null }
+                    : step,
+                ),
+              }
+            : event,
+        );
+        if (!remove && eventId === "new" && relatedEvent) {
+          actions.push({
+            id: relatedEvent,
+            name: name || "画面遷移",
+            trigger: trigger || "クリック",
+            steps: [
+              {
+                id: crypto.randomUUID(),
+                name: name || "画面遷移",
+                kind: "transition",
+                transition_id: transitionId,
+              },
+            ],
+          });
+        }
         const transitions = (content.transitions ?? []).filter(
           (item) => item.id !== edge?.id,
         );
         if (!remove)
           transitions.push({
             ...existing,
-            id: existing?.id ?? crypto.randomUUID(),
+            id: transitionId,
             name,
             condition,
             target_id: Number(target),
             mode: mode ?? existing?.mode ?? "page",
             parameters: parameters ?? existing?.parameters ?? "",
             trigger: trigger ?? existing?.trigger ?? "",
-            event_id:
-              eventId === undefined ? existing?.event_id : eventId || null,
+            event_id: relatedEvent,
           });
         return updateSpecification(projectId, node.id, {
           title: row.title,
           summary: row.summary,
           version: node.version,
-          content: { ...content, transitions },
+          content: { ...content, transitions, actions },
         });
       }
       if (content.type === "database") {
@@ -1538,7 +2113,9 @@ function NodeInspector({
                 query: {
                   tab: "review",
                   review: edge
-                    ? `content/${edge.kind === "logical" ? "relationships" : edge.kind === "foreign_key" ? "constraints" : "transitions"}/${edge.id}/name`
+                    ? node.kind === "screen"
+                      ? `content/transitions/${edge.id}`
+                      : `content/${edge.kind === "logical" ? "relationships" : "constraints"}/${edge.id}/name`
                     : "title",
                 },
               }}
@@ -1764,6 +2341,7 @@ function NodeInspector({
                 onChange={(event) => setEventId(event.target.value)}
               >
                 <option value="">イベント未指定</option>
+                <option value="new">遷移イベントを新規作成</option>
                 {screenContent?.actions?.map(
                   (event) =>
                     event.id && (

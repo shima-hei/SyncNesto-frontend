@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationFieldCategory } from "./specificationFieldCategory";
 import type { SpecificationFieldLocation } from "./specificationFieldLocation";
 
 /**
@@ -15,6 +16,9 @@ export interface SpecificationField {
   name?: string;
   /** @maxLength 100 */
   logical_id?: string;
+  parent_id?: string | null;
+  category?: SpecificationFieldCategory;
+  options_api_id?: number | null;
   /** @maxLength 100 */
   ui_component?: string;
   /** @maxLength 1000 */

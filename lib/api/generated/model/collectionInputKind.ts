@@ -12,4 +12,5 @@ export const CollectionInputKind = {
   group: "group",
   api_set: "api_set",
   db_model: "db_model",
+  screen_audience: "screen_audience",
 } as const;

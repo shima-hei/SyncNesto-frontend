@@ -60,11 +60,19 @@ const columnLabels = {
   groups: "機能グループ",
   related_requirements: "関連要件",
   related_apis: "関連API",
+  field_count: "項目数",
+  pending_count: "未確定事項",
   assignee: "担当者",
   status: "レビュー・承認状態",
   updated_at: "更新日時",
 } as const;
 type Column = keyof typeof columnLabels;
+type EditableColumn = "title" | "route" | "screen_kind" | "assignee";
+const isEditable = (column: Column): column is EditableColumn =>
+  column === "title" ||
+  column === "route" ||
+  column === "screen_kind" ||
+  column === "assignee";
 type Sort = NonNullable<Filters["sort"]>;
 const columns = Object.keys(columnLabels) as Column[];
 const sortable = new Set<Column>([
@@ -89,6 +97,8 @@ const screenColumnWidth: Record<Column, number> = {
   groups: 160,
   related_requirements: 112,
   related_apis: 112,
+  field_count: 75,
+  pending_count: 88,
   assignee: 130,
   status: 143,
   updated_at: 147,
@@ -173,6 +183,12 @@ export function ScreenListTable({
   const [range, setRange] = useState({ top: 0, height: 540 });
   const [heights, setHeights] = useState(new Map<number, number>());
   const [focusedRow, setFocusedRow] = useState<number>();
+  const [focusedCell, setFocusedCell] = useState<string>();
+  const [edit, setEdit] = useState<{
+    id: number;
+    column: EditableColumn;
+    value: string;
+  }>();
   const [expandedGroups, setExpandedGroups] = useState(new Set<number>());
   const drafts = useFormDraft({
     userId: canEdit ? user?.id : undefined,
@@ -284,6 +300,7 @@ export function ScreenListTable({
   }, [virtual, measuredRows]);
   const memberOptions = members.data ?? [];
   const visible = columns.filter((column) => !hidden.includes(column));
+  const editable = visible.filter(isEditable);
   const updates = new Map(
     batch.edits.flatMap((edit) => (edit.id ? [[edit.id, edit]] : [])),
   );
@@ -291,6 +308,31 @@ export function ScreenListTable({
   const scope = `/projects/joined/${projectId}`;
   const change = (row: ScreenListRow, value: ScreenListEdit) =>
     stage([{ id: row.id, version: row.version, ...value }]);
+  const cellId = (rowId: number, column: Column) =>
+    `screen-list-${projectId}-${rowId}-${column}`;
+  const valueAt = (row: ScreenListRow, column: EditableColumn) => {
+    const draft = updates.get(row.id);
+    if (column === "assignee")
+      return String(
+        (draft && "assignee_id" in draft
+          ? draft.assignee_id
+          : row.assignee?.id) ?? "",
+      );
+    return draft?.[column] ?? row[column];
+  };
+  const finish = (row: ScreenListRow, cancel = false) => {
+    if (!edit || edit.id !== row.id) return;
+    if (!cancel && edit.value !== valueAt(row, edit.column)) {
+      if (edit.column === "assignee")
+        change(row, { assignee_id: edit.value ? Number(edit.value) : null });
+      else if (edit.column === "screen_kind")
+        change(row, {
+          screen_kind: edit.value as ScreenListEdit["screen_kind"],
+        });
+      else change(row, { [edit.column]: edit.value });
+    }
+    setEdit(undefined);
+  };
   const copy = () =>
     copyScreenList(
       checked,
@@ -309,7 +351,11 @@ export function ScreenListTable({
       setQuickName("");
   };
   const cell = (row: ScreenListRow, column: Column) => {
-    const draft = updates.get(row.id);
+    const active =
+      edit?.id === row.id && edit.column === column ? edit : undefined;
+    const setValue = (value: string) => {
+      if (active) setEdit({ ...active, value });
+    };
     const label =
       columnLabels[column] +
       " " +
@@ -318,51 +364,51 @@ export function ScreenListTable({
       case "id":
         return (
           <Link
-            className="font-mono text-xs text-primary hover:underline"
+            className="font-mono text-xs whitespace-nowrap text-primary hover:underline"
             href={specificationHref(projectId, row.id)}
           >
             {specificationCode({ id: row.id, kind: "screen" })}
           </Link>
         );
       case "title":
-        return canEdit ? (
+        return active ? (
           <Input
             className={cellInput}
             aria-label={label}
-            value={draft?.title ?? row.title}
+            value={active.value}
+            autoFocus
             disabled={save.isPending}
             maxLength={200}
-            onChange={(event) => change(row, { title: event.target.value })}
+            onChange={(event) => setValue(event.target.value)}
           />
         ) : (
-          row.title
+          valueAt(row, "title")
         );
       case "route":
-        return canEdit ? (
+        return active ? (
           <Input
             className={cn(cellInput, "font-mono")}
             aria-label={label}
-            value={draft?.route ?? row.route}
+            value={active.value}
+            autoFocus
             disabled={save.isPending}
             maxLength={1000}
-            onChange={(event) => change(row, { route: event.target.value })}
+            onChange={(event) => setValue(event.target.value)}
           />
         ) : (
-          <span className="font-mono text-xs">{row.route || "未設定"}</span>
+          <span className="font-mono text-xs">
+            {valueAt(row, "route") || "未設定"}
+          </span>
         );
       case "screen_kind":
-        return canEdit ? (
+        return active ? (
           <select
             className={cn(filterInput, "w-full border-transparent")}
             aria-label={label}
-            value={draft?.screen_kind ?? row.screen_kind}
+            value={active.value}
+            autoFocus
             disabled={save.isPending}
-            onChange={(event) =>
-              change(row, {
-                screen_kind: event.target
-                  .value as ScreenListEdit["screen_kind"],
-              })
-            }
+            onChange={(event) => setValue(event.target.value)}
           >
             {Object.entries(screenKinds).map(([value, name]) => (
               <option key={value} value={value}>
@@ -371,26 +417,20 @@ export function ScreenListTable({
             ))}
           </select>
         ) : (
-          screenKinds[row.screen_kind]
+          screenKinds[
+            valueAt(row, "screen_kind") as ScreenListRow["screen_kind"]
+          ]
         );
       case "assignee": {
-        const value =
-          draft && "assignee_id" in draft
-            ? draft.assignee_id
-            : row.assignee?.id;
-        return canEdit ? (
+        const value = Number(valueAt(row, "assignee"));
+        return active ? (
           <select
             className={cn(filterInput, "w-full border-transparent")}
             aria-label={label}
-            value={value ?? ""}
+            value={active.value}
+            autoFocus
             disabled={save.isPending || members.isPending}
-            onChange={(event) =>
-              change(row, {
-                assignee_id: event.target.value
-                  ? Number(event.target.value)
-                  : null,
-              })
-            }
+            onChange={(event) => setValue(event.target.value)}
           >
             <option value="">担当なし</option>
             {row.assignee &&
@@ -404,7 +444,8 @@ export function ScreenListTable({
             ))}
           </select>
         ) : (
-          row.assignee?.name || "担当なし"
+          memberOptions.find((item) => item.id === value)?.name ||
+            (row.assignee?.id === value ? row.assignee.name : "担当なし")
         );
       }
       case "groups": {
@@ -464,7 +505,7 @@ export function ScreenListTable({
             {row[column].map((item) => (
               <Link
                 key={item.id}
-                className="text-primary hover:underline"
+                className="whitespace-nowrap text-primary hover:underline"
                 title={item.title}
                 href={
                   column === "related_apis"
@@ -479,6 +520,19 @@ export function ScreenListTable({
               <span className="text-muted-foreground">―</span>
             )}
           </div>
+        );
+      case "field_count":
+        return row.field_count ?? 0;
+      case "pending_count":
+        return row.pending_count ? (
+          <Link
+            href={`${specificationHref(projectId, row.id)}?tab=spec#screen-spec-pending`}
+            className="text-primary hover:underline"
+          >
+            {row.pending_count}件
+          </Link>
+        ) : (
+          "―"
         );
       case "status":
         return statusLabels[row.status];
@@ -500,6 +554,25 @@ export function ScreenListTable({
     bucket.push(row);
     buckets.set(name, bucket);
   }
+  const orderedRows = grouped ? [...buckets.values()].flat() : rows;
+  const focusColumn =
+    focusedCell &&
+    orderedRows.some((row) =>
+      editable.some((column) => cellId(row.id, column) === focusedCell),
+    )
+      ? focusedCell
+      : orderedRows[0] && editable[0]
+        ? cellId(orderedRows[0].id, editable[0])
+        : undefined;
+  const moveCell = (row: number, column: number) => {
+    const target = orderedRows[row];
+    const key = editable[column];
+    const element =
+      target && key && document.getElementById(cellId(target.id, key));
+    if (!element) return false;
+    element.focus();
+    return true;
+  };
   return (
     <section className="min-w-0 space-y-3 p-3" aria-label="画面一覧の編集">
       <DraftRestoreDialog
@@ -781,7 +854,7 @@ export function ScreenListTable({
                   <th
                     scope="col"
                     key={column}
-                    className="border-b px-2 py-1 font-medium"
+                    className="border-b px-2 py-1 font-medium whitespace-nowrap"
                     aria-sort={
                       sort === column
                         ? direction === "asc"
@@ -882,23 +955,112 @@ export function ScreenListTable({
                           }
                         />
                       </td>
-                      {visible.map((column) => (
-                        <td
-                          key={column}
-                          className={cn(
-                            "border-b border-l px-2 py-1 align-top",
-                            [
-                              "title",
-                              "route",
-                              "groups",
-                              "assignee",
-                              "screen_kind",
-                            ].includes(column) && "min-w-32",
-                          )}
-                        >
-                          {cell(row, column)}
-                        </td>
-                      ))}
+                      {visible.map((column) => {
+                        const editableColumn =
+                          canEdit && isEditable(column) ? column : undefined;
+                        const id = cellId(row.id, column);
+                        const active =
+                          edit?.id === row.id && edit.column === column;
+                        const begin = () => {
+                          if (editableColumn && !save.isPending)
+                            setEdit({
+                              id: row.id,
+                              column: editableColumn,
+                              value: valueAt(row, editableColumn),
+                            });
+                        };
+                        return (
+                          <td
+                            key={column}
+                            id={id}
+                            tabIndex={
+                              editableColumn
+                                ? focusColumn === id
+                                  ? 0
+                                  : -1
+                                : undefined
+                            }
+                            onFocus={() => {
+                              if (editableColumn) setFocusedCell(id);
+                            }}
+                            onDoubleClick={() => {
+                              if (!active) begin();
+                            }}
+                            onBlur={(event) => {
+                              if (
+                                active &&
+                                !event.currentTarget.contains(
+                                  event.relatedTarget,
+                                )
+                              )
+                                finish(row);
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                !editableColumn ||
+                                event.defaultPrevented ||
+                                event.nativeEvent.isComposing ||
+                                event.keyCode === 229
+                              )
+                                return;
+                              const at = orderedRows.indexOf(row);
+                              const col = editable.indexOf(editableColumn);
+                              if (
+                                event.key === "Enter" ||
+                                (event.key === "Escape" && active)
+                              ) {
+                                event.preventDefault();
+                                if (active) {
+                                  event.currentTarget.focus();
+                                  finish(row, event.key === "Escape");
+                                } else begin();
+                              } else if (event.key === "Tab") {
+                                const next =
+                                  at * editable.length +
+                                  col +
+                                  (event.shiftKey ? -1 : 1);
+                                if (
+                                  next >= 0 &&
+                                  moveCell(
+                                    Math.floor(next / editable.length),
+                                    next % editable.length,
+                                  )
+                                )
+                                  event.preventDefault();
+                              } else if (
+                                !active &&
+                                event.target === event.currentTarget
+                              ) {
+                                const move = {
+                                  ArrowLeft: [0, -1],
+                                  ArrowRight: [0, 1],
+                                  ArrowUp: [-1, 0],
+                                  ArrowDown: [1, 0],
+                                }[event.key];
+                                if (
+                                  move &&
+                                  moveCell(at + move[0], col + move[1])
+                                )
+                                  event.preventDefault();
+                              }
+                            }}
+                            className={cn(
+                              "border-b border-l px-2 py-1 align-top",
+                              editableColumn &&
+                                "focus-visible:outline-2 focus-visible:outline-ring",
+                              [
+                                "title",
+                                "route",
+                                "groups",
+                                "assignee",
+                                "screen_kind",
+                              ].includes(column) && "min-w-32",
+                            )}
+                          >
+                            {cell(row, column)}
+                          </td>
+                        );
+                      })}
                     </tr>
                   );
                 })}
