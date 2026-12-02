@@ -771,6 +771,7 @@ export * from "./screenEdgeRouteTargetPort";
 export * from "./screenEvent";
 export * from "./screenLayoutImage";
 export * from "./screenListBatch";
+export * from "./screenListDraft";
 export * from "./screenListEdit";
 export * from "./screenListEditScreenKind";
 export * from "./screenListGroup";

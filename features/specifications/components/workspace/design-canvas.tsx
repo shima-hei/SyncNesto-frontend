@@ -155,6 +155,8 @@ export function DesignCanvas({
     arrangementHost: HTMLElement | null;
     onClear: () => void;
     onRouteDirty: (dirty: boolean) => void;
+    onRouteOpen?: (open: boolean) => void;
+    onCaptureViewport?: (capture: (() => () => void) | null) => void;
     onVisibleEdges: (keys: Set<string>) => void;
     onCancelConnect: (callback: (() => boolean) | null) => void;
     onCancelRoute: (callback: (() => void) | null) => void;
@@ -776,10 +778,12 @@ export function DesignCanvas({
   useEffect(() => {
     reportRouteDirty?.(Boolean(activeDraft));
   }, [activeDraft, reportRouteDirty]);
+  const [routeEditing, setRouteEditing] = useState<string>();
   const reportCancelRoute = editor?.onCancelRoute;
   useEffect(() => {
     if (!reportCancelRoute) return;
     reportCancelRoute(() => {
+      setRouteEditing(undefined);
       setRouteDraft(undefined);
       setRoutePreview(undefined);
       setRouteError(undefined);
@@ -895,9 +899,19 @@ export function DesignCanvas({
     }
     if (!onActivate?.(id)) onSelect(id, multiple);
   }
-  const [routeEditing, setRouteEditing] = useState<string>();
   const editingRoute =
     !editor || (activeRoute && routeEditing === edgeKey(activeRoute.edge));
+  const reportRouteOpen = editor?.onRouteOpen;
+  useEffect(() => {
+    reportRouteOpen?.(Boolean(editingRoute));
+    return () => reportRouteOpen?.(false);
+  }, [editingRoute, reportRouteOpen]);
+  const reportViewport = editor?.onCaptureViewport;
+  const captureViewport = navigation.capture;
+  useEffect(() => {
+    reportViewport?.(captureViewport);
+    return () => reportViewport?.(null);
+  }, [captureViewport, reportViewport]);
   const canvasFeedback = (
     <>
       {layoutError && (

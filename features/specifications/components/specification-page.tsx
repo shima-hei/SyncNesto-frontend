@@ -261,6 +261,17 @@ function DesignEditor({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const returnToList =
+    !inline && row.kind === "screen" && params.get("from") === "list";
+  const returnParams = new URLSearchParams({ kind: row.kind });
+  if (returnToList) {
+    returnParams.set("view", "list");
+    const group = params.get("group");
+    if (group) returnParams.set("group", group);
+    if (params.get("unclassified") === "1")
+      returnParams.set("unclassified", "1");
+  }
+  const workspaceHref = `${specificationHref(projectId)}?${returnParams}`;
   const cache = useQueryClient();
   const { user } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -518,7 +529,7 @@ function DesignEditor({
       deleteSpecification(projectId, row.id, { version: row.version }),
     onSuccess: async () => {
       await refresh();
-      router.push(`${specificationHref(projectId)}?kind=${row.kind}`);
+      router.push(workspaceHref);
     },
   });
   const links = useQuery({
@@ -737,11 +748,11 @@ function DesignEditor({
     >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Link
-          href={`${specificationHref(projectId)}?kind=${row.kind}`}
+          href={workspaceHref}
           onNavigate={guardNavigation}
           className="hover:text-foreground hover:underline"
         >
-          {kindLabels[row.kind]}
+          {returnToList ? "画面一覧" : kindLabels[row.kind]}
         </Link>
         <span aria-hidden="true">/</span>
         <span className="font-mono">{specificationCode(row)}</span>
@@ -1160,6 +1171,7 @@ function DesignEditor({
               <ScreenNavigation
                 projectId={projectId}
                 activeId={row.id}
+                onClose={() => setTreeOpen(false)}
                 onNavigate={guardNavigation}
               />
             ) : (

@@ -21,6 +21,19 @@ export const specificationKeys = {
 };
 export const specificationHref = (projectId: number, id?: number) =>
   `/projects/joined/${projectId}/specifications${id ? `/${id}` : ""}`;
+export function screenListDetailHref(
+  projectId: number,
+  id: number,
+  groupId: string,
+  unclassified: boolean,
+  tab?: string,
+) {
+  const query = new URLSearchParams({ from: "list" });
+  if (groupId) query.set("group", groupId);
+  if (unclassified) query.set("unclassified", "1");
+  if (tab) query.set("tab", tab);
+  return `${specificationHref(projectId, id)}?${query}`;
+}
 export const kindLabels = {
   api: "API設計",
   screen: "画面設計",

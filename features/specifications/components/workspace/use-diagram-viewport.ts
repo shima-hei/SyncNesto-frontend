@@ -41,6 +41,7 @@ export function useDiagramViewport(
   const initialized = useRef(false);
   const [ready, setReady] = useState(false);
   const pending = useRef<Viewport | null>(null);
+  const interactionRevision = useRef(0);
   const frame = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastSave = useRef(save);
@@ -70,6 +71,13 @@ export function useDiagramViewport(
       timer.current = setTimeout(persistPending, 220);
     },
     [persistPending],
+  );
+  const applyInteraction = useCallback(
+    (next: Viewport) => {
+      interactionRevision.current++;
+      apply(next, true);
+    },
+    [apply],
   );
 
   useEffect(
@@ -148,8 +156,9 @@ export function useDiagramViewport(
     y: area.current.height / 2,
   });
   const zoomTo = (level: number) =>
-    apply(zoomAround(current.current, center(), level), true);
-  const panTo = (point: Point) => apply({ ...current.current, ...point }, true);
+    applyInteraction(zoomAround(current.current, center(), level));
+  const panTo = (point: Point) =>
+    applyInteraction({ ...current.current, ...point });
   const reveal = useCallback(
     (target: Bounds, canvas: HTMLDivElement | null) => {
       measure(canvas);
@@ -163,6 +172,7 @@ export function useDiagramViewport(
     const canvas = element.current;
     if (!projectId || !canvas) return;
     const queue = (next: Viewport) => {
+      interactionRevision.current++;
       current.current = next;
       if (!frame.current)
         frame.current = requestAnimationFrame(() => {
@@ -237,7 +247,26 @@ export function useDiagramViewport(
     };
   }, [apply, element, projectId, trackpad]);
 
+  const capture = useCallback(() => {
+    const at = current.current;
+    const size = area.current;
+    const revision = interactionRevision.current;
+    return () => {
+      // 利用者が調整した視点は、遷移を表示する前の視点で上書きしない。
+      if (revision !== interactionRevision.current) return;
+      apply(
+        {
+          zoom: at.zoom,
+          x: at.x + (area.current.width - size.width) / 2,
+          y: at.y + (area.current.height - size.height) / 2,
+        },
+        true,
+      );
+    };
+  }, [apply]);
+
   return {
+    capture,
     view,
     current,
     area,
@@ -245,6 +274,6 @@ export function useDiagramViewport(
     reveal,
     panTo,
     zoomTo,
-    fit: () => bounds && apply(fitScreenView(area.current, bounds), true),
+    fit: () => bounds && applyInteraction(fitScreenView(area.current, bounds)),
   };
 }

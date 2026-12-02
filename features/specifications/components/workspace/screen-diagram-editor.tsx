@@ -9,13 +9,16 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type MutableRefObject,
   type ReactNode,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRightIcon,
+  ChevronLeftIcon,
   EllipsisIcon,
   HandIcon,
+  HistoryIcon,
   ListIcon,
   Maximize2Icon,
   MessageSquareIcon,
@@ -56,6 +59,7 @@ import type {
   DesignNode,
 } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/api/error";
 import { readRevision, readSpecification } from "../../lib/api";
 import {
   groupOverview,
@@ -100,6 +104,17 @@ type Selection =
   | { kind: "edge"; key: string; fallback: DesignEdge; reveal: boolean }
   | { kind: "aggregate"; source: string; target: string }
   | { kind: "group"; id: string };
+type InspectorReturn = {
+  context: string;
+  selection?: Exclude<Selection, { kind: "edge" }>;
+  tab: string;
+  diagramReview: boolean;
+  jumped: string;
+  scroll: number;
+  focus?: HTMLElement;
+  focusKey?: string;
+  restoreViewport?: () => void;
+};
 type Connection = { sourceId: number; targetId?: number; edge?: DesignEdge };
 const emptySelection = new Set<number>();
 const emptyEdges: DesignEdge[] = [];
@@ -108,6 +123,13 @@ const emptyReferences = new Set<number>();
 
 export function ScreenDiagramEditor({
   projectId,
+  view,
+  renderAlternate,
+  listGroup,
+  listUnclassified,
+  listGuard,
+  workspaceGuardRef,
+  onListScopeChange,
   groupId,
   screenId,
   expanded,
@@ -131,6 +153,13 @@ export function ScreenDiagramEditor({
   groupLoading,
 }: {
   projectId: number;
+  view: "diagram" | "list" | "layouts";
+  renderAlternate: (diagramReturn: ReactNode) => ReactNode;
+  listGroup: string;
+  listUnclassified: boolean;
+  listGuard: MutableRefObject<(() => boolean) | null>;
+  workspaceGuardRef: MutableRefObject<(() => boolean) | null>;
+  onListScopeChange: () => void;
   groupId: string;
   screenId?: number;
   expanded: boolean;
@@ -216,12 +245,61 @@ export function ScreenDiagramEditor({
   const [connectionDirty, setConnectionDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [routeDirty, setRouteDirty] = useState(false);
+  const [routeOpen, setRouteOpen] = useState(false);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [diagramReview, setDiagramReview] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const workspace = useRef<HTMLElement>(null);
   const treePane = useRef<HTMLElement>(null);
+  const [treeScroll, saveTreeScroll] = useScreenViewPreference<number>(
+    projectId,
+    "tree-scroll",
+    0,
+  );
+  const treeScrollElement = useRef<HTMLDivElement>(null);
+  const initialTreeScroll = useRef(treeScroll);
+  useLayoutEffect(() => {
+    if (treeScrollElement.current)
+      treeScrollElement.current.scrollTop = initialTreeScroll.current;
+  }, [treeChoice]);
   const inspectorPane = useRef<HTMLElement>(null);
+  const inspectorBody = useRef<HTMLDivElement>(null);
+  const lastInspectorFocus = useRef<HTMLElement>(null);
+  const [returnTo, setReturnTo] = useState<InspectorReturn>();
+  const navigationRevision = useRef(0);
+  const restore = useRef<InspectorReturn>(undefined);
+  const captureViewport = useRef<(() => () => void) | null>(null);
+  const setCaptureViewport = useCallback((value: (() => () => void) | null) => {
+    captureViewport.current = value;
+  }, []);
+  const [restoreTick, setRestoreTick] = useState(0);
+  const [returnNotice, setReturnNotice] = useState("");
+  useLayoutEffect(() => {
+    const target = restore.current;
+    if (!target) return;
+    restore.current = undefined;
+    const frame = requestAnimationFrame(() => {
+      if (inspectorBody.current)
+        inspectorBody.current.scrollTop = target.scroll;
+      const focus = target.focus?.isConnected
+        ? target.focus
+        : target.focusKey
+          ? [
+              ...(workspace.current?.querySelectorAll<HTMLElement>(
+                "[data-inspector-origin]",
+              ) ?? []),
+            ].find((node) => node.dataset.inspectorOrigin === target.focusKey)
+          : undefined;
+      (
+        focus ??
+        workspace.current?.querySelector<HTMLElement>(
+          '[aria-label="設計図キャンバス"]',
+        )
+      )?.focus({ preventScroll: true });
+      target.restoreViewport?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restoreTick]);
   useLayoutEffect(() => {
     const section = workspace.current;
     if (!section || maximized) return;
@@ -232,8 +310,7 @@ export function ScreenDiagramEditor({
     measure();
     window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
-    if (section.previousElementSibling)
-      observer.observe(section.previousElementSibling);
+    if (section.parentElement) observer.observe(section.parentElement);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
@@ -269,24 +346,40 @@ export function ScreenDiagramEditor({
     return () => window.removeEventListener("beforeunload", prevent);
   }, [interrupted]);
 
-  function allowSwitch() {
-    if (saving) return false;
+  const allowSwitch = useCallback(() => {
+    if (saving || (routeOpen && busy)) return false;
     if (
       (connectionDirty || routeDirty || reviewDirty) &&
       !window.confirm("保存していない変更を取り消しますか？")
     )
       return false;
+    navigationRevision.current++;
     setConnection(undefined);
-    if (routeDirty) cancelRoute.current?.();
+    if (routeOpen) cancelRoute.current?.();
     setRouteDirty(false);
     setReviewDirty(false);
     return true;
-  }
+  }, [busy, connectionDirty, reviewDirty, routeDirty, routeOpen, saving]);
+
+  const allowWorkspaceDeparture = useCallback(
+    () => listGuard.current?.() !== false && allowSwitch(),
+    [allowSwitch, listGuard],
+  );
+  useLayoutEffect(() => {
+    workspaceGuardRef.current = allowWorkspaceDeparture;
+    return () => {
+      if (workspaceGuardRef.current === allowWorkspaceDeparture)
+        workspaceGuardRef.current = null;
+    };
+  }, [allowWorkspaceDeparture, workspaceGuardRef]);
 
   function reset() {
+    setReturnTo(undefined);
+    setReturnNotice("");
     setSelection(undefined);
     setFocus(null);
     setDiagramReview(false);
+    setConnection(undefined);
     setInspectorTab("summary");
   }
 
@@ -306,6 +399,7 @@ export function ScreenDiagramEditor({
   useEffect(() => {
     if (contextSeen.current === contextKey) return;
     contextSeen.current = contextKey;
+    setReturnTo(undefined);
     if (expectedContext.current === contextKey) expectedContext.current = null;
     else {
       reset();
@@ -535,6 +629,12 @@ export function ScreenDiagramEditor({
   }
 
   function openGroup(id: string) {
+    if (view === "list" && listGuard.current?.() === false) return;
+    if (id && view === "list") {
+      onListScopeChange();
+      onNavigate({ group: id, unclassified: "" });
+      return;
+    }
     navigate({
       group: id,
       screen: "",
@@ -545,13 +645,29 @@ export function ScreenDiagramEditor({
   }
 
   function openView(next: string) {
-    navigate({
-      group: "",
+    if (!allowWorkspaceDeparture()) return;
+    setReturnTo(undefined);
+    setReturnNotice("");
+    if (next === "unclassified" || (next === "list" && view === "list"))
+      onListScopeChange();
+    onNavigate({
+      group: next === "list" && view !== "list" ? listGroup : "",
       screen: "",
       expanded: "",
       view: next === "unclassified" ? "list" : next,
-      unclassified: next === "unclassified" ? "1" : "",
+      unclassified:
+        next === "unclassified" ||
+        (next === "list" && view !== "list" && listUnclassified)
+          ? "1"
+          : "",
     });
+  }
+
+  function toggleTree() {
+    const open =
+      treeChoice === "open" ||
+      (treeChoice === "default" && window.innerWidth >= 1024);
+    setTreeChoice(open ? "closed" : "open");
   }
 
   function openScreenGraph(id: number, edge?: DesignEdge) {
@@ -582,6 +698,7 @@ export function ScreenDiagramEditor({
 
   function selectScreen(id: number, multiple = false) {
     if (!allowSwitch()) return false;
+    setReturnTo(undefined);
     setDiagramReview(false);
     setInspectorTab("summary");
     setJumped("inspector");
@@ -641,12 +758,43 @@ export function ScreenDiagramEditor({
     });
   }
 
-  function selectEdge(edge: DesignEdge, reveal = false, aggregated = false) {
+  function selectEdge(
+    edge: DesignEdge,
+    reveal = false,
+    aggregated = false,
+    origin?: HTMLElement,
+  ) {
     if (!allowSwitch()) return;
+    if (aggregated) {
+      setReturnTo(undefined);
+    } else if (selection?.kind !== "edge") {
+      const focused = document.activeElement;
+      const priorInspectorFocus = lastInspectorFocus.current;
+      const trigger =
+        origin ??
+        (focused instanceof HTMLElement && workspace.current?.contains(focused)
+          ? focused
+          : priorInspectorFocus?.isConnected
+            ? priorInspectorFocus
+            : undefined);
+      setReturnTo({
+        context: contextKey,
+        selection,
+        tab: inspectorTab,
+        diagramReview,
+        jumped,
+        scroll: inspectorBody.current?.scrollTop ?? 0,
+        focus: trigger,
+        focusKey: trigger?.dataset.inspectorOrigin,
+        restoreViewport: captureViewport.current?.(),
+      });
+    }
+    setReturnNotice("");
     setFocus(null);
     setDiagramReview(false);
     setInspectorTab("summary");
     setJumped("inspector");
+    if (inspectorBody.current) inspectorBody.current.scrollTop = 0;
     if (aggregated) {
       const source = aggregate?.groups.get(edge.source_id);
       const target = aggregate?.groups.get(edge.target_id);
@@ -659,6 +807,81 @@ export function ScreenDiagramEditor({
         fallback: edge,
         reveal,
       });
+  }
+
+  async function goBack() {
+    if (connection || routeOpen || inspectorTab === "review") {
+      if (allowSwitch()) {
+        setInspectorTab("summary");
+        requestAnimationFrame(() =>
+          inspectorBody.current
+            ?.querySelector<HTMLElement>("[data-transition-edit]")
+            ?.focus({ preventScroll: true }),
+        );
+      }
+      return;
+    }
+    if (!allowSwitch()) return;
+    const target = returnTo;
+    const previous = target?.selection;
+    let valid =
+      target?.context === contextKey &&
+      !graphError &&
+      (!previous ||
+        (previous.kind === "screens" &&
+          [...previous.ids].every((id) => currentNodes.has(id))) ||
+        (previous.kind === "group" && groupNodes.has(previous.id)) ||
+        (previous.kind === "aggregate" &&
+          diagramEdges.some(
+            (edge) =>
+              edge.source_id === groupNodes.get(previous.source) &&
+              edge.target_id === groupNodes.get(previous.target),
+          )));
+    if (valid && previous?.kind === "screens" && previous.ids.size === 1) {
+      const revision = navigationRevision.current;
+      let retry = false;
+      try {
+        const row = await readSpecification(projectId, [...previous.ids][0]);
+        valid = row.kind === "screen";
+      } catch (error) {
+        valid = false;
+        retry =
+          !(error instanceof ApiError) ||
+          ![401, 403, 404, 410].includes(error.status);
+      }
+      if (
+        revision !== navigationRevision.current ||
+        target?.context !== contextSeen.current
+      )
+        return;
+      if (retry) {
+        setReturnNotice(
+          "前の画面情報を取得できませんでした。戻るボタンで再試行できます。",
+        );
+        return;
+      }
+    }
+    reset();
+    if (target && !valid)
+      setReturnNotice(
+        "前に表示していた対象を開けません。現在の図に戻りました。",
+      );
+    if (target && valid) {
+      setSelection(previous);
+      setInspectorTab(target.tab);
+      setDiagramReview(target.diagramReview);
+      setJumped(target.jumped);
+      restore.current = target;
+    } else {
+      restore.current = {
+        context: contextKey,
+        tab: "summary",
+        diagramReview: false,
+        jumped: "",
+        scroll: 0,
+      };
+    }
+    setRestoreTick((tick) => tick + 1);
   }
 
   function connect(sourceId: number, targetId?: number, edge?: DesignEdge) {
@@ -707,13 +930,14 @@ export function ScreenDiagramEditor({
   }
 
   const openDetail = (id: number) => {
-    if (allowSwitch()) onOpen(id);
+    if (listGuard.current?.() !== false && allowSwitch()) onOpen(id);
   };
   const launchAdd = () => {
     if (allowSwitch()) onAddScreen();
   };
   const editorKeyDown: ComponentProps<"div">["onKeyDown"] = (event) => {
     if (
+      view !== "diagram" ||
       event.key !== "Escape" ||
       event.defaultPrevented ||
       event.nativeEvent.isComposing
@@ -853,6 +1077,34 @@ export function ScreenDiagramEditor({
     </Popover>
   );
 
+  const treeToggle = (
+    <DiagramAction
+      label="画面構成ツリー"
+      aria-pressed={treeChoice === "open"}
+      onClick={toggleTree}
+    >
+      <PanelLeftIcon />
+    </DiagramAction>
+  );
+
+  const diagramReturn = (!collapsed || selection) && (
+    <DiagramAction
+      label="前の遷移図に戻る"
+      onClick={() => {
+        if (listGuard.current?.() === false) return;
+        onNavigate({
+          group: groupId,
+          screen: screenId ? String(screenId) : "",
+          expanded: expanded ? "1" : "",
+          view: "diagram",
+          unclassified: "",
+        });
+      }}
+    >
+      <HistoryIcon />
+    </DiagramAction>
+  );
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -863,32 +1115,6 @@ export function ScreenDiagramEditor({
         onKeyDown={editorKeyDown}
         aria-label="画面遷移図エディタ"
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b pb-2">
-          <div
-            className="flex min-w-0 flex-wrap items-center gap-1"
-            aria-label="設計の表示形式"
-          >
-            <Button variant="secondary" size="sm" aria-current="page">
-              画面構成・遷移
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => openView("list")}>
-              画面一覧
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => openView("layouts")}
-            >
-              共通レイアウト
-            </Button>
-          </div>
-          {canCreate && (
-            <Button size="sm" className="shrink-0" onClick={launchAdd}>
-              <PlusIcon />
-              画面追加
-            </Button>
-          )}
-        </div>
         <section
           ref={workspace}
           aria-label="画面遷移図"
@@ -897,16 +1123,18 @@ export function ScreenDiagramEditor({
             maximized ? "flex-1" : "h-[max(320px,calc(100dvh-17rem))]",
           )}
         >
-          {showTree && (
+          {
             <aside
               ref={treePane}
               aria-label="画面構成ペイン"
               style={{ width: treeSize.width }}
               className={cn(
                 "relative min-w-40 max-w-[min(45%,25rem)] shrink-0 overflow-hidden border-r bg-muted/25",
-                treeChoice === "default"
-                  ? "hidden lg:block"
-                  : "absolute inset-y-0 left-0 z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg lg:relative",
+                !showTree
+                  ? "hidden"
+                  : treeChoice === "default"
+                    ? "hidden lg:block"
+                    : "absolute inset-y-0 left-0 z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg lg:relative",
               )}
             >
               <DiagramPaneResize
@@ -916,23 +1144,41 @@ export function ScreenDiagramEditor({
                 label="画面構成の幅"
                 onChange={treeSize.setWidth}
               />
-              <div className="h-full overflow-auto overscroll-contain p-2">
+              <div
+                ref={treeScrollElement}
+                className="h-full overflow-auto overscroll-contain p-2"
+                onScroll={(event) => {
+                  if (!event.currentTarget.clientHeight) return;
+                  initialTreeScroll.current = event.currentTarget.scrollTop;
+                  saveTreeScroll(initialTreeScroll.current);
+                }}
+              >
                 <DiagramTree
                   projectId={projectId}
                   groups={groups}
                   nodes={rawNodes}
-                  group={groupId}
-                  overview={collapsed}
+                  group={
+                    view === "list"
+                      ? listGroup
+                      : view === "diagram"
+                        ? groupId
+                        : ""
+                  }
+                  overview={view === "diagram" && collapsed}
+                  view={view}
+                  unclassified={view === "list" && listUnclassified}
                   canCreate={canCreate}
                   canEdit={canEdit}
-                  selected={selected}
-                  selectedGroup={groupRow?.id}
+                  selected={view === "diagram" ? selected : emptySelection}
+                  selectedGroup={view === "diagram" ? groupRow?.id : undefined}
                   change={groupChange}
                   onChange={setGroupChange}
                   onGroup={openGroup}
                   onView={openView}
                   onSelect={(node, group, multiple) => {
-                    focusFromTree(node, group, multiple);
+                    if (view === "diagram")
+                      focusFromTree(node, group, multiple);
+                    else openDetail(node.id);
                     if (window.innerWidth < 1024) setTreeChoice("closed");
                   }}
                   onOpen={(node) => openDetail(node.id)}
@@ -943,26 +1189,45 @@ export function ScreenDiagramEditor({
                 />
               </div>
             </aside>
-          )}
-          <div className="flex min-w-0 flex-1 flex-col">
+          }
+          {
+            <div
+              className={cn(
+                "min-h-0 min-w-0 flex-1 flex-col",
+                view === "diagram" ? "hidden" : "flex",
+              )}
+            >
+              {view === "layouts" && (
+                <header className="flex min-h-11 shrink-0 items-center gap-2 border-b px-3">
+                  {treeToggle}
+                  <h1 className="flex-1 text-sm font-semibold sm:text-lg">
+                    共通レイアウト
+                  </h1>
+                  {diagramReturn}
+                </header>
+              )}
+              {renderAlternate(
+                view === "list" ? (
+                  <>
+                    {treeToggle}
+                    {diagramReturn}
+                  </>
+                ) : null,
+              )}
+            </div>
+          }
+          <div
+            className={cn(
+              "min-w-0 flex-1 flex-col",
+              view === "diagram" ? "flex" : "hidden",
+            )}
+          >
             <header className="z-10 flex min-h-11 shrink-0 items-center justify-between gap-1 border-b bg-background px-2 py-1">
               <div className="flex min-w-0 items-center gap-1">
                 <DiagramAction
                   label="画面構成ツリー"
                   aria-pressed={treeChoice === "open"}
-                  onClick={() => {
-                    const open =
-                      treeChoice === "open" ||
-                      (treeChoice === "default" && window.innerWidth >= 1024);
-                    if (
-                      open &&
-                      groupChange &&
-                      !window.confirm("グループ編集を取り消しますか？")
-                    )
-                      return;
-                    if (open) setGroupChange(null);
-                    setTreeChoice(open ? "closed" : "open");
-                  }}
+                  onClick={toggleTree}
                 >
                   <PanelLeftIcon />
                 </DiagramAction>
@@ -1036,6 +1301,11 @@ export function ScreenDiagramEditor({
                         <Icon />
                       </DiagramAction>
                     ),
+                )}
+                {canCreate && (
+                  <DiagramAction label="画面追加" onClick={launchAdd}>
+                    <PlusIcon />
+                  </DiagramAction>
                 )}
                 <div
                   ref={setArrangementHost}
@@ -1122,11 +1392,21 @@ export function ScreenDiagramEditor({
                   arrangementHost,
                   onClear: clear,
                   onRouteDirty: setRouteDirty,
+                  onRouteOpen: setRouteOpen,
+                  onCaptureViewport: setCaptureViewport,
                   onVisibleEdges: setVisible,
                   onCancelConnect: setCancelConnect,
                   onCancelRoute: setCancelRoute,
                 }}
               />
+            )}
+            {returnNotice && (
+              <p
+                className="px-2 py-1 text-xs text-muted-foreground"
+                role="status"
+              >
+                {returnNotice}
+              </p>
             )}
             {footerAlert}
             {listOpen && (
@@ -1162,7 +1442,9 @@ export function ScreenDiagramEditor({
                     selected={activeEdge && transitionKey(activeEdge)}
                     projectWide={projectWide}
                     onProjectWide={setProjectWide}
-                    onSelect={(edge) => selectEdge(edge, true)}
+                    onSelect={(edge, origin) =>
+                      selectEdge(edge, true, false, origin)
+                    }
                     onClose={() => setListOpen(false)}
                     onAdd={
                       canEdit
@@ -1194,6 +1476,7 @@ export function ScreenDiagramEditor({
                 "flex min-w-56 max-w-[min(42%,38rem)] shrink-0 flex-col overflow-hidden border-l bg-background",
                 "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:max-w-[calc(100%-32px)] max-lg:shadow-lg lg:relative",
                 !showWideInspector && "max-lg:hidden",
+                view !== "diagram" && "hidden",
               )}
             >
               <DiagramPaneResize
@@ -1204,7 +1487,26 @@ export function ScreenDiagramEditor({
                 onChange={inspectorSize.setWidth}
               />
               <header className="flex shrink-0 items-center justify-between gap-1 border-b px-3 py-1">
-                <h2 className="text-xs font-semibold text-muted-foreground">
+                {(activeEdge || connection?.edge) && (
+                  <DiagramAction
+                    label={
+                      connection || routeOpen || inspectorTab === "review"
+                        ? "遷移仕様に戻る"
+                        : returnTo?.focusKey?.startsWith("list:")
+                          ? "遷移一覧に戻る"
+                          : returnTo?.selection?.kind === "aggregate"
+                            ? "グループ間の遷移に戻る"
+                            : returnTo?.selection || returnTo?.diagramReview
+                              ? "前の画面情報に戻る"
+                              : "図に戻る"
+                    }
+                    className="size-8 shrink-0"
+                    onClick={() => void goBack()}
+                  >
+                    <ChevronLeftIcon />
+                  </DiagramAction>
+                )}
+                <h2 className="mr-auto text-xs font-semibold text-muted-foreground">
                   {diagramReview
                     ? "図への指摘"
                     : connection
@@ -1223,7 +1525,14 @@ export function ScreenDiagramEditor({
                   <XIcon />
                 </DiagramAction>
               </header>
-              <div className="min-h-0 flex-1 space-y-3 overflow-auto overscroll-contain p-3">
+              <div
+                ref={inspectorBody}
+                onFocusCapture={(event) => {
+                  if (event.target instanceof HTMLElement)
+                    lastInspectorFocus.current = event.target;
+                }}
+                className="min-h-0 flex-1 space-y-3 overflow-auto overscroll-contain p-3"
+              >
                 {diagramReview ? (
                   <ScreenDiagramReview
                     projectId={projectId}
@@ -1329,7 +1638,15 @@ export function ScreenDiagramEditor({
                             <button
                               type="button"
                               className="w-full space-y-0.5 rounded px-1 py-2 text-start text-xs hover:bg-accent"
-                              onClick={() => selectEdge(edge, true)}
+                              data-inspector-origin={`aggregate:${transitionKey(edge)}`}
+                              onClick={(event) =>
+                                selectEdge(
+                                  edge,
+                                  true,
+                                  false,
+                                  event.currentTarget,
+                                )
+                              }
                             >
                               <span className="block font-semibold">
                                 {transitionName(edge)}
@@ -1405,7 +1722,9 @@ export function ScreenDiagramEditor({
                     }}
                     onSave={onSave}
                     onAdd={() => connect(active.id)}
-                    onSelectEdge={(edge) => selectEdge(edge, true)}
+                    onSelectEdge={(edge, origin) =>
+                      selectEdge(edge, true, false, origin)
+                    }
                     onOpen={() => openDetail(active.id)}
                     onOpenGraph={() => openScreenGraph(active.id)}
                     onHide={
@@ -1644,7 +1963,7 @@ function ScreenInspector({
   onTab: (value: string) => void;
   onSave: () => Promise<void>;
   onAdd: () => void;
-  onSelectEdge: (edge: DesignEdge) => void;
+  onSelectEdge: (edge: DesignEdge, origin: HTMLElement) => void;
   onOpen: () => void;
   onOpenGraph: () => void;
   onHide?: () => void;
@@ -1724,6 +2043,7 @@ function ScreenInspector({
               id === tab && "border-primary font-semibold",
             )}
             aria-current={id === tab ? "true" : undefined}
+            data-inspector-origin={`node-tab:${node.id}:${id}`}
             onClick={() => onTab(id)}
           >
             {label}
@@ -1794,7 +2114,10 @@ function ScreenInspector({
                     <button
                       type="button"
                       className="w-full rounded px-1 py-2 text-start text-xs wrap-anywhere hover:bg-accent"
-                      onClick={() => onSelectEdge(edge)}
+                      data-inspector-origin={`node:${transitionKey(edge)}`}
+                      onClick={(event) =>
+                        onSelectEdge(edge, event.currentTarget)
+                      }
                     >
                       <span className="block font-medium">
                         {transitionName(edge)}
@@ -1949,7 +2272,12 @@ function EdgeDetails({
             />
           )}
           {canEdit && definition && (
-            <Button size="sm" variant="outline" onClick={onEdit}>
+            <Button
+              size="sm"
+              variant="outline"
+              data-transition-edit
+              onClick={onEdit}
+            >
               仕様を編集
             </Button>
           )}

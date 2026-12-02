@@ -551,7 +551,7 @@ export function TransitionList({
   selected?: string;
   projectWide?: boolean;
   onProjectWide?: (value: boolean) => void;
-  onSelect: (edge: DesignEdge) => void;
+  onSelect: (edge: DesignEdge, origin?: HTMLElement) => void;
   onClose: () => void;
   onAdd?: () => void;
   truncated?: boolean;
@@ -678,7 +678,12 @@ export function TransitionList({
                     "relative cursor-pointer hover:bg-accent",
                     selected === key && "bg-primary/15",
                   )}
-                  onClick={() => onSelect(edge)}
+                  onClick={(event) =>
+                    onSelect(
+                      edge,
+                      event.currentTarget.querySelector("button") ?? undefined,
+                    )
+                  }
                 >
                   <td className="px-2 py-2 wrap-anywhere">
                     {screenName(nodes, edge.source_id)}
@@ -690,10 +695,11 @@ export function TransitionList({
                     <button
                       type="button"
                       aria-pressed={selected === key}
+                      data-inspector-origin={`list:${key}`}
                       className="text-start font-medium hover:underline focus-visible:outline-ring"
                       onClick={(event) => {
                         event.stopPropagation();
-                        onSelect(edge);
+                        onSelect(edge, event.currentTarget);
                       }}
                     >
                       {transitionName(edge)}
