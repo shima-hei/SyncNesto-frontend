@@ -19,6 +19,7 @@ export function AssigneeChoices({
   onSearch,
   status,
   onSelect,
+  identifySameNames,
 }: {
   users: readonly { id: number; name: string; avatar_url?: string | null }[];
   value?: number | null;
@@ -26,6 +27,7 @@ export function AssigneeChoices({
   search: string;
   onSearch: (value: string) => void;
   status?: string;
+  identifySameNames?: ReadonlySet<number>;
   onSelect: (value: number | null) => void;
 }) {
   return (
@@ -52,6 +54,11 @@ export function AssigneeChoices({
               onSelect={() => onSelect(user.id)}
             >
               <UserDisplay name={user.name} src={user.avatar_url} truncate />
+              {identifySameNames?.has(user.id) && (
+                <span className="text-xs text-muted-foreground">
+                  #{user.id}
+                </span>
+              )}
               {value === user.id && <CheckIcon className="ml-auto" />}
             </CommandItem>
           ))}

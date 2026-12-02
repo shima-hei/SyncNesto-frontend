@@ -42,6 +42,7 @@ import type {
   DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetParams,
   DesignReviewer,
   DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams,
+  DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
   DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
   ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams,
   ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetParams,
@@ -69,8 +70,14 @@ import type {
   ScreenEdgePlacementRead,
   ScreenEdgePlacementUpdate,
   ScreenListBatch,
+  ScreenListDuplicate,
+  ScreenListGroupCreate,
+  ScreenListImport,
+  ScreenListImportResult,
+  ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
   ScreenListMember,
   ScreenListRead,
+  ScreenListRow,
   ScreenListSaved,
   SharedLayoutUses,
   SpecificationCommentUpdate,
@@ -1014,6 +1021,740 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetUrl =
+  (
+    projectId: number,
+    params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/screen-list/rows?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/screen-list/rows`;
+  };
+
+/**
+ * @summary Design Screen Rows
+ */
+export const designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet =
+  async (
+    projectId: number,
+    params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenListRow[]> => {
+    return apiClient<ScreenListRow[]>(
+      getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryKey =
+  (
+    projectId: number,
+    params?: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/screen-list/rows`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+        >
+      >
+    > = ({ signal }) =>
+      designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >
+  >;
+export type DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Design Screen Rows */
+export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Screen Rows */
+export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Screen Rows */
+export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Screen Rows */
+export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/design-workspace/screen-list/groups`;
+  };
+
+/**
+ * @summary Create Screen List Group
+ */
+export const createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost =
+  async (
+    projectId: number,
+    screenListGroupCreate: ScreenListGroupCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<CollectionRead> => {
+    return apiClient<CollectionRead>(
+      getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(screenListGroupCreate),
+      },
+    );
+  };
+
+export const getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationKey =
+  () =>
+    [
+      "createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost",
+    ] as const;
+
+export const getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+        >
+      >,
+      TError,
+      CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+      >
+    >,
+    TError,
+    CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+        >
+      >,
+      CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+      >
+    >
+  >;
+export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationBody =
+  BodyType<ScreenListGroupCreate>;
+export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables =
+  { projectId: number; data: BodyType<ScreenListGroupCreate> };
+
+/** @summary Create Screen List Group */
+export const useCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+          >
+        >,
+        TError,
+        CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost
+      >
+    >,
+    TError,
+    CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostUrl =
+  (
+    projectId: number,
+    params?: ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/screen-list/import?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/screen-list/import`;
+  };
+
+/**
+ * @summary Import Screen List
+ */
+export const importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost =
+  async (
+    projectId: number,
+    screenListImport: ScreenListImport,
+    params?: ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenListImportResult> => {
+    return apiClient<ScreenListImportResult>(
+      getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(screenListImport),
+      },
+    );
+  };
+
+export const getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationKey =
+  () =>
+    [
+      "importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost",
+    ] as const;
+
+export const getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+        >
+      >,
+      TError,
+      ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+      >
+    >,
+    TError,
+    ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+        >
+      >,
+      ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables
+    > = (props) => {
+      const { projectId, data, params } = props ?? {};
+
+      return importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost(
+        projectId,
+        data,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+      >
+    >
+  >;
+export type ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationBody =
+  BodyType<ScreenListImport>;
+export type ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables =
+  {
+    projectId: number;
+    data: BodyType<ScreenListImport>;
+    params?: ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams;
+  };
+
+/** @summary Import Screen List */
+export const useImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+          >
+        >,
+        TError,
+        ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
+      >
+    >,
+    TError,
+    ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostUrl =
+  (projectId: number, sourceId: number) => {
+    return `/projects/${projectId}/design-workspace/screen-list/${sourceId}/duplicate`;
+  };
+
+/**
+ * @summary Duplicate Screen List Row
+ */
+export const duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost =
+  async (
+    projectId: number,
+    sourceId: number,
+    screenListDuplicate: ScreenListDuplicate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenListSaved> => {
+    return apiClient<ScreenListSaved>(
+      getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostUrl(
+        projectId,
+        sourceId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(screenListDuplicate),
+      },
+    );
+  };
+
+export const getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationKey =
+  () =>
+    [
+      "duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost",
+    ] as const;
+
+export const getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+        >
+      >,
+      TError,
+      DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+      >
+    >,
+    TError,
+    DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+        >
+      >,
+      DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables
+    > = (props) => {
+      const { projectId, sourceId, data } = props ?? {};
+
+      return duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost(
+        projectId,
+        sourceId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+      >
+    >
+  >;
+export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationBody =
+  BodyType<ScreenListDuplicate>;
+export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables =
+  { projectId: number; sourceId: number; data: BodyType<ScreenListDuplicate> };
+
+/** @summary Duplicate Screen List Row */
+export const useDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+          >
+        >,
+        TError,
+        DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost
+      >
+    >,
+    TError,
+    DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetUrl =
   (projectId: number) => {
     return `/projects/${projectId}/design-workspace/screen-list/members`;

@@ -63,10 +63,12 @@ export function ScreenOwnerOptions({
   selected,
   status,
   onSelect,
+  identifySameNames,
 }: {
   options: ScreenListMember[];
   selected?: number | null;
   status?: string;
+  identifySameNames?: boolean;
   onSelect: (id: number | null) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -74,8 +76,25 @@ export function ScreenOwnerOptions({
   return (
     <AssigneeChoices
       users={options.filter(
-        (member) => !term || member.name.toLocaleLowerCase().includes(term),
+        (member) =>
+          !term ||
+          member.name.toLocaleLowerCase().includes(term) ||
+          (identifySameNames &&
+            String(member.id).includes(term.replace(/^#/, ""))),
       )}
+      identifySameNames={
+        identifySameNames
+          ? new Set(
+              options
+                .filter((item) =>
+                  options.some(
+                    (other) => other.id !== item.id && other.name === item.name,
+                  ),
+                )
+                .map((item) => item.id),
+            )
+          : undefined
+      }
       value={selected}
       clear
       search={search}

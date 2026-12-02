@@ -125,6 +125,8 @@ export function ScreenDiagramEditor({
   projectId,
   view,
   renderAlternate,
+  rightPane,
+  onPaneDeparture,
   listGroup,
   listUnclassified,
   listGuard,
@@ -155,6 +157,8 @@ export function ScreenDiagramEditor({
   projectId: number;
   view: "diagram" | "list" | "layouts";
   renderAlternate: (diagramReturn: ReactNode) => ReactNode;
+  rightPane?: ReactNode;
+  onPaneDeparture?: () => boolean;
   listGroup: string;
   listUnclassified: boolean;
   listGuard: MutableRefObject<(() => boolean) | null>;
@@ -347,7 +351,8 @@ export function ScreenDiagramEditor({
   }, [interrupted]);
 
   const allowSwitch = useCallback(() => {
-    if (saving || (routeOpen && busy)) return false;
+    if (saving || (routeOpen && busy) || onPaneDeparture?.() === false)
+      return false;
     if (
       (connectionDirty || routeDirty || reviewDirty) &&
       !window.confirm("保存していない変更を取り消しますか？")
@@ -359,7 +364,15 @@ export function ScreenDiagramEditor({
     setRouteDirty(false);
     setReviewDirty(false);
     return true;
-  }, [busy, connectionDirty, reviewDirty, routeDirty, routeOpen, saving]);
+  }, [
+    busy,
+    connectionDirty,
+    reviewDirty,
+    routeDirty,
+    routeOpen,
+    saving,
+    onPaneDeparture,
+  ]);
 
   const allowWorkspaceDeparture = useCallback(
     () => listGuard.current?.() !== false && allowSwitch(),
@@ -1780,6 +1793,7 @@ export function ScreenDiagramEditor({
               </div>
             </aside>
           )}
+          {rightPane}
         </section>
         {dialogs}
         {confirmExpand && (

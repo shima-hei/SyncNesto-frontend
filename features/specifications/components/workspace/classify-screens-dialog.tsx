@@ -32,6 +32,7 @@ export function ClassifyScreensDialog({
   rows,
   groups,
   allowPartial = false,
+  suggestionsOnly = false,
   onClose,
   onSaved,
 }: {
@@ -39,10 +40,11 @@ export function ClassifyScreensDialog({
   rows: Pick<ScreenListRow, "id" | "title" | "route" | "version" | "groups">[];
   groups: CollectionRead[];
   allowPartial?: boolean;
+  suggestionsOnly?: boolean;
   onClose: () => void;
   onSaved: (count: number) => Promise<void>;
 }) {
-  const [useNew, setUseNew] = useState(groups.length === 0);
+  const [useNew, setUseNew] = useState(!suggestionsOnly && groups.length === 0);
   const [name, setName] = useState("");
   const [search, setSearch] = useState("");
   const [groupId, setGroupId] = useState("");
@@ -123,8 +125,16 @@ export function ClassifyScreensDialog({
             所属先と、現在の所属を残すかどうかを選びます。
           </DialogDescription>
         </DialogHeader>
+        {suggestionsOnly && candidates.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            画面名・URLと一致する分類候補はありません。
+          </p>
+        )}
         {candidates.length > 0 && (
-          <details className="min-w-0 rounded border px-3 py-2 text-sm">
+          <details
+            open={suggestionsOnly || undefined}
+            className="min-w-0 rounded border px-3 py-2 text-sm"
+          >
             <summary className="cursor-pointer">
               画面名・URLに一致する分類候補を確認
             </summary>
@@ -135,7 +145,13 @@ export function ClassifyScreensDialog({
                     {group.name} · {matches.length}画面
                   </p>
                   <span className="text-xs break-words text-muted-foreground">
-                    {matches.map((row) => row.title).join("、")}
+                    {matches
+                      .map((row) =>
+                        suggestionsOnly
+                          ? `${specificationCode({ id: row.id, kind: "screen" })} ${row.title}`
+                          : row.title,
+                      )
+                      .join("、")}
                   </span>
                   <Button
                     type="button"
@@ -170,7 +186,7 @@ export function ClassifyScreensDialog({
             ))}
           </ul>
         </details>
-        {matchingOnly && (
+        {matchingOnly && !suggestionsOnly && (
           <Button
             type="button"
             size="sm"
@@ -182,78 +198,80 @@ export function ClassifyScreensDialog({
             選択した{rows.length}画面すべてを対象にする
           </Button>
         )}
-        <fieldset
-          className="grid min-w-0 gap-2 text-sm"
-          disabled={pending || failed.length > 0}
-        >
-          <legend className="mb-1 font-medium">所属先</legend>
-          <div className="flex flex-wrap gap-4">
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                checked={!useNew}
-                onChange={() => setUseNew(false)}
-              />
-              既存のグループ
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                checked={useNew}
-                onChange={() => {
-                  setUseNew(true);
-                  setMatchingOnly(false);
-                }}
-              />
-              新しいグループ
-            </label>
-          </div>
-          {useNew ? (
-            <label className="grid gap-1">
-              グループ名
-              <Input
-                value={name}
-                maxLength={200}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-          ) : (
-            <>
-              <Input
-                aria-label="グループを検索"
-                placeholder="グループ名で検索"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <div className="max-h-36 overflow-auto rounded border p-1">
-                {options.length ? (
-                  options.map((group) => (
-                    <label
-                      className="flex min-w-0 items-start gap-2 rounded px-2 py-1.5 hover:bg-muted"
-                      key={group.id}
-                    >
-                      <input
-                        type="radio"
-                        name="classification-target"
-                        checked={groupId === group.id}
-                        onChange={() => {
-                          setGroupId(group.id);
-                          setMatchingOnly(false);
-                        }}
-                        className="mt-1"
-                      />
-                      <span className="break-words">{group.name}</span>
-                    </label>
-                  ))
-                ) : (
-                  <p className="px-2 py-1 text-muted-foreground">
-                    一致するグループがありません。
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-        </fieldset>
+        {!suggestionsOnly && (
+          <fieldset
+            className="grid min-w-0 gap-2 text-sm"
+            disabled={pending || failed.length > 0}
+          >
+            <legend className="mb-1 font-medium">所属先</legend>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  checked={!useNew}
+                  onChange={() => setUseNew(false)}
+                />
+                既存のグループ
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  checked={useNew}
+                  onChange={() => {
+                    setUseNew(true);
+                    setMatchingOnly(false);
+                  }}
+                />
+                新しいグループ
+              </label>
+            </div>
+            {useNew ? (
+              <label className="grid gap-1">
+                グループ名
+                <Input
+                  value={name}
+                  maxLength={200}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+            ) : (
+              <>
+                <Input
+                  aria-label="グループを検索"
+                  placeholder="グループ名で検索"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <div className="max-h-36 overflow-auto rounded border p-1">
+                  {options.length ? (
+                    options.map((group) => (
+                      <label
+                        className="flex min-w-0 items-start gap-2 rounded px-2 py-1.5 hover:bg-muted"
+                        key={group.id}
+                      >
+                        <input
+                          type="radio"
+                          name="classification-target"
+                          checked={groupId === group.id}
+                          onChange={() => {
+                            setGroupId(group.id);
+                            setMatchingOnly(false);
+                          }}
+                          className="mt-1"
+                        />
+                        <span className="break-words">{group.name}</span>
+                      </label>
+                    ))
+                  ) : (
+                    <p className="px-2 py-1 text-muted-foreground">
+                      一致するグループがありません。
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </fieldset>
+        )}
         <fieldset
           className="flex flex-wrap gap-4 text-sm"
           disabled={pending || failed.length > 0}

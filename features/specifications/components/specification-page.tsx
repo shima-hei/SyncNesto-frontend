@@ -84,6 +84,7 @@ import {
   updateMemberships,
 } from "../lib/workspace";
 import { mergeSpecifications } from "../lib/merge";
+import { CompactScreenCreate } from "./workspace/screen-create-pane";
 import { SpecificationForm } from "./specification-form";
 import { SpecificationReview } from "./specification-review";
 import { SpecificationLinks } from "./specification-links";
@@ -133,6 +134,15 @@ export function SpecificationPage({
     enabled: Boolean(id),
     retry: false,
   });
+  const createParams = useSearchParams();
+  const canCreate = canCreateDocument(currentProjectRole);
+  const groups = useQuery({
+    queryKey: [...designKey(projectId), "collections", "group"],
+    queryFn: ({ signal }) =>
+      readDesignCollections(projectId, { kind: "group" }, { signal }),
+    enabled: !id && kind === "screen" && canCreate,
+    retry: false,
+  });
   if (isLoading || (id && query.isPending))
     return <p role="status">設計書を読み込み中…</p>;
   if (query.error)
@@ -147,7 +157,33 @@ export function SpecificationPage({
     return canCreateDocument(currentProjectRole) ? (
       <div className="space-y-4">
         <PageHeader title={`${kindLabels[kind]}を作成`} />
-        <SpecificationForm projectId={projectId} kind={kind} />
+        {kind === "screen" ? (
+          groups.isPending ? (
+            <p role="status">機能グループを読み込み中…</p>
+          ) : groups.isError ? (
+            <DataLoadError
+              resourceName="機能グループ"
+              onRetry={() => void groups.refetch()}
+            />
+          ) : (
+            <CompactScreenCreate
+              projectId={projectId}
+              canEdit={canUpdateDocument(currentProjectRole)}
+              group={
+                groups.data.some(
+                  (group) => group.id === createParams.get("group"),
+                )
+                  ? (createParams.get("group") ?? "")
+                  : ""
+              }
+              groups={groups.data}
+              fromList={createParams.get("from") === "list"}
+              unclassified={createParams.get("unclassified") === "1"}
+            />
+          )
+        ) : (
+          <SpecificationForm projectId={projectId} kind={kind} />
+        )}
       </div>
     ) : (
       <p role="alert">設計書を作成する権限がありません。</p>

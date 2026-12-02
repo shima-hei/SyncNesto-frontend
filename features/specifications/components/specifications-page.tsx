@@ -92,6 +92,7 @@ import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
 import { ScreenLayoutsView } from "./workspace/screen-layouts-view";
 import { ScreenListTable } from "./workspace/screen-list-table";
+import { ScreenCreatePane } from "./workspace/screen-create-pane";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
 type View = "all" | Kind;
@@ -229,6 +230,19 @@ function DesignBrowser({
   const connectionRequest = useRef(0);
   const [connectionSaving, setConnectionSaving] = useState(false);
   const [name, setName] = useState("");
+  const [screenAdding, setScreenAdding] = useState(false);
+  const [newScreenResult, setNewScreenResult] = useState<{
+    id: number;
+    title: string;
+  }>();
+  const screenCreateGuard = useRef<(() => boolean) | null>(null);
+  const screenAddingTrigger = useRef<HTMLElement | null>(null);
+  const closeScreenAdd = () => {
+    setScreenAdding(false);
+    requestAnimationFrame(() =>
+      screenAddingTrigger.current?.focus({ preventScroll: true }),
+    );
+  };
   const [creation, setCreation] = useState<{
     x?: number;
     y?: number;
@@ -537,10 +551,17 @@ function DesignBrowser({
     />
   );
   if (isScreen) {
-    const newScreen = () =>
-      router.push(
-        `${specificationHref(projectId)}/new?kind=screen&from=list${listUnclassified ? "&unclassified=1" : ""}${listGroup && canEdit ? `&group=${encodeURIComponent(listGroup)}` : ""}`,
-      );
+    const newScreen = () => {
+      screenAddingTrigger.current =
+        document.activeElement as HTMLElement | null;
+      setNewScreenResult(undefined);
+      setScreenAdding(true);
+    };
+    const closeScreenOnDeparture = () => {
+      if (screenCreateGuard.current?.() === false) return false;
+      if (screenAdding) setScreenAdding(false);
+      return true;
+    };
     const addLayout = () => {
       create.reset();
       setCreation({});
@@ -557,6 +578,36 @@ function DesignBrowser({
         listGuard={listGuard}
         workspaceGuardRef={workspaceGuardRef}
         onListScopeChange={() => setListPage(1)}
+        onPaneDeparture={closeScreenOnDeparture}
+        rightPane={
+          canCreate &&
+          screenAdding && (
+            <ScreenCreatePane
+              projectId={projectId}
+              groups={groups}
+              groupId={(screenView === "list" ? listGroup : diagramGroup) || ""}
+              canEdit={canEdit}
+              close={closeScreenAdd}
+              guardRef={screenCreateGuard}
+              created={(row, open) => {
+                setNewScreenResult(row);
+                closeScreenAdd();
+                void refresh();
+                if (open)
+                  router.push(
+                    screenView === "list"
+                      ? screenListDetailHref(
+                          projectId,
+                          row.id,
+                          listGroup,
+                          listUnclassified,
+                        )
+                      : specificationHref(projectId, row.id),
+                  );
+              }}
+            />
+          )
+        }
         renderAlternate={(diagramReturn) => (
           <>
             {(lastList.visited || screenView === "list") && (
@@ -587,6 +638,9 @@ function DesignBrowser({
                   page={listPage}
                   onPage={setListPage}
                   onCreate={newScreen}
+                  created={newScreenResult}
+                  onCreated={setNewScreenResult}
+                  guardCreateDeparture={closeScreenOnDeparture}
                   diagramReturn={diagramReturn}
                   navigationGuardRef={listGuard}
                   active={screenView === "list"}
@@ -623,10 +677,7 @@ function DesignBrowser({
               : specificationHref(projectId, id),
           )
         }
-        onAddScreen={() => {
-          create.reset();
-          setCreation({});
-        }}
+        onAddScreen={newScreen}
         createdId={
           create.data?.createdKind === "screen" ? create.data.row.id : undefined
         }
@@ -635,10 +686,27 @@ function DesignBrowser({
         busy={place.isPending || routeSave.isPending}
         onSave={refresh}
         footerAlert={
+          (screenView === "diagram" && newScreenResult) ||
           place.error ||
           graph.data?.has_more_references ||
           (graph.data?.total ?? 0) > 500 ? (
             <div className="shrink-0 px-2 py-1 text-xs text-muted-foreground">
+              {screenView === "diagram" && newScreenResult && (
+                <p
+                  role="status"
+                  className="truncate"
+                  title={newScreenResult.title}
+                >
+                  {newScreenResult.title}を下書きに追加しました。{" "}
+                  <Link
+                    className="text-primary underline"
+                    href={specificationHref(projectId, newScreenResult.id)}
+                  >
+                    {specificationCode({ ...newScreenResult, kind: "screen" })}
+                    を開く
+                  </Link>
+                </p>
+              )}
               <FormApiError error={place.error} />
               {graph.data?.has_more_references && (
                 <p role="status">
@@ -662,15 +730,9 @@ function DesignBrowser({
           >
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>
-                  {screenView === "layouts"
-                    ? "共通レイアウトを追加"
-                    : "画面追加"}
-                </DialogTitle>
+                <DialogTitle>共通レイアウトを追加</DialogTitle>
                 <DialogDescription>
-                  {screenView === "layouts"
-                    ? "共通レイアウトの下書きを登録します。"
-                    : `${groups.find((item) => item.id === group)?.name ?? "未分類"} に下書きを登録`}
+                  共通レイアウトの下書きを登録します。
                 </DialogDescription>
               </DialogHeader>
               <form className="space-y-3" onSubmit={saveName}>
