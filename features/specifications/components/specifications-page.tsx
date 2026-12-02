@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MutableRefObject,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PanelRightIcon, PlusIcon, ScanIcon } from "lucide-react";
@@ -57,6 +58,7 @@ import {
   initialValues,
   kindLabels,
   relatedHref,
+  screenListDetailHref,
   specificationCode,
   specificationHref,
   specificationKeys,
@@ -92,12 +94,19 @@ import { ScreenListTable } from "./workspace/screen-list-table";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
 type View = "all" | Kind;
+const designTabs = [
+  ["all", "設計概要"],
+  ["screen", kindLabels.screen],
+  ["api", kindLabels.api],
+  ["database", kindLabels.database],
+] as const satisfies ReadonlyArray<readonly [View, string]>;
 const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
 
 export function SpecificationsPage({ projectId }: { projectId: number }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const workspaceGuardRef = useRef<(() => boolean) | null>(null);
   const raw = params.get("kind");
   const { user } = useAuth();
   const kind: View =
@@ -113,7 +122,36 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
     });
   };
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <nav
+        aria-label="設計ワークスペース"
+        className="flex flex-wrap gap-0.5 border-b"
+      >
+        {designTabs.map(([tab, label]) => (
+          <Button
+            asChild
+            key={tab}
+            variant="ghost"
+            size="sm"
+            className="rounded-none border-b-2 border-transparent aria-[current=page]:border-b-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+          >
+            <Link
+              href={
+                tab === kind
+                  ? `${pathname}${params.size ? `?${params}` : ""}`
+                  : `${pathname}${tab === "all" ? "" : `?kind=${tab}`}`
+              }
+              aria-current={tab === kind ? "page" : undefined}
+              onNavigate={(event) => {
+                if (tab === kind || workspaceGuardRef.current?.() === false)
+                  event.preventDefault();
+              }}
+            >
+              {label}
+            </Link>
+          </Button>
+        ))}
+      </nav>
       {kind === "all" ? (
         <WorkspaceFrame
           template="dashboard"
@@ -134,6 +172,7 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
           unclassified={params.get("unclassified") === "1"}
           focusScreen={Number(params.get("screen")) || undefined}
           onNavigate={navigate}
+          workspaceGuardRef={workspaceGuardRef}
         />
       )}
     </div>
@@ -149,6 +188,7 @@ function DesignBrowser({
   unclassified,
   focusScreen,
   onNavigate,
+  workspaceGuardRef,
 }: {
   projectId: number;
   kind: Kind;
@@ -158,6 +198,7 @@ function DesignBrowser({
   unclassified: boolean;
   focusScreen?: number;
   onNavigate: (updates: Record<string, string>) => void;
+  workspaceGuardRef: MutableRefObject<(() => boolean) | null>;
 }) {
   const router = useRouter();
   const sidebarRef = useRef<ContextSidebarHandle>(null);
@@ -520,8 +561,9 @@ function DesignBrowser({
         listGroup={listGroup}
         listUnclassified={listUnclassified}
         listGuard={listGuard}
+        workspaceGuardRef={workspaceGuardRef}
         onListScopeChange={() => setListPage(1)}
-        alternate={
+        renderAlternate={(diagramReturn) => (
           <>
             {(lastList.visited || screenView === "list") && (
               <div
@@ -551,6 +593,7 @@ function DesignBrowser({
                   page={listPage}
                   onPage={setListPage}
                   onCreate={newScreen}
+                  diagramReturn={diagramReturn}
                   navigationGuardRef={listGuard}
                   active={screenView === "list"}
                 />
@@ -569,7 +612,7 @@ function DesignBrowser({
               />
             )}
           </>
-        }
+        )}
         canEdit={canEdit}
         canCreate={canCreate}
         groups={groups}
@@ -579,7 +622,13 @@ function DesignBrowser({
         graphError={graph.error}
         onRetry={() => void graph.refetch()}
         onNavigate={onNavigate}
-        onOpen={(id) => router.push(specificationHref(projectId, id))}
+        onOpen={(id) =>
+          router.push(
+            screenView === "list"
+              ? screenListDetailHref(projectId, id, listGroup, listUnclassified)
+              : specificationHref(projectId, id),
+          )
+        }
         onAddScreen={() => {
           create.reset();
           setCreation({});

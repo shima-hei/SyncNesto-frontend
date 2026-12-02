@@ -61,6 +61,7 @@ import type {
   DesignNode,
 } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/api/error";
 import { readRevision, readSpecification } from "../../lib/api";
 import {
   groupOverview,
@@ -125,10 +126,11 @@ const emptyReferences = new Set<number>();
 export function ScreenDiagramEditor({
   projectId,
   view,
-  alternate,
+  renderAlternate,
   listGroup,
   listUnclassified,
   listGuard,
+  workspaceGuardRef,
   onListScopeChange,
   groupId,
   screenId,
@@ -154,10 +156,11 @@ export function ScreenDiagramEditor({
 }: {
   projectId: number;
   view: "diagram" | "list" | "layouts";
-  alternate: ReactNode;
+  renderAlternate: (diagramReturn: ReactNode) => ReactNode;
   listGroup: string;
   listUnclassified: boolean;
   listGuard: MutableRefObject<(() => boolean) | null>;
+  workspaceGuardRef: MutableRefObject<(() => boolean) | null>;
   onListScopeChange: () => void;
   groupId: string;
   screenId?: number;
@@ -261,6 +264,7 @@ export function ScreenDiagramEditor({
   const initialTreeScroll = useRef(treeScroll);
   const inspectorPane = useRef<HTMLElement>(null);
   const inspectorBody = useRef<HTMLDivElement>(null);
+  const lastInspectorFocus = useRef<HTMLElement>(null);
   const [returnTo, setReturnTo] = useState<InspectorReturn>();
   const navigationRevision = useRef(0);
   const restore = useRef<InspectorReturn>(undefined);
@@ -342,7 +346,7 @@ export function ScreenDiagramEditor({
     return () => window.removeEventListener("beforeunload", prevent);
   }, [interrupted]);
 
-  function allowSwitch() {
+  const allowSwitch = useCallback(() => {
     if (saving || (routeOpen && busy)) return false;
     if (
       (connectionDirty || routeDirty || reviewDirty) &&
@@ -355,10 +359,23 @@ export function ScreenDiagramEditor({
     setRouteDirty(false);
     setReviewDirty(false);
     return true;
-  }
+  }, [busy, connectionDirty, reviewDirty, routeDirty, routeOpen, saving]);
+
+  const allowWorkspaceDeparture = useCallback(
+    () => listGuard.current?.() !== false && allowSwitch(),
+    [allowSwitch, listGuard],
+  );
+  useLayoutEffect(() => {
+    workspaceGuardRef.current = allowWorkspaceDeparture;
+    return () => {
+      if (workspaceGuardRef.current === allowWorkspaceDeparture)
+        workspaceGuardRef.current = null;
+    };
+  }, [allowWorkspaceDeparture, workspaceGuardRef]);
 
   function reset() {
     setReturnTo(undefined);
+    setReturnNotice("");
     setSelection(undefined);
     setFocus(null);
     setDiagramReview(false);
@@ -627,8 +644,9 @@ export function ScreenDiagramEditor({
   }
 
   function openView(next: string) {
-    if (listGuard.current?.() === false || !allowSwitch()) return;
+    if (!allowWorkspaceDeparture()) return;
     setReturnTo(undefined);
+    setReturnNotice("");
     if (next === "unclassified" || (next === "list" && view === "list"))
       onListScopeChange();
     onNavigate({
@@ -744,11 +762,15 @@ export function ScreenDiagramEditor({
     if (aggregated) {
       setReturnTo(undefined);
     } else if (selection?.kind !== "edge") {
+      const focused = document.activeElement;
+      const priorInspectorFocus = lastInspectorFocus.current;
       const trigger =
         origin ??
-        (document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : undefined);
+        (focused instanceof HTMLElement && workspace.current?.contains(focused)
+          ? focused
+          : priorInspectorFocus?.isConnected
+            ? priorInspectorFocus
+            : undefined);
       setReturnTo({
         context: contextKey,
         selection,
@@ -811,17 +833,27 @@ export function ScreenDiagramEditor({
           )));
     if (valid && previous?.kind === "screens" && previous.ids.size === 1) {
       const revision = navigationRevision.current;
+      let retry = false;
       try {
         const row = await readSpecification(projectId, [...previous.ids][0]);
         valid = row.kind === "screen";
-      } catch {
+      } catch (error) {
         valid = false;
+        retry =
+          !(error instanceof ApiError) ||
+          ![401, 403, 404, 410].includes(error.status);
       }
       if (
         revision !== navigationRevision.current ||
         target?.context !== contextSeen.current
       )
         return;
+      if (retry) {
+        setReturnNotice(
+          "前の画面情報を取得できませんでした。戻るボタンで再試行できます。",
+        );
+        return;
+      }
     }
     reset();
     if (target && !valid)
@@ -1039,6 +1071,24 @@ export function ScreenDiagramEditor({
     </Popover>
   );
 
+  const diagramReturn = (!collapsed || selection) && (
+    <DiagramAction
+      label="前の遷移図に戻る"
+      onClick={() => {
+        if (listGuard.current?.() === false) return;
+        onNavigate({
+          group: groupId,
+          screen: screenId ? String(screenId) : "",
+          expanded: expanded ? "1" : "",
+          view: "diagram",
+          unclassified: "",
+        });
+      }}
+    >
+      <HistoryIcon />
+    </DiagramAction>
+  );
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -1084,7 +1134,7 @@ export function ScreenDiagramEditor({
               )
                 return;
               event.preventDefault();
-              if (listGuard.current?.() !== false && allowSwitch())
+              if (allowWorkspaceDeparture())
                 router.push(href, { scroll: false });
             }}
           >
@@ -1142,30 +1192,15 @@ export function ScreenDiagramEditor({
                 view === "diagram" ? "hidden" : "flex",
               )}
             >
-              <div className="flex min-h-10 items-center border-b px-2">
-                <h1 className="text-sm font-semibold sm:text-lg">
-                  {view === "list" ? "画面一覧" : "共通レイアウト"}
-                </h1>
-                {(!collapsed || selection) && (
-                  <DiagramAction
-                    label="前の遷移図に戻る"
-                    className="ml-auto"
-                    onClick={() => {
-                      if (listGuard.current?.() === false) return;
-                      onNavigate({
-                        group: groupId,
-                        screen: screenId ? String(screenId) : "",
-                        expanded: expanded ? "1" : "",
-                        view: "diagram",
-                        unclassified: "",
-                      });
-                    }}
-                  >
-                    <HistoryIcon />
-                  </DiagramAction>
-                )}
-              </div>
-              {alternate}
+              {view === "layouts" && (
+                <header className="flex min-h-11 shrink-0 items-center justify-between border-b px-3">
+                  <h1 className="text-sm font-semibold sm:text-lg">
+                    共通レイアウト
+                  </h1>
+                  {diagramReturn}
+                </header>
+              )}
+              {renderAlternate(diagramReturn)}
             </div>
           }
           <div
@@ -1440,11 +1475,13 @@ export function ScreenDiagramEditor({
                     label={
                       connection || routeOpen || inspectorTab === "review"
                         ? "遷移仕様に戻る"
-                        : returnTo?.selection ||
-                            returnTo?.focusKey ||
-                            returnTo?.diagramReview
-                          ? "前の画面情報に戻る"
-                          : "図に戻る"
+                        : returnTo?.focusKey?.startsWith("list:")
+                          ? "遷移一覧に戻る"
+                          : returnTo?.selection?.kind === "aggregate"
+                            ? "グループ間の遷移に戻る"
+                            : returnTo?.selection || returnTo?.diagramReview
+                              ? "前の画面情報に戻る"
+                              : "図に戻る"
                     }
                     className="size-8 shrink-0"
                     onClick={() => void goBack()}
@@ -1473,6 +1510,10 @@ export function ScreenDiagramEditor({
               </header>
               <div
                 ref={inspectorBody}
+                onFocusCapture={(event) => {
+                  if (event.target instanceof HTMLElement)
+                    lastInspectorFocus.current = event.target;
+                }}
                 className="min-h-0 flex-1 space-y-3 overflow-auto overscroll-contain p-3"
               >
                 {diagramReview ? (
@@ -1985,6 +2026,7 @@ function ScreenInspector({
               id === tab && "border-primary font-semibold",
             )}
             aria-current={id === tab ? "true" : undefined}
+            data-inspector-origin={`node-tab:${node.id}:${id}`}
             onClick={() => onTab(id)}
           >
             {label}

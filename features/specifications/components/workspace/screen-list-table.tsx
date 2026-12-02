@@ -77,6 +77,7 @@ import {
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import {
   specificationCode,
+  screenListDetailHref,
   specificationHref,
   specificationKeys,
   statusLabels,
@@ -165,6 +166,7 @@ export function ScreenListTable({
   page,
   onPage,
   onCreate,
+  diagramReturn,
   navigationGuardRef,
   active,
 }: {
@@ -181,6 +183,7 @@ export function ScreenListTable({
   page: number;
   onPage: (page: number) => void;
   onCreate: () => void;
+  diagramReturn?: ReactNode;
   navigationGuardRef: MutableRefObject<(() => boolean) | null>;
   active: boolean;
 }) {
@@ -692,13 +695,8 @@ export function ScreenListTable({
     }
   };
 
-  const fromListHref = (id: number, tab?: string) => {
-    const query = new URLSearchParams({ from: "list" });
-    if (groupId) query.set("group", groupId);
-    if (unclassified) query.set("unclassified", "1");
-    if (tab) query.set("tab", tab);
-    return `${specificationHref(projectId, id)}?${query}`;
-  };
+  const fromListHref = (id: number, tab?: string) =>
+    screenListDetailHref(projectId, id, groupId, unclassified, tab);
   const renderCell = (row: ScreenListRow, column: Column): ReactNode => {
     const detail = fromListHref(row.id);
     const label = `${screenColumns[column].label} ${code(row.id)}`;
@@ -1001,9 +999,28 @@ export function ScreenListTable({
 
   return (
     <section
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3 pt-0"
       aria-label="画面一覧の編集"
     >
+      <header className="-mx-3 flex min-h-11 shrink-0 items-center gap-2 border-b px-3 py-1">
+        <h1 className="text-sm font-semibold sm:text-lg">画面一覧</h1>
+        <span className="text-xs text-muted-foreground">
+          {listing.data ? `${listing.data.total}画面` : null}
+        </span>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {diagramReturn}
+          {canCreate && (
+            <Button
+              size="sm"
+              onClick={() => {
+                if (allowDeparture()) onCreate();
+              }}
+            >
+              <PlusIcon /> 画面追加
+            </Button>
+          )}
+        </div>
+      </header>
       <DraftRestoreDialog
         open={active && !!drafts.pendingDraft}
         onRestore={drafts.restoreDraft}
@@ -1014,6 +1031,7 @@ export function ScreenListTable({
           aria-label="画面一覧を検索"
           placeholder="画面ID・名前・URLで検索"
           value={searchValue}
+          disabled={pending || save.isPending || bulkSaving}
           maxLength={200}
           className="h-8 min-w-36 flex-1 sm:max-w-64"
           onChange={(event) => changeFilter(() => onSearch(event.target.value))}
@@ -1183,20 +1201,8 @@ export function ScreenListTable({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {canCreate && (
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => {
-              if (allowDeparture()) onCreate();
-            }}
-          >
-            <PlusIcon /> 画面追加
-          </Button>
-        )}
       </div>
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span>{listing.data?.total ?? "…"}画面</span>
         {groupName && (
           <span
             className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
