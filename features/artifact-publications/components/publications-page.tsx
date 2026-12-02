@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, EyeIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
@@ -49,6 +50,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { canApproveRequirement } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import {
   listReleases,
@@ -60,6 +62,7 @@ import {
 } from "@/features/artifact-releases/lib/display";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import type {
+  ArtifactSource,
   PublicationNodeRead,
   PublicationPreview,
   PublicationPreviewRequest,
@@ -72,18 +75,54 @@ import {
   readRelease,
 } from "../lib/api";
 import { PublicationContent } from "./publication-content";
+import { PublicationComments } from "./publication-comments";
+import { RequirementPublicationPrepare } from "./requirement-publication-prepare";
 import {
   PublicationAccessPanel,
   publicationStateLabel,
 } from "./access-controls";
 
 import { GuestApprovalRequestPanel } from "@/features/guest-fixed-approvals/components/request-panel";
+import type { PublicationQuote } from "../lib/publication-quote";
+import { GuestRequirementReviewRequest } from "@/features/guest-requirement-reviews/components/request-panel";
+import { RequirementFormalApprovalDialog } from "@/features/requirements/components/forms/requirement-formal-approval-dialog";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function PublicationsPage({ projectId }: { projectId: number }) {
   const { user } = useAuth();
   const role = useCurrentProjectRole(projectId);
+  const router = useRouter();
+  const params = useSearchParams();
+  const [documentId] = useUrlFilterState("document", 0);
+  const [documentVersion] = useUrlFilterState("version", 0);
+  const [itemId] = useUrlFilterState("item", 0);
+  const [itemVersion] = useUrlFilterState("itemVersion", 0);
+  const [itemCode] = useUrlFilterState("itemCode", "");
+  const [kind] = useUrlFilterState("sourceKind", "");
+  const [sourceId] = useUrlFilterState("sourceId", 0);
+  const [sourceVersion] = useUrlFilterState("sourceVersion", 0);
+  const [publicationId] = useUrlFilterState("publication", "");
+  const discussion =
+    params.get("view") === "discussion" && uuid.test(publicationId);
+  const thread = params.get("thread") ?? "";
+  const fromDocument = documentId > 0 && documentVersion > 0;
+  const source: ArtifactSource | null = fromDocument
+    ? itemId
+      ? { kind: "requirement", id: itemId, version: itemVersion }
+      : {
+          kind: "requirement_document",
+          id: documentId,
+          version: documentVersion,
+        }
+    : (kind === "specification" || kind === "test_design") &&
+        sourceId > 0 &&
+        sourceVersion > 0
+      ? { kind, id: sourceId, version: sourceVersion }
+      : null;
+  const returnHref = fromDocument
+    ? `/projects/joined/${projectId}/requirements/${documentId}${itemId ? `/items/${itemId}` : ""}`
+    : `/projects/joined/${projectId}/${source ? `${kind === "specification" ? "specifications" : "test-designs"}/${sourceId}` : "artifact-releases"}`;
   const allowed =
     user?.user_type === "internal" &&
     !user.demo &&
@@ -93,13 +132,24 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
-        title="公開内容を確認"
-        description="相手へ渡す本文と添付の構成を、固定版から準備します。"
+        title={
+          discussion
+            ? "共有コメント"
+            : source
+              ? "固定版の外部共有"
+              : "公開内容を確認"
+        }
         actions={
           <Button asChild variant="outline">
-            <Link href={`/projects/joined/${projectId}/artifact-releases`}>
+            <Link href={returnHref}>
               <ArrowLeftIcon data-icon="inline-start" />
-              固定版一覧へ戻る
+              {fromDocument
+                ? itemId
+                  ? "要件に戻る"
+                  : "要件定義書に戻る"
+                : source
+                  ? "資料に戻る"
+                  : "版一覧へ戻る"}
             </Link>
           </Button>
         }
@@ -111,6 +161,14 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
           resourceName="権限"
           onRetry={() => window.location.reload()}
         />
+      ) : discussion && user?.user_type === "internal" && !user.demo ? (
+        <Detail
+          key={publicationId}
+          projectId={projectId}
+          identity={publicationId}
+          discussion
+          threadId={uuid.test(thread) ? thread : undefined}
+        />
       ) : !allowed ? (
         <Alert>
           <AlertTitle>内部メンバーの管理者・マネージャー向けです</AlertTitle>
@@ -118,6 +176,28 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
             現在のプロジェクト権限を確認してください。
           </AlertDescription>
         </Alert>
+      ) : source ? (
+        uuid.test(publicationId) ? (
+          <Detail
+            key={publicationId}
+            projectId={projectId}
+            identity={publicationId}
+            initialRequirementCode={itemCode}
+          />
+        ) : (
+          <RequirementPublicationPrepare
+            key={`${source.kind}:${source.id}:${source.version}`}
+            projectId={projectId}
+            source={source}
+            onPrepared={(id) => {
+              const query = new URLSearchParams(params.toString());
+              query.set("publication", id);
+              router.replace(
+                `/projects/joined/${projectId}/artifact-publications?${query}`,
+              );
+            }}
+          />
+        )
       ) : (
         <Workspace projectId={projectId} />
       )}
@@ -490,17 +570,34 @@ function Workspace({ projectId }: { projectId: number }) {
 function Detail({
   projectId,
   identity,
+  initialRequirementCode,
+  discussion = false,
+  threadId,
 }: {
   projectId: number;
   identity: string;
+  initialRequirementCode?: string;
+  discussion?: boolean;
+  threadId?: string;
 }) {
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
   const [fullContentReady, setFullContentReady] = useState(false);
   const [publicNodes, setPublicNodes] = useState<PublicationNodeRead[]>([]);
+  const [canQuote, setCanQuote] = useState(false);
+  const [quote, setQuote] = useState<PublicationQuote>();
   const query = useQuery({
     queryKey: ["publication", projectId, identity],
     queryFn: () => readPublication(projectId, identity),
     retry: false,
     gcTime: 0,
+  });
+  const originId = query.data?.internal_origin.release_id ?? "";
+  const originRelease = useQuery({
+    queryKey: ["publication-source", projectId, originId],
+    queryFn: () => readRelease(projectId, originId),
+    enabled:
+      !discussion && Boolean(originId) && query.data?.state !== "withdrawn",
+    retry: false,
   });
   if (query.isPending) return <Skeleton className="h-40" />;
   if (query.error)
@@ -511,6 +608,9 @@ function Detail({
       />
     );
   const { content, internal_origin: origin } = query.data;
+  const sourceKind = originRelease.data?.source_kind;
+  const standaloneApproval =
+    sourceKind === "specification" || sourceKind === "test_design";
   return (
     <section
       className="flex min-w-0 flex-col gap-5"
@@ -519,7 +619,7 @@ function Detail({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-base font-semibold">
-            2. {content.title}の全文を確認
+            {discussion ? content.title : `2. ${content.title}の全文を確認`}
           </h2>
           <p className="text-xs text-muted-foreground">
             {displayDate(content.captured_at)}時点の固定内容・
@@ -538,6 +638,7 @@ function Detail({
         publicationId={identity}
         onReady={setFullContentReady}
         onNodes={setPublicNodes}
+        onQuote={canQuote && !threadId ? setQuote : undefined}
       />
       <section
         className="flex min-w-0 flex-col gap-3"
@@ -578,25 +679,98 @@ function Detail({
           ここから新しいダウンロードURLは発行しません。ファイルの本文・メタデータは元の内部固定版で確認します。
         </p>
       </section>
-      <Alert>
-        <AlertTitle>次に確認すること</AlertTitle>
-        <AlertDescription>
-          目的と受け入れ条件、設計・テストとの対応、機密情報の有無を確認してください。修正が必要なら元の内容から新しい固定版を作ります。確認後に相手と期限を指定します。
-        </AlertDescription>
-      </Alert>
-      <GuestApprovalRequestPanel
-        projectId={projectId}
-        publicationId={identity}
-        nodes={publicNodes}
-        enabled={query.data.state === "published"}
-        ready={fullContentReady}
-      />
-      <PublicationAccessPanel
-        key={`${identity}:access`}
-        projectId={projectId}
-        publication={query.data}
-        fullContentReady={fullContentReady}
-      />
+      {!discussion && (
+        <>
+          <Alert>
+            <AlertTitle>次に確認すること</AlertTitle>
+            <AlertDescription>
+              目的と受け入れ条件、設計・テストとの対応、機密情報の有無を確認してください。修正が必要なら元の内容から新しい固定版を作ります。確認後に相手と期限を指定します。
+            </AlertDescription>
+          </Alert>
+          <PublicationAccessPanel
+            key={`${identity}:access`}
+            projectId={projectId}
+            publication={query.data}
+            fullContentReady={fullContentReady}
+          />
+        </>
+      )}
+      {query.data.state !== "prepared" && (
+        <PublicationComments
+          projectId={projectId}
+          publicationId={identity}
+          threadId={threadId}
+          nodes={publicNodes}
+          quote={quote}
+          onQuoteChange={setQuote}
+          onCanPostChange={setCanQuote}
+        />
+      )}
+      {!discussion &&
+      (query.data.state === "published" ||
+        (query.data.state === "prepared" &&
+          (sourceKind === "requirement" ||
+            sourceKind === "requirement_document"))) &&
+      originRelease.data &&
+      ["requirement_document", "requirement"].includes(
+        originRelease.data.source_kind,
+      ) &&
+      originRelease.data.sources.length <= 21 &&
+      originRelease.data.sources
+        .slice(1)
+        .every((source) =>
+          ["specification", "test_design"].includes(source.kind),
+        ) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {(query.data.state === "published" ||
+            sourceKind === "requirement") && (
+            <GuestRequirementReviewRequest
+              projectId={projectId}
+              publication={query.data}
+              nodes={publicNodes}
+              ready={fullContentReady}
+              allowNewSharing={originRelease.data.source_kind === "requirement"}
+              initialRequirementCode={initialRequirementCode}
+            />
+          )}
+          {originRelease.data.source_kind === "requirement_document" &&
+          originRelease.data.projection_version === "internal-preview-v2" ? (
+            <RequirementFormalApprovalDialog
+              projectId={projectId}
+              documentId={originRelease.data.source_id}
+              documentVersion={originRelease.data.source_version}
+              disabled={!fullContentReady}
+              canRecordException={canApproveRequirement(currentProjectRole)}
+              publication={{
+                record: query.data,
+                nodes: publicNodes,
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {!discussion &&
+      publicNodes.some((node) =>
+        ["specification", "test_design"].includes(node.node_kind),
+      ) ? (
+        <GuestApprovalRequestPanel
+          projectId={projectId}
+          publication={query.data}
+          nodes={publicNodes.filter((node) =>
+            query.data.state === "prepared"
+              ? standaloneApproval &&
+                node.node_kind === sourceKind &&
+                node.ordinal === 0
+              : ["specification", "test_design"].includes(node.node_kind),
+          )}
+          enabled={
+            query.data.state === "published" ||
+            (query.data.state === "prepared" && standaloneApproval)
+          }
+          shareableKind={standaloneApproval ? sourceKind : undefined}
+          ready={fullContentReady}
+        />
+      ) : null}
       <Button asChild variant="outline">
         <Link
           href={`/projects/joined/${projectId}/artifact-releases?release=${origin.release_id}`}

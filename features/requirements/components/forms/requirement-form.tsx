@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { useId, useRef, useState } from "react";
 import { initialRequirementValues } from "../../constants/requirement-form";
 import { useListNavigation } from "@/hooks/use-list-navigation";
@@ -27,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictFields } from "@/lib/api/conflict";
@@ -280,8 +280,9 @@ export function RequirementForm({
                 <FieldLabel htmlFor={descriptionId}>
                   要件の内容（任意）
                 </FieldLabel>
-                <Textarea
+                <LinkTextarea
                   id={descriptionId}
+                  images={{ projectId, kind: "requirement" }}
                   name="description"
                   className="min-h-32"
                   rows={5}
@@ -289,9 +290,7 @@ export function RequirementForm({
                   value={values.description}
                   aria-describedby={`${descriptionId}-help`}
                   placeholder="例：利用者は登録済みのメールアドレスとパスワードを使ってログインできる…"
-                  onChange={(event) =>
-                    updateValue("description", event.target.value)
-                  }
+                  onValueChange={(value) => updateValue("description", value)}
                 />
                 <FieldDescription id={`${descriptionId}-help`}>
                   誰が、どの場面で、何をできる必要があるかを記入します。
@@ -301,8 +300,9 @@ export function RequirementForm({
                 <FieldLabel htmlFor={acceptanceCriteriaId}>
                   受け入れ条件（任意）
                 </FieldLabel>
-                <Textarea
+                <LinkTextarea
                   id={acceptanceCriteriaId}
+                  images={{ projectId, kind: "requirement" }}
                   name="acceptanceCriteria"
                   className="min-h-24"
                   rows={4}
@@ -310,8 +310,8 @@ export function RequirementForm({
                   value={values.acceptanceCriteria}
                   aria-describedby={`${acceptanceCriteriaId}-help`}
                   placeholder="例：正しい情報でログインするとホーム画面が開く。誤った情報ではエラーが表示される…"
-                  onChange={(event) =>
-                    updateValue("acceptanceCriteria", event.target.value)
+                  onValueChange={(value) =>
+                    updateValue("acceptanceCriteria", value)
                   }
                 />
                 <FieldDescription id={`${acceptanceCriteriaId}-help`}>
@@ -445,14 +445,13 @@ export function RequirementForm({
             <FieldGroup className="mt-4">
               <Field>
                 <FieldLabel htmlFor={rationaleId}>背景・理由</FieldLabel>
-                <Textarea
+                <LinkTextarea
                   id={rationaleId}
+                  images={{ projectId, kind: "requirement" }}
                   name="rationale"
                   autoComplete="off"
                   value={values.rationale}
-                  onChange={(event) =>
-                    updateValue("rationale", event.target.value)
-                  }
+                  onValueChange={(value) => updateValue("rationale", value)}
                 />
               </Field>
               <Field>

@@ -30,6 +30,7 @@ type ApiClientOptions = Omit<RequestInit, "body" | "method"> & {
   method?: HttpMethod;
   params?: Record<string, unknown>;
   body?: BodyInit | null;
+  responseType?: "blob";
 };
 
 export type ErrorType<Error> = ApiError & { data: Error };
@@ -44,10 +45,7 @@ export async function apiClient<T>(
   const requestHeaders = buildHeaders(headers, body, method);
   const sharedPublication =
     url.split("?", 1)[0] === "/notification-preferences" ||
-    url.split("?", 1)[0] === "/shared/notifications" ||
-    url.startsWith("/shared/notifications/") ||
-    url === "/shared/publications" ||
-    url.startsWith("/shared/publications/") ||
+    url.startsWith("/shared/") ||
     url.startsWith("/guest-invitations/");
   const guestApprovalPath = url.split("?", 1)[0];
   const guestApproval =
@@ -56,7 +54,15 @@ export async function apiClient<T>(
     /^\/shared\/notifications\/(?:unread-count|read-all|[a-f0-9-]{36}\/read)$/i.test(
       guestApprovalPath,
     ) ||
-    guestApprovalPath === "/shared/publications/approval-requests" ||
+    /^\/shared\/publications\/(?:approval-requests|requirement-reviews|requirement-approvals)$/.test(
+      guestApprovalPath,
+    ) ||
+    /^\/shared\/publications\/[a-f0-9-]{36}\/requirement-reviews\/[a-f0-9-]{36}(?:\/(?:submission|nodes(?:\/[a-f0-9-]{36})?|threads(?:\/[a-f0-9-]{36}\/(?:actions|replies))?))?$/i.test(
+      guestApprovalPath,
+    ) ||
+    /^\/shared\/publications\/[a-f0-9-]{36}\/requirement-approvals\/[a-f0-9-]{36}(?:\/(?:comparison|decision))?$/i.test(
+      guestApprovalPath,
+    ) ||
     /^\/shared\/publications\/[a-f0-9-]{36}\/approval-requests\/[a-f0-9-]{36}(?:\/(?:bases|decision-preview|decisions))?$/i.test(
       guestApprovalPath,
     );
@@ -85,7 +91,10 @@ export async function apiClient<T>(
         : undefined,
   });
 
-  const data = await parseResponse(response);
+  const data =
+    response.ok && options.responseType === "blob"
+      ? await response.blob()
+      : await parseResponse(response);
 
   if (!response.ok) {
     const code = getErrorCode(data);

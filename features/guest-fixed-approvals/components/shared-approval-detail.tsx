@@ -336,6 +336,7 @@ export function SharedApprovalDetail({
               </CardContent>
             </Card>
             <PublicationBody
+              sharedPublicationId={publicationId}
               key={row.authorization_revision}
               nodes={value.content.nodes}
               publicationId={`${publicationId}:${row.authorization_revision}`}
@@ -345,6 +346,7 @@ export function SharedApprovalDetail({
               key={`${row.authorization_revision}:files`}
               publicationId={publicationId}
               files={value.content.metadata.content.files}
+              downloadAllowed={value.content.downloadAllowed}
               revision={row.authorization_revision}
               signal={data.operationSignal}
             />

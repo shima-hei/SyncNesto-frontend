@@ -196,6 +196,7 @@ export const toRequirementTargetCommentCreate = (
     parent_comment_id: parentCommentId ?? null,
     body: values.body,
     mentions: values.mentions ?? [],
+    image_ids: values.imageIds?.length ? values.imageIds : undefined,
   };
 };
 
@@ -290,6 +291,7 @@ export const toRequirementOpenIssueCreate = (
     due_date: values.dueDate || null,
     status: values.status,
     resolution: values.resolution || null,
+    blocks_approval: values.blocksApproval,
   };
 };
 
@@ -307,6 +309,7 @@ export const toRequirementOpenIssueUpdate = (
     due_date: values.dueDate || null,
     status: values.status,
     resolution: values.resolution || null,
+    blocks_approval: values.blocksApproval,
     reason: values.reason || null,
   };
 };

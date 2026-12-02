@@ -16,7 +16,7 @@ import {
 import type { TaskEditSection } from "../../lib/task-mappers";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ActivityPanel } from "@/components/shared/detail/activity-panel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
-import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -55,6 +54,7 @@ import { TaskEditableSection } from "../forms/task-editable-section";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskRequirementEditor } from "../forms/task-requirement-editor";
 import { TaskDependenciesSection } from "../sections/task-dependencies-section";
+import { TaskDescriptionSection } from "../sections/task-description-section";
 import { TaskChangeLogsSection } from "../sections/task-change-logs-section";
 import { TaskCommentsSection } from "../sections/task-comments-section";
 import { TaskHierarchySection } from "../sections/task-hierarchy-section";
@@ -245,21 +245,11 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
       </header>
       <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[74rem]/task-detail:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-4">
-          <section className="min-w-0 space-y-2">
-            <TaskEditableSection
-              task={task}
-              section="description"
-              heading="説明"
-              label="説明を編集"
-              canUpdate={canUpdate}
-            >
-              <MarkdownPreview
-                value={task.description ?? ""}
-                emptyMessage="説明はありません。"
-                className="min-h-0 min-w-0 rounded-none border-0 bg-transparent p-0"
-              />
-            </TaskEditableSection>
-          </section>
+          <TaskDescriptionSection
+            key={task.id}
+            task={task}
+            canUpdate={canUpdate}
+          />
           <TaskHierarchySection
             key={task.id}
             projectId={projectId}
@@ -397,36 +387,21 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             <TaskTestCasesSection projectId={projectId} taskId={taskId} />
           )}
 
-          <section
-            aria-label="アクティビティ"
-            className="space-y-2 border-t pt-4"
-          >
-            <h2 className="text-sm font-semibold">アクティビティ</h2>
-            <Tabs value={activity} onValueChange={setActivity}>
-              <TabsList variant="line" className="justify-start border-b">
-                <TabsTrigger value="comments">コメント</TabsTrigger>
-                <TabsTrigger value="history">変更履歴</TabsTrigger>
-              </TabsList>
-              <TabsContent
-                value="comments"
-                forceMount
-                hidden={activity !== "comments"}
-                className="pt-2"
-              >
-                <TaskCommentsSection
-                  projectId={projectId}
-                  task={task}
-                  taskId={taskId}
-                  canComment={canCommentTask(currentProjectRole)}
-                  canUpdateStatus={canUpdate}
-                  embedded
-                />
-              </TabsContent>
-              <TabsContent value="history" className="pt-2">
-                <TaskChangeLogsSection taskId={taskId} />
-              </TabsContent>
-            </Tabs>
-          </section>
+          <ActivityPanel
+            value={activity}
+            onValueChange={setActivity}
+            comments={
+              <TaskCommentsSection
+                projectId={projectId}
+                task={task}
+                taskId={taskId}
+                canComment={canCommentTask(currentProjectRole)}
+                canUpdateStatus={canUpdate}
+                embedded
+              />
+            }
+            history={<TaskChangeLogsSection taskId={taskId} />}
+          />
         </div>
       </div>
 
