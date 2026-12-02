@@ -9,7 +9,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { AssigneeChoices } from "@/components/shared/forms/assignee-choices";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { useProjectMemberUsers } from "@/features/projects";
 import type { TaskRead } from "@/lib/api/generated/model";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
@@ -29,20 +36,40 @@ function Choices({
     limit: 30,
   });
   return (
-    <AssigneeChoices
-      users={users}
-      clear={clear}
-      search={search}
-      onSearch={setSearch}
-      status={
-        error
-          ? "担当者を取得できませんでした。"
-          : isLoading
-            ? "取得中…"
-            : undefined
-      }
-      onSelect={(value) => choose(value === null ? "" : String(value))}
-    />
+    <Command shouldFilter={false}>
+      <CommandInput
+        aria-label="担当者を検索"
+        placeholder="担当者を検索"
+        value={search}
+        onValueChange={setSearch}
+      />
+      <CommandList>
+        <CommandEmpty>
+          {error
+            ? "担当者を取得できませんでした。"
+            : isLoading
+              ? "取得中…"
+              : "候補がありません。"}
+        </CommandEmpty>
+        <CommandGroup>
+          {clear && (
+            <CommandItem value="clear" onSelect={() => choose("")}>
+              担当を解除
+            </CommandItem>
+          )}
+          {users.map((user) => (
+            <CommandItem
+              key={user.id}
+              value={String(user.id)}
+              onSelect={() => choose(String(user.id))}
+            >
+              <UserAvatar size="sm" name={user.name} src={user.avatar_url} />
+              {user.name}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </Command>
   );
 }
 

@@ -132,14 +132,12 @@ function EvidenceFiles({
   caseId,
   executionId,
   editable,
-  onPendingChange,
 }: {
   projectId: number;
   designId: number;
   caseId: string;
   executionId: string;
   editable: boolean;
-  onPendingChange?: (executionId: string, pending: boolean) => void;
 }) {
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
@@ -147,11 +145,6 @@ function EvidenceFiles({
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const hasPending = pending.length > 0 || busy;
-  useEffect(() => {
-    onPendingChange?.(executionId, hasPending);
-    return () => onPendingChange?.(executionId, false);
-  }, [executionId, hasPending, onPendingChange]);
   const key = ["test-evidence", projectId, designId, caseId, executionId];
   const query = useQuery({
     queryKey: key,
@@ -454,7 +447,6 @@ export function CaseExecutionHistory({
   version,
   editable,
   initialExecutionId,
-  onPendingChange,
 }: {
   projectId: number;
   designId: number;
@@ -462,7 +454,6 @@ export function CaseExecutionHistory({
   version: number;
   editable: boolean;
   initialExecutionId?: string;
-  onPendingChange?: (executionId: string, pending: boolean) => void;
 }) {
   const query = useQuery({
     queryKey: ["test-executions", projectId, designId, caseId, version],
@@ -522,7 +513,6 @@ export function CaseExecutionHistory({
             caseId={caseId}
             executionId={execution.id}
             editable={editable && index === 0}
-            onPendingChange={onPendingChange}
           />
         </div>
       ))}

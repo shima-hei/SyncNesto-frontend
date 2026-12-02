@@ -24,6 +24,7 @@ export function ScreenDesignWorkspace({
   onEditLayout,
   onOpenSpec,
   renderInspector,
+  switchScreen,
 }: {
   projectId: number;
   content: ScreenSpecification;
@@ -32,6 +33,7 @@ export function ScreenDesignWorkspace({
   onEditLayout: (kind: LayoutKind, targetId?: string) => void;
   onOpenSpec: () => void;
   renderInspector: (selection: ScreenSelection) => ReactNode;
+  switchScreen: ReactNode;
 }) {
   const fields = content.fields ?? [];
   const events = content.actions ?? [];
@@ -39,6 +41,7 @@ export function ScreenDesignWorkspace({
     type: "basic",
   });
   const [search, setSearch] = useState("");
+  const [screenTree, setScreenTree] = useState(false);
   const [outline, setOutline] = useState(false);
   const [numbers, setNumbers] = useState(true);
   const [fitRequest, setFitRequest] = useState(0);
@@ -155,73 +158,87 @@ export function ScreenDesignWorkspace({
           )}
           aria-label="画面設計アウトライン"
         >
-          <h2 className="text-sm font-semibold">設計アウトライン</h2>
-          <div className="max-h-[64dvh] space-y-2 overflow-auto">
-            <Input
-              value={search}
-              aria-label="項目・イベントを検索"
-              placeholder="項目・イベントを検索"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            {row("基本情報", { type: "basic" })}
-            {row("レイアウト", { type: "layout" })}
-            <details open>
-              <summary className="cursor-pointer px-2 py-1 text-xs font-medium">
-                項目 {fields.length}件
-              </summary>
-              <ul>{fieldRows(null, new Set())}</ul>
-              {!readOnly && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const id = crypto.randomUUID();
-                    onChange({
-                      ...content,
-                      fields: [...fields, { id, name: "新しい項目" }],
-                    });
-                    pick("field", id);
-                  }}
-                >
-                  <PlusIcon /> 項目を追加
-                </Button>
-              )}
-            </details>
-            <details open>
-              <summary className="cursor-pointer px-2 py-1 text-xs font-medium">
-                操作・イベント {events.length}件
-              </summary>
-              <ul>
-                {events.map((event) =>
-                  event.id && visible(event.name ?? "名称未定のイベント") ? (
-                    <li key={event.id}>
-                      {row(
-                        `${event.name || "名称未定のイベント"}${event.steps?.length ? "" : " · 処理未定義"}`,
-                        { type: "event", id: event.id },
-                      )}
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-              {!readOnly && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const id = crypto.randomUUID();
-                    onChange({
-                      ...content,
-                      actions: [...events, { id, name: "新しいイベント" }],
-                    });
-                    pick("event", id);
-                  }}
-                >
-                  <PlusIcon /> イベントを追加
-                </Button>
-              )}
-            </details>
-            {row("状態・権限", { type: "states" })}
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h2 className="text-sm font-semibold">設計アウトライン</h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={screenTree}
+              onClick={() => setScreenTree(!screenTree)}
+            >
+              {screenTree ? "仕様に戻る" : "画面切替"}
+            </Button>
           </div>
+          {screenTree ? (
+            switchScreen
+          ) : (
+            <div className="max-h-[64dvh] space-y-2 overflow-auto">
+              <Input
+                value={search}
+                aria-label="項目・イベントを検索"
+                placeholder="項目・イベントを検索"
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {row("基本情報", { type: "basic" })}
+              {row("レイアウト", { type: "layout" })}
+              <details open>
+                <summary className="cursor-pointer px-2 py-1 text-xs font-medium">
+                  項目 {fields.length}件
+                </summary>
+                <ul>{fieldRows(null, new Set())}</ul>
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const id = crypto.randomUUID();
+                      onChange({
+                        ...content,
+                        fields: [...fields, { id, name: "新しい項目" }],
+                      });
+                      pick("field", id);
+                    }}
+                  >
+                    <PlusIcon /> 項目を追加
+                  </Button>
+                )}
+              </details>
+              <details open>
+                <summary className="cursor-pointer px-2 py-1 text-xs font-medium">
+                  操作・イベント {events.length}件
+                </summary>
+                <ul>
+                  {events.map((event) =>
+                    event.id && visible(event.name ?? "名称未定のイベント") ? (
+                      <li key={event.id}>
+                        {row(
+                          `${event.name || "名称未定のイベント"}${event.steps?.length ? "" : " · 処理未定義"}`,
+                          { type: "event", id: event.id },
+                        )}
+                      </li>
+                    ) : null,
+                  )}
+                </ul>
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const id = crypto.randomUUID();
+                      onChange({
+                        ...content,
+                        actions: [...events, { id, name: "新しいイベント" }],
+                      });
+                      pick("event", id);
+                    }}
+                  >
+                    <PlusIcon /> イベントを追加
+                  </Button>
+                )}
+              </details>
+              {row("状態・権限", { type: "states" })}
+            </div>
+          )}
         </aside>
         <div className="min-w-0 space-y-3" aria-label="代表レイアウト">
           <header className="flex flex-wrap items-center gap-2 border-b pb-2">

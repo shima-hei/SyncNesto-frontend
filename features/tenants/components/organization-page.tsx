@@ -1,10 +1,5 @@
 "use client";
 
-import { SettingsIcon, UsersIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { ContextSidebar } from "@/components/shared/layout/context-sidebar";
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
-import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import type { TenantMemberRead } from "@/lib/api/generated/model";
 import {
@@ -67,8 +63,6 @@ export function OrganizationPage() {
 
 function OrganizationContent() {
   const { tenant, refreshChoices } = useTenant();
-  const { user } = useAuth();
-  const params = useSearchParams();
   const client = useQueryClient();
   const key = ["tenant", tenant?.id, "members"];
   const members = useQuery({
@@ -98,52 +92,9 @@ function OrganizationContent() {
     },
     onError: (error) => toast.error(error.message),
   });
-  if (!tenant || !user) return null;
-  const scope = [
-    user.demo?.id ?? "normal",
-    user.id,
-    tenant.id,
-    "organization",
-  ].join(":");
-  const sections = [
-    { id: "members", label: "メンバー", icon: UsersIcon },
-    { id: "settings", label: "組織設定", icon: SettingsIcon },
-  ] as const;
+  if (!tenant) return null;
   return (
-    <WorkspaceFrame
-      template={tab === "settings" ? "settings" : "collection"}
-      className="isolate gap-2 min-[1024px]:gap-4"
-      navigation={
-        <ContextSidebar
-          key={scope}
-          scope={scope}
-          label="組織管理"
-          sticky
-          locationKey={tab}
-          items={sections.map((section) => {
-            const query = new URLSearchParams(params);
-            if (section.id === "members") query.delete("tab");
-            else query.set("tab", section.id);
-            return {
-              ...section,
-              href: query.size ? `/organization?${query}` : "/organization",
-              current: section.id === tab ? "page" : undefined,
-              onClick(event) {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.altKey ||
-                  event.shiftKey
-                )
-                  return;
-                event.preventDefault();
-                setTab(section.id);
-              },
-            };
-          })}
-        />
-      }
-    >
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={tenant.name}
         description="組織内の所属・権限・プロフィールを管理します。"
@@ -158,8 +109,12 @@ function OrganizationContent() {
           </>
         }
       />
-      {tab === "members" ? (
-        <section aria-label="組織のメンバー" className="flex flex-col gap-4">
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="members">メンバー</TabsTrigger>
+          <TabsTrigger value="settings">組織設定</TabsTrigger>
+        </TabsList>
+        <TabsContent value="members" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {members.data?.length ?? 0}人 ·
@@ -245,10 +200,11 @@ function OrganizationContent() {
               </TableBody>
             </Table>
           )}
-        </section>
-      ) : (
-        <OrganizationSettings />
-      )}
+        </TabsContent>
+        <TabsContent value="settings">
+          <OrganizationSettings />
+        </TabsContent>
+      </Tabs>
       <Dialog
         open={edit !== null}
         onOpenChange={(open) => {
@@ -299,7 +255,7 @@ function OrganizationContent() {
           if (removing) return remove.mutateAsync(removing);
         }}
       />
-    </WorkspaceFrame>
+    </div>
   );
 }
 

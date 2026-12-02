@@ -3,14 +3,12 @@
 import {
   useDeferredValue,
   useState,
-  useMemo,
   type FormEvent,
   type ReactNode,
 } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   CheckIcon,
-  ArrowUpRightIcon,
   ChevronRightIcon,
   EllipsisIcon,
   ListIcon,
@@ -55,7 +53,6 @@ import {
   updateMemberships,
 } from "../../lib/workspace";
 import { readScreenCandidates } from "../../lib/screen-graph";
-import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { DiagramAction } from "./diagram-action";
 
 export type GroupChange =
@@ -64,25 +61,12 @@ export type GroupChange =
 const rowButton =
   "min-h-8 w-full rounded px-2 text-start text-xs wrap-anywhere hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
 
-function readTreeExpansion(value: string): Record<string, boolean> {
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 export function DiagramTree({
   projectId,
   groups,
   nodes,
   group,
   overview,
-  view = "diagram",
-  unclassified = false,
   canCreate,
   canEdit,
   selected,
@@ -101,8 +85,6 @@ export function DiagramTree({
   nodes: DesignNode[];
   group: string;
   overview: boolean;
-  view?: "diagram" | "list" | "layouts";
-  unclassified?: boolean;
   canCreate: boolean;
   canEdit: boolean;
   selected: Set<number>;
@@ -114,22 +96,10 @@ export function DiagramTree({
   onSelect: (node: DesignNode, treeGroup: string, multiple: boolean) => void;
   onOpen: (node: DesignNode) => void;
   onSave: () => Promise<void>;
-  onClose?: () => void;
+  onClose: () => void;
 }) {
-  const [serialized, saveOpen] = useScreenViewPreference<string>(
-    projectId,
-    "tree-expanded",
-    "{}",
-  );
-  const open = useMemo(() => readTreeExpansion(serialized), [serialized]);
-  const setOpen = (
-    update: (state: Record<string, boolean>) => Record<string, boolean>,
-  ) => saveOpen((value) => JSON.stringify(update(readTreeExpansion(value))));
-  const [text, setText] = useScreenViewPreference<string>(
-    projectId,
-    "tree-search",
-    "",
-  );
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [text, setText] = useState("");
   const [dragged, setDragged] = useState<string>();
   const [draggedScreen, setDraggedScreen] = useState<DesignNode>();
   const addMembership = useMutation({
@@ -354,15 +324,13 @@ export function DiagramTree({
               <PlusIcon />
             </DiagramAction>
           )}
-          {onClose && (
-            <DiagramAction
-              className="lg:hidden"
-              label="画面構成を閉じる"
-              onClick={onClose}
-            >
-              <XIcon />
-            </DiagramAction>
-          )}
+          <DiagramAction
+            className="lg:hidden"
+            label="画面構成を閉じる"
+            onClick={onClose}
+          >
+            <XIcon />
+          </DiagramAction>
         </div>
       </header>
       <Input
@@ -389,12 +357,7 @@ export function DiagramTree({
         </button>
         <button
           type="button"
-          className={cn(
-            rowButton,
-            "flex items-center gap-2",
-            view === "list" && "bg-accent font-semibold",
-          )}
-          aria-current={view === "list" ? "page" : undefined}
+          className={cn(rowButton, "flex items-center gap-2")}
           onClick={() => onView("list")}
         >
           <ListIcon size={15} />
@@ -402,12 +365,7 @@ export function DiagramTree({
         </button>
         <button
           type="button"
-          className={cn(
-            rowButton,
-            "flex items-center gap-2",
-            view === "layouts" && "bg-accent font-semibold",
-          )}
-          aria-current={view === "layouts" ? "page" : undefined}
+          className={cn(rowButton, "flex items-center gap-2")}
           onClick={() => onView("layouts")}
         >
           <PanelTopIcon size={15} />
@@ -417,7 +375,6 @@ export function DiagramTree({
       <FormApiError error={addMembership.error} />
       {term ? (
         <ul className="space-y-0.5">
-          {inline("")}
           {found.isPending ? (
             <li role="status" className="text-xs">
               検索中…
@@ -465,12 +422,7 @@ export function DiagramTree({
               </DiagramAction>
               <button
                 type="button"
-                className={cn(
-                  rowButton,
-                  "px-0.5",
-                  unclassified && "bg-accent font-semibold",
-                )}
-                aria-current={unclassified ? "true" : undefined}
+                className={cn(rowButton, "px-0.5")}
                 onClick={() => onView("unclassified")}
               >
                 未分類
@@ -535,12 +487,12 @@ function ScreenRow({
   onDrag?: (node?: DesignNode) => void;
 }) {
   return (
-    <li className="group/screen flex min-w-0 items-center">
+    <li>
       <button
         type="button"
         className={cn(
           rowButton,
-          "block min-h-7 min-w-0 truncate py-1",
+          "block min-h-7 py-1",
           active && "bg-primary/12 font-semibold text-foreground",
         )}
         aria-pressed={active}
@@ -559,13 +511,6 @@ function ScreenRow({
         </span>
         {node.title}
       </button>
-      <DiagramAction
-        label={`${node.title}の詳細を開く`}
-        className="size-6 shrink-0 opacity-0 group-hover/screen:opacity-100 focus-visible:opacity-100"
-        onClick={onOpen}
-      >
-        <ArrowUpRightIcon />
-      </DiagramAction>
     </li>
   );
 }

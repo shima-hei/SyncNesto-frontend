@@ -11,8 +11,6 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
-import { DesignContextSidebar } from "./workspace/design-context-sidebar";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
@@ -263,17 +261,6 @@ function DesignEditor({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const returnToList =
-    !inline && row.kind === "screen" && params.get("from") === "list";
-  const returnParams = new URLSearchParams({ kind: row.kind });
-  if (returnToList) {
-    returnParams.set("view", "list");
-    const group = params.get("group");
-    if (group) returnParams.set("group", group);
-    if (params.get("unclassified") === "1")
-      returnParams.set("unclassified", "1");
-  }
-  const workspaceHref = `${specificationHref(projectId)}?${returnParams}`;
   const cache = useQueryClient();
   const { user } = useAuth();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -332,6 +319,7 @@ function DesignEditor({
     resize.observe(list);
     return () => resize.disconnect();
   }, [tab]);
+  const [treeOpen, setTreeOpen] = useState<boolean>();
   const [specEditing, setSpecEditing] = useState(false);
   const [selectedPreviewField, setSelectedPreviewField] = useState<string>();
   const [layoutMode, setLayoutMode] = useState<
@@ -530,7 +518,7 @@ function DesignEditor({
       deleteSpecification(projectId, row.id, { version: row.version }),
     onSuccess: async () => {
       await refresh();
-      router.push(workspaceHref);
+      router.push(`${specificationHref(projectId)}?kind=${row.kind}`);
     },
   });
   const links = useQuery({
@@ -666,6 +654,7 @@ function DesignEditor({
       event.preventDefault();
   };
   const mobile = useIsMobile();
+  const navigationOpen = treeOpen ?? false;
   const startLayout = (kind: LayoutKind, targetId?: string) =>
     setLayoutMode({
       kind,
@@ -748,11 +737,11 @@ function DesignEditor({
     >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Link
-          href={workspaceHref}
+          href={`${specificationHref(projectId)}?kind=${row.kind}`}
           onNavigate={guardNavigation}
           className="hover:text-foreground hover:underline"
         >
-          {returnToList ? "画面一覧" : kindLabels[row.kind]}
+          {kindLabels[row.kind]}
         </Link>
         <span aria-hidden="true">/</span>
         <span className="font-mono">{specificationCode(row)}</span>
@@ -1149,20 +1138,46 @@ function DesignEditor({
       ) : tab === "spec" && current.content.type === "screen" ? (
         <div className="flex min-w-0 flex-col gap-4 xl:flex-row">
           <aside className="self-start xl:sticky xl:top-3 xl:w-40 xl:shrink-0">
-            <nav
-              aria-label="画面仕様書の目次"
-              className="flex flex-wrap gap-1 rounded-md bg-muted/25 p-2 text-xs xl:flex-col"
-            >
-              {screenSections.map(([key, label]) => (
-                <a
-                  className="rounded px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                  key={key}
-                  href={`#screen-spec-${key}`}
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={!navigationOpen}
+                onClick={() => setTreeOpen(false)}
+              >
+                目次
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={navigationOpen}
+                onClick={() => setTreeOpen(true)}
+              >
+                画面切替
+              </Button>
+            </div>
+            {navigationOpen ? (
+              <ScreenNavigation
+                projectId={projectId}
+                activeId={row.id}
+                onNavigate={guardNavigation}
+              />
+            ) : (
+              <nav
+                aria-label="画面仕様書の目次"
+                className="flex flex-wrap gap-1 rounded-md bg-muted/25 p-2 text-xs xl:flex-col"
+              >
+                {screenSections.map(([key, label]) => (
+                  <a
+                    className="rounded px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    key={key}
+                    href={`#screen-spec-${key}`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            )}
           </aside>
           <div className="min-w-0 flex-1 space-y-6">
             {canEdit && (
@@ -1373,6 +1388,13 @@ function DesignEditor({
               }
               onEditLayout={startLayout}
               onOpenSpec={() => chooseTab("spec")}
+              switchScreen={
+                <ScreenNavigation
+                  projectId={projectId}
+                  activeId={row.id}
+                  onNavigate={guardNavigation}
+                />
+              }
               renderInspector={(selection) => {
                 const content = current.content;
                 if (content.type !== "screen") return null;
@@ -1621,48 +1643,7 @@ function DesignEditor({
       )}
     </div>
   );
-  return (
-    <WorkspaceFrame
-      template={row.kind === "screen" && tab === "spec" ? "document" : "detail"}
-      className="isolate gap-2 min-[1024px]:gap-4"
-      navigation={
-        <DesignContextSidebar
-          projectId={projectId}
-          kind={row.kind}
-          screenTree={row.kind === "screen"}
-          view="detail"
-          locationKey={`${row.id}:${tab}`}
-          onNavigate={(event, href) => {
-            if (
-              event.metaKey ||
-              event.ctrlKey ||
-              event.altKey ||
-              event.shiftKey
-            )
-              return;
-            event.preventDefault();
-            let cancelled = false;
-            guardNavigation({
-              preventDefault: () => {
-                cancelled = true;
-              },
-            });
-            if (!cancelled) router.push(href, { scroll: false });
-          }}
-        >
-          {row.kind === "screen" && (
-            <ScreenNavigation
-              projectId={projectId}
-              activeId={row.id}
-              onNavigate={guardNavigation}
-            />
-          )}
-        </DesignContextSidebar>
-      }
-    >
-      {editor}
-    </WorkspaceFrame>
-  );
+  return editor;
 }
 
 function screenWithLayoutPreview(

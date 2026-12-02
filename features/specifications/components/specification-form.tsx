@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,16 +15,10 @@ import { createDraftScope } from "@/lib/draft/draft-key";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
-  ScreenListBatch,
   SpecificationRead,
   SpecificationLinkCreate,
 } from "@/lib/api/generated/model";
-import {
-  addLink,
-  createSpecification,
-  readSpecification,
-  updateSpecification,
-} from "../lib/api";
+import { addLink, createSpecification, updateSpecification } from "../lib/api";
 import {
   initialValues,
   kindLabels,
@@ -36,7 +30,6 @@ import {
 } from "../lib/specification";
 import { SpecificationFields } from "./specification-fields";
 import { mergeSpecifications, describeConflict } from "../lib/merge";
-import { designKey, saveScreenListEdits } from "../lib/workspace";
 import { reviewPathLabel } from "../lib/specification";
 
 export function SpecificationForm({
@@ -51,12 +44,6 @@ export function SpecificationForm({
   const router = useRouter();
   const params = useSearchParams();
   const cache = useQueryClient();
-  const fromScreenList =
-    !row && kind === "screen" && params.get("from") === "list";
-  const back = new URLSearchParams({ kind: "screen", view: "list" });
-  const groupScope = params.get("group");
-  if (groupScope) back.set("group", groupScope);
-  if (params.get("unclassified") === "1") back.set("unclassified", "1");
   const { user } = useAuth();
   const [initial] = useState(() => initialValues(kind, row));
   const [initialVersion] = useState(row?.version);
@@ -105,47 +92,14 @@ export function SpecificationForm({
         ?.focus({ preventScroll: true });
     }
   }, [params]);
-  const detailRequest = useRef<{ signature: string; command: ScreenListBatch }>(
-    undefined,
-  );
   const save = useMutation({
-    mutationFn: async ({
-      data,
-      version,
-    }: {
-      data: Values;
-      version?: number;
-    }) => {
-      if (row)
-        return updateSpecification(projectId, row.id, {
-          ...toCreate(data),
-          version: version ?? initialVersion!,
-        });
-      if (data.content.type === "screen" && fromScreenList) {
-        const group = params.get("group");
-        const validGroup =
-          group && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(group)
-            ? group
-            : undefined;
-        const edit = {
-          title: data.title.trim(),
-          draft: { summary: data.summary, content: data.content },
-          ...(validGroup ? { group_ids: [validGroup] } : {}),
-        };
-        const signature = JSON.stringify(edit);
-        if (detailRequest.current?.signature !== signature)
-          detailRequest.current = {
-            signature,
-            command: { request_id: crypto.randomUUID(), edits: [edit] },
-          };
-        const [created] = await saveScreenListEdits(
-          projectId,
-          detailRequest.current.command,
-        );
-        return readSpecification(projectId, created.id);
-      }
-      return createSpecification(projectId, toCreate(data));
-    },
+    mutationFn: ({ data, version }: { data: Values; version?: number }) =>
+      row
+        ? updateSpecification(projectId, row.id, {
+            ...toCreate(data),
+            version: version ?? initialVersion!,
+          })
+        : createSpecification(projectId, toCreate(data)),
     onSuccess: async (result) => {
       setSaved(true);
       draft.clearDraft();
@@ -154,11 +108,9 @@ export function SpecificationForm({
         specificationKeys.detail(projectId, result.id),
         result,
       );
-      const group = params.get("group");
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
-        cache.invalidateQueries({ queryKey: designKey(projectId) }),
-      ]);
+      await cache.invalidateQueries({
+        queryKey: specificationKeys.all(projectId),
+      });
       const source = params.get("source");
       const sourceId = params.get("sourceId");
       if (
@@ -182,17 +134,9 @@ export function SpecificationForm({
         }
       }
       toast.success(`${kindLabels[kind]}を保存しました。`);
-      const fromList =
-        !row && kind === "screen" && params.get("from") === "list";
-      const next = new URLSearchParams({
-        tab: row ? "review" : fromList ? "spec" : "links",
-      });
-      if (fromList) {
-        next.set("from", "list");
-        if (group) next.set("group", group);
-        if (params.get("unclassified") === "1") next.set("unclassified", "1");
-      }
-      router.push(`${specificationHref(projectId, result.id)}?${next}`);
+      router.push(
+        `${specificationHref(projectId, result.id)}?tab=${row ? "review" : "links"}`,
+      );
     },
     onError: (error) =>
       setConflict(getConflictCurrent<SpecificationRead>(error)),
@@ -256,24 +200,14 @@ export function SpecificationForm({
                 : "名前だけで下書きを作成できます。"}
           </span>
           <Button asChild variant="outline">
-            <Link
-              href={
-                fromScreenList
-                  ? `${specificationHref(projectId)}?${back}`
-                  : specificationHref(projectId, row?.id)
-              }
-            >
-              戻る
-            </Link>
+            <Link href={specificationHref(projectId, row?.id)}>戻る</Link>
           </Button>
           <Button type="submit" disabled={save.isPending}>
             {save.isPending
               ? "保存中…"
               : row
                 ? "変更を保存"
-                : fromScreenList
-                  ? "画面を登録"
-                  : "保存して関連付けへ"}
+                : "保存して関連付けへ"}
           </Button>
         </div>
       </form>

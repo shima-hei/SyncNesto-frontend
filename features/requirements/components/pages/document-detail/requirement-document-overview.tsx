@@ -1,7 +1,5 @@
 "use client";
 
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
-import { ProjectContextSidebar } from "@/features/projects/components/joined/project-context-sidebar";
 import {
   type CSSProperties,
   type ReactNode,
@@ -51,6 +49,7 @@ import {
   invalidateRequirementChangeLogs,
   invalidateRequirementTargetComments,
 } from "../../../lib/requirement-cache";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { CommentIconButton } from "@/components/shared/comments/comment-thread-actions";
@@ -103,6 +102,11 @@ export function RequirementDocumentOverview({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const { user } = useAuth();
   const paneWidth = useCommentPaneWidth(user?.id);
+  const isMobile = useIsMobile();
+  const [outlinePreference, setOutlinePreference] = useState<boolean | null>(
+    null,
+  );
+  const outlineOpen = outlinePreference ?? !isMobile;
   const [addingChapter, setAddingChapter] = useState(false);
   const [reorderOpen, setReorderOpen] = useState(false);
   const [chapterTitle, setChapterTitle] = useState("");
@@ -282,496 +286,523 @@ export function RequirementDocumentOverview({
     }
   };
 
-  const outline = (
-    <nav aria-label="本文の目次" className="min-w-0 px-1 py-2">
-      <ol className="flex flex-col gap-1">
-        <li>
-          <OutlineLink href="#document-purpose">目的</OutlineLink>
-        </li>
-        {sortedSections.map((section, index) => (
-          <li key={section.id} className="flex min-w-0 items-center gap-1">
-            <OutlineLink href={`#chapter-${section.id}`}>
-              {section.title}
-            </OutlineLink>
-            {canUpdate && reorderOpen ? (
-              <div className="ms-auto flex shrink-0">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`${section.title}を上へ移動`}
-                  disabled={reorderDisabled || index === 0}
-                  onClick={() =>
-                    moveRequirementSection(sortedSections, section.id, "up")
-                  }
-                >
-                  <ChevronUpIcon />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`${section.title}を下へ移動`}
-                  disabled={
-                    reorderDisabled || index === sortedSections.length - 1
-                  }
-                  onClick={() =>
-                    moveRequirementSection(sortedSections, section.id, "down")
-                  }
-                >
-                  <ChevronDownIcon />
-                </Button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-        {unassignedRequirements.length ? (
-          <li>
-            <OutlineLink href="#unassigned-requirements">
-              セクション未設定
-            </OutlineLink>
-          </li>
-        ) : null}
-      </ol>
-      {canUpdate && sortedSections.length > 1 ? (
+  return (
+    <div className="@container/document-overview flex min-w-0 flex-col gap-4">
+      {requirementsQuery.error && (
+        <DataLoadError
+          resourceName="本文の関連要件"
+          isRetrying={requirementsQuery.isFetching}
+          onRetry={() => void requirementsQuery.refetch()}
+        />
+      )}
+      {requirementsQuery.hasNextPage && (
+        <div
+          className="flex flex-wrap items-center gap-3 border-b pb-3"
+          role="status"
+        >
+          <p className="text-sm">
+            全{total}件中{requirements.length}
+            件を表示しています。全文への箇所指定レビューは全件の読込後にできます。
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={requirementsQuery.isFetchingNextPage}
+            onClick={() => void requirementsQuery.fetchNextPage()}
+          >
+            {requirementsQuery.isFetchingNextPage
+              ? "読込中…"
+              : "次の要件を読み込む"}
+          </Button>
+        </div>
+      )}
+      {sectionsError ? (
+        <DataLoadError
+          resourceName="章"
+          onRetry={() => void refetchSections()}
+        />
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
           type="button"
-          variant="ghost"
           size="sm"
-          aria-expanded={reorderOpen}
-          onClick={() => setReorderOpen((open) => !open)}
-          className="mt-2"
+          variant="ghost"
+          aria-expanded={outlineOpen}
+          aria-controls={`${commentsId}-outline`}
+          onClick={() => setOutlinePreference(!outlineOpen)}
         >
-          {reorderOpen ? "章の並び替えを閉じる" : "章を並び替える"}
+          <ChevronDownIcon
+            data-icon="inline-start"
+            className={outlineOpen ? undefined : "-rotate-90"}
+          />
+          目次
         </Button>
-      ) : null}
-      {reorderOpen && Object.keys(edits).length > 0 ? (
-        <p className="text-xs text-muted-foreground" role="status">
-          本文の編集を終了すると章を移動できます。
-        </p>
-      ) : null}
-      {canCreate && scope && !isSectionsLoading && !sectionsError ? (
-        addingChapter ? (
-          <form
-            className="mt-3 flex flex-col gap-2"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const title = chapterTitle.trim();
-              if (!title || creatingChapter) return;
-              try {
-                const chapter = await createRequirementSection({
-                  title,
-                  sectionType: "overview",
-                  content: "",
-                  sortOrder: String(
-                    Math.max(
-                      0,
-                      ...sections.map((item) => item.sort_order ?? 0),
-                    ) + 10,
-                  ),
-                  status: "draft",
-                });
-                if (canUpdate) sectionEditBuffer.begin(scope, chapter);
-                setAddingChapter(false);
-                setChapterTitle("");
-                requestAnimationFrame(() => {
-                  const input = window.document.getElementById(
-                    `section-body-${chapter.id}`,
-                  );
-                  scrollToRequirementContent(
-                    input ??
-                      window.document.getElementById(`chapter-${chapter.id}`),
-                  );
-                  input?.focus({ preventScroll: true });
-                });
-              } catch {
-                // フォーム上にエラーを表示し、章名を保持する。
-              }
-            }}
-          >
-            <label
-              htmlFor={`${commentsId}-chapter-title`}
-              className="text-sm font-medium"
+        <Button
+          ref={commentToggleRef}
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={commentsOpen}
+          aria-controls={commentsId}
+          onClick={() => {
+            if (commentsOpen) setCommentsOpen(false);
+            else openComments();
+          }}
+        >
+          <MessageSquareIcon data-icon="inline-start" />
+          コメント{targetComments.length ? ` (${targetComments.length})` : ""}
+        </Button>
+      </div>
+
+      <div
+        style={
+          { "--comment-pane-width": `${paneWidth.width}px` } as CSSProperties
+        }
+        className={cn(
+          "grid min-w-0 gap-5 @min-[48rem]/document-overview:items-start",
+          outlineOpen &&
+            "@min-[48rem]/document-overview:grid-cols-[13rem_minmax(0,1fr)]",
+          commentsOpen &&
+            !outlineOpen &&
+            "@min-[61rem]/document-overview:grid-cols-[minmax(0,1fr)_var(--comment-pane-width)]",
+          commentsOpen &&
+            outlineOpen &&
+            "@min-[76rem]/document-overview:grid-cols-[13rem_minmax(0,1fr)_var(--comment-pane-width)]",
+        )}
+      >
+        <nav
+          aria-label="本文の目次"
+          id={`${commentsId}-outline`}
+          hidden={!outlineOpen}
+          className="min-w-0 @min-[48rem]/document-overview:sticky @min-[48rem]/document-overview:top-20 @min-[48rem]/document-overview:max-h-[calc(100dvh-6rem)] @min-[48rem]/document-overview:overflow-y-auto @min-[48rem]/document-overview:border-e @min-[48rem]/document-overview:pe-3"
+        >
+          <ol className="flex max-h-40 flex-col gap-1 overflow-y-auto @min-[48rem]/document-overview:max-h-none">
+            <li>
+              <OutlineLink href="#document-purpose">目的</OutlineLink>
+            </li>
+            {sortedSections.map((section, index) => (
+              <li key={section.id} className="flex min-w-0 items-center gap-1">
+                <OutlineLink href={`#chapter-${section.id}`}>
+                  {section.title}
+                </OutlineLink>
+                {canUpdate && reorderOpen ? (
+                  <div className="ms-auto flex shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`${section.title}を上へ移動`}
+                      disabled={reorderDisabled || index === 0}
+                      onClick={() =>
+                        moveRequirementSection(sortedSections, section.id, "up")
+                      }
+                    >
+                      <ChevronUpIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`${section.title}を下へ移動`}
+                      disabled={
+                        reorderDisabled || index === sortedSections.length - 1
+                      }
+                      onClick={() =>
+                        moveRequirementSection(
+                          sortedSections,
+                          section.id,
+                          "down",
+                        )
+                      }
+                    >
+                      <ChevronDownIcon />
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+            {unassignedRequirements.length ? (
+              <li>
+                <OutlineLink href="#unassigned-requirements">
+                  セクション未設定
+                </OutlineLink>
+              </li>
+            ) : null}
+          </ol>
+          {canUpdate && sortedSections.length > 1 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={reorderOpen}
+              onClick={() => setReorderOpen((open) => !open)}
+              className="mt-2"
             >
-              章名
-            </label>
-            <Input
-              ref={chapterTitleRef}
-              id={`${commentsId}-chapter-title`}
-              value={chapterTitle}
-              onChange={(event) => setChapterTitle(event.target.value)}
-              required
-              disabled={creatingChapter}
-            />
-            {createError ? <FormApiError error={createError} /> : null}
-            <div className="flex flex-wrap gap-1">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!chapterTitle.trim() || creatingChapter}
+              {reorderOpen ? "章の並び替えを閉じる" : "章を並び替える"}
+            </Button>
+          ) : null}
+          {reorderOpen && Object.keys(edits).length > 0 ? (
+            <p className="text-xs text-muted-foreground" role="status">
+              本文の編集を終了すると章を移動できます。
+            </p>
+          ) : null}
+          {canCreate && scope && !isSectionsLoading && !sectionsError ? (
+            addingChapter ? (
+              <form
+                className="mt-3 flex flex-col gap-2"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const title = chapterTitle.trim();
+                  if (!title || creatingChapter) return;
+                  try {
+                    const chapter = await createRequirementSection({
+                      title,
+                      sectionType: "overview",
+                      content: "",
+                      sortOrder: String(
+                        Math.max(
+                          0,
+                          ...sections.map((item) => item.sort_order ?? 0),
+                        ) + 10,
+                      ),
+                      status: "draft",
+                    });
+                    if (canUpdate) sectionEditBuffer.begin(scope, chapter);
+                    setAddingChapter(false);
+                    setChapterTitle("");
+                    requestAnimationFrame(() => {
+                      const input = window.document.getElementById(
+                        `section-body-${chapter.id}`,
+                      );
+                      scrollToRequirementContent(
+                        input ??
+                          window.document.getElementById(
+                            `chapter-${chapter.id}`,
+                          ),
+                      );
+                      input?.focus({ preventScroll: true });
+                    });
+                  } catch {
+                    // フォーム上にエラーを表示し、章名を保持する。
+                  }
+                }}
               >
-                {creatingChapter ? "追加中…" : "追加"}
-              </Button>
+                <label
+                  htmlFor={`${commentsId}-chapter-title`}
+                  className="text-sm font-medium"
+                >
+                  章名
+                </label>
+                <Input
+                  ref={chapterTitleRef}
+                  id={`${commentsId}-chapter-title`}
+                  value={chapterTitle}
+                  onChange={(event) => setChapterTitle(event.target.value)}
+                  required
+                  disabled={creatingChapter}
+                />
+                {createError ? <FormApiError error={createError} /> : null}
+                <div className="flex flex-wrap gap-1">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!chapterTitle.trim() || creatingChapter}
+                  >
+                    {creatingChapter ? "追加中…" : "追加"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={creatingChapter}
+                    onClick={() => setAddingChapter(false)}
+                  >
+                    キャンセル
+                  </Button>
+                </div>
+              </form>
+            ) : (
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
-                disabled={creatingChapter}
-                onClick={() => setAddingChapter(false)}
+                className="mt-2"
+                disabled={reordering}
+                onClick={() => {
+                  setAddingChapter(true);
+                  requestAnimationFrame(() => chapterTitleRef.current?.focus());
+                }}
               >
-                キャンセル
+                <PlusIcon data-icon="inline-start" />
+                章を追加
               </Button>
+            )
+          ) : null}
+        </nav>
+        <div className="min-w-0">
+          {isSectionsLoading || isRequirementsLoading ? (
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
             </div>
-          </form>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="mt-2"
-            disabled={reordering}
-            onClick={() => {
-              setAddingChapter(true);
-              requestAnimationFrame(() => chapterTitleRef.current?.focus());
-            }}
-          >
-            <PlusIcon data-icon="inline-start" />
-            章を追加
-          </Button>
-        )
-      ) : null}
-    </nav>
-  );
-
-  return (
-    <WorkspaceFrame
-      template="detail"
-      className="isolate gap-2 min-[1024px]:gap-4"
-      navigation={
-        <ProjectContextSidebar
-          projectId={projectId}
-          documentOutline={outline}
-        />
-      }
-    >
-      <div className="@container/document-overview flex min-w-0 flex-col gap-4">
-        {requirementsQuery.error && (
-          <DataLoadError
-            resourceName="本文の関連要件"
-            isRetrying={requirementsQuery.isFetching}
-            onRetry={() => void requirementsQuery.refetch()}
-          />
-        )}
-        {requirementsQuery.hasNextPage && (
-          <div
-            className="flex flex-wrap items-center gap-3 border-b pb-3"
-            role="status"
-          >
-            <p className="text-sm">
-              全{total}件中{requirements.length}
-              件を表示しています。全文への箇所指定レビューは全件の読込後にできます。
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={requirementsQuery.isFetchingNextPage}
-              onClick={() => void requirementsQuery.fetchNextPage()}
+          ) : (
+            <article
+              ref={articleRef}
+              className="mx-auto flex max-w-4xl min-w-0 flex-col gap-8"
             >
-              {requirementsQuery.isFetchingNextPage
-                ? "読込中…"
-                : "次の要件を読み込む"}
-            </Button>
-          </div>
-        )}
-        {sectionsError ? (
-          <DataLoadError
-            resourceName="章"
-            onRetry={() => void refetchSections()}
-          />
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button
-            ref={commentToggleRef}
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-expanded={commentsOpen}
-            aria-controls={commentsId}
-            onClick={() => {
-              if (commentsOpen) setCommentsOpen(false);
-              else openComments();
-            }}
-          >
-            <MessageSquareIcon data-icon="inline-start" />
-            コメント{targetComments.length ? ` (${targetComments.length})` : ""}
-          </Button>
-        </div>
+              <details className="rounded-md border px-4 py-3">
+                <summary
+                  data-document-field="title"
+                  className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  定義書の情報
+                </summary>
+                <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm">
+                  <DocumentMeta
+                    label="対象システム"
+                    field="target_system_name"
+                    value={document.target_system_name ?? "-"}
+                  />
+                  <DocumentMeta
+                    label="クライアント"
+                    field="client_name"
+                    value={document.client_name ?? "-"}
+                  />
+                  <DocumentMeta
+                    label="ベンダー"
+                    field="vendor_name"
+                    value={document.vendor_name ?? "-"}
+                  />
+                </dl>
+              </details>
 
-        <div
-          style={
-            { "--comment-pane-width": `${paneWidth.width}px` } as CSSProperties
-          }
-          className={cn(
-            "grid min-w-0 gap-5 @min-[48rem]/document-overview:items-start",
-            commentsOpen &&
-              "@min-[61rem]/document-overview:grid-cols-[minmax(0,1fr)_var(--comment-pane-width)]",
-          )}
-        >
-          <div className="min-w-0">
-            {isSectionsLoading || isRequirementsLoading ? (
-              <div className="flex flex-col gap-3">
-                <Skeleton className="h-28 w-full" />
-                <Skeleton className="h-28 w-full" />
+              <div id="document-purpose" className="scroll-mt-24">
+                <ReviewablePreviewBlock
+                  anchor={{
+                    scope: "document_preview",
+                    source_view: "requirement_document_overview_tab",
+                    preview_target_type: "document",
+                    preview_target_id: documentId,
+                    document_id: documentId,
+                    document_version: document.version,
+                    field: "purpose",
+                    quote: "",
+                    label: "目的",
+                  }}
+                  onText={updatePreviewText}
+                  onSelectTargetAnchor={selectCommentAnchor}
+                  className="flex flex-col gap-3"
+                >
+                  <h2 className="border-b pb-2 text-xl font-semibold tracking-normal">
+                    目的
+                  </h2>
+                  <div className="whitespace-pre-wrap text-sm leading-7">
+                    <MarkdownBodyText
+                      value={document.purpose || "目的は未設定です。"}
+                    />
+                  </div>
+                </ReviewablePreviewBlock>
               </div>
-            ) : (
-              <article
-                ref={articleRef}
-                className="mx-auto flex max-w-4xl min-w-0 flex-col gap-8"
-              >
-                <details className="rounded-md border px-4 py-3">
-                  <summary
-                    data-document-field="title"
-                    className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    定義書の情報
-                  </summary>
-                  <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm">
-                    <DocumentMeta
-                      label="対象システム"
-                      field="target_system_name"
-                      value={document.target_system_name ?? "-"}
-                    />
-                    <DocumentMeta
-                      label="クライアント"
-                      field="client_name"
-                      value={document.client_name ?? "-"}
-                    />
-                    <DocumentMeta
-                      label="ベンダー"
-                      field="vendor_name"
-                      value={document.vendor_name ?? "-"}
-                    />
-                  </dl>
-                </details>
 
-                <div id="document-purpose" className="scroll-mt-24">
-                  <ReviewablePreviewBlock
-                    anchor={{
-                      scope: "document_preview",
-                      source_view: "requirement_document_overview_tab",
-                      preview_target_type: "document",
-                      preview_target_id: documentId,
-                      document_id: documentId,
-                      document_version: document.version,
-                      field: "purpose",
-                      quote: "",
-                      label: "目的",
-                    }}
+              <DocumentObjectives projectId={projectId} document={document} />
+
+              {sortedSections.map((section) => (
+                <div
+                  className="flex min-w-0 scroll-mt-24 flex-col gap-2"
+                  key={section.id}
+                  id={`chapter-${section.id}`}
+                >
+                  {edits[section.id] ? (
+                    <>
+                      <h2 className="border-b pb-2 text-xl font-semibold break-words">
+                        {section.title}
+                      </h2>
+                      <SectionBodyEditor
+                        projectId={projectId}
+                        documentId={documentId}
+                        sectionId={section.id}
+                        canUpdate={canUpdate}
+                        currentVersion={section.version}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {canUpdate && scope ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="self-end"
+                          disabled={reordering}
+                          aria-label={`${section.title}の本文を編集`}
+                          onClick={() => {
+                            sectionEditBuffer.begin(scope, section);
+                            requestAnimationFrame(() =>
+                              window.document
+                                .getElementById(`section-body-${section.id}`)
+                                ?.focus({ preventScroll: true }),
+                            );
+                          }}
+                        >
+                          <PencilIcon data-icon="inline-start" />
+                          編集
+                        </Button>
+                      ) : null}
+                      <DocumentPreviewSection
+                        documentPath={documentPath}
+                        documentId={documentId}
+                        documentVersion={document.version}
+                        sectionId={section.id}
+                        title={section.title}
+                        content={section.content ?? ""}
+                        sectionVersion={section.version}
+                        requirements={requirements.filter(
+                          (requirement) =>
+                            requirement.section_id === section.id,
+                        )}
+                        onText={updatePreviewText}
+                        onSelectTargetAnchor={selectCommentAnchor}
+                      />
+                    </>
+                  )}
+                </div>
+              ))}
+              {unassignedRequirements.length ? (
+                <div id="unassigned-requirements" className="scroll-mt-24">
+                  <DocumentPreviewSection
+                    documentPath={documentPath}
+                    documentId={documentId}
+                    documentVersion={document.version}
+                    title="セクション未設定"
+                    content=""
+                    requirements={unassignedRequirements}
                     onText={updatePreviewText}
                     onSelectTargetAnchor={selectCommentAnchor}
-                    className="flex flex-col gap-3"
-                  >
-                    <h2 className="border-b pb-2 text-xl font-semibold tracking-normal">
-                      目的
-                    </h2>
-                    <div className="whitespace-pre-wrap text-sm leading-7">
-                      <MarkdownBodyText
-                        value={document.purpose || "目的は未設定です。"}
-                      />
-                    </div>
-                  </ReviewablePreviewBlock>
+                  />
                 </div>
+              ) : null}
+              {!sortedSections.length && !unassignedRequirements.length ? (
+                <p className="text-sm text-muted-foreground">
+                  章と要件はまだありません。
+                </p>
+              ) : null}
+            </article>
+          )}
+        </div>
 
-                <DocumentObjectives projectId={projectId} document={document} />
-
-                {sortedSections.map((section) => (
-                  <div
-                    className="flex min-w-0 scroll-mt-24 flex-col gap-2"
-                    key={section.id}
-                    id={`chapter-${section.id}`}
+        <aside
+          ref={commentPanelRef}
+          id={commentsId}
+          aria-label="定義書コメント"
+          tabIndex={-1}
+          hidden={!commentsOpen}
+          className={cn(
+            "relative min-w-0 border-t border-border/60 pt-2",
+            outlineOpen
+              ? "@min-[48rem]/document-overview:col-span-full @min-[76rem]/document-overview:sticky @min-[76rem]/document-overview:top-20 @min-[76rem]/document-overview:col-span-1 @min-[76rem]/document-overview:border-s @min-[76rem]/document-overview:border-t-0 @min-[76rem]/document-overview:pt-0"
+              : "@min-[61rem]/document-overview:sticky @min-[61rem]/document-overview:top-20 @min-[61rem]/document-overview:border-s @min-[61rem]/document-overview:border-t-0 @min-[61rem]/document-overview:pt-0",
+          )}
+        >
+          {commentsOpen ? (
+            <>
+              <CommentPaneResizeHandle
+                pane={commentsId}
+                {...paneWidth}
+                className={
+                  outlineOpen
+                    ? "hidden @min-[76rem]/document-overview:block"
+                    : "hidden @min-[61rem]/document-overview:block"
+                }
+              />
+              <SourceCommentTabs
+                projectId={projectId}
+                sourceKind="requirement_document"
+                sourceId={documentId}
+                internalRequest={internalCommentRequest}
+                action={
+                  <CommentIconButton
+                    label="コメントを閉じる"
+                    onClick={() => {
+                      setCommentsOpen(false);
+                      commentToggleRef.current?.focus();
+                    }}
                   >
-                    {edits[section.id] ? (
-                      <>
-                        <h2 className="border-b pb-2 text-xl font-semibold break-words">
-                          {section.title}
-                        </h2>
-                        <SectionBodyEditor
-                          projectId={projectId}
-                          documentId={documentId}
-                          sectionId={section.id}
-                          canUpdate={canUpdate}
-                          currentVersion={section.version}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        {canUpdate && scope ? (
+                    <PanelRightCloseIcon aria-hidden="true" />
+                  </CommentIconButton>
+                }
+                className={cn(
+                  "px-3",
+                  outlineOpen
+                    ? "@min-[76rem]/document-overview:h-[calc(100dvh-8rem)]"
+                    : "@min-[61rem]/document-overview:h-[calc(100dvh-8rem)]",
+                )}
+              >
+                <RequirementTargetCommentsSection
+                  projectId={projectId}
+                  targetType="document"
+                  targetId={documentId}
+                  title="コメント"
+                  canComment={canComment}
+                  selectedTargetAnchor={selectedTargetAnchor}
+                  onTargetAnchorClick={handleTargetAnchorClick}
+                  getTargetAnchorStatus={getTargetAnchorStatus}
+                  onReanchor={(comment) => {
+                    setReanchor({ comment });
+                    setReanchorError(undefined);
+                    scrollToRequirementContent(articleRef.current);
+                  }}
+                  anchorEditor={
+                    reanchor ? (
+                      <div className="flex flex-col gap-2 border-t p-3 text-sm">
+                        <p role="status">
+                          {reanchor.selection
+                            ? "新しい引用箇所を確認してください。"
+                            : "本文から新しい引用箇所を選択してください。"}
+                        </p>
+                        {reanchor.selection ? (
+                          <blockquote className="border-s-2 ps-2 break-words">
+                            {reanchor.selection.quote}
+                          </blockquote>
+                        ) : null}
+                        <FormApiError error={reanchorError} />
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={!reanchor.selection || savingAnchor}
+                            onClick={() => void confirmReanchor()}
+                          >
+                            引用箇所を更新
+                          </Button>
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="self-end"
-                            disabled={reordering}
-                            aria-label={`${section.title}の本文を編集`}
-                            onClick={() => {
-                              sectionEditBuffer.begin(scope, section);
-                              requestAnimationFrame(() =>
-                                window.document
-                                  .getElementById(`section-body-${section.id}`)
-                                  ?.focus({ preventScroll: true }),
-                              );
-                            }}
+                            disabled={savingAnchor}
+                            onClick={() => setReanchor(null)}
                           >
-                            <PencilIcon data-icon="inline-start" />
-                            編集
+                            キャンセル
                           </Button>
-                        ) : null}
-                        <DocumentPreviewSection
-                          documentPath={documentPath}
-                          documentId={documentId}
-                          documentVersion={document.version}
-                          sectionId={section.id}
-                          title={section.title}
-                          content={section.content ?? ""}
-                          sectionVersion={section.version}
-                          requirements={requirements.filter(
-                            (requirement) =>
-                              requirement.section_id === section.id,
-                          )}
-                          onText={updatePreviewText}
-                          onSelectTargetAnchor={selectCommentAnchor}
-                        />
-                      </>
-                    )}
-                  </div>
-                ))}
-                {unassignedRequirements.length ? (
-                  <div id="unassigned-requirements" className="scroll-mt-24">
-                    <DocumentPreviewSection
-                      documentPath={documentPath}
-                      documentId={documentId}
-                      documentVersion={document.version}
-                      title="セクション未設定"
-                      content=""
-                      requirements={unassignedRequirements}
-                      onText={updatePreviewText}
-                      onSelectTargetAnchor={selectCommentAnchor}
-                    />
-                  </div>
-                ) : null}
-                {!sortedSections.length && !unassignedRequirements.length ? (
-                  <p className="text-sm text-muted-foreground">
-                    章と要件はまだありません。
-                  </p>
-                ) : null}
-              </article>
-            )}
-          </div>
-
-          <aside
-            ref={commentPanelRef}
-            id={commentsId}
-            aria-label="定義書コメント"
-            tabIndex={-1}
-            hidden={!commentsOpen}
-            className={cn(
-              "relative min-w-0 border-t border-border/60 pt-2",
-              "@min-[61rem]/document-overview:sticky @min-[61rem]/document-overview:top-20 @min-[61rem]/document-overview:border-s @min-[61rem]/document-overview:border-t-0 @min-[61rem]/document-overview:pt-0",
-            )}
-          >
-            {commentsOpen ? (
-              <>
-                <CommentPaneResizeHandle
-                  pane={commentsId}
-                  {...paneWidth}
-                  className={"hidden @min-[61rem]/document-overview:block"}
-                />
-                <SourceCommentTabs
-                  projectId={projectId}
-                  sourceKind="requirement_document"
-                  sourceId={documentId}
-                  internalRequest={internalCommentRequest}
-                  action={
-                    <CommentIconButton
-                      label="コメントを閉じる"
-                      onClick={() => {
-                        setCommentsOpen(false);
-                        commentToggleRef.current?.focus();
-                      }}
-                    >
-                      <PanelRightCloseIcon aria-hidden="true" />
-                    </CommentIconButton>
-                  }
-                  className={cn(
-                    "px-3",
-                    "@min-[61rem]/document-overview:h-[calc(100dvh-8rem)]",
-                  )}
-                >
-                  <RequirementTargetCommentsSection
-                    projectId={projectId}
-                    targetType="document"
-                    targetId={documentId}
-                    title="コメント"
-                    canComment={canComment}
-                    selectedTargetAnchor={selectedTargetAnchor}
-                    onTargetAnchorClick={handleTargetAnchorClick}
-                    getTargetAnchorStatus={getTargetAnchorStatus}
-                    onReanchor={(comment) => {
-                      setReanchor({ comment });
-                      setReanchorError(undefined);
-                      scrollToRequirementContent(articleRef.current);
-                    }}
-                    anchorEditor={
-                      reanchor ? (
-                        <div className="flex flex-col gap-2 border-t p-3 text-sm">
-                          <p role="status">
-                            {reanchor.selection
-                              ? "新しい引用箇所を確認してください。"
-                              : "本文から新しい引用箇所を選択してください。"}
-                          </p>
-                          {reanchor.selection ? (
-                            <blockquote className="border-s-2 ps-2 break-words">
-                              {reanchor.selection.quote}
-                            </blockquote>
-                          ) : null}
-                          <FormApiError error={reanchorError} />
-                          <div className="flex gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={!reanchor.selection || savingAnchor}
-                              onClick={() => void confirmReanchor()}
-                            >
-                              引用箇所を更新
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={savingAnchor}
-                              onClick={() => setReanchor(null)}
-                            >
-                              キャンセル
-                            </Button>
-                          </div>
                         </div>
-                      ) : null
-                    }
-                    showTargetAnchorInput={false}
-                    className="h-full"
-                    contentClassName={cn(
-                      "max-h-[55dvh] overflow-y-auto overscroll-contain",
-                      "@min-[61rem]/document-overview:max-h-none",
-                    )}
-                    embedded
-                  />
-                </SourceCommentTabs>
-              </>
-            ) : null}
-          </aside>
-        </div>
+                      </div>
+                    ) : null
+                  }
+                  showTargetAnchorInput={false}
+                  className="h-full"
+                  contentClassName={cn(
+                    "max-h-[55dvh] overflow-y-auto overscroll-contain",
+                    outlineOpen
+                      ? "@min-[76rem]/document-overview:max-h-none"
+                      : "@min-[61rem]/document-overview:max-h-none",
+                  )}
+                  embedded
+                />
+              </SourceCommentTabs>
+            </>
+          ) : null}
+        </aside>
       </div>
-    </WorkspaceFrame>
+    </div>
   );
 }
 

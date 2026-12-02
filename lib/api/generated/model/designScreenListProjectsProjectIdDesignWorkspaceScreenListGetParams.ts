@@ -14,7 +14,6 @@ export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams 
     /** @maxLength 200 */
     q?: string;
     group_id?: string | null;
-    filter_group_id?: string | null;
     unclassified?: boolean;
     screen_kind?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetScreenKind;
     status?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetStatus;

@@ -4,11 +4,9 @@ import { useState } from "react";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import Link from "next/link";
-import { useListNavigation } from "@/hooks/use-list-navigation";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -46,7 +44,6 @@ export function DocumentDetailPage({
     defaultValue: "body",
   });
   const router = useRouter();
-  const { returnTo } = useListNavigation(documentsHref(projectId));
   const cache = useQueryClient();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const query = useQuery({
@@ -80,18 +77,15 @@ export function DocumentDetailPage({
   const document = query.data;
   const canEdit = canUpdateDocument(currentProjectRole);
   return (
-    <WorkspaceFrame template="document">
+    <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title={document.title}
-        compact
-        back={
-          <Button asChild variant="ghost" size="sm">
-            <Link href={returnTo}>一覧へ戻る</Link>
-          </Button>
-        }
         description={`版 ${document.version}・更新 ${formatDateTime(document.updated_at)}`}
         actions={
           <>
+            <Button asChild variant="outline">
+              <Link href={documentsHref(projectId)}>一覧へ戻る</Link>
+            </Button>
             {canEdit ? (
               <Button asChild>
                 <Link href={`${documentsHref(projectId, documentId)}/edit`}>
@@ -164,6 +158,6 @@ export function DocumentDetailPage({
             .catch(() => undefined)
         }
       />
-    </WorkspaceFrame>
+    </div>
   );
 }

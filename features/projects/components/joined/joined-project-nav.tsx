@@ -30,6 +30,7 @@ import {
   getProjectSectionHref,
   isJoinedProjectNavigationActive,
   projectNavigationSections,
+  projectSubviewLinks,
 } from "../../constants/joined-project-navigation";
 import { useCurrentProjectRole } from "../../hooks/use-current-project-role";
 import { useProject } from "../../hooks/use-project";
@@ -44,7 +45,8 @@ export function JoinedProjectNav({ projectId }: { projectId: number }) {
   const pathname = usePathname();
   const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
 
-  if (isLoading) return <div className="min-w-0 flex-1" aria-busy="true" />;
+  if (isLoading)
+    return <div className="h-12 shrink-0 border-b" aria-busy="true" />;
   if (!canViewProjectFeature(currentProjectRole)) return null;
 
   return (
@@ -73,7 +75,7 @@ function ProjectNavigationBar({
   const activeSection = getProjectSection(pathname, projectId);
   const row = useRef<HTMLUListElement>(null);
   const slot = useRef<HTMLSpanElement>(null);
-  const [capacity, setCapacity] = useState(0);
+  const [capacity, setCapacity] = useState(1);
   useLayoutEffect(() => {
     const container = row.current;
     const item = slot.current;
@@ -81,9 +83,7 @@ function ProjectNavigationBar({
     const measure = () => {
       const width = item.getBoundingClientRect().width;
       if (width)
-        setCapacity(
-          Math.max(0, Math.floor((container.clientWidth - 72) / width)),
-        );
+        setCapacity(Math.max(1, Math.floor(container.clientWidth / width) - 1));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -141,111 +141,143 @@ function ProjectNavigationBar({
     active: isJoinedProjectNavigationActive(pathname, entry.href, projectId),
   }));
   const more = [...overflow, ...management];
-  const [moreOpen, setMoreOpen] = useState(false);
   const moreActive = more.some(({ active }) => active);
   const hiddenSection = navigation.items.find(
     ({ key, placement }) => key === activeSection && placement === "hidden",
   );
 
   return (
-    <nav
-      aria-label="プロジェクト内ナビゲーション"
-      className="relative min-w-0 flex-1"
-    >
-      <span
-        ref={slot}
-        className="pointer-events-none absolute h-0 w-[5.75rem]"
-        aria-hidden
-      />
-      <ul ref={row} className="flex min-w-0 items-center">
-        {primary.map(({ href, label, icon: Icon, active }) => (
-          <li key={href} className="shrink-0">
-            <AppNavigationLink
-              href={href}
-              aria-current={
-                active ? (pathname === href ? "page" : "location") : undefined
-              }
-              className={cn(tabStyle, "w-[5.75rem]", active && selectedStyle)}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span>{label}</span>
-            </AppNavigationLink>
-          </li>
-        ))}
-        <li className="ml-auto shrink-0">
-          <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label={
-                  moreActive
-                    ? "その他の案件メニュー（現在の機能）"
-                    : "その他の案件メニュー"
+    <div className="min-w-0 border-b bg-background">
+      <nav
+        aria-label="プロジェクト内ナビゲーション"
+        className="relative min-w-0 px-2 md:px-4"
+      >
+        <span
+          ref={slot}
+          className="pointer-events-none absolute h-0 w-[5.75rem]"
+          aria-hidden
+        />
+        <ul ref={row} className="flex min-w-0 items-center">
+          {primary.map(({ href, label, icon: Icon, active }) => (
+            <li key={href} className="shrink-0">
+              <AppNavigationLink
+                href={href}
+                aria-current={
+                  active ? (pathname === href ? "page" : "location") : undefined
                 }
-                className={cn(
-                  tabStyle,
-                  "w-9 rounded-none sm:w-[4.5rem]",
-                  moreActive && selectedStyle,
-                )}
+                className={cn(tabStyle, "w-[5.75rem]", active && selectedStyle)}
               >
-                <EllipsisIcon data-icon="inline-start" aria-hidden />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span>{label}</span>
+              </AppNavigationLink>
+            </li>
+          ))}
+          <li className="ml-auto shrink-0">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className={cn(
+                    tabStyle,
+                    "w-[5.75rem] rounded-none",
+                    moreActive && selectedStyle,
+                  )}
+                >
+                  <EllipsisIcon data-icon="inline-start" aria-hidden />
                   その他
-                </span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              aria-label="その他の案件メニュー"
-              className="w-48 gap-1 p-1"
-            >
-              <ul>
-                {more.map(({ href, label, icon: Icon, active }) => (
-                  <li key={href}>
-                    <AppNavigationLink
-                      href={href}
-                      onClick={(event) => {
-                        if (
-                          pathname === href &&
-                          !event.metaKey &&
-                          !event.ctrlKey &&
-                          !event.altKey &&
-                          !event.shiftKey
-                        ) {
-                          event.preventDefault();
-                          setMoreOpen(false);
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                aria-label="その他の案件メニュー"
+                className="w-48 gap-1 p-1"
+              >
+                <ul>
+                  {more.map(({ href, label, icon: Icon, active }) => (
+                    <li key={href}>
+                      <AppNavigationLink
+                        href={href}
+                        aria-current={
+                          active
+                            ? pathname === href
+                              ? "page"
+                              : "location"
+                            : undefined
                         }
-                      }}
-                      aria-current={
-                        active
-                          ? pathname === href
-                            ? "page"
-                            : "location"
-                          : undefined
-                      }
-                      className={cn(
-                        overflowStyle,
-                        active &&
-                          "bg-accent font-semibold text-accent-foreground",
-                      )}
-                    >
-                      <Icon aria-hidden className="size-4 shrink-0" />
-                      {label}
-                    </AppNavigationLink>
-                  </li>
-                ))}
-              </ul>
-            </PopoverContent>
-          </Popover>
-        </li>
-      </ul>
-      {hiddenSection && (
-        <span className="sr-only">
-          現在の画面は案件メニューで非表示に設定されています。
-        </span>
+                        className={cn(
+                          overflowStyle,
+                          active &&
+                            "bg-accent font-semibold text-accent-foreground",
+                        )}
+                      >
+                        <Icon aria-hidden className="size-4 shrink-0" />
+                        {label}
+                      </AppNavigationLink>
+                    </li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
+          </li>
+        </ul>
+        {hiddenSection && (
+          <span className="sr-only">
+            現在の画面は案件メニューで非表示に設定されています。
+          </span>
+        )}
+      </nav>
+      {(activeSection === "requirements" || activeSection === "tests") && (
+        <nav
+          aria-label={
+            activeSection === "requirements" ? "要件の画面" : "テストの画面"
+          }
+          className="flex min-w-0 items-center gap-1 border-t px-3 py-1 md:px-5"
+        >
+          {projectSubviewLinks[activeSection].map(({ path, label }) => {
+            const href = getJoinedProjectHref(projectId, path);
+            const active =
+              isJoinedProjectNavigationActive(pathname, href, projectId) ||
+              (path === "fixed-approvals" &&
+                isJoinedProjectNavigationActive(
+                  pathname,
+                  getJoinedProjectHref(projectId, "requirement-workflow"),
+                  projectId,
+                )) ||
+              (path === "requirements" &&
+                ["requirement-verifications", "requirement-verdicts"].some(
+                  (prefix) =>
+                    isJoinedProjectNavigationActive(
+                      pathname,
+                      getJoinedProjectHref(projectId, prefix),
+                      projectId,
+                    ),
+                ));
+            return (
+              <Button
+                asChild
+                key={href}
+                size="sm"
+                variant={active ? "secondary" : "ghost"}
+              >
+                <AppNavigationLink
+                  href={href}
+                  aria-current={
+                    active
+                      ? pathname === href
+                        ? "page"
+                        : "location"
+                      : undefined
+                  }
+                >
+                  {label}
+                </AppNavigationLink>
+              </Button>
+            );
+          })}
+        </nav>
       )}
-    </nav>
+    </div>
   );
 }

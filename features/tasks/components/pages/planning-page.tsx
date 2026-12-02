@@ -1,22 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import {
-  CalculatorIcon,
-  ChartNoAxesCombinedIcon,
-  GanttChartSquareIcon,
-  LayersIcon,
-  PlusIcon,
-} from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { PlusIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { ContextSidebar } from "@/components/shared/layout/context-sidebar";
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
-import { useProjectSidebarScope } from "@/features/projects/components/joined/project-context-sidebar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FieldGroup } from "@/components/ui/field";
 import {
   canCreateTask,
@@ -58,13 +50,6 @@ import {
   GANTT_DISPLAY_OPTIONS,
 } from "./parts/task-page-controls";
 
-const planningViews = [
-  { id: "gantt", label: "ガント", icon: GanttChartSquareIcon },
-  { id: "phases", label: "工程管理", icon: LayersIcon },
-  { id: "estimate", label: "工数見積", icon: CalculatorIcon },
-  { id: "summary", label: "工数分析", icon: ChartNoAxesCombinedIcon },
-] as const;
-
 export function PlanningPage({ projectId }: { projectId: number }) {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -73,9 +58,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const canUpdate = canUpdateTask(currentProjectRole);
   const planning = useTaskPlanning(projectId);
   const { getTaskUserLabel } = useTaskUserMap(projectId);
-  const pathname = usePathname();
-  const navScope = useProjectSidebarScope(projectId, "planning");
-  const heading = useRef<HTMLDivElement>(null);
+  const ganttTab = useRef<HTMLButtonElement>(null);
   const route = searchParams.get("planningView");
   const view =
     route === "effort" ? (searchParams.get("effortView") ?? "phases") : route;
@@ -93,6 +76,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const [effortFilter, setEffortFilter] = useState(initialEffortFilter);
   const [estimateView, setEstimateView] = useState<SheetMethod | "">("");
   const [effortRevision, setEffortRevision] = useState(0);
+  const estimateTab = useRef<HTMLButtonElement>(null);
   const [linkedTask, setLinkedTask] = useUrlFilterState<number | null>(
     "estimateTask",
     null,
@@ -232,58 +216,34 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       userLabel={getTaskUserLabel}
     />
   );
-  const views = planningViews.map((item) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("planningView", item.id);
-    params.delete("effortView");
-    return {
-      ...item,
-      href: `${pathname}?${params}`,
-      current: item.id === activeView ? ("page" as const) : undefined,
-      onClick(event: React.MouseEvent<HTMLAnchorElement>) {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-          return;
-        event.preventDefault();
-        if (item.id === activeView || !mayLeaveEffortEditor()) return;
-        goToView(item.id);
-      },
-    };
-  });
   return (
-    <WorkspaceFrame
-      template={
-        activeView === "summary"
-          ? "dashboard"
-          : activeView === "phases"
-            ? "collection"
-            : "workspace"
-      }
-      className="isolate gap-2 min-[1024px]:gap-4"
-      contentClassName="gap-3"
-      navigation={
-        currentProjectRole && (
-          <ContextSidebar
-            key={navScope}
-            scope={navScope}
-            label="計画の画面"
-            items={views}
-            locationKey={activeView}
-          />
-        )
-      }
-      header={
-        <div ref={heading} tabIndex={-1} className="space-y-2">
-          <OverviewReturn projectId={projectId} />
-          <PageHeader
-            title={planningViews.find(({ id }) => id === activeView)!.label}
-          />
-        </div>
-      }
-    >
+    <div className="flex min-w-0 flex-col gap-3">
+      <OverviewReturn projectId={projectId} />
+      <PageHeader title="計画" />
       <TaskPlanningWorkspace planning={planning} canUpdate={canUpdate} />
-      <div className="min-w-0 space-y-2">
-        <section
-          aria-label={planningViews.find(({ id }) => id === "gantt")!.label}
+      <Tabs
+        value={activeView}
+        onValueChange={goToView}
+        activationMode="manual"
+        className="min-w-0 gap-2"
+      >
+        <TabsList
+          variant="line"
+          aria-label="計画の画面"
+          className="h-10 w-full justify-start border-b sm:w-fit [&_[aria-selected=true]]:after:bg-[var(--status-info-chart)]"
+        >
+          <TabsTrigger ref={ganttTab} value="gantt">
+            ガント
+          </TabsTrigger>
+          <TabsTrigger value="phases">工程管理</TabsTrigger>
+          <TabsTrigger ref={estimateTab} value="estimate">
+            工数見積
+          </TabsTrigger>
+          <TabsTrigger value="summary">工数分析</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="gantt"
+          forceMount
           className={activeView === "gantt" ? "min-w-0 space-y-2" : "hidden"}
         >
           <GanttControls
@@ -393,9 +353,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               onMilestoneSelect={setEditingMilestone}
             />
           )}
-        </section>
-        <section
-          aria-label={planningViews.find(({ id }) => id === "phases")!.label}
+        </TabsContent>
+        <TabsContent
+          value="phases"
+          forceMount
           className={activeView === "phases" ? "min-w-0" : "hidden"}
         >
           <PlanningPhaseActions
@@ -408,7 +369,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             canCreate={canCreate}
             planning={planning}
           />
-        </section>
+        </TabsContent>
         {activeView === "summary" && effortControls}
         {activeView !== "gantt" && projectGantt.error && (
           <DataLoadError
@@ -420,8 +381,9 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         {activeView !== "gantt" && !projectGantt.error && !effortTasks && (
           <p role="status">タスクを取得中…</p>
         )}
-        <section
-          aria-label={planningViews.find(({ id }) => id === "estimate")!.label}
+        <TabsContent
+          value="estimate"
+          forceMount
           className={activeView === "estimate" ? "min-w-0" : "hidden"}
         >
           {effortTasks && (
@@ -448,12 +410,8 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               }
             />
           )}
-        </section>
-        <section
-          hidden={activeView !== "summary"}
-          aria-label="工数分析"
-          className="min-w-0"
-        >
+        </TabsContent>
+        <TabsContent value="summary" className="min-w-0">
           {activeView !== "gantt" && effortTasks && (
             <PlanningEffortSummary
               filter={effortFilter}
@@ -468,20 +426,20 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                 setEffortFilter({ ...effortFilter, ...patch });
                 goToView("estimate");
                 requestAnimationFrame(() =>
-                  heading.current?.focus({ preventScroll: true }),
+                  estimateTab.current?.focus({ preventScroll: true }),
                 );
               }}
               onGantt={(id) => {
                 setAssigneeId(String(id));
                 goToView("gantt");
                 requestAnimationFrame(() =>
-                  heading.current?.focus({ preventScroll: true }),
+                  ganttTab.current?.focus({ preventScroll: true }),
                 );
               }}
             />
           )}
-        </section>
-      </div>
+        </TabsContent>
+      </Tabs>
       <MilestoneDialogs
         projectId={projectId}
         canUpdate={canUpdate}
@@ -495,6 +453,6 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         onEditingMilestoneChange={setEditingMilestone}
         onDeleteTargetChange={setDeleteMilestoneTarget}
       />
-    </WorkspaceFrame>
+    </div>
   );
 }

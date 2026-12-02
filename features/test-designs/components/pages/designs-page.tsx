@@ -1,6 +1,5 @@
 "use client";
 
-import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -93,16 +92,7 @@ export function DesignsPage({
     }
   }
   return (
-    <WorkspaceFrame
-      template={
-        cases && selected
-          ? caseTab === "execute"
-            ? "workspace"
-            : "dashboard"
-          : "collection"
-      }
-      contentClassName="gap-4"
-    >
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={cases ? "テストケース" : "テスト設計書"}
         description={
@@ -291,6 +281,6 @@ export function DesignsPage({
         </ul>
       )}
       <ConfirmDialog {...confirmDialogProps} />
-    </WorkspaceFrame>
+    </div>
   );
 }
