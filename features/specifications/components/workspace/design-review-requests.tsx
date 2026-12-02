@@ -62,20 +62,37 @@ const requestKey = (projectId: number) => [
 export function DesignReviewRequestDialog({
   projectId,
   defaults,
+  controlled,
 }: {
   projectId: number;
   defaults?: Target[];
+  controlled?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    restoreFocus?: () => void;
+  };
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlled?.open ?? localOpen;
+  const setOpen = controlled?.onOpenChange ?? setLocalOpen;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="outline">
-          <ClipboardCheckIcon />
-          レビュー・承認を依頼
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button type="button" size="sm" variant="outline">
+            <ClipboardCheckIcon />
+            レビュー・承認を依頼
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        onCloseAutoFocus={(event) => {
+          if (!controlled?.restoreFocus) return;
+          event.preventDefault();
+          controlled.restoreFocus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>レビュー・承認を依頼</DialogTitle>
           <DialogDescription>

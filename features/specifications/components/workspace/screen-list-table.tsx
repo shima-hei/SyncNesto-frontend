@@ -20,7 +20,6 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   EllipsisIcon,
-  ListFilterIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react";
@@ -69,9 +68,11 @@ import {
 } from "../../lib/screen-list-bulk";
 import { copyScreenList } from "../../lib/screen-list-clipboard";
 import {
+  layoutScreenColumns,
   readScreenColumnSettings,
   screenColumns,
   screenColumnWidth,
+  screenListSelectionWidth,
   type ScreenColumn as Column,
 } from "../../lib/screen-list-columns";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
@@ -91,6 +92,14 @@ import {
 } from "../../lib/workspace";
 import { DesignReviewRequestDialog } from "./design-review-requests";
 import { ScreenColumnSettings } from "./screen-column-settings";
+import { ScreenListFilters } from "./screen-list-filters";
+import { ScreenListPending } from "./screen-list-pending";
+import {
+  ScreenListQuickOption,
+  ScreenListQuickOptions,
+  type QuickOptions,
+  type QuickColumn,
+} from "./screen-list-quick-options";
 import { ScreenPasteForm } from "./screen-list-paste-form";
 import { ClassifyScreensDialog } from "./classify-screens-dialog";
 import {
@@ -126,9 +135,15 @@ const sortable = new Set<Column>([
   "status",
   "updated_at",
 ]);
-const filterInput = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
 const emptyBatch: ScreenListBatch = { request_id: "", edits: [] };
-const checkWidth = 40;
+const checkWidth = screenListSelectionWidth;
+const stateColors = {
+  draft: "bg-(--status-neutral-fg)",
+  in_review: "bg-(--status-info-fg)",
+  changes_requested: "bg-(--status-warning-fg)",
+  approved: "bg-(--status-success-fg)",
+} as const;
+const quickOptionColumns: QuickColumn[] = ["screen_kind", "groups", "assignee"];
 
 function mergeEdits(previous: ScreenListEdit[], incoming: ScreenListEdit[]) {
   const byId = new Map(
@@ -235,10 +250,14 @@ export function ScreenListTable({
   );
   const [selected, setSelected] = useState(new Set<number>());
   const [quickName, setQuickName] = useState("");
+  const [quickOptions, setQuickOptions] = useState<QuickOptions>({});
+  const quickNameInput = useRef<HTMLInputElement>(null);
   const [batch, setBatch] = useState<ScreenListBatch>(emptyBatch);
   const [paste, setPaste] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [created, setCreated] = useState<{ id: number; title: string }>();
+  const [reviewSelection, setReviewSelection] = useState(false);
+  const selectionMenu = useRef<HTMLButtonElement>(null);
   const [classification, setClassification] = useState<ScreenListRow[]>();
   const [bulkOwner, setBulkOwner] = useState<ScreenListRow[]>();
   const [bulkChoice, setBulkChoice] = useState<number | null>();
@@ -269,6 +288,12 @@ export function ScreenListTable({
     "",
   );
   const scrollPosition = useRef(scroll);
+  const [returnFocus, storeReturnFocus] = useScreenViewPreference<string>(
+    projectId,
+    "list-return-focus",
+    "",
+  );
+  const departedFrom = useRef("");
   const [resize, setResize] = useState<{ column: Column; width: number }>();
   const drag = useRef<{
     column: Column;
@@ -365,8 +390,15 @@ export function ScreenListTable({
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirtyText, cellError, quickName, pending]);
-  const guardLink = (event: { preventDefault: () => void }) => {
+  const guardLink = (
+    event: { preventDefault: () => void },
+    restoreTarget?: string,
+  ) => {
     if (!allowDeparture()) event.preventDefault();
+    else if (restoreTarget) {
+      departedFrom.current = restoreTarget;
+      storeReturnFocus(restoreTarget);
+    }
   };
   const changeFilter = (action: () => void) => {
     if (!allowDeparture()) return;
@@ -405,20 +437,40 @@ export function ScreenListTable({
     const [left, top] = scrollPosition.current.split(",").map(Number);
     if (Number.isFinite(left)) element.scrollLeft = left;
     if (Number.isFinite(top)) element.scrollTop = top;
+    if (
+      !listing.isPending &&
+      returnFocus &&
+      returnFocus !== departedFrom.current
+    ) {
+      const target = document.getElementById(returnFocus);
+      if (target && element.contains(target))
+        target.focus({ preventScroll: true });
+      storeReturnFocus("");
+    }
     const measure = () => setViewportWidth(element.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [active, listing.isPending, listing.isError]);
+  }, [
+    active,
+    listing.isPending,
+    listing.isError,
+    returnFocus,
+    storeReturnFocus,
+  ]);
 
-  const widthOf = (id: Column) =>
-    resize?.column === id
-      ? resize.width
-      : (settings.widths[id] ?? screenColumns[id].width);
   const visibleSettings = settings.order.filter(
     (id) => !settings.hidden.includes(id),
   );
+  const { widths, width: totalWidth } = layoutScreenColumns(
+    visibleSettings,
+    resize
+      ? { ...settings.widths, [resize.column]: resize.width }
+      : settings.widths,
+    viewportWidth,
+  );
+  const widthOf = (id: Column) => widths.get(id) ?? screenColumns[id].width;
   const pinned = new Map<Column, number>();
   let nextOffset = checkWidth;
   for (const id of visibleSettings) {
@@ -445,8 +497,7 @@ export function ScreenListTable({
   const offset = (id: Column): CSSProperties => ({
     insetInlineStart: pinned.get(id),
   });
-  const totalWidth =
-    checkWidth + visible.reduce((sum, id) => sum + widthOf(id), 0);
+
   const changeSettings = (next: typeof settings) =>
     setSerialized(JSON.stringify(next));
   const updateWidth = (id: Column, width: number) =>
@@ -533,13 +584,24 @@ export function ScreenListTable({
         choice ? cellId(row.id, choice.column) : undefined,
       );
   };
+  const activeQuickOptions = {
+    ...quickOptions,
+    group_ids: quickOptions.group_ids ?? (groupId ? [groupId] : []),
+  };
+  const updateQuickOptions = (values: QuickOptions) => {
+    setQuickOptions((previous) => ({ ...previous, ...values }));
+    previousQuick.current = undefined;
+    setQuickError(undefined);
+  };
   const addQuick = async () => {
     const title = quickName.trim();
     if (!title || busy.current || !canCreate) return;
-    const request = previousQuick.current ?? {
-      request_id: crypto.randomUUID(),
-      edits: [{ title, ...(groupId ? { group_ids: [groupId] } : {}) }],
-    };
+    const edit = { title, ...activeQuickOptions };
+    const previous = previousQuick.current;
+    const request =
+      previous && JSON.stringify(previous.edits[0]) === JSON.stringify(edit)
+        ? previous
+        : { request_id: crypto.randomUUID(), edits: [edit] };
     previousQuick.current = request;
     busy.current = true;
     setPending(true);
@@ -549,7 +611,11 @@ export function ScreenListTable({
       await refresh();
       setCreated(result);
       setQuickName("");
+      setQuickOptions({});
       previousQuick.current = undefined;
+      requestAnimationFrame(() =>
+        quickNameInput.current?.focus({ preventScroll: true }),
+      );
     } catch (error) {
       setQuickError(
         error instanceof Error
@@ -705,9 +771,12 @@ export function ScreenListTable({
       return (
         <Link
           href={detail}
-          onNavigate={guardLink}
+          onNavigate={(event) =>
+            guardLink(event, `${cellId(row.id, "id")}-detail`)
+          }
+          id={`${cellId(row.id, "id")}-detail`}
           prefetch={false}
-          className="block truncate font-mono text-xs text-primary hover:underline"
+          className="block truncate font-mono text-xs text-(--status-info-fg) hover:underline focus-visible:underline"
         >
           {code(row.id)}
         </Link>
@@ -750,9 +819,12 @@ export function ScreenListTable({
             <Link
               href={detail}
               aria-label={`${code(row.id)}の詳細を開く`}
-              onNavigate={guardLink}
+              id={`${cellId(row.id, "title")}-detail`}
+              onNavigate={(event) =>
+                guardLink(event, `${cellId(row.id, "title")}-detail`)
+              }
               prefetch={false}
-              className="shrink-0 rounded p-0.5 text-primary opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 focus-visible:opacity-100"
+              className="shrink-0 rounded p-0.5 text-(--status-info-fg) opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 focus-visible:opacity-100"
             >
               <ArrowUpRightIcon size={15} />
             </Link>
@@ -780,20 +852,52 @@ export function ScreenListTable({
       const owner = getOwner(row);
       const assigned = getGroups(row);
       const selectedKind = draft?.screen_kind ?? row.screen_kind;
+      const assignedGroups = groups.filter((item) =>
+        assigned.includes(item.id),
+      );
+      const primaryGroup =
+        assignedGroups.find((item) => item.id === groupId) ?? assignedGroups[0];
+      const groupNames = primaryGroup
+        ? [
+            primaryGroup.name,
+            ...assignedGroups
+              .filter((item) => item.id !== primaryGroup.id)
+              .map((item) => item.name),
+          ]
+        : [];
       const text =
         column === "groups"
-          ? groups
-              .filter((item) => assigned.includes(item.id))
-              .map((item) => item.name)
-              .join("、") || "未分類"
+          ? groupNames.join("、") || "未分類"
           : screenKinds[selectedKind];
       const display =
         column === "assignee" ? (
           <TaskAssignee user={owner.info} userId={owner.id} />
+        ) : column === "groups" && groupNames.length > 1 ? (
+          <span className="flex min-w-0 items-center gap-1.5" title={text}>
+            <span className="truncate">{groupNames[0]}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              +{groupNames.length - 1}
+            </span>
+          </span>
         ) : (
           <span className="block truncate" title={text}>
             {text}
           </span>
+        );
+      if (!canEdit && column === "groups" && groupNames.length > 1)
+        return (
+          <ScreenCellText
+            value={groupNames.join("\n")}
+            onCopy={(value) => void copyText(value)}
+          >
+            <button
+              type="button"
+              className="block w-full min-w-0 text-start"
+              aria-label={text}
+            >
+              {display}
+            </button>
+          </ScreenCellText>
         );
       if (!canEdit) return display;
       return (
@@ -882,20 +986,24 @@ export function ScreenListTable({
           <span
             aria-label="関連要件の閲覧権限なし"
             title="関連要件の閲覧権限なし"
+            className="text-xs text-muted-foreground"
           >
-            —
+            閲覧不可
           </span>
         );
       return (
         <ScreenReferencePopover
           label={screenColumns[column].label}
           items={row[column]}
+          triggerId={`${cellId(row.id, column)}-reference`}
           screen={
             column === "related_apis"
               ? { projectId, screenId: row.id }
               : undefined
           }
-          guard={guardLink}
+          guard={(event) =>
+            guardLink(event, `${cellId(row.id, column)}-reference`)
+          }
           href={(item) =>
             column === "related_apis"
               ? specificationHref(projectId, item.id)
@@ -906,23 +1014,37 @@ export function ScreenListTable({
     }
     if (column === "field_count") return row.field_count ?? 0;
     if (column === "pending_count")
-      return row.pending_count ? (
-        <Link
-          href={`${fromListHref(row.id, "spec")}#screen-spec-pending`}
-          onNavigate={guardLink}
-          prefetch={false}
-          className="text-primary hover:underline"
-        >
-          {row.pending_count}件
-        </Link>
-      ) : (
-        "—"
+      return (
+        <ScreenListPending
+          projectId={projectId}
+          row={row}
+          href={detail}
+          navigate={(event) =>
+            guardLink(event, `${cellId(row.id, "id")}-detail`)
+          }
+        />
       );
     if (column === "status")
       return (
-        <span className="block truncate" title={statusLabels[row.status]}>
-          {statusLabels[row.status]}
-        </span>
+        <Link
+          href={fromListHref(row.id, "history")}
+          prefetch={false}
+          id={`${cellId(row.id, "status")}-history`}
+          onNavigate={(event) =>
+            guardLink(event, `${cellId(row.id, "status")}-history`)
+          }
+          title={`${statusLabels[row.status]} · 版履歴を確認`}
+          className="flex min-w-0 items-center gap-1.5 hover:underline focus-visible:underline"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              stateColors[row.status],
+            )}
+          />
+          <span className="truncate">{statusLabels[row.status]}</span>
+        </Link>
       );
     return (
       <time
@@ -997,6 +1119,25 @@ export function ScreenListTable({
     }
   };
 
+  const quickProps = {
+    options: activeQuickOptions,
+    groups,
+    members: memberOptions,
+    memberStatus,
+    canAssign: canEdit,
+    disabled: pending,
+    onChange: updateQuickOptions,
+  };
+  const hiddenQuickColumns = quickOptionColumns.filter(
+    (column) => !visible.includes(column) && (column !== "assignee" || canEdit),
+  );
+  const quickActionColumn = visible.includes("status")
+    ? "status"
+    : visible.findLast(
+        (column) =>
+          column !== "title" &&
+          !quickOptionColumns.includes(column as QuickColumn),
+      );
   return (
     <section
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3 pt-0"
@@ -1026,214 +1167,8 @@ export function ScreenListTable({
         onRestore={drafts.restoreDraft}
         onDiscard={drafts.discardDraft}
       />
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Input
-          aria-label="画面一覧を検索"
-          placeholder="画面ID・名前・URLで検索"
-          value={searchValue}
-          disabled={pending || save.isPending || bulkSaving}
-          maxLength={200}
-          className="h-8 min-w-36 flex-1 sm:max-w-64"
-          onChange={(event) => changeFilter(() => onSearch(event.target.value))}
-        />
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm">
-              <ListFilterIcon /> フィルタ
-              {filterLabels.length > 0 && `（${filterLabels.length}）`}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            className="max-h-[min(26rem,70dvh)] w-[min(18rem,85vw)] space-y-3 overflow-auto p-3"
-          >
-            <label className="grid gap-1 text-xs">
-              画面種別
-              <select
-                className={filterInput}
-                value={screenKind}
-                onChange={(event) =>
-                  changeFilter(() => {
-                    setScreenKind(event.target.value);
-                    onPage(1);
-                  })
-                }
-              >
-                <option value="">すべて</option>
-                {Object.entries(screenKinds).map(([key, value]) => (
-                  <option key={key} value={key}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs">
-              レビュー・承認状態
-              <select
-                className={filterInput}
-                value={status}
-                onChange={(event) =>
-                  changeFilter(() => {
-                    setStatus(event.target.value);
-                    onPage(1);
-                  })
-                }
-              >
-                <option value="">すべて</option>
-                {Object.entries(statusLabels).map(([key, value]) => (
-                  <option key={key} value={key}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs">
-              担当者
-              <select
-                className={filterInput}
-                value={assignee}
-                onChange={(event) =>
-                  changeFilter(() => {
-                    setAssignee(event.target.value);
-                    onPage(1);
-                  })
-                }
-              >
-                <option value="">すべて</option>
-                <option value="0">未割り当て</option>
-                {(canEdit
-                  ? memberOptions
-                  : [
-                      ...new Map(
-                        rows.flatMap((row) =>
-                          row.assignee
-                            ? [[row.assignee.id, row.assignee] as const]
-                            : [],
-                        ),
-                      ).values(),
-                    ]
-                ).map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs">
-              機能グループ
-              <select
-                className={filterInput}
-                value={filterGroup}
-                onChange={(event) =>
-                  changeFilter(() => {
-                    setFilterGroup(event.target.value);
-                    onPage(1);
-                  })
-                }
-              >
-                <option value="">すべて</option>
-                {groups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={unclassified}
-                onChange={(event) =>
-                  changeFilter(() => onUnclassified(event.target.checked))
-                }
-              />{" "}
-              未分類のみ
-            </label>
-            <div className="flex items-center justify-between gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => changeFilter(clearFilters)}
-              >
-                条件をクリア
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                {listing.data?.total ?? 0}件
-              </span>
-            </div>
-          </PopoverContent>
-        </Popover>
-        <Button
-          size="sm"
-          variant={grouped ? "secondary" : "outline"}
-          aria-pressed={grouped}
-          onClick={() => changeFilter(() => setGrouped(!grouped))}
-        >
-          グループ化
-        </Button>
-        <ScreenColumnSettings
-          settings={settings}
-          fixed={[...pinned.keys()]}
-          onChange={changeSettings}
-          onChangeVisibility={(next) =>
-            changeFilter(() => changeSettings(next))
-          }
-        />
-        {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="一覧のその他の操作"
-              >
-                <EllipsisIcon />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  if (allowDeparture()) setPaste("");
-                }}
-              >
-                複数行を貼り付け
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {groupName && (
-          <span
-            className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
-            title={groupName}
-          >
-            機能グループ {groupName} の直接所属
-          </span>
-        )}
-        {groupName && filterLabels.length > 0 && <span>かつ</span>}
-        {filterLabels.map(({ label, clear }, index) => (
-          <Button
-            key={index}
-            size="sm"
-            variant="secondary"
-            className="h-6 max-w-48 px-1.5 text-xs"
-            aria-label={`${label}のフィルタを解除`}
-            onClick={() =>
-              changeFilter(() => {
-                clear();
-                onPage(1);
-              })
-            }
-          >
-            <span className="truncate">{label}</span>
-            <XIcon />
-          </Button>
-        ))}
-        {canEdit && <span>編集可能なセルをクリック</span>}
-      </div>
-      {checked.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-md border bg-muted/50 px-2 py-1.5 text-xs">
+      {checked.length ? (
+        <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-1.5 text-xs">
           <strong>{checked.length}件を選択中</strong>
           <span className="text-muted-foreground">表示ページのみ</span>
           {canEdit && (
@@ -1274,21 +1209,186 @@ export function ScreenListTable({
             コピー
           </Button>
           {canEdit && (
-            <DesignReviewRequestDialog
-              projectId={projectId}
-              defaults={checked.map((row) => ({ ...row, kind: "screen" }))}
-            />
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    ref={selectionMenu}
+                    aria-label="選択行のその他の操作"
+                  >
+                    その他 <EllipsisIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (allowDeparture()) setReviewSelection(true);
+                    }}
+                  >
+                    レビュー・承認を依頼
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (allowDeparture()) setPaste("");
+                    }}
+                  >
+                    複数行を貼り付け
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DesignReviewRequestDialog
+                projectId={projectId}
+                defaults={checked.map((row) => ({ ...row, kind: "screen" }))}
+                controlled={{
+                  open: reviewSelection,
+                  onOpenChange: setReviewSelection,
+                  restoreFocus: () => selectionMenu.current?.focus(),
+                }}
+              />
+            </>
           )}
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto"
             onClick={() => setSelected(new Set())}
           >
             <XIcon /> 解除
           </Button>
         </div>
+      ) : (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Input
+            aria-label="画面一覧を検索"
+            placeholder="画面ID・名前・URLで検索"
+            value={searchValue}
+            disabled={pending || save.isPending || bulkSaving}
+            maxLength={200}
+            className="h-8 min-w-32 flex-1 sm:basis-1/3 sm:max-w-[32.5rem]"
+            onChange={(event) =>
+              changeFilter(() => onSearch(event.target.value))
+            }
+          />
+          <ScreenListFilters
+            value={{
+              screenKind,
+              status,
+              assignee,
+              group: filterGroup,
+              unclassified,
+            }}
+            count={filterLabels.length}
+            groups={groups}
+            owners={
+              canEdit
+                ? memberOptions
+                : [
+                    ...new Map(
+                      rows.flatMap((row) =>
+                        row.assignee
+                          ? [[row.assignee.id, row.assignee] as const]
+                          : [],
+                      ),
+                    ).values(),
+                  ]
+            }
+            onApply={(filter) => {
+              if (!allowDeparture()) return false;
+              setSelected(new Set());
+              setScreenKind(filter.screenKind);
+              setStatus(filter.status);
+              setAssignee(filter.assignee);
+              setFilterGroup(filter.group);
+              onPage(1);
+              if (filter.unclassified !== unclassified)
+                onUnclassified(filter.unclassified);
+              return true;
+            }}
+          />
+          <Button
+            size="sm"
+            variant={grouped ? "secondary" : "outline"}
+            aria-pressed={grouped}
+            onClick={() => changeFilter(() => setGrouped(!grouped))}
+          >
+            {grouped && <CheckIcon />} グループ化
+          </Button>
+          <ScreenColumnSettings
+            settings={settings}
+            fixed={[...pinned.keys()]}
+            onChange={changeSettings}
+            onChangeVisibility={(next) =>
+              changeFilter(() => changeSettings(next))
+            }
+          />
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="一覧のその他の操作"
+                >
+                  <EllipsisIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => {
+                    if (allowDeparture()) setPaste("");
+                  }}
+                >
+                  複数行を貼り付け
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       )}
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        {groupName && (
+          <span
+            className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
+            title={groupName}
+          >
+            機能グループ {groupName} の直接所属
+          </span>
+        )}
+        {groupName && filterLabels.length > 0 && <span>かつ</span>}
+        {filterLabels.map(({ label, clear }, index) => (
+          <Button
+            key={index}
+            size="sm"
+            variant="secondary"
+            className="h-6 max-w-48 px-1.5 text-xs"
+            aria-label={`${label}のフィルタを解除`}
+            onClick={() =>
+              changeFilter(() => {
+                clear();
+                onPage(1);
+              })
+            }
+          >
+            <span className="truncate">{label}</span>
+            <XIcon />
+          </Button>
+        ))}
+        {filterLabels.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onClick={() => changeFilter(clearFilters)}
+          >
+            フィルタをすべて解除
+          </Button>
+        )}
+        {canEdit && (
+          <span>編集可能なセルをクリック · 画面IDから詳細を開く</span>
+        )}
+      </div>
       {batch.edits.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
           <span>
@@ -1440,6 +1540,7 @@ export function ScreenListTable({
         <div
           ref={viewport}
           className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain rounded-md border"
+          style={{ scrollPaddingInlineStart: nextOffset }}
           role="region"
           aria-label="画面一覧の表"
           tabIndex={0}
@@ -1519,6 +1620,7 @@ export function ScreenListTable({
                       "relative border-b px-2 pr-3 text-start font-medium",
                       sticky(id, true),
                     )}
+                    data-screen-column-header={id}
                     aria-sort={
                       sort === id
                         ? direction === "asc"
@@ -1568,7 +1670,7 @@ export function ScreenListTable({
                       aria-orientation="vertical"
                       aria-valuenow={widthOf(id)}
                       aria-valuemin={72}
-                      aria-valuemax={640}
+                      aria-valuemax={Math.max(640, widthOf(id))}
                       aria-label={`${screenColumns[id].label}をリサイズ`}
                       className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none border-r border-border hover:border-ring focus-visible:outline-2 focus-visible:outline-ring"
                       onKeyDown={(event) => {
@@ -1634,7 +1736,12 @@ export function ScreenListTable({
                 )}
                 {entries.map((row) => (
                   <tr key={row.id} data-screen-row={row.id} className="h-11">
-                    <td className="sticky left-0 z-[2] border-b bg-background text-center">
+                    <td
+                      className={cn(
+                        "sticky left-0 z-[2] border-b bg-background text-center",
+                        selected.has(row.id) && "bg-(--status-info-bg)",
+                      )}
+                    >
                       <input
                         type="checkbox"
                         aria-label={`${row.title}を選択`}
@@ -1664,9 +1771,9 @@ export function ScreenListTable({
                             writable ? (tab === id ? 0 : -1) : undefined
                           }
                           className={cn(
-                            "group/cell border-b border-l px-2 align-middle whitespace-nowrap",
+                            "group/cell border-b border-b-border/75 border-l border-l-border/45 px-2 align-middle whitespace-nowrap",
                             sticky(column),
-                            selected.has(row.id) && "bg-muted",
+                            selected.has(row.id) && "bg-(--status-info-bg)",
                             draftById.has(row.id) && "bg-primary/5",
                             writable &&
                               "cursor-text hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
@@ -1743,58 +1850,68 @@ export function ScreenListTable({
             )}
             {canCreate && (
               <tfoot className="sticky bottom-0 z-[3] bg-muted">
-                <tr className="h-11">
-                  <td className="sticky left-0 z-[2] border-t bg-muted text-center text-muted-foreground">
-                    <PlusIcon size={14} className="mx-auto" />
+                <tr className="h-11" data-screen-quick-row>
+                  <td className="sticky left-0 z-[2] border-t bg-muted text-center">
+                    <ScreenListQuickOptions
+                      {...quickProps}
+                      columns={hiddenQuickColumns}
+                    />
                   </td>
                   {visible.map((column) => (
                     <td
                       key={column}
                       style={offset(column)}
+                      data-screen-quick-column={column}
                       className={cn(
-                        "border-t border-l px-2",
+                        "border-t border-l border-l-border/55 px-2",
                         pinned.has(column) && "sticky z-[1] bg-muted",
                       )}
                     >
                       {column === "title" ? (
-                        <div className="flex min-w-0 items-center gap-1">
-                          <Input
-                            value={quickName}
-                            maxLength={200}
-                            aria-label="新しい画面名"
-                            placeholder="画面名を入力…"
-                            className="h-8 w-full min-w-0 px-1"
-                            readOnly={pending}
-                            onChange={(event) => {
-                              previousQuick.current = undefined;
-                              setQuickError(undefined);
-                              setQuickName(event.target.value);
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.key !== "Enter" || isComposing(event))
-                                return;
-                              event.preventDefault();
-                              void addQuick();
-                            }}
-                          />
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            className="shrink-0"
-                            aria-label="クイック登録で画面を追加"
-                            disabled={!quickName.trim() || pending}
-                            onClick={() => void addQuick()}
-                          >
-                            <PlusIcon />
-                          </Button>
-                        </div>
-                      ) : column === "groups" && groupName ? (
-                        <span
-                          className="block truncate text-xs text-muted-foreground"
-                          title={groupName}
+                        <Input
+                          ref={quickNameInput}
+                          value={quickName}
+                          maxLength={200}
+                          aria-label="新しい画面名"
+                          placeholder="画面名を入力…"
+                          className="h-8 w-full min-w-0"
+                          readOnly={pending}
+                          onChange={(event) => {
+                            previousQuick.current = undefined;
+                            setQuickError(undefined);
+                            setQuickName(event.target.value);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" || isComposing(event))
+                              return;
+                            event.preventDefault();
+                            void addQuick();
+                          }}
+                        />
+                      ) : column === quickActionColumn ? (
+                        <Button
+                          size="sm"
+                          className="h-7 max-w-full gap-1 px-1.5 text-xs"
+                          aria-label="クイック登録で画面を追加"
+                          disabled={
+                            !quickName.trim() ||
+                            pending ||
+                            save.isPending ||
+                            bulkSaving
+                          }
+                          onClick={() => void addQuick()}
                         >
-                          {groupName}
+                          <PlusIcon /> 追加
+                        </Button>
+                      ) : column === "id" ? (
+                        <span className="text-xs text-muted-foreground">
+                          新規
                         </span>
+                      ) : quickOptionColumns.includes(column as QuickColumn) ? (
+                        <ScreenListQuickOption
+                          {...quickProps}
+                          column={column as QuickColumn}
+                        />
                       ) : null}
                     </td>
                   ))}
