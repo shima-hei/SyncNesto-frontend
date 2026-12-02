@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -42,7 +43,7 @@ export function DocumentEditorPage({
     ? canUpdateDocument(currentProjectRole)
     : canCreateDocument(currentProjectRole);
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <WorkspaceFrame template="document">
       <PageHeader
         title={documentId ? "ドキュメント編集" : "ドキュメント登録"}
         description="Markdownで本文を作成できます。保存後に添付と関連付けを追加できます。"
@@ -56,6 +57,6 @@ export function DocumentEditorPage({
       ) : (
         <p role="alert">この操作を行う権限がありません。</p>
       )}
-    </div>
+    </WorkspaceFrame>
   );
 }

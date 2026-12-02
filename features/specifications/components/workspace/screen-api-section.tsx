@@ -22,10 +22,12 @@ export function ScreenApiSection({
   projectId,
   content,
   onEvent,
+  apiId,
 }: {
   projectId: number;
   content: ScreenSpecification;
   onEvent?: (eventId: string) => void;
+  apiId?: number;
 }) {
   const usage = new Map<
     number,
@@ -33,7 +35,12 @@ export function ScreenApiSection({
   >();
   for (const event of content.actions ?? [])
     for (const step of event.steps ?? []) {
-      if (step.kind !== "api" || !step.specification_id) continue;
+      if (
+        step.kind !== "api" ||
+        !step.specification_id ||
+        (apiId !== undefined && step.specification_id !== apiId)
+      )
+        continue;
       const id = step.specification_id;
       usage.set(id, [
         ...(usage.get(id) ?? []),
@@ -47,7 +54,7 @@ export function ScreenApiSection({
     }
   for (const field of content.fields ?? []) {
     const id = field.options_api_id;
-    if (id)
+    if (id && (apiId === undefined || apiId === id))
       usage.set(id, [
         ...(usage.get(id) ?? []),
         { key: `field:${field.id}`, name: `${field.name}の選択肢` },

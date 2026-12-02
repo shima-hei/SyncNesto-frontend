@@ -54,7 +54,7 @@ function subscribeHash(callback: () => void) {
 
 export function AppSidebar(props: Props) {
   return (
-    <aside className="sticky top-0 hidden h-svh w-16 shrink-0 overflow-y-auto border-r bg-sidebar text-sidebar-foreground md:flex md:flex-col md:px-1.5 lg:w-[4.5rem]">
+    <aside className="sticky top-0 hidden h-svh w-16 shrink-0 overflow-y-auto border-r bg-sidebar text-sidebar-foreground md:flex md:flex-col md:px-1.5">
       <AppNavigationLink
         href={props.scope === "system" ? "/system" : "/"}
         className="flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
@@ -170,9 +170,10 @@ function NavigationLinks({
               aria-current={active ? "page" : undefined}
               onClick={onSelect}
               title={title}
+              aria-label={title}
             >
               <Icon aria-hidden />
-              <span>{title}</span>
+              <span>{mobile ? title : title.replace(/^全体の/, "")}</span>
             </AppNavigationLink>
           </Button>
         );

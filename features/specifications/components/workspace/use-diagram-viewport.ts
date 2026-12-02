@@ -237,7 +237,22 @@ export function useDiagramViewport(
     };
   }, [apply, element, projectId, trackpad]);
 
+  const capture = useCallback(() => {
+    const at = current.current;
+    const size = area.current;
+    return () =>
+      apply(
+        {
+          zoom: at.zoom,
+          x: at.x + (area.current.width - size.width) / 2,
+          y: at.y + (area.current.height - size.height) / 2,
+        },
+        true,
+      );
+  }, [apply]);
+
   return {
+    capture,
     view,
     current,
     area,

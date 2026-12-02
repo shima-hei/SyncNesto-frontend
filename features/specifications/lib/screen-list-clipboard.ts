@@ -5,6 +5,7 @@ import type {
   ScreenListMember,
   ScreenListRow,
 } from "@/lib/api/generated/model";
+import { screenColumns, type ScreenColumn } from "./screen-list-columns";
 import { screenKinds } from "./workspace";
 
 const fields = {
@@ -25,6 +26,8 @@ const ignoredHeaders = new Set([
   "関連API",
   "レビュー・承認状態",
   "更新日時",
+  "項目数",
+  "未確定事項",
 ]);
 const MAX_ROWS = 100;
 const MAX_TEXT = 150_000;
@@ -33,21 +36,40 @@ export function copyScreenList(
   rows: ScreenListRow[],
   serializeStatus: (row: ScreenListRow) => string,
   formatUpdated: (row: ScreenListRow) => string,
+  columns: ScreenColumn[] = [
+    "id",
+    "title",
+    "screen_kind",
+    "route",
+    "groups",
+    "assignee",
+    "related_requirements",
+    "related_apis",
+    "status",
+    "updated_at",
+  ],
 ) {
   const table = [
-    [idHeader, ...Object.values(fields), ...ignoredHeaders],
-    ...rows.map((row) => [
-      `SCR-${String(row.id).padStart(4, "0")}`,
-      row.title,
-      screenKinds[row.screen_kind],
-      row.route,
-      row.groups.map((group) => group.name).join("、"),
-      row.assignee?.name ?? "",
-      row.related_requirements.map((item) => item.code).join("、"),
-      row.related_apis.map((item) => item.code).join("、"),
-      serializeStatus(row),
-      formatUpdated(row),
-    ]),
+    columns.map((id) => screenColumns[id].label),
+    ...rows.map((row) => {
+      const values: Record<ScreenColumn, string> = {
+        id: `SCR-${String(row.id).padStart(4, "0")}`,
+        title: row.title,
+        screen_kind: screenKinds[row.screen_kind],
+        route: row.route,
+        groups: row.groups.map((group) => group.name).join("、"),
+        assignee: row.assignee?.name ?? "",
+        related_requirements: row.related_requirements
+          .map((item) => item.code)
+          .join("、"),
+        related_apis: row.related_apis.map((item) => item.code).join("、"),
+        status: serializeStatus(row),
+        updated_at: formatUpdated(row),
+        field_count: String(row.field_count ?? 0),
+        pending_count: String(row.pending_count ?? 0),
+      };
+      return columns.map((id) => values[id]);
+    }),
   ];
   return toTsv(
     table.map((row) =>
@@ -80,11 +102,33 @@ export function readScreenListPaste(text: string, options: ClipboardOptions) {
     first.includes(fields.title) ||
     (first.length > 1 &&
       first.every((value) => headers.has(value) || ignoredHeaders.has(value)));
+  if (hasHeader) {
+    const unknown = first.filter(
+      (name) =>
+        name &&
+        name !== idHeader &&
+        !headers.has(name) &&
+        !ignoredHeaders.has(name),
+    );
+    if (unknown.length)
+      return {
+        edits,
+        errors: [`列名を確認してください（${unknown.join("、")}）。`],
+      };
+  }
   const order = hasHeader ? first.map((label) => headers.get(label)) : editable;
   const idColumn = hasHeader ? first.indexOf(idHeader) : -1;
   const body = (hasHeader ? rows.slice(1) : rows).filter((row) =>
     row.some((cell) => cell.trim()),
   );
+  if (
+    hasHeader &&
+    new Set(first.filter(Boolean)).size !== first.filter(Boolean).length
+  )
+    return {
+      edits,
+      errors: ["同じ列名が複数あります。列名を確認してください。"],
+    };
   if (body.length > MAX_ROWS)
     return { edits, errors: ["一度に貼り付けられるのは100行までです。"] };
   const targets = new Map(options.visibleRows.map((row) => [row.id, row]));

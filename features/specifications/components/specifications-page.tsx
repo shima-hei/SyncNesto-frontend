@@ -11,12 +11,10 @@ import {
   type FormEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  PanelLeftIcon,
-  PanelRightIcon,
-  PlusIcon,
-  ScanIcon,
-} from "lucide-react";
+import { PanelRightIcon, PlusIcon, ScanIcon } from "lucide-react";
+import type { ContextSidebarHandle } from "@/components/shared/layout/context-sidebar";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
+import { DesignContextSidebar } from "./workspace/design-context-sidebar";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -35,8 +33,8 @@ import {
   canCreateDocument,
   canUpdateDocument,
 } from "@/features/auth/utils/authorization";
+import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 import type {
@@ -70,6 +68,7 @@ import {
   designKey,
   readDesignCollections,
   readDesignDiagram,
+  saveScreenListEdits,
   savePlacements,
   saveScreenEdgePlacement,
   screenKinds,
@@ -85,22 +84,14 @@ import { DesignCanvas } from "./workspace/design-canvas";
 import { ScreenDiagramEditor } from "./workspace/screen-diagram-editor";
 import { ConstraintDetails } from "./workspace/design-details";
 import { DesignNodeList } from "./workspace/design-node-list";
-import {
-  useScreenPaneWidth,
-  useScreenViewPreference,
-} from "../lib/screen-view-preference";
+import { useScreenViewPreference } from "../lib/screen-view-preference";
 import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
+import { ScreenLayoutsView } from "./workspace/screen-layouts-view";
 import { ScreenListTable } from "./workspace/screen-list-table";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
 type View = "all" | Kind;
-const labels: Record<View, string> = {
-  all: "設計概要",
-  screen: kindLabels.screen,
-  api: kindLabels.api,
-  database: kindLabels.database,
-};
 const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
 
 export function SpecificationsPage({ projectId }: { projectId: number }) {
@@ -108,6 +99,7 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const raw = params.get("kind");
+  const { user } = useAuth();
   const kind: View =
     raw === "screen" || raw === "api" || raw === "database" ? raw : "all";
   const navigate = (updates: Record<string, string>) => {
@@ -121,37 +113,19 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
     });
   };
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <PageHeader title="設計" />
-      <nav
-        aria-label="設計ワークスペース"
-        className="flex flex-wrap gap-0.5 border-b"
-      >
-        {(Object.keys(labels) as View[]).map((tab) => (
-          <Button
-            asChild
-            key={tab}
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "rounded-none border-b-2 border-transparent",
-              kind === tab && "border-primary font-semibold text-primary",
-            )}
-          >
-            <Link
-              href={`${pathname}${tab === "all" ? "" : `?kind=${tab}`}`}
-              aria-current={kind === tab ? "page" : undefined}
-            >
-              {labels[tab]}
-            </Link>
-          </Button>
-        ))}
-      </nav>
+    <div className="flex min-w-0 flex-1 flex-col">
       {kind === "all" ? (
-        <DesignOverview projectId={projectId} />
+        <WorkspaceFrame
+          template="dashboard"
+          className="min-[1024px]:gap-4"
+          navigation={<DesignContextSidebar projectId={projectId} />}
+        >
+          <PageHeader title="設計概要" />
+          <DesignOverview projectId={projectId} />
+        </WorkspaceFrame>
       ) : (
         <DesignBrowser
-          key={kind}
+          key={`${user?.id ?? "unknown"}:${projectId}:${kind}`}
           projectId={projectId}
           kind={kind}
           initialGroup={params.get("group") ?? ""}
@@ -186,6 +160,7 @@ function DesignBrowser({
   onNavigate: (updates: Record<string, string>) => void;
 }) {
   const router = useRouter();
+  const sidebarRef = useRef<ContextSidebarHandle>(null);
   const cache = useQueryClient();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateDocument(currentProjectRole);
@@ -224,18 +199,6 @@ function DesignBrowser({
     x?: number;
     y?: number;
   } | null>(null);
-  const mobile = useIsMobile();
-  const [leftChoice, setLeft] = useScreenViewPreference<
-    "default" | "open" | "closed"
-  >(projectId, "workspace-tree", "default");
-  const [otherLeft, setOtherLeft] = useState(true);
-  const left =
-    kind === "screen"
-      ? leftChoice === "default"
-        ? !mobile
-        : leftChoice === "open"
-      : otherLeft;
-  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 208);
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [logical, setLogical] = useState(false);
@@ -251,12 +214,53 @@ function DesignBrowser({
     CollectionRead | "group" | "api_set" | "db_model" | null
   >(null);
   const view = initialView || (kind === "api" ? "tree" : "diagram");
-  const screenList = kind === "screen" && view === "list";
-  const screenId =
-    kind === "screen" && view === "diagram" ? focusScreen : undefined;
-  const collapsed =
-    kind === "screen" && view === "diagram" && !group && !screenId && !expanded;
-  const screenGraph = kind === "screen" && view === "diagram";
+  const isScreen = kind === "screen";
+  const screenView = view === "list" || view === "layouts" ? view : "diagram";
+  const screenGraph = isScreen && screenView === "diagram";
+  const listGuard = useRef<(() => boolean) | null>(null);
+  const [lastDiagram, setLastDiagram] = useState({
+    group: "",
+    screen: undefined as number | undefined,
+    expanded: false,
+  });
+  const [lastList, setLastList] = useState({
+    group: "",
+    unclassified: false,
+    visited: false,
+  });
+  if (
+    screenGraph &&
+    (lastDiagram.group !== group ||
+      lastDiagram.screen !== focusScreen ||
+      lastDiagram.expanded !== expanded)
+  )
+    setLastDiagram({ group, screen: focusScreen, expanded });
+  if (
+    isScreen &&
+    screenView === "list" &&
+    (!lastList.visited ||
+      lastList.group !== group ||
+      lastList.unclassified !== unclassified)
+  )
+    setLastList({ group, unclassified, visited: true });
+  const diagramGroup = screenGraph ? group : lastDiagram.group;
+  const screenId = screenGraph ? focusScreen : lastDiagram.screen;
+  const diagramExpanded = screenGraph ? expanded : lastDiagram.expanded;
+  const collapsed = isScreen && !diagramGroup && !screenId && !diagramExpanded;
+  const listGroup = screenView === "list" ? group : lastList.group;
+  const listUnclassified =
+    screenView === "list" ? unclassified : lastList.unclassified;
+  const [searchPreference, setScreenSearch] = useScreenViewPreference<string>(
+    projectId,
+    "list-search",
+    "",
+  );
+  const [listPage, setListPage] = useScreenViewPreference<number>(
+    projectId,
+    "list-page",
+    1,
+  );
+  const screenSearch = useDeferredValue(searchPreference);
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -278,36 +282,36 @@ function DesignBrowser({
     queryKey: [
       ...designKey(projectId),
       kind,
-      group,
+      isScreen ? diagramGroup : group,
       setId,
-      screenGraph ? null : search,
+      isScreen ? null : search,
       schema,
-      screenGraph ? null : page,
-      view === "diagram",
-      view === "layouts",
+      isScreen ? null : page,
+      isScreen || view === "diagram",
       screenId,
-      screenGraph && !collapsed && previewNodes,
+      isScreen && !collapsed && previewNodes,
     ],
     queryFn: ({ signal }) => {
       const params = {
         kind,
-        group_id: screenId ? undefined : group || undefined,
+        group_id: screenId
+          ? undefined
+          : (isScreen ? diagramGroup : group) || undefined,
         screen_id: screenId,
-        screen_kind: view === "layouts" ? ("layout" as const) : undefined,
-        thumbnails: screenGraph && !collapsed && previewNodes,
+        thumbnails: isScreen && !collapsed && previewNodes,
         collection_id: setId || undefined,
-        include_references: view === "diagram",
-        q: screenGraph ? undefined : search,
+        include_references: isScreen || view === "diagram",
+        q: isScreen ? undefined : search,
         namespace: kind === "database" ? schema : undefined,
-        page,
+        page: isScreen ? 1 : page,
         page_size: 50,
       };
-      return screenGraph
+      return isScreen
         ? readScreenGraph(projectId, params, signal)
         : readDesignDiagram(projectId, params, { signal });
     },
     retry: false,
-    enabled: !screenList && view !== "output",
+    enabled: isScreen || view !== "output",
   });
   const id = selected.size === 1 ? [...selected][0] : undefined;
   const nodes = graph.data?.nodes ?? [];
@@ -316,7 +320,6 @@ function DesignBrowser({
     (node) =>
       !outsidePage.has(node.id) &&
       (!group || node.group_ids?.includes(group)) &&
-      (view !== "layouts" || node.subtype === "layout") &&
       (!setId || node.collection_id === setId),
   );
   const matchingIds = new Set(matches.map((node) => node.id));
@@ -355,7 +358,7 @@ function DesignBrowser({
   const place = useMutation({
     mutationFn: (positions: PlacementInput[]) =>
       savePlacements(projectId, {
-        group_id: screenId ? null : group || null,
+        group_id: screenId ? null : (isScreen ? diagramGroup : group) || null,
         screen_id: screenId,
         placements: positions,
       }),
@@ -370,7 +373,7 @@ function DesignBrowser({
       route: ManualRoute | null;
     }) =>
       saveScreenEdgePlacement(projectId, {
-        group_id: screenId ? null : group || null,
+        group_id: screenId ? null : (isScreen ? diagramGroup : group) || null,
         screen_id: screenId,
         source_id: edge.source_id,
         transition_id: edge.id,
@@ -389,7 +392,25 @@ function DesignBrowser({
       asGroup: string;
     }) => {
       const { content } = initialValues(kind);
-      if (content.type === "screen" && view === "layouts")
+      if (isScreen && canEdit) {
+        const request = {
+          request_id: crypto.randomUUID(),
+          edits: [
+            {
+              title,
+              group_ids: asGroup ? [asGroup] : undefined,
+              screen_kind: (screenView === "layouts" ? "layout" : "other") as
+                "layout" | "other",
+            },
+          ],
+        };
+        const [created] = await saveScreenListEdits(projectId, request);
+        return {
+          row: created,
+          createdKind: screenView === "layouts" ? "layout" : "screen",
+        };
+      }
+      if (content.type === "screen" && screenView === "layouts")
         content.screen_kind = "layout";
       if (content.type === "api") {
         content.method = null;
@@ -444,7 +465,7 @@ function DesignBrowser({
       setName("");
       setCreation(null);
       if (
-        !screenGraph &&
+        !isScreen &&
         ((graph.data?.total ?? 0) >= 50 ||
           (q && !row.title.toLowerCase().includes(q.toLowerCase())))
       ) {
@@ -455,14 +476,7 @@ function DesignBrowser({
       await refresh();
     },
   });
-  const createLabel =
-    kind === "screen"
-      ? view === "layouts"
-        ? "共通レイアウトを追加"
-        : "画面を追加"
-      : kind === "api"
-        ? "APIを追加"
-        : "テーブルを追加";
+  const createLabel = kind === "api" ? "APIを追加" : "テーブルを追加";
   const saveName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (name.trim()) create.mutate({ title: name.trim(), asGroup: group });
@@ -487,13 +501,75 @@ function DesignBrowser({
       }}
     />
   );
-  if (screenGraph) {
+  if (isScreen) {
+    const newScreen = () =>
+      router.push(
+        `${specificationHref(projectId)}/new?kind=screen&from=list${listUnclassified ? "&unclassified=1" : ""}${listGroup && canEdit ? `&group=${encodeURIComponent(listGroup)}` : ""}`,
+      );
+    const addLayout = () => {
+      create.reset();
+      setCreation({});
+    };
     return (
       <ScreenDiagramEditor
         projectId={projectId}
-        groupId={group}
+        view={screenView}
+        groupId={diagramGroup}
         screenId={screenId}
-        expanded={expanded}
+        expanded={diagramExpanded}
+        listGroup={listGroup}
+        listUnclassified={listUnclassified}
+        listGuard={listGuard}
+        onListScopeChange={() => setListPage(1)}
+        alternate={
+          <>
+            {(lastList.visited || screenView === "list") && (
+              <div
+                className={
+                  screenView === "list"
+                    ? "flex min-h-0 flex-1 flex-col"
+                    : "hidden"
+                }
+              >
+                <ScreenListTable
+                  projectId={projectId}
+                  canEdit={canEdit}
+                  canCreate={canCreate}
+                  groups={groups}
+                  groupId={listGroup}
+                  unclassified={listUnclassified}
+                  onUnclassified={(value) => {
+                    setListPage(1);
+                    onNavigate({ unclassified: value ? "1" : "" });
+                  }}
+                  search={screenSearch}
+                  searchValue={searchPreference}
+                  onSearch={(value) => {
+                    setListPage(1);
+                    setScreenSearch(value);
+                  }}
+                  page={listPage}
+                  onPage={setListPage}
+                  onCreate={newScreen}
+                  navigationGuardRef={listGuard}
+                  active={screenView === "list"}
+                />
+              </div>
+            )}
+            {screenView === "layouts" && (
+              <ScreenLayoutsView
+                projectId={projectId}
+                canCreate={canCreate}
+                onCreate={addLayout}
+                createdId={
+                  create.data?.createdKind === "layout"
+                    ? create.data.row.id
+                    : undefined
+                }
+              />
+            )}
+          </>
+        }
         canEdit={canEdit}
         canCreate={canCreate}
         groups={groups}
@@ -508,7 +584,9 @@ function DesignBrowser({
           create.reset();
           setCreation({});
         }}
-        createdId={create.data?.row.id}
+        createdId={
+          create.data?.createdKind === "screen" ? create.data.row.id : undefined
+        }
         onPlace={(positions) => place.mutate(positions)}
         onRoute={(edge, route) => routeSave.mutateAsync({ edge, route })}
         busy={place.isPending || routeSave.isPending}
@@ -541,10 +619,15 @@ function DesignBrowser({
           >
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>画面追加</DialogTitle>
+                <DialogTitle>
+                  {screenView === "layouts"
+                    ? "共通レイアウトを追加"
+                    : "画面追加"}
+                </DialogTitle>
                 <DialogDescription>
-                  {groups.find((item) => item.id === group)?.name ?? "未分類"}
-                  に下書きを登録
+                  {screenView === "layouts"
+                    ? "共通レイアウトの下書きを登録します。"
+                    : `${groups.find((item) => item.id === group)?.name ?? "未分類"} に下書きを登録`}
                 </DialogDescription>
               </DialogHeader>
               <form className="space-y-3" onSubmit={saveName}>
@@ -590,70 +673,144 @@ function DesignBrowser({
       />
     );
   }
+  const navigation = (
+    <DesignContextSidebar
+      projectId={projectId}
+      kind={kind}
+      view={view}
+      locationKey={view}
+      sidebarRef={sidebarRef}
+      onNavigate={(event, href, nextKind, nextView) => {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+          return;
+        event.preventDefault();
+        if (nextKind === kind && nextView) onNavigate({ view: nextView });
+        else router.push(href, { scroll: false });
+      }}
+    >
+      {view !== "output" && (
+        <div className="space-y-2 px-2 py-2">
+          {searchInput}
+          {
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              機能グループ
+              <select
+                aria-label="機能グループ"
+                className={selectClass}
+                value={group}
+                onChange={(event) => {
+                  setPage(1);
+                  setGroup(event.target.value);
+                }}
+              >
+                <option value="">すべての機能</option>
+                {orderedGroups(groups).map(({ item, depth }) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >{`${"　".repeat(depth)}${item.name}`}</option>
+                ))}
+              </select>
+            </label>
+          }
+          {kind === "database" && (
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              スキーマで絞り込む
+              <Input
+                value={namespace}
+                maxLength={63}
+                placeholder="すべてのスキーマ"
+                onChange={(event) => {
+                  setNamespace(event.target.value);
+                  setPage(1);
+                  setSelected(new Set());
+                }}
+              />
+            </label>
+          )}
+          {canEdit && (
+            <div className="flex flex-wrap gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCollectionEditor("group")}
+              >
+                ＋ グループ
+              </Button>
+              {group && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setCollectionEditor(
+                      groups.find((item) => item.id === group) ?? null,
+                    )
+                  }
+                >
+                  編集
+                </Button>
+              )}
+            </div>
+          )}
+          {
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              {kind === "api" ? "API仕様セット" : "DBモデル"}
+              <select
+                className={selectClass}
+                value={setId}
+                onChange={(event) => {
+                  setSetId(event.target.value);
+                  setPage(1);
+                  setSelected(new Set());
+                }}
+              >
+                <option value="">すべて</option>
+                {sets.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+          {kind === "api" && (
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              分類
+              <select
+                className={selectClass}
+                value={apiSort}
+                onChange={(event) => setApiSort(event.target.value)}
+              >
+                <option value="path">パス</option>
+                <option value="tag">タグ</option>
+                <option value="group">機能グループ</option>
+              </select>
+            </label>
+          )}
+          {view !== "list" && (
+            <DesignNodeList
+              nodes={matches}
+              selected={selected}
+              onSelect={select}
+              sort={apiSort}
+              groups={groups}
+              kind={kind}
+            />
+          )}
+        </div>
+      )}
+    </DesignContextSidebar>
+  );
   const content = (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-        <div
-          className="flex flex-wrap items-center gap-1"
-          aria-label="設計の表示形式"
-        >
-          {(kind === "screen"
-            ? [
-                ["diagram", "画面構成・遷移"],
-                ["list", "画面一覧"],
-                ["layouts", "共通レイアウト"],
-              ]
-            : kind === "api"
-              ? [
-                  ["tree", "APIツリー"],
-                  ["output", "取込・出力"],
-                ]
-              : [
-                  ["diagram", "ER図"],
-                  ["list", "テーブル一覧"],
-                  ["dictionary", "データ辞書"],
-                  ["output", "DDL"],
-                ]
-          ).map(([key, label]) => (
-            <Button
-              key={key}
-              size="sm"
-              variant={view === key ? "secondary" : "ghost"}
-              aria-pressed={view === key}
-              onClick={() =>
-                onNavigate({
-                  view: key,
-                  ...(kind === "screen" && key === "layouts"
-                    ? { group: "", screen: "" }
-                    : {}),
-                })
-              }
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <h1 className="text-lg font-semibold">{kindLabels[kind]}</h1>
         <div className="flex flex-wrap items-center gap-1">
-          {!screenList && canEdit && reviewTargets.length > 0 && (
+          {canEdit && reviewTargets.length > 0 && (
             <DesignReviewRequestDialog
               projectId={projectId}
               defaults={reviewTargets}
             />
-          )}
-          {(view === "diagram" || kind === "screen") && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={kind === "screen" ? "画面構成ツリー" : "左ペイン"}
-              aria-pressed={left}
-              onClick={() =>
-                kind === "screen"
-                  ? setLeft(left ? "closed" : "open")
-                  : setOtherLeft(!left)
-              }
-            >
-              <PanelLeftIcon />
-            </Button>
           )}
           {view === "diagram" && (
             <>
@@ -684,7 +841,7 @@ function DesignBrowser({
           )}
         </div>
       </div>
-      {(creation || (view === "list" && !screenList)) && canCreate && (
+      {(creation || view === "list") && canCreate && (
         <form className="flex max-w-xl gap-2" onSubmit={saveName}>
           <Input
             aria-label="新しい設計の名前"
@@ -776,19 +933,19 @@ function DesignBrowser({
               onImported={() => void refresh()}
             />
           )}
-          {kind !== "screen" && (
+          {
             <DesignFormats
               key={setId}
               projectId={projectId}
               kind={kind}
               collectionId={setId || undefined}
             />
-          )}
+          }
         </div>
       ) : (
         <>
           {collections.error && <FormApiError error={collections.error} />}
-          {!screenList && graph.error ? (
+          {graph.error ? (
             <DataLoadError
               resourceName="設計"
               isRetrying={graph.isFetching}
@@ -798,208 +955,11 @@ function DesignBrowser({
             <div
               className={cn(
                 "min-w-0 overflow-hidden rounded-md border",
-                kind === "screen"
-                  ? "flex flex-col md:flex-row"
-                  : view !== "list" && "flex flex-col lg:flex-row",
+                view !== "list" && "flex flex-col lg:flex-row",
               )}
             >
-              {(kind === "screen" ? left : left || view !== "diagram") && (
-                <aside
-                  style={
-                    kind === "screen" && !mobile
-                      ? { width: treeSize.width }
-                      : undefined
-                  }
-                  onPointerUp={
-                    kind === "screen" ? treeSize.saveResize : undefined
-                  }
-                  className={cn(
-                    "min-w-0 space-y-3 bg-muted/20 p-3",
-                    kind === "screen"
-                      ? "border-b md:w-52 md:max-w-[45%] md:min-w-42 md:shrink-0 md:resize-x md:overflow-auto md:border-r md:border-b-0"
-                      : view !== "list" &&
-                          "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
-                    kind === "screen" &&
-                      view === "diagram" &&
-                      "max-h-[35dvh] overflow-auto md:max-h-[min(42rem,70dvh)]",
-                  )}
-                >
-                  {!screenList && searchInput}
-                  {kind !== "screen" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      機能グループ
-                      <select
-                        aria-label="機能グループ"
-                        className={selectClass}
-                        value={group}
-                        onChange={(event) => {
-                          setPage(1);
-                          setGroup(event.target.value);
-                        }}
-                      >
-                        <option value="">すべての機能</option>
-                        {orderedGroups(groups).map(({ item, depth }) => (
-                          <option
-                            key={item.id}
-                            value={item.id}
-                          >{`${"　".repeat(depth)}${item.name}`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {kind === "screen" && (
-                    <ScreenBrowserTree
-                      groups={groups}
-                      rows={
-                        view === "layouts"
-                          ? matches
-                          : nodes.filter((row) => !outsidePage.has(row.id))
-                      }
-                      openGroup={group}
-                      currentView={view}
-                      selected={selected}
-                      onGroup={(id) => {
-                        setPage(1);
-                        setGroup(id);
-                      }}
-                      onView={(next) => {
-                        setSelected(new Set());
-                        setEdge(undefined);
-                        setPage(1);
-                        onNavigate({
-                          view: next,
-                          group: "",
-                          screen: "",
-                          expanded: "",
-                          unclassified: "",
-                        });
-                      }}
-                      onUnclassified={() => {
-                        setPage(1);
-                        onNavigate({
-                          view: "list",
-                          group: "",
-                          screen: "",
-                          expanded: "",
-                          unclassified: "1",
-                        });
-                      }}
-                      onSelect={select}
-                      onOpen={(id) =>
-                        router.push(specificationHref(projectId, id))
-                      }
-                    />
-                  )}
-                  {kind === "database" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      スキーマで絞り込む
-                      <Input
-                        value={namespace}
-                        maxLength={63}
-                        placeholder="すべてのスキーマ"
-                        onChange={(event) => {
-                          setNamespace(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      />
-                    </label>
-                  )}
-                  {canEdit && (
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setCollectionEditor("group")}
-                      >
-                        ＋ グループ
-                      </Button>
-                      {group && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setCollectionEditor(
-                              groups.find((item) => item.id === group) ?? null,
-                            )
-                          }
-                        >
-                          編集
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  {kind !== "screen" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      {kind === "api" ? "API仕様セット" : "DBモデル"}
-                      <select
-                        className={selectClass}
-                        value={setId}
-                        onChange={(event) => {
-                          setSetId(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      >
-                        <option value="">すべて</option>
-                        {sets.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {kind === "api" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      分類
-                      <select
-                        className={selectClass}
-                        value={apiSort}
-                        onChange={(event) => setApiSort(event.target.value)}
-                      >
-                        <option value="path">パス</option>
-                        <option value="tag">タグ</option>
-                        <option value="group">機能グループ</option>
-                      </select>
-                    </label>
-                  )}
-                  {view !== "list" && kind !== "screen" && (
-                    <DesignNodeList
-                      nodes={matches}
-                      selected={selected}
-                      onSelect={select}
-                      sort={apiSort}
-                      groups={groups}
-                      kind={kind}
-                    />
-                  )}
-                </aside>
-              )}
               <div className="min-w-0 flex-1">
-                {screenList ? (
-                  <>
-                    <div className="max-w-sm px-3 pt-3">{searchInput}</div>
-                    <ScreenListTable
-                      projectId={projectId}
-                      canEdit={canEdit}
-                      canCreate={canCreate}
-                      groups={groups}
-                      groupId={group}
-                      unclassified={unclassified}
-                      onUnclassified={(value) => {
-                        setPage(1);
-                        onNavigate({
-                          group: "",
-                          unclassified: value ? "1" : "",
-                        });
-                      }}
-                      search={search}
-                      page={page}
-                      onPage={setPage}
-                    />
-                  </>
-                ) : graph.isPending || (collapsed && collections.isPending) ? (
+                {graph.isPending ? (
                   <p className="p-4" role="status">
                     設計を読み込み中…
                   </p>
@@ -1029,7 +989,10 @@ function DesignBrowser({
                       nodes={diagram}
                       edges={edgeList}
                       selected={selected}
-                      onSelect={select}
+                      onSelect={(id, multiple) => {
+                        select(id, multiple);
+                        if (!multiple) sidebarRef.current?.dismiss();
+                      }}
                       onEdge={(item) => {
                         setNewConnection(undefined);
                         setEdge(item);
@@ -1069,14 +1032,12 @@ function DesignBrowser({
                       </p>
                     )}
                   </>
-                ) : view === "tree" || view === "layouts" ? (
+                ) : view === "tree" ? (
                   <div className="space-y-3 p-4">
                     <p className="text-sm text-muted-foreground">
                       {active
                         ? active.title
-                        : view === "layouts"
-                          ? "左のツリーから共通レイアウトを選択してください。"
-                          : "左側のツリーからAPIを選択してください。"}
+                        : "左側のツリーからAPIを選択してください。"}
                     </p>
                     {active && (
                       <SpecificationPage
@@ -1257,159 +1218,33 @@ function DesignBrowser({
               )}
             </div>
           )}
-          {!screenList &&
-            !screenGraph &&
-            !!graph.data &&
-            graph.data.total > 50 && (
-              <DataPagination
-                page={page}
-                total={graph.data.total}
-                pageSize={50}
-                currentCount={matches.length}
-                onPageChange={setPage}
-              />
-            )}
+          {!!graph.data && graph.data.total > 50 && (
+            <DataPagination
+              page={page}
+              total={graph.data.total}
+              pageSize={50}
+              currentCount={matches.length}
+              onPageChange={setPage}
+            />
+          )}
         </>
       )}
     </div>
   );
-  return maximized ? (
-    <div
-      role="dialog"
-      aria-label="設計図の最大表示"
-      className="fixed inset-0 z-50 overflow-auto bg-background p-4"
+  return (
+    <WorkspaceFrame
+      template={
+        view === "list" || view === "dictionary" ? "collection" : "workspace"
+      }
+      navigation={navigation}
+      className={cn(
+        "isolate gap-2 min-[1024px]:gap-4",
+        maximized && "fixed inset-0 z-40 overflow-auto bg-background p-4",
+      )}
+      contentClassName="overflow-visible"
     >
       {content}
-    </div>
-  ) : (
-    content
-  );
-}
-
-function ScreenBrowserTree({
-  groups,
-  rows,
-  openGroup,
-  currentView,
-  selected,
-  onGroup,
-  onView,
-  onUnclassified,
-  onSelect,
-  onOpen,
-}: {
-  groups: CollectionRead[];
-  rows: DesignNode[];
-  openGroup: string;
-  currentView: string;
-  selected: Set<number>;
-  onGroup: (id: string) => void;
-  onView: (view: string) => void;
-  onUnclassified: () => void;
-  onSelect: (id: number, multiple?: boolean) => void;
-  onOpen: (id: number) => void;
-}) {
-  const activeGroups = new Set<string>();
-  let active = groups.find((item) => item.id === openGroup);
-  while (active && !activeGroups.has(active.id)) {
-    activeGroups.add(active.id);
-    active = groups.find((item) => item.id === active?.parent_id);
-  }
-  const items = (list: DesignNode[]) => (
-    <ul className="space-y-0.5">
-      {list.map((row) => (
-        <li key={row.id}>
-          <button
-            type="button"
-            aria-pressed={selected.has(row.id)}
-            onClick={(e) => onSelect(row.id, e.shiftKey)}
-            onDoubleClick={() => onOpen(row.id)}
-            className={cn(
-              "w-full rounded px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
-              selected.has(row.id) && "bg-accent font-semibold",
-            )}
-          >
-            <span className="font-mono text-[10px] text-muted-foreground">
-              {specificationCode(row)}
-            </span>{" "}
-            {row.title}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-  const branches = (parent: string | null): React.ReactNode =>
-    groups
-      .filter((group) => (group.parent_id ?? null) === parent)
-      .map((group) => (
-        <details open={activeGroups.has(group.id) || undefined} key={group.id}>
-          <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-medium hover:bg-accent">
-            {group.name}
-          </summary>
-          <div className="ml-2 border-l pl-1">
-            <button
-              type="button"
-              onClick={() => onGroup(group.id)}
-              className="w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-accent"
-            >
-              機能別の遷移図
-            </button>
-            {items(rows.filter((row) => row.group_ids?.includes(group.id)))}
-            {branches(group.id)}
-          </div>
-        </details>
-      ));
-  return (
-    <nav aria-label="画面構成" className="space-y-1">
-      <h2 className="px-2 text-sm font-semibold">画面構成</h2>
-      {(
-        [
-          ["diagram", "全体構成"],
-          ["list", "画面一覧"],
-          ["layouts", "共通レイアウト"],
-        ] as const
-      ).map(([key, title]) => (
-        <button
-          type="button"
-          key={key}
-          onClick={() => onView(key)}
-          className={cn(
-            "block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-accent",
-            currentView === key && !openGroup && "bg-accent font-semibold",
-          )}
-        >
-          {title}
-        </button>
-      ))}
-      {currentView === "layouts" ? (
-        items(rows)
-      ) : (
-        <div className="space-y-1 border-t pt-1">
-          {branches(null)}
-          <details
-            open={
-              rows.some(
-                (row) => selected.has(row.id) && !row.group_ids?.length,
-              ) || undefined
-            }
-          >
-            <summary className="cursor-pointer px-2 py-1.5 text-xs font-medium">
-              未分類
-            </summary>
-            <div className="ml-2 border-l pl-1">
-              <button
-                type="button"
-                onClick={onUnclassified}
-                className="w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-accent"
-              >
-                未分類の画面一覧
-              </button>
-              {items(rows.filter((row) => !row.group_ids?.length))}
-            </div>
-          </details>
-        </div>
-      )}
-    </nav>
+    </WorkspaceFrame>
   );
 }
 
