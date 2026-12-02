@@ -4,12 +4,14 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { ScreenListDraft } from "./screenListDraft";
 import type { ScreenListEditScreenKind } from "./screenListEditScreenKind";
 
 export interface ScreenListEdit {
   id?: number | null;
   version?: number | null;
   title?: string | null;
+  draft?: ScreenListDraft | null;
   route?: string | null;
   screen_kind?: ScreenListEditScreenKind;
   assignee_id?: number | null;

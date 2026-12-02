@@ -17,6 +17,10 @@ import type {
   ScreenListBatch,
   ScreenListRow,
 } from "@/lib/api/generated/model";
+import {
+  saveScreenListRows,
+  type ScreenListFailure,
+} from "../../lib/screen-list-bulk";
 import { specificationCode } from "../../lib/specification";
 import { saveScreenListEdits } from "../../lib/workspace";
 
@@ -27,12 +31,14 @@ export function ClassifyScreensDialog({
   projectId,
   rows,
   groups,
+  allowPartial = false,
   onClose,
   onSaved,
 }: {
   projectId: number;
   rows: Pick<ScreenListRow, "id" | "title" | "route" | "version" | "groups">[];
   groups: CollectionRead[];
+  allowPartial?: boolean;
   onClose: () => void;
   onSaved: (count: number) => Promise<void>;
 }) {
@@ -43,6 +49,16 @@ export function ClassifyScreensDialog({
   const [replace, setReplace] = useState(false);
   const [matchingOnly, setMatchingOnly] = useState(false);
   const request = useRef<ScreenListBatch | null>(null);
+  const [failed, setFailed] = useState<ScreenListFailure[]>([]);
+  const partial = useMutation({
+    mutationFn: (requests: ScreenListBatch[]) =>
+      saveScreenListRows(projectId, requests),
+    onSuccess: async ({ failed, saved }) => {
+      setFailed(failed);
+      if (saved) await onSaved(saved);
+      if (!failed.length) onClose();
+    },
+  });
   const save = useMutation({
     mutationFn: (command: ScreenListBatch) =>
       saveScreenListEdits(projectId, command),
@@ -51,6 +67,7 @@ export function ClassifyScreensDialog({
       onClose();
     },
   });
+  const pending = save.isPending || partial.isPending;
   const chosen = groups.find((group) => group.id === groupId);
   const options = groups.filter((group) =>
     matchText(group.name).includes(matchText(search)),
@@ -91,13 +108,13 @@ export function ClassifyScreensDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !save.isPending) onClose();
+        if (!open && !pending) onClose();
       }}
     >
       <DialogContent
         className="max-h-[90dvh] overflow-auto"
         onEscapeKeyDown={(event) => {
-          if (save.isPending) event.preventDefault();
+          if (pending) event.preventDefault();
         }}
       >
         <DialogHeader>
@@ -125,7 +142,7 @@ export function ClassifyScreensDialog({
                     size="sm"
                     variant="outline"
                     className="justify-self-start"
-                    disabled={save.isPending}
+                    disabled={pending}
                     onClick={() => {
                       setUseNew(false);
                       setSearch("");
@@ -159,7 +176,7 @@ export function ClassifyScreensDialog({
             size="sm"
             variant="ghost"
             className="justify-self-start"
-            disabled={save.isPending}
+            disabled={pending}
             onClick={() => setMatchingOnly(false)}
           >
             選択した{rows.length}画面すべてを対象にする
@@ -167,7 +184,7 @@ export function ClassifyScreensDialog({
         )}
         <fieldset
           className="grid min-w-0 gap-2 text-sm"
-          disabled={save.isPending}
+          disabled={pending || failed.length > 0}
         >
           <legend className="mb-1 font-medium">所属先</legend>
           <div className="flex flex-wrap gap-4">
@@ -239,7 +256,7 @@ export function ClassifyScreensDialog({
         </fieldset>
         <fieldset
           className="flex flex-wrap gap-4 text-sm"
-          disabled={save.isPending}
+          disabled={pending || failed.length > 0}
         >
           <legend className="mb-1 font-medium">現在の所属</legend>
           <label className="flex items-center gap-2">
@@ -269,24 +286,52 @@ export function ClassifyScreensDialog({
             1画面の所属先は40グループまでです。
           </p>
         )}
-        <FormApiError error={save.error} />
+        <FormApiError error={save.error ?? partial.error} />
+        {failed.length > 0 && (
+          <div role="alert" className="space-y-1 text-sm text-destructive">
+            <p>次の画面を更新できませんでした。</p>
+            <ul>
+              {failed.map(({ request, message }) => (
+                <li key={request.request_id}>
+                  {specificationCode({
+                    id: request.edits[0].id!,
+                    kind: "screen",
+                  })}
+                  　{message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="outline"
-            disabled={save.isPending}
+            disabled={pending}
             onClick={onClose}
           >
             キャンセル
           </Button>
           <Button
             disabled={
-              save.isPending ||
-              tooMany ||
-              !edits.length ||
-              (useNew ? !name.trim() : !chosen)
+              pending ||
+              (!failed.length &&
+                (tooMany || !edits.length || (useNew ? !name.trim() : !chosen)))
             }
             onClick={() => {
+              if (failed.length) {
+                partial.mutate(failed.map(({ request }) => request));
+                return;
+              }
+              if (allowPartial && !useNew) {
+                partial.mutate(
+                  edits.map((edit) => ({
+                    request_id: crypto.randomUUID(),
+                    edits: [edit],
+                  })),
+                );
+                return;
+              }
               const body = {
                 edits,
                 ...(useNew ? { new_group_name: name.trim() } : {}),
@@ -302,7 +347,11 @@ export function ClassifyScreensDialog({
               save.mutate(next);
             }}
           >
-            {save.isPending ? "保存中…" : `${edits.length}件に適用`}
+            {pending
+              ? "保存中…"
+              : failed.length
+                ? "失敗した画面を再試行"
+                : `${edits.length}件に適用`}
           </Button>
         </div>
       </DialogContent>

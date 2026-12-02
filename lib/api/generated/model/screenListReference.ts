@@ -10,4 +10,7 @@ export interface ScreenListReference {
   title: string;
   code: string;
   container_id?: number | null;
+  provisional?: boolean | null;
+  method?: string | null;
+  path?: string | null;
 }
