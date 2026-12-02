@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -66,7 +67,7 @@ export function ProjectListPage({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <WorkspaceFrame template="collection" contentClassName="gap-4">
       <PageHeader
         title={title}
         description={description}
@@ -114,6 +115,6 @@ export function ProjectListPage({
         isLoading={isLoading}
         onPageChange={setPage}
       />
-    </div>
+    </WorkspaceFrame>
   );
 }

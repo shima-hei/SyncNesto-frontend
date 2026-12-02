@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  KeyRoundIcon,
+  PlugIcon,
+  ShieldCheckIcon,
+  UserRoundIcon,
+} from "lucide-react";
+import { ContextSidebar } from "@/components/shared/layout/context-sidebar";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -70,8 +78,8 @@ function AccountForm({
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6">
+  const content = (
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="アカウント"
         description={
@@ -88,7 +96,7 @@ function AccountForm({
           このアカウントはMFAの対象外で、プロフィール・認証情報は変更できません。
         </p>
       ) : null}
-      <section className="flex flex-col gap-4">
+      <section id="profile" className="flex scroll-mt-16 flex-col gap-4">
         {!user.review_access_expires_at ? (
           <AccountAvatarSection user={user} />
         ) : null}
@@ -108,17 +116,68 @@ function AccountForm({
             </div>
             <AccountProfileForm key={user.version} user={user} />
           </section>
-          <AccountCredentialsSection
-            key={`credentials:${user.email}`}
-            user={user}
-          />
-          {!user.demo ? <MfaSecuritySection /> : null}
+          <div id="credentials" className="scroll-mt-16">
+            <AccountCredentialsSection
+              key={`credentials:${user.email}`}
+              user={user}
+            />
+          </div>
+          {!user.demo && (
+            <div id="security" className="scroll-mt-16">
+              <MfaSecuritySection />
+            </div>
+          )}
         </>
       ) : null}
       {mcpEnabled && !user.demo ? (
-        <McpConnections installUrl={mcpInstallUrl} />
+        <div id="integrations" className="scroll-mt-16">
+          <McpConnections installUrl={mcpInstallUrl} />
+        </div>
       ) : null}
     </div>
+  );
+  if (guestWorkspace) return content;
+
+  const sections = [
+    { id: "profile", label: "プロフィール", icon: UserRoundIcon },
+  ];
+  if (!user.review_access_expires_at) {
+    sections.push({
+      id: "credentials",
+      label: "ログイン情報",
+      icon: KeyRoundIcon,
+    });
+    if (!user.demo)
+      sections.push({
+        id: "security",
+        label: "追加認証",
+        icon: ShieldCheckIcon,
+      });
+  }
+  if (mcpEnabled && !user.demo)
+    sections.push({ id: "integrations", label: "外部連携", icon: PlugIcon });
+  const scope = [
+    user.demo?.id ?? "normal",
+    user.id,
+    tenant?.id ?? "account",
+    "account",
+  ].join(":");
+  return (
+    <WorkspaceFrame
+      template="settings"
+      className="isolate gap-2 min-[1024px]:gap-4"
+      navigation={
+        <ContextSidebar
+          key={scope}
+          scope={scope}
+          label="アカウント設定"
+          sticky
+          items={sections.map((item) => ({ ...item, href: `#${item.id}` }))}
+        />
+      }
+    >
+      {content}
+    </WorkspaceFrame>
   );
 }
 

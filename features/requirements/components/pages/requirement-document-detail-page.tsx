@@ -1,5 +1,6 @@
 "use client";
 
+import { REQUIREMENT_DOCUMENT_TABS } from "../../lib/requirement-document-tabs";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import { requirementListHref } from "../../lib/requirement-entry";
@@ -74,15 +75,6 @@ type RequirementDocumentDetailPageProps = {
   projectId: number;
   documentId: number;
 };
-
-const REQUIREMENT_DOCUMENT_TABS = [
-  "overview",
-  "requirements",
-  "preview",
-  "issues",
-  "approvals",
-  "history",
-] as const;
 
 export function RequirementDocumentDetailPage({
   projectId,

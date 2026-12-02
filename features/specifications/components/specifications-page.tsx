@@ -11,12 +11,10 @@ import {
   type FormEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  PanelLeftIcon,
-  PanelRightIcon,
-  PlusIcon,
-  ScanIcon,
-} from "lucide-react";
+import { PanelRightIcon, PlusIcon, ScanIcon } from "lucide-react";
+import type { ContextSidebarHandle } from "@/components/shared/layout/context-sidebar";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
+import { DesignContextSidebar } from "./workspace/design-context-sidebar";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -94,12 +92,6 @@ import { ScreenListTable } from "./workspace/screen-list-table";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
 type View = "all" | Kind;
-const labels: Record<View, string> = {
-  all: "設計概要",
-  screen: kindLabels.screen,
-  api: kindLabels.api,
-  database: kindLabels.database,
-};
 const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
 
 export function SpecificationsPage({ projectId }: { projectId: number }) {
@@ -121,34 +113,16 @@ export function SpecificationsPage({ projectId }: { projectId: number }) {
     });
   };
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <PageHeader title="設計" />
-      <nav
-        aria-label="設計ワークスペース"
-        className="flex flex-wrap gap-0.5 border-b"
-      >
-        {(Object.keys(labels) as View[]).map((tab) => (
-          <Button
-            asChild
-            key={tab}
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "rounded-none border-b-2 border-transparent",
-              kind === tab && "border-primary font-semibold text-primary",
-            )}
-          >
-            <Link
-              href={`${pathname}${tab === "all" ? "" : `?kind=${tab}`}`}
-              aria-current={kind === tab ? "page" : undefined}
-            >
-              {labels[tab]}
-            </Link>
-          </Button>
-        ))}
-      </nav>
+    <div className="flex min-w-0 flex-1 flex-col">
       {kind === "all" ? (
-        <DesignOverview projectId={projectId} />
+        <WorkspaceFrame
+          template="dashboard"
+          className="min-[1024px]:gap-4"
+          navigation={<DesignContextSidebar projectId={projectId} />}
+        >
+          <PageHeader title="設計概要" />
+          <DesignOverview projectId={projectId} />
+        </WorkspaceFrame>
       ) : (
         <DesignBrowser
           key={`${user?.id ?? "unknown"}:${projectId}:${kind}`}
@@ -186,6 +160,7 @@ function DesignBrowser({
   onNavigate: (updates: Record<string, string>) => void;
 }) {
   const router = useRouter();
+  const sidebarRef = useRef<ContextSidebarHandle>(null);
   const cache = useQueryClient();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateDocument(currentProjectRole);
@@ -224,7 +199,6 @@ function DesignBrowser({
     x?: number;
     y?: number;
   } | null>(null);
-  const [left, setOtherLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const [logical, setLogical] = useState(false);
@@ -699,57 +673,144 @@ function DesignBrowser({
       />
     );
   }
+  const navigation = (
+    <DesignContextSidebar
+      projectId={projectId}
+      kind={kind}
+      view={view}
+      locationKey={view}
+      sidebarRef={sidebarRef}
+      onNavigate={(event, href, nextKind, nextView) => {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+          return;
+        event.preventDefault();
+        if (nextKind === kind && nextView) onNavigate({ view: nextView });
+        else router.push(href, { scroll: false });
+      }}
+    >
+      {view !== "output" && (
+        <div className="space-y-2 px-2 py-2">
+          {searchInput}
+          {
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              機能グループ
+              <select
+                aria-label="機能グループ"
+                className={selectClass}
+                value={group}
+                onChange={(event) => {
+                  setPage(1);
+                  setGroup(event.target.value);
+                }}
+              >
+                <option value="">すべての機能</option>
+                {orderedGroups(groups).map(({ item, depth }) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >{`${"　".repeat(depth)}${item.name}`}</option>
+                ))}
+              </select>
+            </label>
+          }
+          {kind === "database" && (
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              スキーマで絞り込む
+              <Input
+                value={namespace}
+                maxLength={63}
+                placeholder="すべてのスキーマ"
+                onChange={(event) => {
+                  setNamespace(event.target.value);
+                  setPage(1);
+                  setSelected(new Set());
+                }}
+              />
+            </label>
+          )}
+          {canEdit && (
+            <div className="flex flex-wrap gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCollectionEditor("group")}
+              >
+                ＋ グループ
+              </Button>
+              {group && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setCollectionEditor(
+                      groups.find((item) => item.id === group) ?? null,
+                    )
+                  }
+                >
+                  編集
+                </Button>
+              )}
+            </div>
+          )}
+          {
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              {kind === "api" ? "API仕様セット" : "DBモデル"}
+              <select
+                className={selectClass}
+                value={setId}
+                onChange={(event) => {
+                  setSetId(event.target.value);
+                  setPage(1);
+                  setSelected(new Set());
+                }}
+              >
+                <option value="">すべて</option>
+                {sets.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+          {kind === "api" && (
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              分類
+              <select
+                className={selectClass}
+                value={apiSort}
+                onChange={(event) => setApiSort(event.target.value)}
+              >
+                <option value="path">パス</option>
+                <option value="tag">タグ</option>
+                <option value="group">機能グループ</option>
+              </select>
+            </label>
+          )}
+          {view !== "list" && (
+            <DesignNodeList
+              nodes={matches}
+              selected={selected}
+              onSelect={select}
+              sort={apiSort}
+              groups={groups}
+              kind={kind}
+            />
+          )}
+        </div>
+      )}
+    </DesignContextSidebar>
+  );
   const content = (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-        <div
-          className="flex flex-wrap items-center gap-1"
-          aria-label="設計の表示形式"
-        >
-          {(kind === "api"
-            ? [
-                ["tree", "APIツリー"],
-                ["output", "取込・出力"],
-              ]
-            : [
-                ["diagram", "ER図"],
-                ["list", "テーブル一覧"],
-                ["dictionary", "データ辞書"],
-                ["output", "DDL"],
-              ]
-          ).map(([key, label]) => (
-            <Button
-              key={key}
-              size="sm"
-              variant={view === key ? "secondary" : "ghost"}
-              aria-pressed={view === key}
-              onClick={() =>
-                onNavigate({
-                  view: key,
-                })
-              }
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <h1 className="text-lg font-semibold">{kindLabels[kind]}</h1>
         <div className="flex flex-wrap items-center gap-1">
           {canEdit && reviewTargets.length > 0 && (
             <DesignReviewRequestDialog
               projectId={projectId}
               defaults={reviewTargets}
             />
-          )}
-          {view === "diagram" && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="左ペイン"
-              aria-pressed={left}
-              onClick={() => setOtherLeft(!left)}
-            >
-              <PanelLeftIcon />
-            </Button>
           )}
           {view === "diagram" && (
             <>
@@ -897,123 +958,6 @@ function DesignBrowser({
                 view !== "list" && "flex flex-col lg:flex-row",
               )}
             >
-              {(left || view !== "diagram") && (
-                <aside
-                  className={cn(
-                    "min-w-0 space-y-3 bg-muted/20 p-3",
-                    view !== "list" &&
-                      "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
-                  )}
-                >
-                  {searchInput}
-                  {
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      機能グループ
-                      <select
-                        aria-label="機能グループ"
-                        className={selectClass}
-                        value={group}
-                        onChange={(event) => {
-                          setPage(1);
-                          setGroup(event.target.value);
-                        }}
-                      >
-                        <option value="">すべての機能</option>
-                        {orderedGroups(groups).map(({ item, depth }) => (
-                          <option
-                            key={item.id}
-                            value={item.id}
-                          >{`${"　".repeat(depth)}${item.name}`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  }
-                  {kind === "database" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      スキーマで絞り込む
-                      <Input
-                        value={namespace}
-                        maxLength={63}
-                        placeholder="すべてのスキーマ"
-                        onChange={(event) => {
-                          setNamespace(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      />
-                    </label>
-                  )}
-                  {canEdit && (
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setCollectionEditor("group")}
-                      >
-                        ＋ グループ
-                      </Button>
-                      {group && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setCollectionEditor(
-                              groups.find((item) => item.id === group) ?? null,
-                            )
-                          }
-                        >
-                          編集
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  {
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      {kind === "api" ? "API仕様セット" : "DBモデル"}
-                      <select
-                        className={selectClass}
-                        value={setId}
-                        onChange={(event) => {
-                          setSetId(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      >
-                        <option value="">すべて</option>
-                        {sets.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  }
-                  {kind === "api" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      分類
-                      <select
-                        className={selectClass}
-                        value={apiSort}
-                        onChange={(event) => setApiSort(event.target.value)}
-                      >
-                        <option value="path">パス</option>
-                        <option value="tag">タグ</option>
-                        <option value="group">機能グループ</option>
-                      </select>
-                    </label>
-                  )}
-                  {view !== "list" && (
-                    <DesignNodeList
-                      nodes={matches}
-                      selected={selected}
-                      onSelect={select}
-                      sort={apiSort}
-                      groups={groups}
-                      kind={kind}
-                    />
-                  )}
-                </aside>
-              )}
               <div className="min-w-0 flex-1">
                 {graph.isPending ? (
                   <p className="p-4" role="status">
@@ -1045,7 +989,10 @@ function DesignBrowser({
                       nodes={diagram}
                       edges={edgeList}
                       selected={selected}
-                      onSelect={select}
+                      onSelect={(id, multiple) => {
+                        select(id, multiple);
+                        if (!multiple) sidebarRef.current?.dismiss();
+                      }}
                       onEdge={(item) => {
                         setNewConnection(undefined);
                         setEdge(item);
@@ -1284,16 +1231,20 @@ function DesignBrowser({
       )}
     </div>
   );
-  return maximized ? (
-    <div
-      role="dialog"
-      aria-label="設計図の最大表示"
-      className="fixed inset-0 z-50 overflow-auto bg-background p-4"
+  return (
+    <WorkspaceFrame
+      template={
+        view === "list" || view === "dictionary" ? "collection" : "workspace"
+      }
+      navigation={navigation}
+      className={cn(
+        "isolate gap-2 min-[1024px]:gap-4",
+        maximized && "fixed inset-0 z-40 overflow-auto bg-background p-4",
+      )}
+      contentClassName="overflow-visible"
     >
       {content}
-    </div>
-  ) : (
-    content
+    </WorkspaceFrame>
   );
 }
 

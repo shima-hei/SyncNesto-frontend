@@ -1,10 +1,12 @@
 "use client";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
+import { useListNavigation } from "@/hooks/use-list-navigation";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
@@ -27,6 +29,7 @@ import { documentKeys, documentsHref } from "../../lib/document";
 import { DocumentLoadError } from "../shared/document-feedback";
 
 export function DocumentsPage({ projectId }: { projectId: number }) {
+  const { withReturn } = useListNavigation(documentsHref(projectId));
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [search, setSearch] = useState(q);
@@ -38,7 +41,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
   });
   const items = query.data?.items ?? [];
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <WorkspaceFrame template="collection">
       <PageHeader
         title="ドキュメント"
         description="作業ガイドや議事録を、本文・添付・関連する業務とまとめて管理します。"
@@ -74,12 +77,12 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           {query.isPending ? (
             <TableListSkeleton widths={["w-48", "w-16", "w-28"]} />
           ) : (
-            <Table>
+            <Table className="min-w-[24rem] table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead>ドキュメント</TableHead>
-                  <TableHead>版</TableHead>
-                  <TableHead>更新日時</TableHead>
+                  <TableHead className="w-16">版</TableHead>
+                  <TableHead className="w-36">更新日時</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -88,8 +91,11 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                     <TableRow key={document.id}>
                       <TableCell>
                         <Link
-                          className="font-medium hover:underline break-words"
-                          href={documentsHref(projectId, document.id)}
+                          className="block truncate rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          title={document.title}
+                          href={withReturn(
+                            documentsHref(projectId, document.id),
+                          )}
                         >
                           {document.title}
                         </Link>
@@ -126,6 +132,6 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           />
         </>
       )}
-    </div>
+    </WorkspaceFrame>
   );
 }

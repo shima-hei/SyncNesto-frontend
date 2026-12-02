@@ -1,7 +1,8 @@
 "use client";
 
+import { WorkspaceInspector } from "@/components/shared/layout/workspace-inspector";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -129,10 +130,37 @@ export function CasesSection({
     queryKey: ["test-design-current", projectId, designId],
     queryFn: () => readDesign(projectId, designId),
   });
+  const caseTrigger = useRef<HTMLButtonElement | null>(null);
+  const caseRegion = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const openedInitialCase = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
+  const [pendingEvidence, setPendingEvidence] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const evidenceChanged = useCallback(
+    (executionId: string, pending: boolean) => {
+      setPendingEvidence((previous) => {
+        if (previous.has(executionId) === pending) return previous;
+        const next = new Set(previous);
+        if (pending) next.add(executionId);
+        else next.delete(executionId);
+        return next;
+      });
+    },
+    [],
+  );
+  const hasUnsaved = caseDirty || pendingEvidence.size > 0;
+  useEffect(() => {
+    if (!selected) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasUnsaved) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [selected, hasUnsaved]);
   const [conflict, setConflict] = useState<TestCaseRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
@@ -248,8 +276,31 @@ export function CasesSection({
       setReviewCase(current);
     }
   }
+  const selectedIndex = selected
+    ? filtered.findIndex(({ id }) => id === selected.id)
+    : -1;
+  const previousCase =
+    selectedIndex > 0 ? filtered[selectedIndex - 1] : undefined;
+  const nextCase = selectedIndex >= 0 ? filtered[selectedIndex + 1] : undefined;
+  const switchCase = (target: TestCaseRead) => {
+    const change = () => {
+      setCaseDirty(false);
+      setSelected(target);
+    };
+    if (hasUnsaved) {
+      confirm({
+        title: "未保存の実行情報があります",
+        description: "変更を破棄して別のテストケースを開きますか？",
+        confirmLabel: "破棄して切り替える",
+        destructive: true,
+        onConfirm: change,
+      });
+    } else {
+      change();
+    }
+  };
   return (
-    <section className="flex flex-col gap-4">
+    <section ref={caseRegion} tabIndex={-1} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm">
           現在の生成対象 {cases.filter((c) => c.active).length}件 /
@@ -443,7 +494,10 @@ export function CasesSection({
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setSelected(c)}
+                        onClick={(event) => {
+                          caseTrigger.current = event.currentTarget;
+                          setSelected(c);
+                        }}
                       >
                         詳細・結果
                       </Button>
@@ -515,7 +569,7 @@ export function CasesSection({
           </Button>
         </div>
       )}
-      <Dialog
+      <WorkspaceInspector
         open={!!selected}
         onOpenChange={(open) => {
           if (open || busy) return;
@@ -523,7 +577,7 @@ export function CasesSection({
             setSelected(null);
             setCaseDirty(false);
           };
-          if (caseDirty)
+          if (hasUnsaved)
             confirm({
               title: "未保存の実行情報があります",
               description: "変更を破棄して詳細を閉じますか？",
@@ -533,97 +587,122 @@ export function CasesSection({
             });
           else close();
         }}
+        contentKey={selected?.id}
+        actions={
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!previousCase || busy}
+              onClick={() => previousCase && switchCase(previousCase)}
+            >
+              前のケース
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!nextCase || busy}
+              onClick={() => nextCase && switchCase(nextCase)}
+            >
+              次のケース
+            </Button>
+          </div>
+        }
+        title="テストケースの詳細・実行結果"
+        description="設計内容は保存時に反映されます。実行結果と備考は保持されます。"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const trigger = caseTrigger.current;
+          (trigger?.isConnected ? trigger : caseRegion.current)?.focus({
+            preventScroll: true,
+          });
+        }}
       >
-        <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>テストケースの詳細・実行結果</DialogTitle>
-            <DialogDescription>
-              設計内容は保存時に反映されます。実行結果と備考は保持されます。
-            </DialogDescription>
-          </DialogHeader>
-          {selected && (
-            <>
-              {permissions.edit && onEditDesign && (
-                <div className="flex gap-2">
-                  {[false, true]
-                    .filter(
-                      (pattern) => !pattern || sourceOf(selected).pattern_table,
-                    )
-                    .map((pattern) => (
-                      <Button
-                        key={String(pattern)}
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          const source = sourceOf(selected);
-                          const tableId = pattern
-                            ? source.pattern_table?.id
-                            : undefined;
-                          const navigate = () => {
-                            setSelected(null);
-                            setCaseDirty(false);
-                            onEditDesign(source.item.id, tableId);
-                          };
-                          if (caseDirty)
-                            confirm({
-                              title: "未保存の実行情報があります",
-                              description: "変更を破棄して設計を編集しますか？",
-                              confirmLabel: "破棄して移動",
-                              destructive: true,
-                              onConfirm: navigate,
-                            });
-                          else navigate();
-                        }}
-                      >
-                        {pattern ? "パターン表を編集" : "元のテスト項目を編集"}
-                      </Button>
-                    ))}
-                </div>
-              )}
-              <CaseForm
-                key={`${selected.id}:${selected.version}`}
-                value={selected}
-                editable={permissions.execute}
-                busy={busy}
-                onDirty={() => setCaseDirty(true)}
-                onSave={(data) =>
-                  run(async () => {
-                    const next = await updateCase(
-                      projectId,
-                      designId,
-                      selected.id,
-                      data,
-                    );
-                    setSelected(next);
-                    setCaseDirty(false);
-                  })
-                }
-                onRefresh={
-                  selected.stale || !selected.active
-                    ? () => void openReview(selected)
-                    : undefined
-                }
-              />
-              <CaseExecutionHistory
-                projectId={projectId}
-                designId={designId}
-                caseId={selected.id}
-                version={selected.version}
-                editable={permissions.execute}
-                initialExecutionId={initialExecutionId}
-              />
-              <CaseIssues
-                key={selected.id}
-                projectId={projectId}
-                designId={designId}
-                testCase={selected}
-                source={sourceOf(selected)}
-                editable={permissions.execute}
-              />
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        {selected && (
+          <>
+            {permissions.edit && onEditDesign && (
+              <div className="flex flex-wrap gap-2">
+                {[false, true]
+                  .filter(
+                    (pattern) => !pattern || sourceOf(selected).pattern_table,
+                  )
+                  .map((pattern) => (
+                    <Button
+                      key={String(pattern)}
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        const source = sourceOf(selected);
+                        const tableId = pattern
+                          ? source.pattern_table?.id
+                          : undefined;
+                        const navigate = () => {
+                          setSelected(null);
+                          setCaseDirty(false);
+                          onEditDesign(source.item.id, tableId);
+                        };
+                        if (hasUnsaved)
+                          confirm({
+                            title: "未保存の実行情報があります",
+                            description: "変更を破棄して設計を編集しますか？",
+                            confirmLabel: "破棄して移動",
+                            destructive: true,
+                            onConfirm: navigate,
+                          });
+                        else navigate();
+                      }}
+                    >
+                      {pattern ? "パターン表を編集" : "元のテスト項目を編集"}
+                    </Button>
+                  ))}
+              </div>
+            )}
+            <CaseForm
+              key={`${selected.id}:${selected.version}`}
+              value={selected}
+              editable={permissions.execute}
+              busy={busy}
+              onDirty={() => setCaseDirty(true)}
+              onSave={(data) =>
+                run(async () => {
+                  const next = await updateCase(
+                    projectId,
+                    designId,
+                    selected.id,
+                    data,
+                  );
+                  setSelected(next);
+                  setCaseDirty(false);
+                })
+              }
+              onRefresh={
+                selected.stale || !selected.active
+                  ? () => void openReview(selected)
+                  : undefined
+              }
+            />
+            <CaseExecutionHistory
+              projectId={projectId}
+              designId={designId}
+              caseId={selected.id}
+              version={selected.version}
+              editable={permissions.execute}
+              initialExecutionId={initialExecutionId}
+              onPendingChange={evidenceChanged}
+            />
+            <CaseIssues
+              key={selected.id}
+              projectId={projectId}
+              designId={designId}
+              testCase={selected}
+              source={sourceOf(selected)}
+              editable={permissions.execute}
+            />
+          </>
+        )}
+      </WorkspaceInspector>
       <Dialog
         open={!!reviewCase}
         onOpenChange={(open) => {
@@ -688,7 +767,7 @@ export function CasesSection({
                   確認済みにしても、実行状態・実際の結果・備考は変更されません。
                 </p>
               )}
-              {caseDirty && (
+              {hasUnsaved && (
                 <p
                   role="status"
                   className="text-sm text-[var(--status-warning-fg)]"
@@ -710,7 +789,7 @@ export function CasesSection({
                     <Button
                       disabled={busy}
                       onClick={() => {
-                        if (caseDirty) {
+                        if (hasUnsaved) {
                           confirm({
                             title: "未保存の実行情報があります",
                             description:

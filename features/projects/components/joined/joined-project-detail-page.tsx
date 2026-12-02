@@ -14,6 +14,7 @@ import { RequirementTrace } from "./requirement-trace";
 import { ArrowUpRightIcon } from "lucide-react";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { NotificationSummary } from "@/components/shared/notifications/notification-summary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,7 +55,7 @@ export function JoinedProjectDetailPage({
 
   const data = overview.data;
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <WorkspaceFrame template="dashboard">
       <PageHeader title={project.name} description={project.project_code} />
 
       <ProjectObjectivesCard projectId={projectId} />
@@ -217,7 +218,7 @@ export function JoinedProjectDetailPage({
           />
         </dl>
       </section>
-    </div>
+    </WorkspaceFrame>
   );
 }
 
