@@ -20,5 +20,6 @@ export interface DesignEdge {
   condition?: string;
   mode?: DesignEdgeMode;
   common?: boolean;
+  event_pending?: boolean;
   route_placement?: ScreenEdgePlacementRead | null;
 }

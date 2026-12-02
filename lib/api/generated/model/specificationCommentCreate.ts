@@ -15,6 +15,7 @@ export interface SpecificationCommentCreate {
    * @maxLength 300
    */
   field_path: string;
+  parent_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 5000

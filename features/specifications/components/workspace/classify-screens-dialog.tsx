@@ -31,7 +31,7 @@ export function ClassifyScreensDialog({
   onSaved,
 }: {
   projectId: number;
-  rows: ScreenListRow[];
+  rows: Pick<ScreenListRow, "id" | "title" | "route" | "version" | "groups">[];
   groups: CollectionRead[];
   onClose: () => void;
   onSaved: (count: number) => Promise<void>;

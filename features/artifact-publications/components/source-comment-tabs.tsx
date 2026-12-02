@@ -30,11 +30,13 @@ export function SourceCommentTabs({
   internalRequest = 0,
   className,
   action,
+  onSharedDirty,
   children,
 }: Source & {
   internalRequest?: number;
   className?: string;
   action?: ReactNode;
+  onSharedDirty?: (dirty: boolean) => void;
   children: ReactNode;
 }) {
   const { user } = useAuth();
@@ -96,6 +98,7 @@ export function SourceCommentTabs({
               projectId={projectId}
               sourceKind={sourceKind}
               sourceId={sourceId}
+              onDirty={onSharedDirty}
             />
           ) : null}
         </TabsContent>
@@ -104,7 +107,22 @@ export function SourceCommentTabs({
   );
 }
 
-function FixedVersionComments({ projectId, sourceKind, sourceId }: Source) {
+function FixedVersionComments({
+  projectId,
+  sourceKind,
+  sourceId,
+  onDirty,
+}: Source & { onDirty?: (dirty: boolean) => void }) {
+  const [dirty, setDirty] = useState(false);
+  const onFormDirty = useCallback(
+    (value: boolean) => {
+      setDirty(value);
+      onDirty?.(value);
+    },
+    [onDirty],
+  );
+  const canDiscardDraft = () =>
+    !dirty || window.confirm("保存していない共有コメントを取り消しますか？");
   const selectId = useId();
   const content = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
@@ -162,7 +180,9 @@ function FixedVersionComments({ projectId, sourceKind, sourceId }: Source) {
           id={selectId}
           className="h-9 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 focus-visible:ring-2 focus-visible:ring-ring"
           value={selected?.id ?? ""}
-          onChange={(event) => setPublicationId(event.target.value)}
+          onChange={(event) => {
+            if (canDiscardDraft()) setPublicationId(event.target.value);
+          }}
         >
           <option value="">共有した固定版を選択</option>
           {value.items.map((item) => (
@@ -203,6 +223,7 @@ function FixedVersionComments({ projectId, sourceKind, sourceId }: Source) {
             key={selected.id}
             projectId={projectId}
             publicationId={selected.id}
+            onDirty={onDirty ? onFormDirty : undefined}
           />
         </>
       ) : null}

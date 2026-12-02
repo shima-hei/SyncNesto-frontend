@@ -15,8 +15,6 @@ export interface ScreenTransition {
   name?: string;
   /** @maxLength 5000 */
   description?: string;
-  /** @minimum 1 */
-  target_id: number;
   event_id?: string | null;
   /** @maxLength 200 */
   trigger?: string;
@@ -25,4 +23,6 @@ export interface ScreenTransition {
   mode?: ScreenTransitionMode;
   /** @maxLength 3000 */
   parameters?: string;
+  /** @minimum 1 */
+  target_id: number;
 }

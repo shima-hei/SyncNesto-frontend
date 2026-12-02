@@ -110,6 +110,7 @@ export type DesignReviewTarget = { path: string; quote?: DesignReviewQuote };
 export function reviewPathLabel(values: Values, path: string): string {
   const labels: Record<string, string> = {
     title: "設計書名",
+    screen: "画面全体",
     summary: "目的",
     path: "APIパス",
     method: "HTTPメソッド",

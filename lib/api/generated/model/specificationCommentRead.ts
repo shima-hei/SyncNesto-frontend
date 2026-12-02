@@ -13,6 +13,7 @@ export interface SpecificationCommentRead {
   author_name?: string;
   author_avatar_url?: string | null;
   field_path: string;
+  parent_id?: number | null;
   field_snapshot: string;
   quote_start?: number | null;
   specification_version: number;

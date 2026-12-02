@@ -72,5 +72,5 @@ export function useScreenPaneWidth(
     if (changedWidth >= 150 && changedWidth <= 720 && changedWidth !== width)
       setWidth(changedWidth);
   };
-  return { width, saveResize };
+  return { width, saveResize, setWidth };
 }

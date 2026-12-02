@@ -6,6 +6,7 @@
  */
 import type { ApiSpecification } from "./apiSpecification";
 import type { RelatedDraftCreateKind } from "./relatedDraftCreateKind";
+import type { ScreenTransitionInput } from "./screenTransitionInput";
 import type { SpecificationUpdate } from "./specificationUpdate";
 
 export interface RelatedDraftCreate {
@@ -28,4 +29,6 @@ export interface RelatedDraftCreate {
   step_id?: string | null;
   field_id?: string | null;
   api?: ApiSpecification | null;
+  transition?: ScreenTransitionInput | null;
+  create_transition_event?: boolean;
 }

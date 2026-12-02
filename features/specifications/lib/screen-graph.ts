@@ -109,7 +109,10 @@ export function groupOverview(
     });
     membership.set(node.id, assigned);
   }
-  const links = new Map<string, { edge: DesignEdge; count: number }>();
+  const links = new Map<
+    string,
+    { edge: DesignEdge; transitions: DesignEdge[] }
+  >();
   for (const edge of edges) {
     for (const source of membership.get(edge.source_id) ?? []) {
       for (const target of membership.get(edge.target_id) ?? []) {
@@ -121,7 +124,7 @@ export function groupOverview(
           continue;
         const key = `${source}:${target}`;
         const existing = links.get(key);
-        if (existing) existing.count++;
+        if (existing) existing.transitions.push(edge);
         else
           links.set(key, {
             edge: {
@@ -132,7 +135,7 @@ export function groupOverview(
               route_placement: null,
               mode: null,
             },
-            count: 1,
+            transitions: [edge],
           });
       }
     }
@@ -148,9 +151,33 @@ export function groupOverview(
       field_labels: pending ? [`未確定 ${pending}件`] : [],
       placement: null,
     })),
-    edges: [...links.values()].map(({ edge, count }) => ({
+    edges: [...links.values()].map(({ edge, transitions }) => ({
       ...edge,
-      name: `${count}件の遷移`,
+      name: `${transitions.length}件の遷移`,
     })),
+    transitions: new Map(
+      [...links].map(([key, value]) => [key, value.transitions]),
+    ),
   };
+}
+
+export async function readScreenCandidates(
+  projectId: number,
+  query: string,
+  signal?: AbortSignal,
+) {
+  const code = /^SCR-(\d{1,10})$/i.exec(query);
+  const id = code ? Number(code[1]) : 0;
+  const exact = id > 0 && id <= 2_147_483_647;
+  const result = await readDesignDiagram(
+    projectId,
+    {
+      kind: "screen",
+      q: exact ? undefined : query,
+      screen_id: exact ? id : undefined,
+      page_size: exact ? 1 : 30,
+    },
+    { signal },
+  );
+  return exact ? result.nodes.filter((node) => node.id === id) : result.nodes;
 }

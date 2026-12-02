@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
@@ -16,10 +17,18 @@ import {
   AppWindowIcon,
   ArrowRightIcon,
   GripIcon,
+  LayoutGridIcon,
+  Undo2Icon,
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
 } from "lucide-react";
+import { useDiagramViewport } from "./use-diagram-viewport";
+import {
+  fitPadding,
+  maximumZoom,
+  minimumZoom,
+} from "../../lib/screen-viewport";
 import { Button } from "@/components/ui/button";
 import { MarkdownImage } from "@/components/shared/forms/markdown-image";
 import { bodyImagePrefix } from "@/lib/markdown-body-images";
@@ -110,6 +119,7 @@ export function DesignCanvas({
   onActivate,
   previewNodes = false,
   viewScope = "fixed",
+  editor,
 }: {
   projectId: number;
   nodes: DiagramNode[];
@@ -133,10 +143,38 @@ export function DesignCanvas({
   onActivate?: (id: number) => boolean;
   previewNodes?: boolean;
   viewScope?: string;
+  editor?: {
+    mode: "select" | "pan" | "connect";
+    trackpad: boolean;
+    labels: boolean;
+    minimap: boolean;
+    focus: { id: number; token: number } | null;
+    edgeFocus?: boolean;
+    draftConnection?: { sourceId: number; targetId?: number };
+    routeHost: HTMLElement | null;
+    arrangementHost: HTMLElement | null;
+    onClear: () => void;
+    onRouteDirty: (dirty: boolean) => void;
+    onVisibleEdges: (keys: Set<string>) => void;
+    onCancelConnect: (callback: (() => boolean) | null) => void;
+    onCancelRoute: (callback: (() => void) | null) => void;
+  };
 }) {
   const markerId = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const isEditor = Boolean(editor);
+  const heldSpace = useRef(false);
+  const spacePanned = useRef(false);
+  const clickSource = useRef<number>(null);
+  const suppressClick = useRef(false);
+  const editorPan = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    start: Position;
+    moved: boolean;
+  }>(null);
   const drag = useRef<{
     x: number;
     y: number;
@@ -159,17 +197,17 @@ export function DesignCanvas({
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
   const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    screenDiagram ? projectId : 0,
+    screenDiagram && !isEditor ? projectId : 0,
     `zoom:${viewScope}`,
     1,
   );
   const [localZoom, setLocalZoom] = useState(1);
-  const zoom = screenDiagram
+  const legacyZoom = screenDiagram
     ? Math.min(1.8, Math.max(0.2, zoomPreference))
     : localZoom;
   const setZoom = screenDiagram ? saveZoom : setLocalZoom;
   const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    screenDiagram ? projectId : 0,
+    screenDiagram && !isEditor ? projectId : 0,
     `pan:${viewScope}`,
     "0,0",
   );
@@ -412,6 +450,7 @@ export function DesignCanvas({
     const y = Math.round((event.clientY - current.y) / zoom / step) * step;
     const next = shifted(current.positions, x, y);
     if (x || y) {
+      if (isEditor) suppressClick.current = true;
       if (!screenDiagram || legalScreenMove(positions, next)) save(next);
       else
         setLayoutError(
@@ -448,6 +487,7 @@ export function DesignCanvas({
   }
   function clearConnection() {
     connectionDrag.current = null;
+    clickSource.current = null;
     setConnection(null);
   }
   function updateConnection(event: PointerEvent<HTMLButtonElement>) {
@@ -474,10 +514,19 @@ export function DesignCanvas({
       event.clientX,
       event.clientY,
     );
-    if (target !== undefined || stage.current?.contains(underPointer))
+    if (
+      target !== undefined ||
+      (isEditor
+        ? viewport.current?.contains(underPointer)
+        : stage.current?.contains(underPointer))
+    )
       onConnect?.(drag.sourceId, target);
   }
   const fit = () => {
+    if (isEditor) {
+      navigation.fit();
+      return;
+    }
     const area = viewport.current;
     if (!area) return;
     setZoom(
@@ -569,10 +618,19 @@ export function DesignCanvas({
   const invalidManualRoutes = routes.filter(
     ({ manual, routed, auto }) => manual && !routed && auto,
   );
+  const priorityLabel =
+    editor && selectedEdge ? edgeKey(selectedEdge) : undefined;
   const labels = useMemo(
     () =>
       placeScreenLabels(
-        routes.flatMap(({ edge, auto }) =>
+        (priorityLabel
+          ? [...routes].sort(
+              (a, b) =>
+                Number(edgeKey(b.edge) === priorityLabel) -
+                Number(edgeKey(a.edge) === priorityLabel),
+            )
+          : routes
+        ).flatMap(({ edge, auto }) =>
           auto
             ? [
                 {
@@ -586,8 +644,127 @@ export function DesignCanvas({
         obstacles,
         textSizes,
       ),
-    [routes, obstacles, textSizes],
+    [routes, obstacles, textSizes, priorityLabel],
   );
+  const bounds = useMemo(() => {
+    if (!rectangles.size) return undefined;
+    const points = [
+      ...[
+        ...rectangles.values(),
+        ...(editor?.labels ? labels.values() : []),
+      ].flatMap(({ x, y, width, height }) => [
+        { x, y },
+        { x: x + width, y: y + height },
+      ]),
+      ...routes.flatMap(({ auto }) => auto?.points ?? []),
+    ];
+    const x = Math.min(...points.map((point) => point.x));
+    const y = Math.min(...points.map((point) => point.y));
+    return {
+      x,
+      y,
+      width: Math.max(...points.map((point) => point.x)) - x,
+      height: Math.max(...points.map((point) => point.y)) - y,
+    };
+  }, [rectangles, routes, labels, editor?.labels]);
+  const navigation = useDiagramViewport(
+    viewport,
+    isEditor ? projectId : 0,
+    viewScope,
+    bounds,
+    measured.size >= nodes.length,
+    editor?.trackpad ?? false,
+  );
+  const zoom = editor ? navigation.view.zoom : legacyZoom;
+  const { ready, reveal } = navigation;
+  const focus = editor?.focus;
+  const edgeFocus = editor?.edgeFocus;
+  const consumedFocus = useRef<typeof focus>(null);
+  const consumedEdge = useRef<string>(null);
+  useLayoutEffect(() => {
+    if (!ready) return;
+    if (!focus) consumedFocus.current = null;
+    else if (consumedFocus.current !== focus) {
+      const rect = rectangles.get(focus.id);
+      if (rect) {
+        consumedFocus.current = focus;
+        reveal(rect, viewport.current);
+      }
+    }
+    if (!edgeFocus || !selectedEdge) {
+      consumedEdge.current = null;
+      return;
+    }
+    const key = edgeKey(selectedEdge);
+    if (consumedEdge.current === key) return;
+    const points = routes.find(({ edge }) => edgeKey(edge) === key)?.auto
+      ?.points;
+    if (!points) return;
+    const x = Math.min(...points.map((point) => point.x));
+    const y = Math.min(...points.map((point) => point.y));
+    consumedEdge.current = key;
+    reveal(
+      {
+        x,
+        y,
+        width: Math.max(...points.map((point) => point.x)) - x,
+        height: Math.max(...points.map((point) => point.y)) - y,
+      },
+      viewport.current,
+    );
+  }, [focus, edgeFocus, ready, rectangles, reveal, routes, selectedEdge]);
+  const reportVisibleEdges = editor?.onVisibleEdges;
+  const visibleEdgeKeys = useMemo(
+    () =>
+      new Set(
+        routes.filter(({ auto }) => auto).map(({ edge }) => edgeKey(edge)),
+      ),
+    [routes],
+  );
+  useEffect(() => {
+    reportVisibleEdges?.(visibleEdgeKeys);
+  }, [reportVisibleEdges, visibleEdgeKeys]);
+  const reportCancel = editor?.onCancelConnect;
+  useEffect(() => {
+    if (!reportCancel) return;
+    reportCancel(() => {
+      if (!connectionDrag.current && clickSource.current === null) return false;
+      clearConnection();
+      return true;
+    });
+    return () => reportCancel(null);
+  }, [reportCancel]);
+  const incident = useMemo(
+    () =>
+      new Set(
+        routes.flatMap(({ edge }) =>
+          (
+            selectedEdge
+              ? edgeKey(edge) === edgeKey(selectedEdge)
+              : selected.has(edge.source_id) || selected.has(edge.target_id)
+          )
+            ? [edge.source_id, edge.target_id]
+            : [],
+        ),
+      ),
+    [routes, selected, selectedEdge],
+  );
+  const drawnPaths = useMemo(() => {
+    const valid = routes.filter(({ auto }) => auto);
+    return new Map(
+      valid.map(({ edge, auto }) => [
+        edgeKey(edge),
+        routes.length <= 300 && !offset
+          ? crossingPath(
+              auto!.points,
+              valid
+                .filter((item) => item.edge !== edge)
+                .map((item) => item.auto!.points),
+            )
+          : polylinePath(auto!.points),
+      ]),
+    );
+  }, [routes, offset]);
   const activeRoute = routes.find(
     ({ edge }) => selectedEdge && edgeKey(edge) === edgeKey(selectedEdge),
   );
@@ -595,13 +772,38 @@ export function DesignCanvas({
     selectedEdge && routeDraft?.key === edgeKey(selectedEdge)
       ? routeDraft.route
       : undefined;
-  const previewSource = connection && rectangles.get(connection.sourceId);
+  const reportRouteDirty = editor?.onRouteDirty;
+  useEffect(() => {
+    reportRouteDirty?.(Boolean(activeDraft));
+  }, [activeDraft, reportRouteDirty]);
+  const reportCancelRoute = editor?.onCancelRoute;
+  useEffect(() => {
+    if (!reportCancelRoute) return;
+    reportCancelRoute(() => {
+      setRouteDraft(undefined);
+      setRoutePreview(undefined);
+      setRouteError(undefined);
+    });
+    return () => reportCancelRoute(null);
+  }, [reportCancelRoute]);
+  const pendingTarget = editor?.draftConnection?.targetId;
+  const draftConnection =
+    editor?.draftConnection && pendingTarget !== undefined
+      ? {
+          ...point(pendingTarget),
+          sourceId: editor.draftConnection.sourceId,
+          targetId: pendingTarget,
+        }
+      : null;
+  const shownConnection = connection ?? draftConnection;
+  const previewSource =
+    shownConnection && rectangles.get(shownConnection.sourceId);
   const previewTarget =
-    connection?.targetId === undefined
+    shownConnection?.targetId === undefined
       ? undefined
-      : rectangles.get(connection.targetId);
+      : rectangles.get(shownConnection.targetId);
   const previewPath =
-    connection &&
+    shownConnection &&
     previewSource &&
     screenDiagram &&
     (previewTarget
@@ -609,7 +811,10 @@ export function DesignCanvas({
           ?.points
       : orthogonalPreview(
           previewSource,
-          { x: Math.round(connection.x), y: Math.round(connection.y) },
+          {
+            x: Math.round(shownConnection.x),
+            y: Math.round(shownConnection.y),
+          },
           obstacles,
         ));
 
@@ -664,15 +869,325 @@ export function DesignCanvas({
     }
   }
 
+  const crop =
+    bounds &&
+    (bounds.width * zoom + fitPadding * 2 > navigation.area.current.width + 1 ||
+      bounds.height * zoom + fitPadding * 2 >
+        navigation.area.current.height + 1);
+  const smallOverview =
+    zoom < 0.22 && nodes.length > 25 && !selected.size && !selectedEdge;
+  const zoomButton = (delta: number) =>
+    editor
+      ? navigation.zoomTo(navigation.current.current.zoom + delta)
+      : setZoom((value) => Math.min(1.8, Math.max(0.2, value + delta)));
+  function clickNode(id: number, multiple = false) {
+    if (editor?.mode === "connect" && onConnect && id > 0) {
+      if (clickSource.current !== null) {
+        const source = clickSource.current;
+        clearConnection();
+        onConnect(source, id);
+      } else if (!referenceIds.has(id)) {
+        const source = point(id);
+        clickSource.current = id;
+        setConnection({ ...source, sourceId: id });
+      }
+      return;
+    }
+    if (!onActivate?.(id)) onSelect(id, multiple);
+  }
+  const [routeEditing, setRouteEditing] = useState<string>();
+  const editingRoute =
+    !editor || (activeRoute && routeEditing === edgeKey(activeRoute.edge));
+  const canvasFeedback = (
+    <>
+      {layoutError && (
+        <p role="status" className="w-full text-xs">
+          {layoutError}
+        </p>
+      )}
+      {!!resolved?.repaired.size && (
+        <div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          重なっていた保存座標を表示上で補正しました。
+          {canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy || resolved.repaired.size > 100}
+              onClick={() =>
+                save(
+                  [...resolved.repaired]
+                    .filter((id) => !referenceIds.has(id))
+                    .map((id) => [id, point(id)]),
+                )
+              }
+            >
+              補正した位置を保存
+            </Button>
+          )}
+        </div>
+      )}
+      {invalidRoutes.length > 0 && (
+        <p role="status" className="w-full text-xs text-muted-foreground">
+          経路要確認 {invalidRoutes.length}
+          件。ノードを移動して経路を確保してください。
+        </p>
+      )}
+      {invalidManualRoutes.length > 0 && (
+        <p role="status" className="w-full text-xs text-muted-foreground">
+          保存済みの手動経路 {invalidManualRoutes.length}
+          件を確認してください。図には有効な自動経路を表示しています。
+        </p>
+      )}
+    </>
+  );
+  const routeTools = activeRoute && onRoute && (
+    <div className="flex w-full flex-wrap items-center gap-2 text-xs">
+      <span className="font-medium">
+        {activeRoute.edge.name || "遷移"}の接続経路
+      </span>
+      {activeRoute.manual && !activeRoute.routed && (
+        <span>手動経路は要確認です。自動経路を表示中です。</span>
+      )}
+      {routeError && <span role="alert">{routeError}</span>}
+      {activeRoute.auto && (
+        <>
+          <label className="flex items-center gap-1">
+            線分
+            <select
+              className="h-7 rounded border bg-background px-1"
+              disabled={busy}
+              value={Math.min(
+                segmentIndex,
+                activeRoute.auto.route.points.length - 2,
+              )}
+              onChange={(event) => setSegmentIndex(Number(event.target.value))}
+            >
+              {activeRoute.auto.route.points.slice(1).map((_, index) => (
+                <option key={index} value={index}>
+                  {index + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              const route = activeRoute.auto!.route;
+              const index = Math.min(segmentIndex, route.points.length - 2);
+              for (const distance of [24, -24, 12, -12]) {
+                const points = addBends(route.points, index, distance);
+                if (points === route.points) {
+                  setRouteError(
+                    "折れ点を追加できる長さの線分を選択してください。",
+                  );
+                  return;
+                }
+                if (editRoute({ ...route, points })) return;
+              }
+            }}
+          >
+            折れ点を追加
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              const route = activeRoute.auto!.route;
+              const index = Math.min(segmentIndex, route.points.length - 2);
+              const points = removeBends(route.points, index);
+              if (points === route.points)
+                setRouteError("選択した線分の折れ点は取り除けません。");
+              else editRoute({ ...route, points });
+            }}
+          >
+            折れ点を削除
+          </Button>
+        </>
+      )}
+      {routeUndo?.key === edgeKey(activeRoute.edge) && !activeDraft && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() =>
+            routeUndo.state === "after"
+              ? void saveRoute(routeUndo.before, "undo")
+              : void saveRoute(routeUndo.after, "redo")
+          }
+        >
+          {routeUndo.state === "after"
+            ? "経路保存を元に戻す"
+            : "経路保存をやり直す"}
+        </Button>
+      )}
+      {activeRoute.auto &&
+        (["source_port", "target_port"] as const).map((key) => (
+          <label className="flex items-center gap-1" key={key}>
+            {key === "source_port" ? "出発辺" : "到着辺"}
+            <select
+              className="h-7 rounded border bg-background px-1"
+              disabled={busy}
+              value={activeRoute.auto?.route[key] ?? "right"}
+              onChange={(event) => {
+                const port = event.target.value as Port;
+                const current = activeRoute.auto!.route;
+                const forced: [Port, Port] =
+                  key === "source_port"
+                    ? [port, current.target_port]
+                    : [current.source_port, port];
+                const next = routeConnection(
+                  activeRoute.from,
+                  activeRoute.to,
+                  obstacles,
+                  { lane: activeRoute.lane, ports: forced },
+                );
+                if (!next) {
+                  setRouteError("指定した辺に接続できる経路がありません。");
+                  return;
+                }
+                setRouteError(undefined);
+                setRouteDraft({
+                  key: edgeKey(activeRoute.edge),
+                  route: next.route,
+                });
+              }}
+            >
+              <option value="top">上</option>
+              <option value="right">右</option>
+              <option value="bottom">下</option>
+              <option value="left">左</option>
+            </select>
+          </label>
+        ))}
+      {activeDraft && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setRouteDraft(undefined);
+            setRouteError(undefined);
+          }}
+        >
+          取り消す
+        </Button>
+      )}
+      {(activeDraft || activeRoute.edge.route_placement?.route) && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void saveRoute(null)}
+        >
+          自動経路に戻す
+        </Button>
+      )}
+      <Button
+        size="sm"
+        disabled={busy || !activeDraft || !activeRoute.routed}
+        onClick={() => activeDraft && void saveRoute(activeDraft)}
+      >
+        経路を保存
+      </Button>
+    </div>
+  );
+  const arrange = (
+    <>
+      {canEdit && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="自動整列"
+          disabled={
+            busy || !nodes.length || nodes.length - referenceIds.size > 100
+          }
+          title={
+            screenDiagram
+              ? "この図で編集できる画面の配置を整列します。100画面を超える場合は機能別で整列してください。"
+              : undefined
+          }
+          onClick={() => {
+            const editable = nodes.filter((node) => !referenceIds.has(node.id));
+            setPreviousLayout(
+              new Map(editable.map((node) => [node.id, point(node.id)])),
+            );
+            const proposed =
+              defaults &&
+              resolveScreenPositions(
+                sizes,
+                defaults,
+                new Map(
+                  [...referenceIds]
+                    .filter((id) => positions.has(id))
+                    .map((id) => [id, point(id)]),
+                ),
+                vertical,
+              ).placed;
+            save(
+              editable.map((node, index) => [
+                node.id,
+                proposed?.get(node.id) ?? defaultPosition(index),
+              ]),
+            );
+          }}
+        >
+          {editor ? (
+            <>
+              <LayoutGridIcon />
+              <span className="hidden sm:inline">自動整列</span>
+            </>
+          ) : (
+            "自動整列"
+          )}
+        </Button>
+      )}
+      {canEdit && previousLayout && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="整列を元に戻す"
+          title="整列を元に戻す"
+          disabled={busy}
+          onClick={() => {
+            save(previousLayout);
+            setPreviousLayout(undefined);
+          }}
+        >
+          {editor ? (
+            <>
+              <Undo2Icon />
+              <span className="hidden sm:inline">整列を元に戻す</span>
+            </>
+          ) : (
+            "整列を元に戻す"
+          )}
+        </Button>
+      )}
+    </>
+  );
   return (
-    <div className="relative min-w-0 overflow-hidden bg-muted/25">
+    <div
+      className={cn(
+        "relative min-w-0 overflow-hidden bg-muted/25",
+        editor && "flex min-h-0 flex-1 flex-col",
+      )}
+    >
       <div
         ref={viewport}
-        className="h-[min(64dvh,46rem)] min-h-80 overflow-auto overscroll-contain"
+        className={cn(
+          editor
+            ? "relative min-h-0 flex-1 overflow-clip overscroll-contain bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"
+            : "h-[min(64dvh,46rem)] min-h-80 overflow-auto overscroll-contain",
+          editor?.mode === "pan" && "cursor-grab active:cursor-grabbing",
+          editor?.mode === "connect" && "cursor-crosshair",
+        )}
+        data-viewport-zoom={zoom}
         aria-label="設計図キャンバス"
         tabIndex={0}
         onScroll={
-          screenDiagram
+          screenDiagram && !editor
             ? (event) => {
                 const area = event.currentTarget;
                 clearTimeout(releaseScroll.current);
@@ -683,18 +1198,141 @@ export function DesignCanvas({
               }
             : undefined
         }
+        onKeyDown={
+          editor
+            ? (event) => {
+                if (event.key === " " && event.target === event.currentTarget) {
+                  event.preventDefault();
+                  heldSpace.current = true;
+                }
+              }
+            : undefined
+        }
+        onKeyUp={(event) => {
+          if (event.key !== " ") return;
+          if (spacePanned.current) event.preventDefault();
+          heldSpace.current = false;
+          spacePanned.current = false;
+        }}
+        onBlur={() => {
+          heldSpace.current = false;
+        }}
+        onPointerDownCapture={
+          editor
+            ? (event) => {
+                suppressClick.current = false;
+                if (
+                  event.button !== 1 &&
+                  (event.button !== 0 ||
+                    (!heldSpace.current && editor.mode !== "pan"))
+                ) {
+                  if (
+                    event.target === event.currentTarget ||
+                    event.target === stage.current
+                  )
+                    event.currentTarget.focus();
+                  return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                spacePanned.current = heldSpace.current;
+                editorPan.current = {
+                  id: event.pointerId,
+                  x: event.clientX,
+                  y: event.clientY,
+                  start: navigation.current.current,
+                  moved: false,
+                };
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }
+            : undefined
+        }
+        onPointerMove={
+          editor
+            ? (event) => {
+                const pan = editorPan.current;
+                if (pan?.id === event.pointerId) {
+                  const dx = event.clientX - pan.x,
+                    dy = event.clientY - pan.y;
+                  if (Math.hypot(dx, dy) >= 3) pan.moved = true;
+                  if (pan.moved)
+                    navigation.panTo({
+                      x: pan.start.x + dx,
+                      y: pan.start.y + dy,
+                    });
+                } else if (clickSource.current !== null && stage.current) {
+                  const rect = stage.current.getBoundingClientRect();
+                  setConnection({
+                    sourceId: clickSource.current,
+                    targetId: connectionTarget(event.clientX, event.clientY),
+                    x: (event.clientX - rect.left) / zoom,
+                    y: (event.clientY - rect.top) / zoom,
+                  });
+                }
+              }
+            : undefined
+        }
+        onLostPointerCapture={(event) => {
+          if (editorPan.current?.id === event.pointerId) {
+            suppressClick.current = true;
+            editorPan.current = null;
+          }
+        }}
+        onClickCapture={
+          editor
+            ? (event) => {
+                if (suppressClick.current && event.detail) {
+                  event.stopPropagation();
+                  suppressClick.current = false;
+                }
+              }
+            : undefined
+        }
+        onClick={
+          editor
+            ? (event) => {
+                if (
+                  event.target !== event.currentTarget &&
+                  event.target !== stage.current
+                )
+                  return;
+                if (clickSource.current !== null) {
+                  const source = clickSource.current;
+                  clearConnection();
+                  onConnect?.(source);
+                } else if (editor.mode === "select") editor.onClear();
+              }
+            : undefined
+        }
       >
         <div
-          className="relative"
-          style={{ width: width * zoom, height: height * zoom }}
+          className={editor ? "contents" : "relative"}
+          style={
+            editor ? undefined : { width: width * zoom, height: height * zoom }
+          }
         >
           <div
             ref={stage}
-            className="absolute origin-top-left touch-none bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"
-            style={{ width, height, transform: `scale(${zoom})` }}
+            className={cn(
+              "absolute top-0 left-0 origin-top-left touch-none",
+              !editor &&
+                "bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]",
+            )}
+            data-diagram-stage=""
+            style={
+              editor
+                ? {
+                    width,
+                    height,
+                    transform: `translate(${navigation.view.x}px, ${navigation.view.y}px) scale(${zoom})`,
+                    visibility: ready ? undefined : "hidden",
+                  }
+                : { width, height, transform: `scale(${zoom})` }
+            }
             onPointerDown={(event) => {
               const area = viewport.current;
               if (
+                editor ||
                 !area ||
                 event.target !== event.currentTarget ||
                 event.button !== 0
@@ -719,7 +1357,8 @@ export function DesignCanvas({
               pan.current = null;
             }}
             onDoubleClick={(event) => {
-              if (!canEdit || event.target !== event.currentTarget) return;
+              if (editor || !canEdit || event.target !== event.currentTarget)
+                return;
               const rect = event.currentTarget.getBoundingClientRect();
               onAdd?.({
                 x: Math.round((event.clientX - rect.left) / zoom),
@@ -728,10 +1367,10 @@ export function DesignCanvas({
             }}
           >
             <svg
-              className="pointer-events-none absolute inset-0 text-muted-foreground"
+              className="pointer-events-none absolute inset-0 overflow-visible text-muted-foreground"
               width={width}
               height={height}
-              aria-hidden="true"
+              aria-hidden={editor ? undefined : true}
             >
               <defs>
                 <marker
@@ -744,30 +1383,43 @@ export function DesignCanvas({
                 >
                   <path d="M 0 0 L 8 4 L 0 8 z" fill="currentColor" />
                 </marker>
+                {editor && (
+                  <marker
+                    id={`${markerId}-selected`}
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="7"
+                    refY="4"
+                    orient="auto"
+                  >
+                    <path
+                      d="M 0 0 L 8 4 L 0 8 z"
+                      fill="var(--status-info-chart)"
+                    />
+                  </marker>
+                )}
               </defs>
               {routes.map(({ edge, auto }) => {
                 if (!auto) return null;
                 const isActive = activeRoute?.edge === edge;
                 const related =
                   isActive ||
-                  selected.has(edge.source_id) ||
-                  selected.has(edge.target_id);
-                const d =
-                  routes.length <= 300 && !offset
-                    ? crossingPath(
-                        auto.points,
-                        routes
-                          .filter((value) => value.edge !== edge && value.auto)
-                          .map((value) => value.auto!.points),
-                      )
-                    : polylinePath(auto.points);
+                  (!selectedEdge &&
+                    (selected.has(edge.source_id) ||
+                      selected.has(edge.target_id)));
+                const d = drawnPaths.get(edgeKey(edge));
                 const label = labels.get(edgeKey(edge));
                 return (
                   <g
                     key={edgeKey(edge)}
                     className={cn(
-                      related && "text-primary",
-                      selected.size > 0 && !related && "opacity-40",
+                      related &&
+                        (editor
+                          ? "text-(--status-info-chart)"
+                          : "text-primary"),
+                      (selected.size > 0 || selectedEdge) &&
+                        !related &&
+                        (editor ? "opacity-20" : "opacity-40"),
                     )}
                   >
                     {edge.name && <title>{edge.name}</title>}
@@ -780,7 +1432,7 @@ export function DesignCanvas({
                       d={d}
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth={isActive ? 2.7 : 1.5}
+                      strokeWidth={isActive ? 3 : related ? 2.5 : 1.5}
                       strokeDasharray={
                         edge.mode === "modal" || edge.mode === "drawer"
                           ? "6 4"
@@ -791,21 +1443,35 @@ export function DesignCanvas({
                       d={polylinePath(auto.points.slice(-2))}
                       fill="none"
                       stroke="transparent"
-                      markerEnd={`url(#${markerId})`}
+                      markerEnd={`url(#${markerId}${editor && related ? "-selected" : ""})`}
                     />
                     <path
                       className="pointer-events-auto cursor-pointer"
                       d={d}
                       fill="none"
                       stroke="transparent"
-                      strokeWidth={12}
+                      strokeWidth={editor ? Math.max(12, 12 / zoom) : 12}
+                      tabIndex={editor ? 0 : undefined}
+                      role={editor ? "button" : undefined}
+                      aria-label={
+                        editor ? `遷移線 ${edge.name || edge.id}` : undefined
+                      }
+                      onKeyDown={(event) => {
+                        if (
+                          editor &&
+                          (event.key === "Enter" || event.key === " ")
+                        ) {
+                          event.preventDefault();
+                          onEdge(edge);
+                        }
+                      }}
                       onClick={() => {
                         setRouteError(undefined);
                         setSegmentIndex(0);
                         onEdge(edge);
                       }}
                     />
-                    {label && (
+                    {label && (!editor || editor.labels || isActive) && (
                       <text
                         x={label.x + label.width / 2}
                         y={label.y + label.height / 2}
@@ -882,6 +1548,7 @@ export function DesignCanvas({
               )}
             </svg>
             {onRoute &&
+              editingRoute &&
               activeRoute?.auto?.route.points.slice(1).map((b, index, rest) => {
                 const route = activeRoute.auto!.route;
                 const a = route.points[index];
@@ -993,8 +1660,15 @@ export function DesignCanvas({
                   className={cn(
                     "group absolute rounded-md border bg-background shadow-xs",
                     selected.has(node.id) &&
-                      "border-primary ring-2 ring-primary/20",
-                    connection?.targetId === node.id &&
+                      (editor
+                        ? "z-[1] border-(--status-info-chart) bg-(--status-info-bg) ring-2 ring-(--status-info-chart) shadow-[0_0_0_5px_color-mix(in_oklab,var(--status-info-chart)_22%,transparent)]"
+                        : "border-primary ring-2 ring-primary/20"),
+                    editor &&
+                      (selected.size > 0 || selectedEdge) &&
+                      !selected.has(node.id) &&
+                      !incident.has(node.id) &&
+                      "opacity-35 hover:opacity-100 focus-within:opacity-100",
+                    shownConnection?.targetId === node.id &&
                       "border-primary ring-2 ring-primary",
                     reference && "border-dashed",
                   )}
@@ -1010,36 +1684,47 @@ export function DesignCanvas({
                   }}
                 >
                   <div className="flex min-h-16 items-start gap-1">
-                    {canEdit && !reference && (
-                      <button
-                        type="button"
-                        className="m-1 cursor-grab touch-none select-none rounded p-2 text-muted-foreground hover:bg-muted focus-visible:outline-ring [-webkit-user-select:none]"
-                        aria-label={`${title}を移動（矢印キーでも操作）`}
-                        disabled={busy}
-                        onPointerDown={(event) => start(event, node)}
-                        onPointerMove={move}
-                        onPointerUp={finish}
-                        onLostPointerCapture={() => {
-                          drag.current = null;
-                          setOffset(null);
-                        }}
-                        onKeyDown={(event) => keyMove(event, node)}
-                      >
-                        <GripIcon className="size-4" />
-                      </button>
-                    )}
+                    {canEdit &&
+                      !reference &&
+                      (!editor || editor.mode === "select") && (
+                        <button
+                          type="button"
+                          className="m-1 cursor-grab touch-none select-none rounded p-2 text-muted-foreground hover:bg-muted focus-visible:outline-ring [-webkit-user-select:none]"
+                          aria-label={`${title}を移動（矢印キーでも操作）`}
+                          disabled={busy}
+                          onPointerDown={(event) => start(event, node)}
+                          onPointerMove={move}
+                          onPointerUp={finish}
+                          onLostPointerCapture={() => {
+                            drag.current = null;
+                            setOffset(null);
+                          }}
+                          onKeyDown={(event) => keyMove(event, node)}
+                        >
+                          <GripIcon className="size-4" />
+                        </button>
+                      )}
                     <button
                       type="button"
+                      onFocus={(event) => {
+                        if (
+                          editor &&
+                          event.currentTarget.matches(":focus-visible")
+                        ) {
+                          const target = rectangles.get(node.id);
+                          if (target) reveal(target, viewport.current);
+                        }
+                      }}
                       aria-pressed={selected.has(node.id)}
                       className={cn(
                         "flex min-w-0 flex-1 flex-col rounded p-2 text-left focus-visible:outline-ring",
                         previewNodes ? "gap-0.5" : "gap-1",
                       )}
                       onClick={(event) => {
-                        if (!onActivate?.(node.id))
-                          onSelect(node.id, event.shiftKey);
+                        clickNode(node.id, event.shiftKey);
                       }}
                       onDoubleClick={() => {
+                        if (editor && editor.mode !== "select") return;
                         if (onOpen) onOpen(node.id);
                         else window.location.assign(detailHref(node));
                       }}
@@ -1113,42 +1798,48 @@ export function DesignCanvas({
                         ))}
                     </button>
                   </div>
-                  {onConnect && canEdit && !reference && (
-                    <button
-                      type="button"
-                      aria-label={`${title}から${node.kind === "screen" ? "遷移先" : "テーブル"}を接続`}
-                      className={cn(
-                        "absolute top-1/2 -right-3 z-10 grid size-7 -translate-y-1/2 cursor-crosshair touch-none place-items-center rounded-full border border-primary bg-background text-primary shadow-xs select-none focus-visible:ring-2 focus-visible:ring-primary [-webkit-user-select:none]",
-                        screenDiagram &&
-                          !selected.has(node.id) &&
-                          "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-                      )}
-                      disabled={busy}
-                      onPointerDown={(event) => {
-                        if (event.button !== 0 || connectionDrag.current)
-                          return;
-                        event.stopPropagation();
-                        connectionDrag.current = {
-                          pointer: event.pointerId,
-                          sourceId: node.id,
-                          x: event.clientX,
-                          y: event.clientY,
-                        };
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                      }}
-                      onPointerMove={updateConnection}
-                      onPointerUp={finishConnection}
-                      onLostPointerCapture={clearConnection}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") clearConnection();
-                      }}
-                      onClick={(event) => {
-                        if (event.detail === 0) onConnect(node.id);
-                      }}
-                    >
-                      <ArrowRightIcon className="size-4" />
-                    </button>
-                  )}
+                  {onConnect &&
+                    canEdit &&
+                    !reference &&
+                    (!editor || editor.mode !== "pan") && (
+                      <button
+                        type="button"
+                        aria-label={`${title}から${node.kind === "screen" ? "遷移先" : "テーブル"}を接続`}
+                        className={cn(
+                          "absolute top-1/2 -right-3 z-10 grid size-7 -translate-y-1/2 cursor-crosshair touch-none place-items-center rounded-full border border-primary bg-background text-primary shadow-xs select-none focus-visible:ring-2 focus-visible:ring-primary [-webkit-user-select:none]",
+                          screenDiagram &&
+                            editor?.mode !== "connect" &&
+                            !selected.has(node.id) &&
+                            "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                        )}
+                        disabled={busy}
+                        onPointerDown={(event) => {
+                          if (event.button !== 0 || connectionDrag.current)
+                            return;
+                          event.stopPropagation();
+                          connectionDrag.current = {
+                            pointer: event.pointerId,
+                            sourceId: node.id,
+                            x: event.clientX,
+                            y: event.clientY,
+                          };
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                        }}
+                        onPointerMove={updateConnection}
+                        onPointerUp={finishConnection}
+                        onLostPointerCapture={clearConnection}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") clearConnection();
+                        }}
+                        onClick={(event) => {
+                          if (event.detail === 0) onConnect(node.id);
+                        }}
+                      >
+                        <ArrowRightIcon className="size-4" />
+                      </button>
+                    )}
                   {!!node.field_labels?.length && (
                     <ul className="border-t px-2 py-1 font-mono text-xs">
                       {node.field_labels.slice(0, 3).map((field, index) => (
@@ -1161,7 +1852,7 @@ export function DesignCanvas({
                 </div>
               );
             })}
-            {!nodes.length && canEdit && (
+            {!editor && !nodes.length && canEdit && (
               <Button
                 className="absolute top-12 left-10"
                 onClick={() => onAdd?.()}
@@ -1171,18 +1862,73 @@ export function DesignCanvas({
             )}
           </div>
         </div>
+        {editor && !nodes.length && (
+          <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground pointer-events-none">
+            表示する画面がありません。
+          </p>
+        )}
       </div>
-      {nodes.length > 1 && (
+      {nodes.length > 1 && (!editor || editor.minimap) && (
         <button
           type="button"
-          onClick={fit}
-          aria-label="ミニマップから全体を表示"
+          onClick={(event) => {
+            if (!editor || event.detail === 0) {
+              fit();
+              return;
+            }
+            const image = event.currentTarget.querySelector("svg");
+            const transform = image?.getScreenCTM();
+            if (!transform) return;
+            const world = new DOMPoint(
+              event.clientX,
+              event.clientY,
+            ).matrixTransform(transform.inverse());
+            navigation.panTo({
+              x: navigation.area.current.width / 2 - world.x * zoom,
+              y: navigation.area.current.height / 2 - world.y * zoom,
+            });
+          }}
+          onKeyDown={(event) => {
+            if (
+              !editor ||
+              !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(
+                event.key,
+              )
+            )
+              return;
+            event.preventDefault();
+            const view = navigation.current.current;
+            navigation.panTo({
+              x:
+                view.x +
+                (event.key === "ArrowLeft"
+                  ? 40
+                  : event.key === "ArrowRight"
+                    ? -40
+                    : 0),
+              y:
+                view.y +
+                (event.key === "ArrowUp"
+                  ? 40
+                  : event.key === "ArrowDown"
+                    ? -40
+                    : 0),
+            });
+          }}
+          aria-label={
+            editor ? "ミニマップで表示位置を移動" : "ミニマップから全体を表示"
+          }
+          title={editor ? "ミニマップで表示位置を移動" : undefined}
           className="absolute right-3 bottom-14 hidden h-16 w-26 overflow-hidden rounded border bg-background/90 shadow-sm sm:block"
         >
           <svg
             width="100%"
             height="100%"
-            viewBox={`0 0 ${width} ${height}`}
+            viewBox={
+              bounds
+                ? `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`
+                : `0 0 ${width} ${height}`
+            }
             aria-hidden="true"
           >
             {nodes.map((node) => {
@@ -1203,316 +1949,190 @@ export function DesignCanvas({
                 />
               );
             })}
+            {editor && (
+              <rect
+                x={-navigation.view.x / zoom}
+                y={-navigation.view.y / zoom}
+                width={navigation.area.current.width / zoom}
+                height={navigation.area.current.height / zoom}
+                className="fill-primary/10 stroke-primary"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
         </button>
       )}
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t bg-background/95 p-2">
-        {layoutError && (
-          <p role="status" className="w-full text-xs">
-            {layoutError}
-          </p>
-        )}
-        {!!resolved?.repaired.size && (
-          <div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            重なっていた保存座標を表示上で補正しました。
-            {canEdit && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy || resolved.repaired.size > 100}
-                onClick={() =>
-                  save(
-                    [...resolved.repaired]
-                      .filter((id) => !referenceIds.has(id))
-                      .map((id) => [id, point(id)]),
-                  )
-                }
-              >
-                補正した位置を保存
-              </Button>
-            )}
-          </div>
-        )}
-        {invalidRoutes.length > 0 && (
-          <p role="status" className="w-full text-xs text-muted-foreground">
-            経路要確認 {invalidRoutes.length}
-            件。ノードを移動して経路を確保してください。
-          </p>
-        )}
-        {invalidManualRoutes.length > 0 && (
-          <p role="status" className="w-full text-xs text-muted-foreground">
-            保存済みの手動経路 {invalidManualRoutes.length}
-            件を確認してください。図には有効な自動経路を表示しています。
-          </p>
-        )}
-        {activeRoute && onRoute && (
-          <div className="flex w-full flex-wrap items-center gap-2 text-xs">
-            <span className="font-medium">
-              {activeRoute.edge.name || "遷移"}の接続経路
-            </span>
-            {activeRoute.manual && !activeRoute.routed && (
-              <span>手動経路は要確認です。自動経路を表示中です。</span>
-            )}
-            {routeError && <span role="alert">{routeError}</span>}
-            {activeRoute.auto && (
-              <>
-                <label className="flex items-center gap-1">
-                  線分
-                  <select
-                    className="h-7 rounded border bg-background px-1"
-                    disabled={busy}
-                    value={Math.min(
-                      segmentIndex,
-                      activeRoute.auto.route.points.length - 2,
-                    )}
-                    onChange={(event) =>
-                      setSegmentIndex(Number(event.target.value))
-                    }
-                  >
-                    {activeRoute.auto.route.points.slice(1).map((_, index) => (
-                      <option key={index} value={index}>
-                        {index + 1}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    const route = activeRoute.auto!.route;
-                    const index = Math.min(
-                      segmentIndex,
-                      route.points.length - 2,
-                    );
-                    for (const distance of [24, -24, 12, -12]) {
-                      const points = addBends(route.points, index, distance);
-                      if (points === route.points) {
-                        setRouteError(
-                          "折れ点を追加できる長さの線分を選択してください。",
-                        );
-                        return;
-                      }
-                      if (editRoute({ ...route, points })) return;
-                    }
-                  }}
-                >
-                  折れ点を追加
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    const route = activeRoute.auto!.route;
-                    const index = Math.min(
-                      segmentIndex,
-                      route.points.length - 2,
-                    );
-                    const points = removeBends(route.points, index);
-                    if (points === route.points)
-                      setRouteError("選択した線分の折れ点は取り除けません。");
-                    else editRoute({ ...route, points });
-                  }}
-                >
-                  折れ点を削除
-                </Button>
-              </>
-            )}
-            {routeUndo?.key === edgeKey(activeRoute.edge) && !activeDraft && (
+      {editor?.arrangementHost && createPortal(arrange, editor.arrangementHost)}
+      {editor?.routeHost &&
+        activeRoute &&
+        onRoute &&
+        createPortal(
+          <section className="space-y-2 border-t pt-3">
+            <h3 className="text-xs font-semibold">図の経路</h3>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-expanded={!!editingRoute}
+              onClick={() =>
+                setRouteEditing(
+                  editingRoute ? undefined : edgeKey(activeRoute.edge),
+                )
+              }
+            >
+              接続経路を編集
+            </Button>
+            {!editingRoute && activeRoute.edge.route_placement?.route && (
               <Button
                 size="sm"
                 variant="ghost"
-                disabled={busy}
-                onClick={() =>
-                  routeUndo.state === "after"
-                    ? void saveRoute(routeUndo.before, "undo")
-                    : void saveRoute(routeUndo.after, "redo")
-                }
-              >
-                {routeUndo.state === "after"
-                  ? "経路保存を元に戻す"
-                  : "経路保存をやり直す"}
-              </Button>
-            )}
-            {activeRoute.auto &&
-              (["source_port", "target_port"] as const).map((key) => (
-                <label className="flex items-center gap-1" key={key}>
-                  {key === "source_port" ? "出発辺" : "到着辺"}
-                  <select
-                    className="h-7 rounded border bg-background px-1"
-                    disabled={busy}
-                    value={activeRoute.auto?.route[key] ?? "right"}
-                    onChange={(event) => {
-                      const port = event.target.value as Port;
-                      const current = activeRoute.auto!.route;
-                      const forced: [Port, Port] =
-                        key === "source_port"
-                          ? [port, current.target_port]
-                          : [current.source_port, port];
-                      const next = routeConnection(
-                        activeRoute.from,
-                        activeRoute.to,
-                        obstacles,
-                        { lane: activeRoute.lane, ports: forced },
-                      );
-                      if (!next) {
-                        setRouteError(
-                          "指定した辺に接続できる経路がありません。",
-                        );
-                        return;
-                      }
-                      setRouteError(undefined);
-                      setRouteDraft({
-                        key: edgeKey(activeRoute.edge),
-                        route: next.route,
-                      });
-                    }}
-                  >
-                    <option value="top">上</option>
-                    <option value="right">右</option>
-                    <option value="bottom">下</option>
-                    <option value="left">左</option>
-                  </select>
-                </label>
-              ))}
-            {activeDraft && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setRouteDraft(undefined);
-                  setRouteError(undefined);
-                }}
-              >
-                取り消す
-              </Button>
-            )}
-            {(activeDraft || activeRoute.edge.route_placement?.route) && (
-              <Button
-                size="sm"
-                variant="outline"
                 disabled={busy}
                 onClick={() => void saveRoute(null)}
               >
                 自動経路に戻す
               </Button>
             )}
-            <Button
-              size="sm"
-              disabled={busy || !activeDraft || !activeRoute.routed}
-              onClick={() => activeDraft && void saveRoute(activeDraft)}
-            >
-              経路を保存
-            </Button>
-          </div>
+            {editingRoute && routeTools}
+          </section>,
+          editor.routeHost,
         )}
+      {editor &&
+      (layoutError ||
+        resolved?.repaired.size ||
+        invalidRoutes.length ||
+        invalidManualRoutes.length ||
+        smallOverview ||
+        (crop && zoom === minimumZoom)) ? (
+        <div className="absolute bottom-12 left-2 max-w-[min(90%,28rem)] space-y-1 rounded border bg-background p-2 text-xs shadow-sm">
+          {canvasFeedback}
+          {smallOverview && !crop && (
+            <p>
+              画面名を読むには拡大するか、左のツリーから対象を選んでください。
+            </p>
+          )}
+          {crop && zoom === minimumZoom && (
+            <p>
+              最小倍率でも図が収まりません。機能グループを選ぶと範囲を絞れます。
+            </p>
+          )}
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-1 border-t bg-background/95",
+          editor ? "h-10 shrink-0 px-2" : "sticky bottom-0 flex-wrap p-2",
+        )}
+      >
+        {!editor && canvasFeedback}
+        {!editor && routeTools}
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="縮小"
-            onClick={() => setZoom((value) => Math.max(0.2, value - 0.1))}
+            title="縮小"
+            onClick={() => zoomButton(-0.1)}
           >
             <MinusIcon />
           </Button>
-          <span className="min-w-11 text-center text-xs tabular-nums">
-            {Math.round(zoom * 100)}%
-          </span>
+          {editor ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="min-w-11 px-1 text-xs tabular-nums"
+              title="標準倍率（100%）"
+              aria-label={`表示倍率 ${Math.round(zoom * 100)}%。100%に戻す`}
+              onClick={() => navigation.zoomTo(1)}
+            >
+              {Math.round(zoom * 100)}%
+            </Button>
+          ) : (
+            <span className="min-w-11 text-center text-xs tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="拡大"
-            onClick={() => setZoom((value) => Math.min(1.8, value + 0.1))}
+            title="拡大"
+            onClick={() => zoomButton(0.1)}
           >
             <PlusIcon />
           </Button>
-          <Button variant="ghost" size="sm" onClick={fit}>
-            <MaximizeIcon /> 全体表示
+          {editor && (
+            <select
+              aria-label="倍率を指定"
+              className="h-7 max-w-16 rounded border bg-background px-1 text-xs"
+              value={
+                [0.1, 0.2, 0.5, 0.75, 1, 1.25, 1.5, maximumZoom].includes(zoom)
+                  ? zoom
+                  : ""
+              }
+              onChange={(event) =>
+                event.target.value &&
+                navigation.zoomTo(Number(event.target.value))
+              }
+            >
+              <option value="">倍率</option>
+              {[0.1, 0.2, 0.5, 0.75, 1, 1.25, 1.5, maximumZoom].map((level) => (
+                <option key={level} value={level}>
+                  {level * 100}%
+                </option>
+              ))}
+            </select>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={fit}
+            title={editor ? "図を画面に合わせる" : undefined}
+            aria-label={editor ? "図を画面に合わせる" : undefined}
+          >
+            <MaximizeIcon />{" "}
+            {editor ? (
+              <span className="hidden xl:inline">図を画面に合わせる</span>
+            ) : (
+              "全体表示"
+            )}
           </Button>
-          {canEdit && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={
-                busy || !nodes.length || nodes.length - referenceIds.size > 100
-              }
-              title={
-                screenDiagram
-                  ? "この図で編集できる画面の配置を整列します。100画面を超える場合は機能別で整列してください。"
-                  : undefined
-              }
-              onClick={() => {
-                const editable = nodes.filter(
-                  (node) => !referenceIds.has(node.id),
-                );
-                setPreviousLayout(
-                  new Map(editable.map((node) => [node.id, point(node.id)])),
-                );
-                const proposed =
-                  defaults &&
-                  resolveScreenPositions(
-                    sizes,
-                    defaults,
-                    new Map(
-                      [...referenceIds]
-                        .filter((id) => positions.has(id))
-                        .map((id) => [id, point(id)]),
-                    ),
-                    vertical,
-                  ).placed;
-                save(
-                  editable.map((node, index) => [
-                    node.id,
-                    proposed?.get(node.id) ?? defaultPosition(index),
-                  ]),
-                );
-              }}
-            >
-              自動整列
-            </Button>
-          )}
-          {canEdit && previousLayout && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                save(previousLayout);
-                setPreviousLayout(undefined);
-              }}
-            >
-              整列を元に戻す
-            </Button>
-          )}
+          {!editor && arrange}
         </div>
-        <div
-          className="flex min-w-0 items-center gap-1 overflow-x-auto"
-          aria-label="接続線を選択"
-        >
-          {connections
-            .filter(
-              (edge) =>
-                selected.has(edge.source_id) || selected.has(edge.target_id),
-            )
-            .map((edge) => (
-              <Button
-                key={edge.id}
-                size="sm"
-                variant="outline"
-                onClick={() => onEdge(edge)}
-              >
-                {edge.name || (edge.kind === "transition" ? "遷移" : "関連")}
+        {editor ? (
+          <span className="truncate text-xs text-muted-foreground">
+            {nodes.length}{" "}
+            {nodes.some((node) => node.id < 0) ? "グループ" : "画面"} /{" "}
+            {visibleEdgeKeys.size} 遷移
+            {referenceIds.size > 0 && `（参照 ${referenceIds.size}）`}
+          </span>
+        ) : (
+          <div
+            className="flex min-w-0 items-center gap-1 overflow-x-auto"
+            aria-label="接続線を選択"
+          >
+            {connections
+              .filter(
+                (edge) =>
+                  selected.has(edge.source_id) || selected.has(edge.target_id),
+              )
+              .map((edge) => (
+                <Button
+                  key={edge.id}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEdge(edge)}
+                >
+                  {edge.name || (edge.kind === "transition" ? "遷移" : "関連")}
+                </Button>
+              ))}
+            {selectedNode && (
+              <Button asChild size="sm" variant="ghost">
+                <Link href={detailHref(selectedNode)}>設計を開く</Link>
               </Button>
-            ))}
-          {selectedNode && (
-            <Button asChild size="sm" variant="ghost">
-              <Link href={detailHref(selectedNode)}>設計を開く</Link>
-            </Button>
-          )}
-        </div>
-        {screenDiagram && connections.length > 0 && (
+            )}
+          </div>
+        )}
+        {!editor && screenDiagram && connections.length > 0 && (
           <details className="min-w-0 text-xs">
             <summary className="cursor-pointer rounded px-2 py-1 focus-visible:outline-ring">
               遷移 {connections.length}件
@@ -1524,8 +2144,8 @@ export function DesignCanvas({
                 <li key={edgeKey(edge)}>
                   <button
                     type="button"
-                    className="w-full px-2 py-1 text-left break-words hover:bg-muted focus-visible:outline-ring"
                     onClick={() => onEdge(edge)}
+                    className="w-full px-2 py-1 text-left wrap-anywhere hover:bg-muted focus-visible:outline-ring"
                   >
                     {edge.name || "遷移"}
                     {!auto && "（経路要確認）"}

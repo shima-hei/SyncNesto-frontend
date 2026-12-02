@@ -46,8 +46,10 @@ import type {
   ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams,
   ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetParams,
   FormatExport,
+  GroupRemovalImpact,
   HTTPValidationError,
   HtmlMockup,
+  ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
   MembershipUpdate,
   MockupPreviewRead,
   OpenApiImport,
@@ -60,6 +62,10 @@ import type {
   ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetParams,
   RelatedDraftCreate,
   RelatedDraftRead,
+  RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteParams,
+  ScreenDiagramCommentCreate,
+  ScreenDiagramCommentRead,
+  ScreenDiagramReviewRead,
   ScreenEdgePlacementRead,
   ScreenEdgePlacementUpdate,
   ScreenListBatch,
@@ -67,6 +73,7 @@ import type {
   ScreenListRead,
   ScreenListSaved,
   SharedLayoutUses,
+  SpecificationCommentUpdate,
   SpecificationRead,
   WireframePartCreate,
   WireframePartRead,
@@ -127,6 +134,581 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetUrl =
+  (
+    projectId: number,
+    params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/screen-diagram/comments?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/screen-diagram/comments`;
+  };
+
+/**
+ * @summary List Screen Diagram Comments
+ */
+export const listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet =
+  async (
+    projectId: number,
+    params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenDiagramReviewRead> => {
+    return apiClient<ScreenDiagramReviewRead>(
+      getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetUrl(
+        projectId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryKey =
+  (
+    projectId: number,
+    params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/screen-diagram/comments`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+        >
+      >
+    > = ({ signal }) =>
+      listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >
+  >;
+export type ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary List Screen Diagram Comments */
+export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    | undefined
+    | ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary List Screen Diagram Comments */
+export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary List Screen Diagram Comments */
+export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary List Screen Diagram Comments */
+export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/design-workspace/screen-diagram/comments`;
+  };
+
+/**
+ * @summary Post Screen Diagram Comment
+ */
+export const postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost =
+  async (
+    projectId: number,
+    screenDiagramCommentCreate: ScreenDiagramCommentCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenDiagramCommentRead> => {
+    return apiClient<ScreenDiagramCommentRead>(
+      getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(screenDiagramCommentCreate),
+      },
+    );
+  };
+
+export const getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationKey =
+  () =>
+    [
+      "postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost",
+    ] as const;
+
+export const getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+        >
+      >,
+      TError,
+      PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+      >
+    >,
+    TError,
+    PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+        >
+      >,
+      PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+      >
+    >
+  >;
+export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationBody =
+  BodyType<ScreenDiagramCommentCreate>;
+export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables =
+  { projectId: number; data: BodyType<ScreenDiagramCommentCreate> };
+
+/** @summary Post Screen Diagram Comment */
+export const usePostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+          >
+        >,
+        TError,
+        PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost
+      >
+    >,
+    TError,
+    PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchUrl =
+  (projectId: number, commentId: number) => {
+    return `/projects/${projectId}/design-workspace/screen-diagram/comments/${commentId}`;
+  };
+
+/**
+ * @summary Resolve Screen Diagram Comment
+ */
+export const resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch =
+  async (
+    projectId: number,
+    commentId: number,
+    specificationCommentUpdate: SpecificationCommentUpdate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ScreenDiagramCommentRead> => {
+    return apiClient<ScreenDiagramCommentRead>(
+      getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchUrl(
+        projectId,
+        commentId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(specificationCommentUpdate),
+      },
+    );
+  };
+
+export const getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationKey =
+  () =>
+    [
+      "resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch",
+    ] as const;
+
+export const getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+        >
+      >,
+      TError,
+      ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+        >
+      >,
+      ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables
+    > = (props) => {
+      const { projectId, commentId, data } = props ?? {};
+
+      return resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch(
+        projectId,
+        commentId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+      >
+    >
+  >;
+export type ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationBody =
+  BodyType<SpecificationCommentUpdate>;
+export type ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables =
+  {
+    projectId: number;
+    commentId: number;
+    data: BodyType<SpecificationCommentUpdate>;
+  };
+
+/** @summary Resolve Screen Diagram Comment */
+export const useResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+          >
+        >,
+        TError,
+        ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch
+      >
+    >,
+    TError,
+    ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetUrl =
   (
     projectId: number,
@@ -2886,6 +3468,437 @@ export const useUpdateDesignCollectionProjectsProjectIdDesignWorkspaceCollection
   > => {
     return useMutation(
       getUpdateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCollectionIdPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetUrl =
+  (projectId: number, groupId: string) => {
+    return `/projects/${projectId}/design-workspace/groups/${groupId}/removal-impact`;
+  };
+
+/**
+ * @summary Design Group Removal Impact
+ */
+export const designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet =
+  async (
+    projectId: number,
+    groupId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<GroupRemovalImpact> => {
+    return apiClient<GroupRemovalImpact>(
+      getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetUrl(
+        projectId,
+        groupId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryKey =
+  (projectId: number, groupId: string) => {
+    return [
+      `/projects/${projectId}/design-workspace/groups/${groupId}/removal-impact`,
+    ] as const;
+  };
+
+export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    groupId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryKey(
+        projectId,
+        groupId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+        >
+      >
+    > = ({ signal }) =>
+      designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet(
+        projectId,
+        groupId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        groupId !== null &&
+        groupId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >
+  >;
+export type DesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/** @summary Design Group Removal Impact */
+export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  groupId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Group Removal Impact */
+export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  groupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Group Removal Impact */
+export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  groupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/** @summary Design Group Removal Impact */
+export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
+  TData = Awaited<
+    ReturnType<
+      typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  groupId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryOptions(
+      projectId,
+      groupId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteUrl =
+  (
+    projectId: number,
+    groupId: string,
+    params: RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/design-workspace/groups/${groupId}?${stringifiedParams}`
+      : `/projects/${projectId}/design-workspace/groups/${groupId}`;
+  };
+
+/**
+ * @summary Remove Design Group
+ */
+export const removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete =
+  async (
+    projectId: number,
+    groupId: string,
+    params: RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteUrl(
+        projectId,
+        groupId,
+        params,
+      ),
+      {
+        ...options,
+        method: "DELETE",
+      },
+    );
+  };
+
+export const getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationKey =
+  () =>
+    [
+      "removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete",
+    ] as const;
+
+export const getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+        >
+      >,
+      TError,
+      RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+      >
+    >,
+    TError,
+    RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+        >
+      >,
+      RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables
+    > = (props) => {
+      const { projectId, groupId, params } = props ?? {};
+
+      return removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete(
+        projectId,
+        groupId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+      >
+    >
+  >;
+
+export type RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables =
+  {
+    projectId: number;
+    groupId: string;
+    params: RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteParams;
+  };
+
+/** @summary Remove Design Group */
+export const useRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+          >
+        >,
+        TError,
+        RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof removeDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
+      >
+    >,
+    TError,
+    RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteMutationOptions(
         options,
       ),
       queryClient,
