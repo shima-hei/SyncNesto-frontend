@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ListTreeIcon, PlusIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,6 +54,15 @@ export function ScreenDesignWorkspace({
 
   const [screenTree, setScreenTree] = useState(false);
   const [outline, setOutline] = useState(false);
+  const outlineId = useId();
+  const outlineToggle = useRef<HTMLButtonElement>(null);
+  const editorRegion = useRef<HTMLElement>(null);
+  const focusEditor = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusEditor.current) return;
+    focusEditor.current = false;
+    editorRegion.current?.focus();
+  }, [outline]);
   const [numbers, setNumbers] = useState(true);
   const [fitRequest, setFitRequest] = useState(0);
   const [chosenLayout, setChosenLayout] = useState<RepresentativePreview>();
@@ -101,6 +116,9 @@ export function ScreenDesignWorkspace({
   const visible = (label: string) =>
     label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   function choose(next: ScreenSelection) {
+    focusEditor.current = Boolean(
+      outline && outlineToggle.current?.getClientRects().length,
+    );
     setSelection(next);
     if (next.type === "layout" && selected) setPreviewFirst(true);
     setOutline(false);
@@ -174,8 +192,10 @@ export function ScreenDesignWorkspace({
     <div className="@container min-w-0">
       <div className="mb-2 flex items-center gap-2 @2xl:hidden">
         <Button
+          ref={outlineToggle}
           variant="outline"
           size="sm"
+          aria-controls={outlineId}
           aria-expanded={outline}
           onClick={() => setOutline(!outline)}
         >
@@ -184,6 +204,7 @@ export function ScreenDesignWorkspace({
       </div>
       <div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-[13rem_minmax(0,1fr)]">
         <aside
+          id={outlineId}
           className={cn(
             "min-w-0 space-y-2 rounded-md border p-2 @2xl:block",
             !outline && "hidden",
@@ -410,14 +431,6 @@ export function ScreenDesignWorkspace({
               </>
             )}
           </header>
-          {!previewFirst && (
-            <section
-              className="min-w-0 space-y-2 rounded-md border p-3 [overflow-wrap:anywhere]"
-              aria-label="選択した画面仕様"
-            >
-              {renderEditor(selection)}
-            </section>
-          )}
           {selected && previewFirst && (
             <ScreenRepresentativePreview
               projectId={projectId}
@@ -435,14 +448,14 @@ export function ScreenDesignWorkspace({
               onEvent={(id) => pick("event", id)}
             />
           )}
-          {previewFirst && (
-            <section
-              className="min-w-0 space-y-2 rounded-md border p-3 [overflow-wrap:anywhere]"
-              aria-label="選択した画面仕様"
-            >
-              {renderEditor(selection)}
-            </section>
-          )}
+          <section
+            ref={editorRegion}
+            tabIndex={-1}
+            className="min-w-0 space-y-2 rounded-md border p-3 wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="選択した画面仕様"
+          >
+            {renderEditor(selection)}
+          </section>
         </div>
       </div>
     </div>

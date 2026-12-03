@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent,
   type MutableRefObject,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -329,6 +330,7 @@ function DesignBrowser({
   }>();
   const screenCreateGuard = useRef<(() => boolean) | null>(null);
   const screenAddingTrigger = useRef<HTMLElement | null>(null);
+  const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
   const closeScreenAdd = () => {
     setScreenAdding(false);
     requestAnimationFrame(() =>
@@ -340,6 +342,9 @@ function DesignBrowser({
     y?: number;
   } | null>(null);
   const [left, setOtherLeft] = useState(true);
+  const [explorerView, setExplorerView] = useState<string>();
+  const explorerId = useId();
+  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
   const logical = browserParams.get("links") === "logical";
@@ -375,6 +380,8 @@ function DesignBrowser({
     CollectionRead | "group" | "api_set" | "db_model" | null
   >(null);
   const view = initialView || (kind === "api" ? "tree" : "diagram");
+  const hasExplorer = ["tree", "diagram", "dictionary"].includes(view);
+  const compactExplorerOpen = explorerView === view;
   const dictionaryAll =
     kind === "database" &&
     view === "dictionary" &&
@@ -562,16 +569,18 @@ function DesignBrowser({
   };
   const select = (value: number, multiple = false) => {
     if (kind === "api") {
-      if (apiId !== value && inlineGuard.current?.() !== false)
+      if (apiId !== value) {
+        if (inlineGuard.current?.() === false) return false;
         setBrowser(
           { api: String(value), tab: "", focus: "", version: "" },
           true,
         );
-      return;
+      }
+      return true;
     }
     if (view === "dictionary") {
       setBrowser({ table: String(value), dictionary: "" }, true);
-      return;
+      return true;
     }
     setEdge(undefined);
     setNewConnection(undefined);
@@ -579,7 +588,7 @@ function DesignBrowser({
     if (!multiple) {
       if (kind === "database") setBrowser({ table: String(value) });
       setSelected(new Set([value]));
-      return;
+      return true;
     }
     setSelected((previous) => {
       const next = new Set(previous);
@@ -587,6 +596,15 @@ function DesignBrowser({
       else next.add(value);
       return next;
     });
+    return true;
+  };
+  const selectFromExplorer = (value: number, multiple = false) => {
+    if (!select(value, multiple) || multiple) return;
+    const toggle = compactExplorerToggle.current;
+    if (toggle?.getClientRects().length) {
+      setExplorerView(undefined);
+      toggle.focus();
+    }
   };
   const place = useMutation({
     mutationFn: (positions: PlacementInput[]) =>
@@ -790,7 +808,8 @@ function DesignBrowser({
       if (screenAdding) setScreenAdding(false);
       return true;
     };
-    const addLayout = () => {
+    const addLayout = (event: MouseEvent<HTMLButtonElement>) => {
+      layoutAddingTrigger.current = event.currentTarget;
       create.reset();
       setCreation({});
     };
@@ -956,7 +975,14 @@ function DesignBrowser({
               if (!open && !create.isPending) setCreation(null);
             }}
           >
-            <DialogContent>
+            <DialogContent
+              onCloseAutoFocus={(event) => {
+                const trigger = layoutAddingTrigger.current;
+                if (!trigger?.isConnected) return;
+                event.preventDefault();
+                trigger.focus({ preventScroll: true });
+              }}
+            >
               <DialogHeader>
                 <DialogTitle>共通レイアウトを追加</DialogTitle>
                 <DialogDescription>
@@ -1032,6 +1058,7 @@ function DesignBrowser({
               aria-pressed={view === key}
               onClick={() => {
                 if (key === view || inlineGuard.current?.() === false) return;
+                setExplorerView(undefined);
                 setSelected(new Set());
                 setEdge(undefined);
                 setBrowser(
@@ -1063,11 +1090,28 @@ function DesignBrowser({
             <Button
               variant="ghost"
               size="icon-sm"
+              className="hidden lg:inline-flex"
               aria-label="左ペイン"
               aria-pressed={left}
+              aria-controls={explorerId}
               onClick={() => setOtherLeft(!left)}
             >
               <PanelLeftIcon />
+            </Button>
+          )}
+          {hasExplorer && !graph.error && (
+            <Button
+              ref={compactExplorerToggle}
+              size="sm"
+              variant="outline"
+              className="lg:hidden"
+              aria-controls={explorerId}
+              aria-expanded={compactExplorerOpen}
+              onClick={() =>
+                setExplorerView(compactExplorerOpen ? undefined : view)
+              }
+            >
+              <PanelLeftIcon /> 設計を探す
             </Button>
           )}
           {view === "diagram" && (
@@ -1427,137 +1471,135 @@ function DesignBrowser({
                   )}
                 </div>
               )}
-              {view !== "list" &&
-                (left || (view !== "tree" && view !== "diagram")) && (
-                  <aside
-                    className={cn(
-                      "min-w-0 space-y-3 bg-muted/20 p-3",
-                      view !== "list" &&
-                        "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
-                    )}
-                  >
-                    {searchInput}
-                    {
-                      <label className="flex flex-col gap-1 text-xs font-medium">
-                        機能グループ
-                        <select
-                          aria-label="機能グループ"
-                          className={selectClass}
-                          value={group}
-                          onChange={(event) => {
-                            setPage(1);
-                            setGroup(event.target.value);
-                          }}
-                        >
-                          <option value="">すべての機能</option>
-                          {orderedGroups(groups).map(({ item, depth }) => (
-                            <option
-                              key={item.id}
-                              value={item.id}
-                            >{`${"　".repeat(depth)}${item.name}`}</option>
-                          ))}
-                        </select>
-                      </label>
-                    }
-                    {kind === "database" && (
-                      <label className="flex flex-col gap-1 text-xs font-medium">
-                        スキーマで絞り込む
-                        <Input
-                          value={namespace}
-                          maxLength={63}
-                          placeholder="すべてのスキーマ"
-                          onChange={(event) => {
-                            setNamespace(event.target.value);
-                            setPage(1);
-                            setSelected(new Set());
-                          }}
-                        />
-                      </label>
-                    )}
-                    {canEdit && (
-                      <div className="flex flex-wrap gap-1">
+              {hasExplorer && (
+                <aside
+                  id={explorerId}
+                  aria-label="設計の探索"
+                  className={cn(
+                    "min-w-0 space-y-3 border-b bg-muted/20 p-3 max-lg:max-h-[48dvh] max-lg:overflow-y-auto lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
+                    !compactExplorerOpen && "max-lg:hidden",
+                    !left && view !== "dictionary" && "lg:hidden",
+                  )}
+                >
+                  {searchInput}
+                  {
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      機能グループ
+                      <select
+                        aria-label="機能グループ"
+                        className={selectClass}
+                        value={group}
+                        onChange={(event) => {
+                          setPage(1);
+                          setGroup(event.target.value);
+                        }}
+                      >
+                        <option value="">すべての機能</option>
+                        {orderedGroups(groups).map(({ item, depth }) => (
+                          <option
+                            key={item.id}
+                            value={item.id}
+                          >{`${"　".repeat(depth)}${item.name}`}</option>
+                        ))}
+                      </select>
+                    </label>
+                  }
+                  {kind === "database" && (
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      スキーマで絞り込む
+                      <Input
+                        value={namespace}
+                        maxLength={63}
+                        placeholder="すべてのスキーマ"
+                        onChange={(event) => {
+                          setNamespace(event.target.value);
+                          setPage(1);
+                          setSelected(new Set());
+                        }}
+                      />
+                    </label>
+                  )}
+                  {canEdit && (
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCollectionEditor("group")}
+                      >
+                        ＋ グループ
+                      </Button>
+                      {group && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setCollectionEditor("group")}
-                        >
-                          ＋ グループ
-                        </Button>
-                        {group && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              setCollectionEditor(
-                                groups.find((item) => item.id === group) ??
-                                  null,
-                              )
-                            }
-                          >
-                            編集
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                    {
-                      <label className="flex flex-col gap-1 text-xs font-medium">
-                        {kind === "api" ? "API仕様セット" : "DBモデル"}
-                        <select
-                          className={selectClass}
-                          value={setId}
-                          onChange={(event) => {
-                            setSetId(event.target.value);
-                            setPage(1);
-                            setSelected(new Set());
-                          }}
-                        >
-                          <option value="">すべて</option>
-                          {sets.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    }
-                    {kind === "api" && (
-                      <label className="flex flex-col gap-1 text-xs font-medium">
-                        分類
-                        <select
-                          className={selectClass}
-                          value={apiSort}
-                          onChange={(event) => setApiSort(event.target.value)}
-                        >
-                          <option value="path">パス</option>
-                          <option value="tag">タグ</option>
-                          <option value="group">機能グループ</option>
-                        </select>
-                      </label>
-                    )}
-                    {view !== "list" && (
-                      <DesignNodeList
-                        nodes={matches}
-                        selected={
-                          new Set(
-                            (
-                              kind === "api"
-                                ? apiId
-                                : view === "dictionary"
-                                  ? dictionaryNode?.id
-                                  : undefined
+                          onClick={() =>
+                            setCollectionEditor(
+                              groups.find((item) => item.id === group) ?? null,
                             )
-                              ? [(kind === "api" ? apiId : dictionaryNode?.id)!]
-                              : selected,
-                          )
-                        }
-                        onSelect={select}
-                        sort={apiSort}
-                        groups={groups}
-                        kind={kind}
-                      />
-                    )}
-                  </aside>
-                )}
+                          }
+                        >
+                          編集
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      {kind === "api" ? "API仕様セット" : "DBモデル"}
+                      <select
+                        className={selectClass}
+                        value={setId}
+                        onChange={(event) => {
+                          setSetId(event.target.value);
+                          setPage(1);
+                          setSelected(new Set());
+                        }}
+                      >
+                        <option value="">すべて</option>
+                        {sets.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  }
+                  {kind === "api" && (
+                    <label className="flex flex-col gap-1 text-xs font-medium">
+                      分類
+                      <select
+                        className={selectClass}
+                        value={apiSort}
+                        onChange={(event) => setApiSort(event.target.value)}
+                      >
+                        <option value="path">パス</option>
+                        <option value="tag">タグ</option>
+                        <option value="group">機能グループ</option>
+                      </select>
+                    </label>
+                  )}
+                  <DesignNodeList
+                    nodes={matches}
+                    selected={
+                      new Set(
+                        (
+                          kind === "api"
+                            ? apiId
+                            : view === "dictionary"
+                              ? dictionaryNode?.id
+                              : undefined
+                        )
+                          ? [(kind === "api" ? apiId : dictionaryNode?.id)!]
+                          : selected,
+                      )
+                    }
+                    onSelect={selectFromExplorer}
+                    sort={apiSort}
+                    groups={groups}
+                    kind={kind}
+                  />
+                </aside>
+              )}
               <div className="min-w-0 flex-1">
                 {view === "dictionary" && (
                   <div

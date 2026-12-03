@@ -832,91 +832,95 @@ function DesignEditor({
   const editor = (
     <div className="flex min-w-0 flex-col gap-2.5">
       <header
-        className="sticky top-0 z-20 min-w-0 border-b bg-background"
+        className="@container top-0 z-20 min-w-0 border-b bg-background md:sticky"
         data-design-header
       >
-        <div className="flex min-h-11 min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
-            <Link
-              href={workspaceHref}
-              onNavigate={guardNavigation}
-              aria-label={`${returnLabel}に戻る`}
-              title={returnLabel}
-            >
-              <ArrowLeftIcon />
-            </Link>
-          </Button>
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">
-            {specificationCode(row)}
-          </span>
-          <h1
-            className="min-w-0 flex-1 truncate text-base font-semibold"
-            title={row.title}
-          >
-            {row.title}
-          </h1>
-          <span
-            className="hidden max-w-56 shrink-0 truncate font-mono text-xs text-muted-foreground xl:inline"
-            title={identifier}
-          >
-            {identifier}
-          </span>
-          <Badge
-            variant="outline"
-            className="shrink-0"
-            title={formatDateTime(row.updated_at)}
-          >
-            版 {row.version}
-            <span className="hidden sm:inline">
-              {" "}
-              · {statusLabels[row.status]}
+        <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 @xl:flex-nowrap @xl:py-0">
+          <div className="flex min-w-0 basis-full items-center gap-2 @xl:flex-1">
+            <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
+              <Link
+                href={workspaceHref}
+                onNavigate={guardNavigation}
+                aria-label={`${returnLabel}に戻る`}
+                title={returnLabel}
+              >
+                <ArrowLeftIcon />
+              </Link>
+            </Button>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {specificationCode(row)}
             </span>
-          </Badge>
-          <span
-            className="shrink-0 text-xs text-muted-foreground"
-            role="status"
-          >
-            {!canEdit
-              ? "閲覧専用"
-              : saved.isPending
-                ? "保存中"
-                : conflict
-                  ? "版の競合"
-                  : saved.error
-                    ? "保存失敗"
-                    : dirty
-                      ? "未保存"
-                      : "保存済み"}
-          </span>
-          {canEdit && row.kind !== "screen" && !definitionEditing && !dirty && (
-            <Button
-              size="sm"
+            <h1
+              className="min-w-0 flex-1 text-base font-semibold wrap-anywhere @xl:truncate"
+              title={row.title}
+            >
+              {row.title}
+            </h1>
+            <span
+              className="hidden max-w-56 shrink-0 truncate font-mono text-xs text-muted-foreground @3xl:inline"
+              title={identifier}
+            >
+              {identifier}
+            </span>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:shrink-0">
+            <Badge
               variant="outline"
-              onClick={() => setDefinitionEditing(true)}
+              className="shrink-0"
+              title={formatDateTime(row.updated_at)}
             >
-              編集
-            </Button>
-          )}
-          {canEdit && (row.kind === "screen" || definitionEditing || dirty) && (
-            <Button
-              size="sm"
-              disabled={
-                !dirty ||
-                !current.title.trim() ||
-                saved.isPending ||
-                groupSave.isPending ||
-                Boolean(conflict)
-              }
-              onClick={() =>
-                saved.mutate({
-                  values: current,
-                  version: draft?.version ?? row.version,
-                })
-              }
+              版 {row.version} · {statusLabels[row.status]}
+            </Badge>
+            <span
+              className="shrink-0 text-xs text-muted-foreground"
+              role="status"
             >
-              保存
-            </Button>
-          )}
+              {!canEdit
+                ? "閲覧専用"
+                : saved.isPending
+                  ? "保存中"
+                  : conflict
+                    ? "版の競合"
+                    : saved.error
+                      ? "保存失敗"
+                      : dirty
+                        ? "未保存"
+                        : "保存済み"}
+            </span>
+            {canEdit &&
+              row.kind !== "screen" &&
+              !definitionEditing &&
+              !dirty && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDefinitionEditing(true)}
+                >
+                  編集
+                </Button>
+              )}
+            {canEdit &&
+              (row.kind === "screen" || definitionEditing || dirty) && (
+                <Button
+                  size="sm"
+                  disabled={
+                    !dirty ||
+                    !current.title.trim() ||
+                    saved.isPending ||
+                    groupSave.isPending ||
+                    Boolean(conflict)
+                  }
+                  onClick={() =>
+                    saved.mutate({
+                      values: current,
+                      version: draft?.version ?? row.version,
+                    })
+                  }
+                >
+                  保存
+                </Button>
+              )}
+          </div>
         </div>
         <div className="flex min-w-0 items-center justify-between gap-1">
           <Tabs
