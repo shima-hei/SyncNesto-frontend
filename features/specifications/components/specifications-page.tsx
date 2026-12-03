@@ -2008,7 +2008,12 @@ function DesignBrowser({
                   />
                 </DiagramWorkspacePane>
               )}
-              <div className="min-w-0 flex-1">
+              <div
+                className={cn(
+                  "min-w-0 flex-1",
+                  view === "list" && "lg:basis-1/2",
+                )}
+              >
                 {view === "dictionary" && (
                   <div
                     className="flex flex-wrap items-center gap-2 border-b p-2"
