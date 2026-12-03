@@ -1753,12 +1753,12 @@ function DesignBrowser({
           ) : (
             <div
               className={cn(
-                "min-w-0 overflow-clip rounded-md border",
-                view !== "list" && "flex flex-col lg:flex-row",
+                "flex min-w-0 flex-col overflow-clip rounded-md border lg:flex-row",
+                view === "list" && "lg:flex-wrap",
               )}
             >
               {view === "list" && (
-                <div className="flex flex-wrap items-center gap-2 border-b p-2">
+                <div className="flex flex-wrap items-center gap-2 border-b p-2 lg:basis-full">
                   <div className="w-64 max-w-full">{searchInput}</div>
                   <Popover>
                     <PopoverTrigger asChild>
