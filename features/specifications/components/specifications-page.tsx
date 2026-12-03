@@ -1875,7 +1875,7 @@ function DesignBrowser({
         }[view] ?? "DB設計");
   const explorerActions = (
     <>
-      {hasExplorer && (
+      {hasExplorer && !graphAccessDenied && (
         <Button
           variant="ghost"
           size="icon-sm"
@@ -1950,7 +1950,7 @@ function DesignBrowser({
               </Button>
             </>
           )}
-          {canCreate && !apiId && (
+          {canCreate && !apiId && !graphAccessDenied && (
             <>
               {view === "list" && (
                 <Button
