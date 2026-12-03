@@ -13,15 +13,31 @@ import {
   type MouseEvent,
   type MutableRefObject,
 } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  hashKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  ArrowLeftIcon,
+  XIcon,
   PanelLeftIcon,
   PanelRightIcon,
-  PencilIcon,
   PlusIcon,
   ScanIcon,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useGridTitlePaste } from "@/components/shared/grids/use-grid-title-paste";
+import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
+import { useGridRowSelection } from "@/components/shared/grids/use-grid-row-selection";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +61,7 @@ import {
 } from "@/features/auth/utils/authorization";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { ApiError } from "@/lib/api/error";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 import type {
@@ -56,6 +73,7 @@ import type {
   DesignEdge,
   DesignNode,
   PlacementInput,
+  SpecificationRead,
 } from "@/lib/api/generated/model";
 import {
   createSpecification,
@@ -89,10 +107,12 @@ import {
 import type { ManualRoute } from "../lib/orthogonal-route";
 import { readScreenGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
-import { screenColumnWidth } from "../lib/screen-list-columns";
+import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
+import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
 import { designDetailHref } from "../lib/design-navigation";
 import {
   DatabaseDictionary,
+  dictionaryColumnDefinitions,
   DesignResultLink,
   DesignResults,
   ResultText,
@@ -103,11 +123,18 @@ import { DesignCanvas } from "./workspace/design-canvas";
 import { ScreenDiagramEditor } from "./workspace/screen-diagram-editor";
 import { ConstraintDetails } from "./workspace/design-details";
 import { DesignNodeList } from "./workspace/design-node-list";
-import { useScreenViewPreference } from "../lib/screen-view-preference";
+import {
+  useScreenPaneWidth,
+  useScreenViewPreference,
+} from "../lib/screen-view-preference";
+import { DiagramWorkspacePane } from "./workspace/diagram-workspace-pane";
 import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
 import { ScreenLayoutsView } from "./workspace/screen-layouts-view";
+import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { ScreenListTable } from "./workspace/screen-list-table";
+import { ScreenWorkPane } from "./workspace/screen-work-pane";
+import { DesignBatchCreate } from "./workspace/design-batch-create";
 import { ScreenCreatePane } from "./workspace/screen-create-pane";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
@@ -132,30 +159,14 @@ const databaseListColumns = {
   status: { label: "状態", width: 100, required: false },
   updated: { label: "更新日時", width: 146, required: false },
 } as const;
-type DatabaseListColumn = keyof typeof databaseListColumns;
-const databaseListColumnIds = Object.keys(
-  databaseListColumns,
-) as DatabaseListColumn[];
-type DatabaseListPreference = Partial<
-  Record<DatabaseListColumn, number | "hidden">
->;
-
-function databaseListPreference(raw: string): DatabaseListPreference {
-  try {
-    const values = JSON.parse(raw) as DatabaseListPreference | null;
-    const settings: DatabaseListPreference = {};
-    for (const key of databaseListColumnIds) {
-      const value = values?.[key];
-      if (value === "hidden" && !databaseListColumns[key].required)
-        settings[key] = value;
-      if (typeof value === "number" && Number.isFinite(value))
-        settings[key] = screenColumnWidth(value);
-    }
-    return settings;
-  } catch {
-    return {};
-  }
-}
+const apiListColumnDefinitions = {
+  id: { label: "ID", width: 96, required: true },
+  title: { label: "API名", width: 245, required: true },
+  method: { label: "メソッド", width: 100 },
+  path: { label: "パス", width: 215 },
+  collection: { label: "仕様セット", width: 150 },
+  status: { label: "状態", width: 98 },
+} as const;
 
 export function SpecificationsPage({ projectId }: { projectId: number }) {
   const router = useRouter();
@@ -316,6 +327,19 @@ function DesignBrowser({
     : kind === "database" && tableId
       ? new Set([tableId])
       : multiSelected;
+  const erViewportCapture = useRef<(() => () => void) | null>(null);
+  const registerErViewport = useCallback(
+    (capture: (() => () => void) | null) => {
+      erViewportCapture.current = capture;
+    },
+    [],
+  );
+  const inspectorEnter = useRef<HTMLElement>(null);
+  const inspectorTitle = useRef<HTMLHeadingElement>(null);
+  const relationReturn = useRef<{
+    focus: HTMLElement | null;
+    restore?: () => void;
+  }>(undefined);
   const [edge, setEdge] = useState<DesignEdge>();
   const [newConnection, setNewConnection] = useState<{
     targetId?: number;
@@ -342,6 +366,15 @@ function DesignBrowser({
     x?: number;
     y?: number;
   } | null>(null);
+  const [batchCreate, setBatchCreate] = useState<{
+    setId: string;
+    namespace: string;
+    group: string;
+    label: string;
+  } | null>(null);
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const batchTrigger = useRef<HTMLButtonElement>(null);
+  const batchGuard = useRef<(() => boolean) | null>(null);
   const [left, setOtherLeft] = useState(true);
   const [explorerView, setExplorerView] = useState<string>();
   const explorerId = useId();
@@ -371,27 +404,49 @@ function DesignBrowser({
       : "ascending";
   const setOrder = (next: string) =>
     setBrowser({ designSort: next === "ascending" ? "" : next }, true);
-  const [rawDbColumns, saveDbColumns] = useScreenViewPreference<string>(
+  const dbListLayout = useGridColumnPreferences(
     projectId,
     "db-table-columns",
-    "",
+    databaseListColumns,
   );
-  const dbColumns = databaseListPreference(rawDbColumns);
-  const visibleDbColumns = databaseListColumnIds.filter(
-    (key) => dbColumns[key] !== "hidden",
+  const apiListLayout = useGridColumnPreferences(
+    projectId,
+    "api-list-columns",
+    apiListColumnDefinitions,
   );
-  const saveDbColumn = (
-    key: DatabaseListColumn,
-    value: DatabaseListPreference[DatabaseListColumn],
-  ) =>
-    saveDbColumns((current) =>
-      JSON.stringify({ ...databaseListPreference(current), [key]: value }),
-    );
+  const dictionaryLayout = useGridColumnPreferences(
+    projectId,
+    "db-dictionary-columns",
+    dictionaryColumnDefinitions,
+  );
+  const dictionaryQuery = browserParams.get("columnQuery") ?? "";
+  const dictionarySearch = useDeferredValue(dictionaryQuery);
+  const visibleDbColumns = dbListLayout.visible;
   const [collectionEditor, setCollectionEditor] = useState<
     CollectionRead | "group" | "api_set" | "db_model" | null
   >(null);
   const view = initialView || (kind === "api" ? "tree" : "diagram");
-  const hasExplorer = ["tree", "diagram", "dictionary"].includes(view);
+  const hasExplorer = [
+    "tree",
+    "diagram",
+    "dictionary",
+    "list",
+    "output",
+  ].includes(view);
+  const explorerSize = useScreenPaneWidth(
+    projectId,
+    `explorer-width:${kind}`,
+    222,
+  );
+  const [explorerQuery, setExplorerQuery] = useState("");
+  const explorerSearch = useDeferredValue(explorerQuery)
+    .trim()
+    .toLocaleLowerCase();
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    `inspector-width:${kind}`,
+    300,
+  );
   const compactExplorerOpen = explorerView === view;
   const dictionaryAll =
     kind === "database" &&
@@ -462,21 +517,22 @@ function DesignBrowser({
       (item) => item.kind === (kind === "api" ? "api_set" : "db_model"),
     ) ?? [];
   const selectedSet = sets.find((item) => item.id === setId);
+  const graphKey = [
+    ...designKey(projectId),
+    kind,
+    isScreen ? diagramGroup : group,
+    setId,
+    isScreen ? null : search,
+    schema,
+    state,
+    isScreen ? null : page,
+    isScreen || view === "diagram",
+    dictionaryAll,
+    screenId,
+    isScreen && !collapsed && previewNodes,
+  ] as const;
   const graph = useQuery({
-    queryKey: [
-      ...designKey(projectId),
-      kind,
-      isScreen ? diagramGroup : group,
-      setId,
-      isScreen ? null : search,
-      schema,
-      state,
-      isScreen ? null : page,
-      isScreen || view === "diagram",
-      dictionaryAll,
-      screenId,
-      isScreen && !collapsed && previewNodes,
-    ],
+    queryKey: graphKey,
     queryFn: ({ signal }) => {
       const params = {
         kind,
@@ -514,6 +570,22 @@ function DesignBrowser({
       (!group || node.group_ids?.includes(group)) &&
       (!setId || node.collection_id === setId),
   );
+  const explorerNodes =
+    view === "list" && explorerSearch
+      ? matches.filter((node) =>
+          [
+            specificationCode(node),
+            node.title,
+            node.identifier,
+            node.subtype,
+            ...groups
+              .filter((group) => node.group_ids?.includes(group.id))
+              .map((group) => group.name),
+          ].some((value) =>
+            value?.toLocaleLowerCase().includes(explorerSearch),
+          ),
+        )
+      : matches;
   const matchingIds = new Set(matches.map((node) => node.id));
   const edgeList = (graph.data?.edges ?? []).filter(
     (item) =>
@@ -574,10 +646,66 @@ function DesignBrowser({
     ),
   );
   const openEdge = (item: DesignEdge) => {
+    if (
+      connectionSaving ||
+      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
+    )
+      return;
+    const focus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    inspectorEnter.current = focus;
+    if (!edge)
+      relationReturn.current = {
+        focus,
+        restore: erViewportCapture.current?.(),
+      };
     setNewConnection(undefined);
     setEdge(item);
     setRight(true);
+    requestAnimationFrame(() =>
+      inspectorTitle.current?.focus({ preventScroll: true }),
+    );
   };
+  function focusDiagramOrigin(origin?: HTMLElement | null) {
+    requestAnimationFrame(() => {
+      const canvas = document.querySelector<HTMLElement>(
+        '[aria-label="設計図キャンバス"]',
+      );
+      (origin?.isConnected && !origin.closest('[aria-label="インスペクター"]')
+        ? origin
+        : canvas
+      )?.focus({ preventScroll: true });
+    });
+  }
+  function inspectorBack() {
+    if (
+      connectionSaving ||
+      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
+    )
+      return;
+    const previous = relationReturn.current;
+    relationReturn.current = undefined;
+    setEdge(undefined);
+    setNewConnection(undefined);
+    previous?.restore?.();
+    requestAnimationFrame(() => {
+      if (previous?.focus?.isConnected)
+        previous.focus.focus({ preventScroll: true });
+      else inspectorTitle.current?.focus({ preventScroll: true });
+    });
+  }
+  function closeInspector() {
+    if (
+      connectionSaving ||
+      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
+    )
+      return;
+    setNewConnection(undefined);
+    setRight(false);
+    focusDiagramOrigin(inspectorEnter.current);
+  }
   const select = (value: number, multiple = false) => {
     if (kind === "api") {
       if (apiId !== value) {
@@ -593,6 +721,11 @@ function DesignBrowser({
       setBrowser({ table: String(value), dictionary: "" }, true);
       return true;
     }
+    inspectorEnter.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    relationReturn.current = undefined;
     setEdge(undefined);
     setNewConnection(undefined);
     setRight(true);
@@ -618,13 +751,17 @@ function DesignBrowser({
     }
   };
   const place = useMutation({
-    mutationFn: (positions: PlacementInput[]) =>
-      savePlacements(projectId, {
+    mutationFn: async (positions: PlacementInput[]) => {
+      const saved = await savePlacements(projectId, {
         group_id: screenId ? null : (isScreen ? diagramGroup : group) || null,
         screen_id: screenId,
         placements: positions,
-      }),
-    onSuccess: refresh,
+      });
+      await cache.invalidateQueries({
+        queryKey: [...designKey(projectId), kind],
+      });
+      return saved;
+    },
   });
   const routeSave = useMutation({
     mutationFn: ({
@@ -645,6 +782,88 @@ function DesignBrowser({
     onSuccess: refresh,
     onError: () => void graph.refetch(),
   });
+  const latestIsPlacement = place.submittedAt >= routeSave.submittedAt;
+  const latestDiagramSave = latestIsPlacement ? place : routeSave;
+  const { reset: resetDiagramSave } = latestDiagramSave;
+  const [verifiedDiagramSave, setVerifiedDiagramSave] = useState(false);
+  const diagramSaveState = latestDiagramSave.isPending
+    ? "pending"
+    : latestDiagramSave.isError
+      ? mutationFailure(latestDiagramSave.error)
+      : latestDiagramSave.isSuccess || verifiedDiagramSave
+        ? "success"
+        : "idle";
+  const verifyDiagramSave =
+    diagramSaveState === "unknown" || diagramSaveState === "conflict"
+      ? async () => {
+          const latest = await graph.refetch();
+          if (!latest.isSuccess) return null;
+          const placements = place.variables;
+          const route = routeSave.variables;
+          const applyWasConfirmed = latestIsPlacement
+            ? Boolean(
+                placements?.length &&
+                placements.every((input) => {
+                  const saved = latest.data.nodes.find(
+                    (node) => node.id === input.specification_id,
+                  )?.placement;
+                  return (
+                    saved?.x === input.x &&
+                    saved.y === input.y &&
+                    Boolean(saved.hidden) === Boolean(input.hidden)
+                  );
+                }),
+              )
+            : Boolean(
+                route &&
+                latest.data.edges.some(
+                  (edge) =>
+                    edge.id === route.edge.id &&
+                    edge.source_id === route.edge.source_id &&
+                    hashKey([edge.route_placement?.route ?? null]) ===
+                      hashKey([route.route]),
+                ),
+              );
+          resetDiagramSave();
+          setVerifiedDiagramSave(applyWasConfirmed);
+          return {
+            applyWasConfirmed,
+            kind: latestIsPlacement
+              ? ("placement" as const)
+              : ("route" as const),
+          };
+        }
+      : undefined;
+  useEffect(() => {
+    if (diagramSaveState !== "success") return;
+    const timer = window.setTimeout(() => {
+      setVerifiedDiagramSave(false);
+      resetDiagramSave();
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [diagramSaveState, resetDiagramSave]);
+  const diagramSaveNotice = {
+    state: diagramSaveState,
+    verifying: graph.isFetching,
+    onVerify: verifyDiagramSave,
+  };
+  function createDesignDraft(title: string, context = { setId, namespace }) {
+    const { content } = initialValues(kind);
+    if (content.type === "api") {
+      content.method = null;
+      content.provisional = true;
+    }
+    if (content.type === "screen" && screenView === "layouts")
+      content.screen_kind = "layout";
+    if (
+      (content.type === "api" || content.type === "database") &&
+      context.setId
+    )
+      content.collection_id = context.setId;
+    if (content.type === "database" && context.namespace)
+      content.namespace = context.namespace;
+    return createSpecification(projectId, { title, summary: "", content });
+  }
   const create = useMutation({
     mutationFn: async ({
       title,
@@ -653,7 +872,6 @@ function DesignBrowser({
       title: string;
       asGroup: string;
     }) => {
-      const { content } = initialValues(kind);
       if (isScreen && canEdit) {
         const request = {
           request_id: crypto.randomUUID(),
@@ -672,21 +890,7 @@ function DesignBrowser({
           createdKind: screenView === "layouts" ? "layout" : "screen",
         };
       }
-      if (content.type === "screen" && screenView === "layouts")
-        content.screen_kind = "layout";
-      if (content.type === "api") {
-        content.method = null;
-        content.provisional = true;
-      }
-      if ((content.type === "api" || content.type === "database") && setId)
-        content.collection_id = setId;
-      if (content.type === "database" && namespace)
-        content.namespace = namespace;
-      const created = await createSpecification(projectId, {
-        title,
-        summary: "",
-        content,
-      });
+      const created = await createDesignDraft(title);
       if (asGroup) {
         try {
           await updateMemberships(projectId, created.id, {
@@ -738,16 +942,202 @@ function DesignBrowser({
       await refresh();
     },
   });
+  async function reflectSavedTitles(saved: SpecificationRead[]) {
+    if (!saved.length) return;
+    const current = cache
+      .getQueryCache()
+      .find({ queryKey: graphKey, exact: true });
+    const byId = new Map(saved.map((row) => [row.id, row]));
+    const detailKeys = saved.map((row) =>
+      specificationKeys.detail(projectId, row.id),
+    );
+    const graphOptions = { queryKey: graphKey, exact: true } as const;
+    // The server pages by immutable ID. Search and status may change list membership.
+    const needsSync =
+      Boolean(search.trim()) ||
+      Boolean(
+        state &&
+        graph.data?.nodes.some((node) => {
+          const latest = byId.get(node.id);
+          return latest && latest.status !== node.status;
+        }),
+      );
+    await Promise.all([
+      ...detailKeys.map((queryKey) =>
+        cache.cancelQueries({ queryKey, exact: true }),
+      ),
+      cache.cancelQueries(graphOptions),
+    ]);
+    saved.forEach((row) =>
+      cache.setQueryData<SpecificationRead>(
+        specificationKeys.detail(projectId, row.id),
+        (previous) =>
+          previous && previous.version > row.version ? previous : row,
+      ),
+    );
+    if (!needsSync) {
+      cache.setQueryData(
+        graphKey,
+        (previous: typeof graph.data) =>
+          previous && {
+            ...previous,
+            nodes: previous.nodes.map((node) => {
+              const row = byId.get(node.id);
+              return row && node.version <= row.version
+                ? {
+                    ...node,
+                    title: row.title,
+                    summary: row.summary ?? "",
+                    status: row.status,
+                    version: row.version,
+                    updated_at: row.updated_at,
+                  }
+                : node;
+            }),
+          },
+      );
+    }
+    void cache.invalidateQueries({
+      queryKey: designKey(projectId),
+      predicate: (query) =>
+        query !== current && query.queryKey[2] !== "collections",
+      refetchType: "none",
+    });
+    void cache.invalidateQueries({
+      queryKey: specificationKeys.all(projectId),
+      predicate: ({ queryKey }) =>
+        !(
+          queryKey.length === 3 &&
+          typeof queryKey[2] === "number" &&
+          byId.has(queryKey[2])
+        ),
+      refetchType: "none",
+    });
+    if (needsSync) await cache.invalidateQueries(graphOptions);
+  }
+  const reflectSavedTitle = (row: SpecificationRead) =>
+    reflectSavedTitles([row]);
   const createLabel = kind === "api" ? "APIを追加" : "テーブルを追加";
   const saveName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (name.trim()) create.mutate({ title: name.trim(), asGroup: group });
+    if (name.trim() && !create.isPending && !createUnconfirmed)
+      create.mutate({ title: name.trim(), asGroup: group });
   };
   const sorted = [...matches].sort((a, b) =>
     order === "ascending"
       ? a.title.localeCompare(b.title, "ja")
       : b.title.localeCompare(a.title, "ja"),
   );
+  const listColumns = kind === "api" ? apiListLayout.visible : visibleDbColumns;
+  const listIds = sorted.map((node) => node.id);
+  const listNodes = new Map(sorted.map((node) => [node.id, node]));
+  const collectionNames = new Map(sets.map((item) => [item.id, item.name]));
+  const valuesFor = (node: DesignNode) => {
+    const collection =
+      collectionNames.get(node.collection_id ?? "") ?? "未所属";
+    return {
+      id: specificationCode(node),
+      title: node.title,
+      method: node.subtype,
+      path: node.identifier,
+      collection,
+      physical: node.identifier,
+      schema: node.subtype,
+      model: collection,
+      columns: node.column_count,
+      foreignKeys: node.foreign_key_count,
+      logical: node.logical_relation_count,
+      status: statusLabels[node.status],
+      updated: formatDateTime(node.updated_at),
+    };
+  };
+  const listSelectionKey = JSON.stringify([
+    kind,
+    view,
+    group,
+    setId,
+    schema,
+    state,
+    page,
+    search,
+    order,
+    listIds,
+    listColumns,
+  ]);
+  const paste = useGridTitlePaste({
+    rows: listIds,
+    columns: listColumns,
+    scope: listSelectionKey,
+    getItem: (id) => (canEdit ? listNodes.get(id) : undefined),
+    maxLength: 200,
+    save: ({ id, after, version }) =>
+      saveDesignTitle(projectId, id, after, version),
+    reconcile: reflectSavedTitles,
+    label: (id) => specificationCode({ id, kind }),
+  });
+  const listGrid = useTableGrid({
+    rows: listIds,
+    columns: listColumns,
+    scope: listSelectionKey,
+    onPasteCells: canEdit ? paste.prepare : undefined,
+    onSelectCells: (): void => {
+      rowsSelected.clear();
+    },
+    value: ({ id, column }) => {
+      const node = listNodes.get(id);
+      return node ? valuesFor(node)[column] : undefined;
+    },
+  });
+  const rowsSelected = useGridRowSelection({
+    rows: listIds,
+    scope: listSelectionKey,
+    onSelectRows: listGrid.clear,
+  });
+  const columnLabels =
+    kind === "api"
+      ? apiListLayout.visible.map((key) => apiListColumnDefinitions[key].label)
+      : visibleDbColumns.map((key) => databaseListColumns[key].label);
+  function listCopyRows(ids: number[]) {
+    return [
+      columnLabels,
+      ...ids.flatMap((id) => {
+        const node = listNodes.get(id);
+        if (!node) return [];
+        const values = valuesFor(node);
+        return [listColumns.map((column) => values[column])];
+      }),
+    ];
+  }
+  function listCheckbox(node: DesignNode) {
+    const checked = rowsSelected.checked.has(node.id);
+    return (
+      <td className="sticky left-0 z-[2] w-10 bg-background">
+        <Checkbox
+          checked={checked}
+          aria-label={`${specificationCode(node)}を選択`}
+          onClick={(event) => {
+            if (event.shiftKey) {
+              event.preventDefault();
+              rowsSelected.toggle(node.id, !checked, true);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.shiftKey &&
+              (event.key === " " || event.key === "Enter")
+            ) {
+              event.preventDefault();
+              rowsSelected.toggle(node.id, !checked, true);
+            }
+          }}
+          onCheckedChange={(next) =>
+            rowsSelected.toggle(node.id, next === true, false)
+          }
+        />
+      </td>
+    );
+  }
+
   const reviewTargets = matches.filter(
     (design) => selected.has(design.id) && design.status !== "approved",
   );
@@ -939,9 +1329,10 @@ function DesignBrowser({
         createdId={
           create.data?.createdKind === "screen" ? create.data.row.id : undefined
         }
-        onPlace={(positions) => place.mutate(positions)}
+        onPlace={(positions) => place.mutateAsync(positions)}
         onRoute={(edge, route) => routeSave.mutateAsync({ edge, route })}
         busy={place.isPending || routeSave.isPending}
+        saveNotice={diagramSaveNotice}
         onSave={refresh}
         footerAlert={
           (screenView === "diagram" && newScreenResult) ||
@@ -1043,53 +1434,98 @@ function DesignBrowser({
       />
     );
   }
+  const viewNavigation = (
+    <div
+      className="flex flex-col items-stretch gap-0.5"
+      aria-label="設計の表示形式"
+    >
+      {(kind === "api"
+        ? [
+            ["tree", "API一覧"],
+            ["output", "OpenAPI 取込・出力"],
+          ]
+        : [
+            ["diagram", "ER図"],
+            ["list", "テーブル一覧"],
+            ["dictionary", "データ辞書"],
+            ["output", "DDL"],
+          ]
+      ).map(([key, label]) => {
+        const current =
+          view === key || (kind === "api" && key === "tree" && view === "list");
+        return (
+          <Button
+            key={key}
+            size="sm"
+            className="justify-start"
+            variant={current ? "secondary" : "ghost"}
+            aria-pressed={current}
+            onClick={() => {
+              if (
+                current ||
+                connectionSaving ||
+                inlineGuard.current?.() === false ||
+                batchGuard.current?.() === false ||
+                !allowCreateDeparture() ||
+                (newConnection &&
+                  !window.confirm("編集中の接続を破棄しますか？"))
+              )
+                return;
+              setBatchCreate(null);
+              setCreation(null);
+              setName("");
+              setExplorerView(undefined);
+              setSelected(new Set());
+              setEdge(undefined);
+              setNewConnection(undefined);
+              setBrowser(
+                {
+                  view: key,
+                  page: "",
+                  api: "",
+                  tab: "",
+                  table: kind === "database" && tableId ? String(tableId) : "",
+                  focus: "",
+                  version: "",
+                },
+                true,
+              );
+            }}
+          >
+            {label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+  const createUnconfirmed =
+    create.error && mutationFailure(create.error) === "unknown";
+  function allowCreateDeparture() {
+    return (
+      !create.isPending &&
+      (!creation ||
+        !name.trim() ||
+        window.confirm("入力した名称を破棄しますか？"))
+    );
+  }
+  function closeCreate() {
+    if (!allowCreateDeparture()) return;
+    setCreation(null);
+    setName("");
+    requestAnimationFrame(() =>
+      createTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
+  function closeBatch() {
+    setBatchCreate(null);
+    requestAnimationFrame(() =>
+      batchTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
   const content = (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-        <div
-          className="flex flex-wrap items-center gap-1"
-          aria-label="設計の表示形式"
-        >
-          {(kind === "api"
-            ? [
-                ["tree", "API一覧"],
-                ["output", "OpenAPI 取込・出力"],
-              ]
-            : [
-                ["diagram", "ER図"],
-                ["list", "テーブル一覧"],
-                ["dictionary", "データ辞書"],
-                ["output", "DDL"],
-              ]
-          ).map(([key, label]) => (
-            <Button
-              key={key}
-              size="sm"
-              variant={view === key ? "secondary" : "ghost"}
-              aria-pressed={view === key}
-              onClick={() => {
-                if (key === view || inlineGuard.current?.() === false) return;
-                setExplorerView(undefined);
-                setSelected(new Set());
-                setEdge(undefined);
-                setBrowser(
-                  {
-                    view: key,
-                    page: "",
-                    api: "",
-                    tab: "",
-                    table: "",
-                    focus: "",
-                    version: "",
-                  },
-                  true,
-                );
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        {graph.error ? viewNavigation : null}
         <div className="flex flex-wrap items-center gap-1">
           {canEdit && reviewTargets.length > 0 && (
             <DesignReviewRequestDialog
@@ -1097,7 +1533,7 @@ function DesignBrowser({
               defaults={reviewTargets}
             />
           )}
-          {(view === "diagram" || (kind === "api" && view === "tree")) && (
+          {hasExplorer && (
             <Button
               variant="ghost"
               size="icon-sm"
@@ -1132,7 +1568,7 @@ function DesignBrowser({
                 size="icon-sm"
                 aria-label="右ペイン"
                 aria-pressed={right}
-                onClick={() => setRight((value) => !value)}
+                onClick={() => (right ? closeInspector() : setRight(true))}
               >
                 <PanelRightIcon />
               </Button>
@@ -1147,57 +1583,40 @@ function DesignBrowser({
             </>
           )}
           {canCreate && (
-            <Button size="sm" onClick={() => setCreation({})}>
-              <PlusIcon />
-              {createLabel}
-            </Button>
+            <>
+              {view !== "output" && (
+                <Button
+                  ref={batchTrigger}
+                  size="sm"
+                  variant="outline"
+                  disabled={Boolean(creation || batchCreate)}
+                  onClick={() =>
+                    setBatchCreate({
+                      setId,
+                      namespace,
+                      group,
+                      label:
+                        selectedSet?.name ??
+                        (kind === "api" ? "未所属のAPI" : "未所属のテーブル"),
+                    })
+                  }
+                >
+                  表から一括登録
+                </Button>
+              )}
+              <Button
+                ref={createTrigger}
+                size="sm"
+                disabled={Boolean(creation || batchCreate)}
+                onClick={() => setCreation({})}
+              >
+                <PlusIcon />
+                {createLabel}
+              </Button>
+            </>
           )}
         </div>
       </div>
-      {canCreate && (
-        <Dialog
-          open={Boolean(creation)}
-          onOpenChange={(open) => {
-            if (!open && !create.isPending) setCreation(null);
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{createLabel}</DialogTitle>
-              <DialogDescription>名前で下書きを登録します。</DialogDescription>
-            </DialogHeader>
-            <form className="flex flex-wrap gap-2" onSubmit={saveName}>
-              <Input
-                aria-label="新しい設計の名前"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={200}
-                autoFocus
-                required
-                placeholder="名前のみで仮登録"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={create.isPending || !name.trim()}
-              >
-                {createLabel}
-              </Button>
-              {creation && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCreation(null)}
-                >
-                  取消
-                </Button>
-              )}
-            </form>
-            <FormApiError error={create.error} />
-          </DialogContent>
-        </Dialog>
-      )}
       <FormApiError error={create.error ?? place.error} />
       {create.data?.partial && (
         <p role="status" className="text-sm">
@@ -1224,59 +1643,76 @@ function DesignBrowser({
         />
       )}
       {view === "output" ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className={selectClass}
-              aria-label="対象セット・モデル"
-              value={setId}
-              onChange={(event) => setSetId(event.target.value)}
-            >
-              <option value="">
-                {kind === "api" ? "未所属のAPI" : "未所属のテーブル"}
-              </option>
-              {sets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            {canEdit && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setCollectionEditor(
-                    selectedSet ?? (kind === "api" ? "api_set" : "db_model"),
-                  )
-                }
-              >
-                {selectedSet ? "設定を編集" : "セット・モデルを追加"}
-              </Button>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row">
+          <DiagramWorkspacePane
+            id={explorerId}
+            aria-label="設計の探索"
+            side="left"
+            width={explorerSize.width}
+            resizeLabel="設計の探索の幅"
+            onWidthChange={explorerSize.setWidth}
+            className={cn(
+              "space-y-2 rounded-md border bg-muted/20 p-2 lg:max-w-[45%] lg:min-w-40",
+              !left && "lg:hidden",
+              !compactExplorerOpen && "max-lg:hidden",
             )}
+          >
+            {viewNavigation}
+          </DiagramWorkspacePane>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                className={selectClass}
+                aria-label="対象セット・モデル"
+                value={setId}
+                onChange={(event) => setSetId(event.target.value)}
+              >
+                <option value="">
+                  {kind === "api" ? "未所属のAPI" : "未所属のテーブル"}
+                </option>
+                {sets.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setCollectionEditor(
+                      selectedSet ?? (kind === "api" ? "api_set" : "db_model"),
+                    )
+                  }
+                >
+                  {selectedSet ? "設定を編集" : "セット・モデルを追加"}
+                </Button>
+              )}
+            </div>
+            {kind === "api" && canEdit && !selectedSet && (
+              <p className="text-sm text-muted-foreground">
+                OpenAPIを取り込むには対象の仕様セットを選択してください。
+              </p>
+            )}
+            {kind === "api" && canEdit && selectedSet && (
+              <OpenApiImportPanel
+                key={selectedSet.id}
+                projectId={projectId}
+                collection={selectedSet}
+                onImported={() => void refresh()}
+              />
+            )}
+            {
+              <DesignFormats
+                key={setId}
+                projectId={projectId}
+                kind={kind}
+                collectionId={setId || undefined}
+                collections={sets}
+              />
+            }
           </div>
-          {kind === "api" && canEdit && !selectedSet && (
-            <p className="text-sm text-muted-foreground">
-              OpenAPIを取り込むには対象の仕様セットを選択してください。
-            </p>
-          )}
-          {kind === "api" && canEdit && selectedSet && (
-            <OpenApiImportPanel
-              key={selectedSet.id}
-              projectId={projectId}
-              collection={selectedSet}
-              onImported={() => void refresh()}
-            />
-          )}
-          {
-            <DesignFormats
-              key={setId}
-              projectId={projectId}
-              kind={kind}
-              collectionId={setId || undefined}
-              collections={sets}
-            />
-          }
         </div>
       ) : (
         <>
@@ -1336,7 +1772,11 @@ function DesignBrowser({
                     <PopoverContent
                       align="start"
                       className="space-y-2"
-                      aria-label="テーブル一覧を絞り込む"
+                      aria-label={
+                        kind === "api"
+                          ? "API一覧を絞り込む"
+                          : "テーブル一覧を絞り込む"
+                      }
                     >
                       <label className="grid gap-1 text-xs">
                         機能グループ
@@ -1355,7 +1795,7 @@ function DesignBrowser({
                         </select>
                       </label>
                       <label className="grid gap-1 text-xs">
-                        DBモデル
+                        {kind === "api" ? "API仕様セット" : "DBモデル"}
                         <select
                           className={selectClass}
                           value={setId}
@@ -1369,95 +1809,27 @@ function DesignBrowser({
                           ))}
                         </select>
                       </label>
-                      <label className="grid gap-1 text-xs">
-                        スキーマ
-                        <Input
-                          value={namespace}
-                          maxLength={63}
-                          placeholder="すべて"
-                          onChange={(event) => setNamespace(event.target.value)}
-                        />
-                      </label>
+                      {kind === "database" && (
+                        <label className="grid gap-1 text-xs">
+                          スキーマ
+                          <Input
+                            value={namespace}
+                            maxLength={63}
+                            placeholder="すべて"
+                            onChange={(event) =>
+                              setNamespace(event.target.value)
+                            }
+                          />
+                        </label>
+                      )}
                       {filterState}
                     </PopoverContent>
                   </Popover>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button size="sm" variant="outline">
-                        表示列
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      align="start"
-                      aria-label="テーブル一覧の表示列"
-                    >
-                      <div className="grid gap-1">
-                        {databaseListColumnIds.map((key) => {
-                          const definition = databaseListColumns[key];
-                          const value = dbColumns[key];
-                          return (
-                            <div
-                              key={key}
-                              className="grid grid-cols-[1fr_5rem] items-center gap-2"
-                            >
-                              <label className="flex items-center gap-2 text-sm">
-                                <input
-                                  type="checkbox"
-                                  checked={value !== "hidden"}
-                                  disabled={definition.required}
-                                  onChange={(event) =>
-                                    saveDbColumn(
-                                      key,
-                                      event.target.checked
-                                        ? undefined
-                                        : "hidden",
-                                    )
-                                  }
-                                />
-                                {definition.label}
-                              </label>
-                              <Input
-                                type="number"
-                                aria-label={`${definition.label}の幅`}
-                                min={72}
-                                max={640}
-                                className="h-7 text-xs"
-                                key={String(value)}
-                                disabled={value === "hidden"}
-                                defaultValue={
-                                  typeof value === "number"
-                                    ? value
-                                    : definition.width
-                                }
-                                onBlur={(event) => {
-                                  const next = event.target.valueAsNumber;
-                                  if (Number.isFinite(next))
-                                    saveDbColumn(key, screenColumnWidth(next));
-                                  else
-                                    event.target.value = String(
-                                      typeof value === "number"
-                                        ? value
-                                        : definition.width,
-                                    );
-                                }}
-                                onKeyDown={(event) => {
-                                  if (event.key === "Enter")
-                                    event.currentTarget.blur();
-                                }}
-                              />
-                            </div>
-                          );
-                        })}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => saveDbColumns("")}
-                        >
-                          既定の表示列に戻す
-                        </Button>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                  {kind === "api" ? (
+                    <GridColumnSettings {...apiListLayout} />
+                  ) : (
+                    <GridColumnSettings {...dbListLayout} />
+                  )}
                   {canEdit && (
                     <Button
                       size="sm"
@@ -1483,16 +1855,31 @@ function DesignBrowser({
                 </div>
               )}
               {hasExplorer && (
-                <aside
+                <DiagramWorkspacePane
                   id={explorerId}
+                  side="left"
+                  width={explorerSize.width}
+                  resizeLabel="設計の探索の幅"
+                  onWidthChange={explorerSize.setWidth}
                   aria-label="設計の探索"
                   className={cn(
-                    "min-w-0 space-y-3 border-b bg-muted/20 p-3 max-lg:max-h-[48dvh] max-lg:overflow-y-auto lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
+                    "min-w-0 space-y-3 border-b bg-muted/20 p-3 max-lg:max-h-[48dvh] max-lg:overflow-y-auto lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:overflow-auto lg:border-r lg:border-b-0",
                     !compactExplorerOpen && "max-lg:hidden",
                     !left && view !== "dictionary" && "lg:hidden",
                   )}
                 >
-                  {searchInput}
+                  {viewNavigation}
+                  {view === "list" ? (
+                    <Input
+                      aria-label="表示中の探索ツリーを検索"
+                      placeholder="表示中のツリーを検索"
+                      maxLength={200}
+                      value={explorerQuery}
+                      onChange={(event) => setExplorerQuery(event.target.value)}
+                    />
+                  ) : (
+                    searchInput
+                  )}
                   {
                     <label className="flex flex-col gap-1 text-xs font-medium">
                       機能グループ
@@ -1600,7 +1987,7 @@ function DesignBrowser({
                     </label>
                   )}
                   <DesignNodeList
-                    nodes={matches}
+                    nodes={explorerNodes}
                     selected={
                       new Set(
                         (
@@ -1619,7 +2006,7 @@ function DesignBrowser({
                     groups={groups}
                     kind={kind}
                   />
-                </aside>
+                </DiagramWorkspacePane>
               )}
               <div className="min-w-0 flex-1">
                 {view === "dictionary" && (
@@ -1767,8 +2154,10 @@ function DesignBrowser({
                       }
                       edges={visibleEdges}
                       databaseNeighborhood={useNearby}
+                      databaseWorkspace
+                      onCaptureWorkspaceViewport={registerErViewport}
                       getDatabaseDetailHref={detailHref}
-                      viewScope={`er:${group}:${setId}:${page}`}
+                      viewScope={`er:${group}:${setId}:${namespace}:${page}`}
                       selected={selected}
                       onSelect={select}
                       onEdge={openEdge}
@@ -1795,6 +2184,7 @@ function DesignBrowser({
                           : undefined
                       }
                       onPlace={(positions) => place.mutateAsync(positions)}
+                      saveNotice={diagramSaveNotice}
                       onAdd={(position) => setCreation(position ?? {})}
                       referenceIds={referenceIds}
                       logical={logical}
@@ -1825,107 +2215,152 @@ function DesignBrowser({
                     />
                   </div>
                 ) : view === "dictionary" ? (
-                  dictionaryAll ? (
-                    <div className="divide-y">
-                      {matches.map((node) => (
-                        <DatabaseDictionary
-                          key={node.id}
-                          projectId={projectId}
-                          node={node}
-                          href={(column) => dictionaryHref(node, column)}
-                        />
-                      ))}
-                      {!matches.length && (
-                        <p className="p-3 text-sm text-muted-foreground">
-                          対象となるテーブルがありません。
-                        </p>
-                      )}
+                  <>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 border-b p-2">
+                      <Input
+                        className="h-8 min-w-32 max-w-xs"
+                        aria-label="表示中のカラムを検索"
+                        placeholder="カラム名・型・説明"
+                        value={dictionaryQuery}
+                        onChange={(event) =>
+                          setBrowser({ columnQuery: event.target.value }, true)
+                        }
+                      />
+                      <GridColumnSettings {...dictionaryLayout} />
                     </div>
-                  ) : dictionaryNode ? (
-                    <DatabaseDictionary
-                      projectId={projectId}
-                      node={dictionaryNode}
-                      tableTotal={graph.data?.total ?? 0}
-                      href={(column) => dictionaryHref(dictionaryNode, column)}
-                    />
-                  ) : (
-                    <p className="p-3 text-sm text-muted-foreground">
-                      対象となるテーブルがありません。
-                    </p>
-                  )
+                    {dictionaryAll ? (
+                      <div className="divide-y">
+                        {matches.map((node) => (
+                          <DatabaseDictionary
+                            visibleColumns={dictionaryLayout.visible}
+                            columnWidths={dictionaryLayout.widths}
+                            query={dictionarySearch}
+                            key={node.id}
+                            projectId={projectId}
+                            node={node}
+                            href={(column) => dictionaryHref(node, column)}
+                          />
+                        ))}
+                        {!matches.length && (
+                          <p className="p-3 text-sm text-muted-foreground">
+                            対象となるテーブルがありません。
+                          </p>
+                        )}
+                      </div>
+                    ) : dictionaryNode ? (
+                      <DatabaseDictionary
+                        visibleColumns={dictionaryLayout.visible}
+                        columnWidths={dictionaryLayout.widths}
+                        query={dictionarySearch}
+                        projectId={projectId}
+                        node={dictionaryNode}
+                        tableTotal={graph.data?.total ?? 0}
+                        href={(column) =>
+                          dictionaryHref(dictionaryNode, column)
+                        }
+                      />
+                    ) : (
+                      <p className="p-3 text-sm text-muted-foreground">
+                        対象となるテーブルがありません。
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <>
+                    <GridPastePreview
+                      description="選択したAPI名・論理名を更新します。"
+                      rows={paste.rows}
+                      pending={paste.pending}
+                      onClose={paste.close}
+                      restoreFocus={listGrid.restorePasteFocus}
+                      onApply={() => void paste.apply()}
+                    />
+                    {paste.status && (
+                      <p role="status" className="text-sm wrap-anywhere">
+                        {paste.status}
+                      </p>
+                    )}
+                    {paste.unknown !== undefined && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          const result = await graph.refetch();
+                          if (
+                            !result.isError &&
+                            window.confirm("対象の名称を一覧で照合しましたか？")
+                          )
+                            paste.finishReconciliation();
+                        }}
+                      >
+                        一覧を再取得して照合
+                      </Button>
+                    )}
+                    {kind === "api" && view !== "list" && (
+                      <div className="flex justify-end">
+                        <GridColumnSettings {...apiListLayout} />
+                      </div>
+                    )}
+                    <GridBulkBar count={rowsSelected.selected.length}>
+                      <TableCopyButton
+                        count={rowsSelected.selected.length}
+                        label="選択した行をコピー"
+                        getRows={() => listCopyRows(rowsSelected.selected)}
+                      />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={rowsSelected.clear}
+                      >
+                        選択解除
+                      </Button>
+                    </GridBulkBar>
                     <DesignResults
+                      viewport={listGrid.viewport}
+                      stretchColumn={2}
+                      pinSelectionAndId
                       copy={{
                         count: sorted.length,
-                        getRows: () => {
-                          const apiHeaders = [
-                            "コード",
-                            "設計名",
-                            "メソッド",
-                            "パス",
-                            "API仕様セット",
-                            "状態",
-                          ];
-                          return [
-                            kind === "api"
-                              ? apiHeaders
-                              : visibleDbColumns.map(
-                                  (key) => databaseListColumns[key].label,
-                                ),
-                            ...sorted.map((node) => {
-                              const collection =
-                                sets.find(
-                                  (item) => item.id === node.collection_id,
-                                )?.name ?? "未所属";
-                              if (kind === "api")
-                                return [
-                                  specificationCode(node),
-                                  node.title,
-                                  node.subtype,
-                                  node.identifier,
-                                  collection,
-                                  statusLabels[node.status],
-                                ];
-                              const values = {
-                                id: specificationCode(node),
-                                title: node.title,
-                                physical: node.identifier,
-                                schema: node.subtype,
-                                model: collection,
-                                columns: node.column_count,
-                                foreignKeys: node.foreign_key_count,
-                                logical: node.logical_relation_count,
-                                status: statusLabels[node.status],
-                                updated: formatDateTime(node.updated_at),
-                              };
-                              return visibleDbColumns.map((key) => values[key]);
-                            }),
-                          ];
-                        },
+                        getRows: () => listCopyRows(listIds),
                       }}
                       label={
                         kind === "api" ? "API一覧の表" : "テーブル一覧の表"
                       }
                       widths={
-                        kind === "database"
-                          ? visibleDbColumns.map((key) =>
-                              typeof dbColumns[key] === "number"
-                                ? dbColumns[key]
-                                : databaseListColumns[key].width,
-                            )
-                          : undefined
-                      }
-                      headers={
                         kind === "api"
                           ? [
-                              "ID",
-                              "API名",
-                              "メソッド",
-                              "パス",
-                              "仕様セット",
-                              "状態",
+                              40,
+                              ...apiListLayout.visible.map(
+                                (key) => apiListLayout.widths[key],
+                              ),
                             ]
+                          : [
+                              40,
+                              ...visibleDbColumns.map(
+                                (key) => dbListLayout.widths[key],
+                              ),
+                            ]
+                      }
+                      headers={[
+                        <Checkbox
+                          key="selected"
+                          aria-label="表示行をまとめて選択"
+                          disabled={!listIds.length}
+                          checked={
+                            rowsSelected.hasAll
+                              ? true
+                              : rowsSelected.selected.length
+                                ? "indeterminate"
+                                : false
+                          }
+                          onCheckedChange={(value) =>
+                            rowsSelected.selectAll(value === true)
+                          }
+                        />,
+                        ...(kind === "api"
+                          ? apiListLayout.visible.map(
+                              (key) => apiListColumnDefinitions[key].label,
+                            )
                           : visibleDbColumns.map((key) =>
                               key === "title" ? (
                                 <Button
@@ -1946,17 +2381,17 @@ function DesignBrowser({
                               ) : (
                                 databaseListColumns[key].label
                               ),
-                            )
-                      }
+                            )),
+                      ]}
                     >
                       {sorted.map((node) => {
                         const collectionName =
                           sets.find((item) => item.id === node.collection_id)
                             ?.name ?? "未所属";
-                        if (kind === "api")
-                          return (
-                            <tr key={node.id}>
-                              <td>
+                        if (kind === "api") {
+                          const apiCells = {
+                            id: (
+                              <>
                                 <Link
                                   prefetch={false}
                                   className="font-mono text-xs text-primary underline-offset-4 hover:underline"
@@ -1969,32 +2404,59 @@ function DesignBrowser({
                                 >
                                   {specificationCode(node)} ↗
                                 </Link>
-                              </td>
-                              <td>
+                              </>
+                            ),
+                            title: (
+                              <>
                                 {canEdit ? (
                                   <QuickTitle
                                     projectId={projectId}
                                     node={node}
-                                    onSave={refresh}
+                                    onSave={reflectSavedTitle}
+                                    onTab={(backward) =>
+                                      listGrid.moveFocusByTab(
+                                        { id: node.id, column: "title" },
+                                        backward,
+                                      )
+                                    }
                                   />
                                 ) : (
                                   <ResultText value={node.title} wide />
                                 )}
-                              </td>
-                              <td className="font-mono text-xs">
-                                {node.subtype || "未確定"}
-                              </td>
-                              <td className="font-mono text-xs">
+                              </>
+                            ),
+                            method: <>{node.subtype || "未確定"}</>,
+                            path: (
+                              <>
                                 <ResultText value={node.identifier} wide />
-                              </td>
-                              <td>
+                              </>
+                            ),
+                            collection: (
+                              <>
                                 <ResultText value={collectionName} />
-                              </td>
-                              <td className="min-w-24 text-nowrap">
-                                {statusLabels[node.status]}
-                              </td>
+                              </>
+                            ),
+                            status: <>{statusLabels[node.status]}</>,
+                          };
+                          return (
+                            <tr key={node.id}>
+                              {listCheckbox(node)}
+                              {apiListLayout.visible.map((key) => (
+                                <td
+                                  key={key}
+                                  {...listGrid.cell(node.id, key)}
+                                  className={cn(
+                                    "min-w-0",
+                                    (key === "method" || key === "path") &&
+                                      "font-mono text-xs",
+                                  )}
+                                >
+                                  {apiCells[key]}
+                                </td>
+                              ))}
                             </tr>
                           );
+                        }
                         const cells = {
                           id: (
                             <DesignResultLink
@@ -2007,7 +2469,13 @@ function DesignBrowser({
                               <QuickTitle
                                 projectId={projectId}
                                 node={node}
-                                onSave={refresh}
+                                onSave={reflectSavedTitle}
+                                onTab={(backward) =>
+                                  listGrid.moveFocusByTab(
+                                    { id: node.id, column: "title" },
+                                    backward,
+                                  )
+                                }
                               />
                             ) : (
                               <ResultText value={node.title} wide />
@@ -2046,8 +2514,11 @@ function DesignBrowser({
                         };
                         return (
                           <tr key={node.id}>
+                            {listCheckbox(node)}
                             {visibleDbColumns.map((key) => (
-                              <td key={key}>{cells[key]}</td>
+                              <td key={key} {...listGrid.cell(node.id, key)}>
+                                {cells[key]}
+                              </td>
                             ))}
                           </tr>
                         );
@@ -2062,12 +2533,47 @@ function DesignBrowser({
                 )}
               </div>
               {view === "diagram" && right && kind === "database" && (
-                <aside className="min-w-0 space-y-3 border-t p-3 lg:w-62 lg:max-w-[45%] lg:min-w-48 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-t-0 lg:border-l">
-                  <h2 className="border-b pb-2 text-sm font-semibold">
-                    {edge || newConnection
-                      ? "接続プロパティ"
-                      : "設計プロパティ"}
-                  </h2>
+                <DiagramWorkspacePane
+                  side="right"
+                  width={inspectorSize.width}
+                  resizeLabel="インスペクターの幅"
+                  onWidthChange={inspectorSize.setWidth}
+                  aria-label="インスペクター"
+                  className="min-w-0 space-y-3 border-t p-3 lg:max-w-[45%] lg:min-w-56 lg:shrink-0 lg:overflow-auto lg:border-t-0 lg:border-l"
+                >
+                  <header className="flex min-w-0 items-center gap-1 border-b pb-2">
+                    {(edge || newConnection) && (
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label="設計プロパティに戻る"
+                        onClick={inspectorBack}
+                        disabled={connectionSaving}
+                      >
+                        <ArrowLeftIcon />
+                      </Button>
+                    )}
+                    <h2
+                      ref={inspectorTitle}
+                      tabIndex={-1}
+                      className="flex-1 text-sm font-semibold"
+                    >
+                      {edge || newConnection
+                        ? "接続プロパティ"
+                        : "設計プロパティ"}
+                    </h2>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="インスペクターを閉じる"
+                      onClick={closeInspector}
+                      disabled={connectionSaving}
+                    >
+                      <XIcon />
+                    </Button>
+                  </header>
                   <details className="space-y-1" open>
                     <summary className="cursor-pointer text-sm font-medium">
                       関連一覧 {inspectorEdges.length}件
@@ -2134,7 +2640,7 @@ function DesignBrowser({
                       edge={edge}
                       newConnection={newConnection}
                       onPlacement={
-                        referenceIds.has(active.id)
+                        referenceIds.has(active.id) || verifyDiagramSave
                           ? undefined
                           : () =>
                               place.mutate([
@@ -2166,7 +2672,7 @@ function DesignBrowser({
                       図または一覧で設計を選択
                     </p>
                   )}
-                </aside>
+                </DiagramWorkspacePane>
               )}
             </div>
           )}
@@ -2187,16 +2693,101 @@ function DesignBrowser({
       )}
     </div>
   );
+  const workspace = (
+    <div className="flex min-w-0 gap-3">
+      <div className="min-w-0 flex-1">{content}</div>
+      {creation && canCreate && (
+        <ScreenWorkPane
+          title={createLabel}
+          busy={create.isPending}
+          close={closeCreate}
+        >
+          <form className="grid gap-3 p-4" onSubmit={saveName}>
+            <p className="text-sm text-muted-foreground">
+              名称で下書きを登録します。
+            </p>
+            <Input
+              aria-label="新しい設計の名前"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={200}
+              autoFocus
+              required
+              placeholder="名称"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={create.isPending}
+                onClick={closeCreate}
+              >
+                取消
+              </Button>
+              <Button type="submit" disabled={create.isPending || !name.trim()}>
+                {createLabel}
+              </Button>
+            </div>
+            {create.isPending && <MutationFeedback state="pending" />}
+            <FormApiError error={create.error} />
+            {createUnconfirmed && (
+              <div className="grid gap-2">
+                <MutationFeedback state="unknown" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    const lookup = await graph.refetch();
+                    if (
+                      !lookup.isError &&
+                      window.confirm("一覧で登録結果を照合しましたか？")
+                    )
+                      create.reset();
+                  }}
+                >
+                  一覧を再取得して照合
+                </Button>
+              </div>
+            )}
+          </form>
+        </ScreenWorkPane>
+      )}
+      {batchCreate && canCreate && (
+        <DesignBatchCreate
+          title={kind === "api" ? "APIを表から登録" : "テーブルを表から登録"}
+          scope={batchCreate.label}
+          guardRef={batchGuard}
+          close={closeBatch}
+          refresh={refresh}
+          save={async (title) => {
+            const row = await createDesignDraft(title, batchCreate);
+            if (batchCreate.group) {
+              try {
+                await updateMemberships(projectId, row.id, {
+                  version: row.version,
+                  group_ids: [batchCreate.group],
+                });
+              } catch {
+                return `${specificationCode(row)} · グループへの登録を確認してください。`;
+              }
+            }
+            return specificationCode(row);
+          }}
+        />
+      )}
+    </div>
+  );
   return maximized ? (
     <div
       role="dialog"
       aria-label="設計図の最大表示"
       className="fixed inset-0 z-50 overflow-auto bg-background p-4"
     >
-      {content}
+      {workspace}
     </div>
   ) : (
-    content
+    workspace
   );
 }
 
@@ -2399,69 +2990,133 @@ function CollectionEditor({
   );
 }
 
+async function saveDesignTitle(
+  projectId: number,
+  id: number,
+  title: string,
+  version: number,
+) {
+  const row = await readSpecification(projectId, id);
+  if (row.version !== version)
+    throw new ApiError({
+      status: 409,
+      message: "設計が更新されています。最新版を確認してください。",
+      data: { current: row },
+    });
+  return updateSpecification(projectId, id, {
+    title,
+    summary: row.summary,
+    content: row.content,
+    version,
+  });
+}
+
 function QuickTitle({
   projectId,
   node,
   onSave,
+  onTab,
 }: {
   projectId: number;
   node: DesignNode;
-  onSave: () => Promise<void>;
+  onSave: (row: SpecificationRead) => Promise<void>;
+  onTab: (backward: boolean) => void;
 }) {
   const [value, setValue] = useState(node.title);
   const [editing, setEditing] = useState(false);
+  const [checkedTitle, setCheckedTitle] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
-  const close = (focus: boolean) => {
+  const inFlight = useRef(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  useEffect(() => {
+    if (!showSuccess) return;
+    const timer = window.setTimeout(() => setShowSuccess(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [showSuccess]);
+  const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
+  const close = (focus?: () => void) => {
     setEditing(false);
-    if (focus)
-      requestAnimationFrame(() =>
-        trigger.current?.focus({ preventScroll: true }),
-      );
+    setCheckedTitle(undefined);
+    if (focus) requestAnimationFrame(focus);
   };
   const save = useMutation({
-    mutationFn: async (returnFocus: boolean) => {
-      const row = await readSpecification(projectId, node.id);
-      await updateSpecification(projectId, node.id, {
-        title: value.trim(),
-        summary: row.summary,
-        content: row.content,
-        version: node.version,
-      });
-      return returnFocus;
+    mutationFn: async (returnFocus?: () => void) => {
+      if (document.visibilityState === "visible") {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      }
+      const saved = await saveDesignTitle(
+        projectId,
+        node.id,
+        value.trim(),
+        node.version,
+      );
+      return { returnFocus, saved };
     },
-    onSuccess: async (returnFocus) => {
-      await onSave();
+    onSuccess: async ({ returnFocus, saved }) => {
+      await onSave(saved);
+      setShowSuccess(true);
       close(returnFocus);
+    },
+    onSettled: () => {
+      inFlight.current = false;
+    },
+  });
+  const failure = save.error ? mutationFailure(save.error) : undefined;
+  const submit = (returnFocus?: () => void) => {
+    if (inFlight.current || failure === "unknown" || failure === "conflict")
+      return;
+    inFlight.current = true;
+    save.mutate(returnFocus);
+  };
+  const check = useMutation({
+    mutationFn: () => readSpecification(projectId, node.id),
+    onSuccess: async (latest) => {
+      await onSave(latest);
+      if (latest.title === value.trim()) {
+        setShowSuccess(true);
+        close(focusTrigger);
+      } else {
+        setCheckedTitle(latest.title);
+      }
+      save.reset();
     },
   });
   if (!editing) {
     return (
-      <Button
-        ref={trigger}
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="group h-8 w-full min-w-0 justify-between px-1"
-        aria-label={`${node.title}の名前を編集`}
-        onClick={() => {
-          save.reset();
-          setValue(node.title);
-          setEditing(true);
-        }}
-      >
-        <ResultText value={node.title} wide />
-        <PencilIcon data-icon="inline-end" className="text-muted-foreground" />
-      </Button>
+      <div className="relative min-w-0">
+        <Button
+          ref={trigger}
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="group h-8 w-full min-w-0 justify-between px-1"
+          aria-label={`${node.title}の名前を編集`}
+          onClick={() => {
+            save.reset();
+            setValue(node.title);
+            setEditing(true);
+          }}
+        >
+          <ResultText value={node.title} wide />
+        </Button>
+        {showSuccess && (
+          <span className="sr-only">
+            <MutationFeedback state="success" />
+          </span>
+        )}
+      </div>
     );
   }
   return (
     <form
-      className="py-1"
+      className="relative py-1"
       onSubmit={(event) => {
         event.preventDefault();
-        if (save.isPending) return;
-        if (value.trim() && value.trim() !== node.title) save.mutate(true);
-        else if (value.trim()) close(true);
+        if (save.isPending || check.isPending) return;
+        if (value.trim() && value.trim() !== node.title) submit(focusTrigger);
+        else if (value.trim()) close(focusTrigger);
       }}
     >
       <Input
@@ -2469,20 +3124,41 @@ function QuickTitle({
         autoFocus
         value={value}
         required
-        readOnly={save.isPending}
+        readOnly={save.isPending || check.isPending}
         aria-label={`${node.title}の名前`}
         maxLength={200}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing && event.key === "Enter")
+          if (event.nativeEvent.isComposing || event.keyCode === 229) {
+            if (event.key === "Enter" || event.key === "Tab")
+              event.preventDefault();
+            return;
+          }
+          if (
+            event.key === "Tab" &&
+            !save.isPending &&
+            !check.isPending &&
+            !failure
+          ) {
             event.preventDefault();
+            if (!value.trim()) {
+              event.currentTarget.reportValidity();
+              return;
+            }
+            const backward = event.shiftKey;
+            const advance = () => onTab(backward);
+            if (value.trim() !== node.title) submit(advance);
+            else close(advance);
+            return;
+          }
           if (
             event.key === "Escape" &&
             !event.nativeEvent.isComposing &&
-            !save.isPending
+            !save.isPending &&
+            !check.isPending
           ) {
             event.preventDefault();
-            close(true);
+            close(focusTrigger);
           }
         }}
         onBlur={() => {
@@ -2490,15 +3166,48 @@ function QuickTitle({
             value.trim() &&
             value.trim() !== node.title &&
             !save.isPending &&
+            !check.isPending &&
             !save.error
           )
-            save.mutate(false);
-          else if (!save.isPending && !save.error && value === node.title) {
-            close(false);
+            submit();
+          else if (
+            !save.isPending &&
+            !check.isPending &&
+            !save.error &&
+            value === node.title
+          ) {
+            close();
           }
         }}
       />
-      <FormApiError error={save.error} />
+      {checkedTitle !== undefined && !save.isPending && !failure && (
+        <p role="status" className="text-xs break-words text-muted-foreground">
+          最新の名前　{checkedTitle}
+        </p>
+      )}
+      {save.isPending && (
+        <span className="pointer-events-none absolute top-full right-0 z-20 rounded bg-background px-1 shadow">
+          <MutationFeedback state="pending" />
+        </span>
+      )}
+      {failure && (
+        <div className="relative z-10">
+          <MutationFeedback state={failure} />
+          <FormApiError error={save.error} />
+          {(failure === "unknown" || failure === "conflict") && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={check.isPending}
+              onClick={() => check.mutate()}
+            >
+              最新の名前を確認する
+            </Button>
+          )}
+          <FormApiError error={check.error} />
+        </div>
+      )}
     </form>
   );
 }

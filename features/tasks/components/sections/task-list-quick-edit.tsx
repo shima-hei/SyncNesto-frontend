@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskPriorityBadge } from "../shared/task-badges";
 import type { SelectableUser } from "@/components/shared/forms/user-select";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -162,7 +163,7 @@ export function TaskListQuickEdit({
                 ) : null}
                 {TASK_PRIORITY_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    <TaskPriorityBadge priority={option.value} />
                   </SelectItem>
                 ))}
               </SelectGroup>

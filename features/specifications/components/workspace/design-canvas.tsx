@@ -17,6 +17,8 @@ import {
   AppWindowIcon,
   ArrowRightIcon,
   GripIcon,
+  HandIcon,
+  MousePointer2Icon,
   LayoutGridIcon,
   Undo2Icon,
   MaximizeIcon,
@@ -31,6 +33,10 @@ import {
 } from "../../lib/screen-viewport";
 import { Button } from "@/components/ui/button";
 import { MarkdownImage } from "@/components/shared/forms/markdown-image";
+import {
+  MutationFeedback,
+  type MutationState,
+} from "@/components/shared/forms/mutation-feedback";
 import { bodyImagePrefix } from "@/lib/markdown-body-images";
 import { cn } from "@/lib/utils";
 import type {
@@ -143,6 +149,7 @@ export function DesignCanvas({
   onAdd,
   canEdit,
   busy,
+  saveNotice,
   referenceIds,
   logical,
   historical = false,
@@ -154,6 +161,8 @@ export function DesignCanvas({
   onActivate,
   previewNodes = false,
   databaseNeighborhood = false,
+  databaseWorkspace = false,
+  onCaptureWorkspaceViewport,
   getDatabaseDetailHref,
   onClearSelection,
   viewScope = "fixed",
@@ -170,6 +179,14 @@ export function DesignCanvas({
   onAdd?: (position?: Position) => void;
   canEdit: boolean;
   busy: boolean;
+  saveNotice?: {
+    state: MutationState;
+    verifying: boolean;
+    onVerify?: () => Promise<{
+      applyWasConfirmed: boolean;
+      kind: "placement" | "route";
+    } | null>;
+  };
   referenceIds: Set<number>;
   logical: boolean;
   historical?: boolean;
@@ -182,6 +199,8 @@ export function DesignCanvas({
   previewNodes?: boolean;
   viewScope?: string;
   databaseNeighborhood?: boolean;
+  databaseWorkspace?: boolean;
+  onCaptureWorkspaceViewport?: (capture: (() => () => void) | null) => void;
   getDatabaseDetailHref?: (id: number) => string;
   onClearSelection?: () => void;
   editor?: {
@@ -207,6 +226,10 @@ export function DesignCanvas({
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const isEditor = Boolean(editor);
+  const canSaveDiagram = !saveNotice?.onVerify;
+  const sharedViewport = isEditor || databaseWorkspace;
+  const [databaseMode, setDatabaseMode] = useState<"select" | "pan">("select");
+  const viewportMode = editor?.mode ?? databaseMode;
   const heldSpace = useRef(false);
   const spacePanned = useRef(false);
   const clickSource = useRef<number>(null);
@@ -240,7 +263,7 @@ export function DesignCanvas({
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
   const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    !isEditor && !historical ? projectId : 0,
+    !sharedViewport && !historical ? projectId : 0,
     `zoom:${viewScope}`,
     1,
   );
@@ -250,7 +273,7 @@ export function DesignCanvas({
     : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
   const setZoom = historical ? setLocalZoom : saveZoom;
   const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    !isEditor && !historical ? projectId : 0,
+    !sharedViewport && !historical ? projectId : 0,
     `pan:${viewScope}`,
     "0,0",
   );
@@ -283,6 +306,8 @@ export function DesignCanvas({
     before: Map<number, Position>;
     preview: Map<number, Position>;
   }>();
+  const arrangementSaving = useRef(false);
+  const failedLayoutUndo = useRef(false);
   const [fitCenter, setFitCenter] = useState<Position>();
   const [fitOffset, setFitOffset] = useState<Position>({ x: 0, y: 0 });
   const fitRequest = useRef<number>(0);
@@ -473,6 +498,7 @@ export function DesignCanvas({
     }));
   };
   const save = (entries: Iterable<[number, Position]>) => {
+    if (!canSaveDiagram) return;
     const values = placementInputs(entries);
     if (values.length)
       void Promise.resolve(onPlace(values)).catch(() =>
@@ -481,7 +507,9 @@ export function DesignCanvas({
   };
   async function saveArrangement(undo = false) {
     const target = undo ? previousLayout : arrangement?.preview;
-    if (!target || !target.size) return;
+    if (!canSaveDiagram || !target?.size || arrangementSaving.current) return;
+    arrangementSaving.current = true;
+    failedLayoutUndo.current = false;
     setLayoutError(undefined);
     try {
       await onPlace(placementInputs(target));
@@ -491,15 +519,19 @@ export function DesignCanvas({
         setArrangement(undefined);
       }
     } catch {
+      failedLayoutUndo.current = undo;
       setLayoutError(
         "配置を保存できませんでした。表示を確認して再試行してください。",
       );
+    } finally {
+      arrangementSaving.current = false;
     }
   }
   function start(event: PointerEvent<HTMLButtonElement>, node: DiagramNode) {
     if (
       event.button !== 0 ||
       busy ||
+      !canSaveDiagram ||
       arrangement ||
       !canEdit ||
       referenceIds.has(node.id)
@@ -773,11 +805,11 @@ export function DesignCanvas({
   }, [rectangles, routes, labels, editor?.labels]);
   const navigation = useDiagramViewport(
     viewport,
-    isEditor ? projectId : 0,
+    sharedViewport ? projectId : 0,
     viewScope,
     bounds,
-    measured.size >= nodes.length,
-    editor?.trackpad ?? false,
+    !screenDiagram || measured.size >= nodes.length,
+    editor?.trackpad ?? databaseWorkspace,
   );
   const fitDatabase = (mode: "all" | "selected" | "around") => {
     const area = viewport.current;
@@ -798,6 +830,10 @@ export function DesignCanvas({
     const y = Math.min(...list.map((rect) => rect.y));
     const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
     const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
+    if (databaseWorkspace) {
+      navigation.fit({ x, y, width: w, height: h });
+      return;
+    }
     const next = Math.max(
       0.08,
       Math.min(1, (area.clientWidth - 40) / w, (area.clientHeight - 40) / h),
@@ -842,7 +878,7 @@ export function DesignCanvas({
     );
     area.scrollTo(0, 0);
   };
-  const zoom = editor ? navigation.view.zoom : legacyZoom;
+  const zoom = sharedViewport ? navigation.view.zoom : legacyZoom;
   useLayoutEffect(() => {
     const area = viewport.current;
     if (!screenDiagram && fitCenter && area) {
@@ -1026,7 +1062,7 @@ export function DesignCanvas({
     route: ManualRoute | null,
     action?: "undo" | "redo",
   ) {
-    if (!activeRoute || !onRoute) return;
+    if (!canSaveDiagram || !activeRoute || !onRoute) return;
     try {
       await onRoute(activeRoute.edge, route);
       setRouteUndo((history) =>
@@ -1056,7 +1092,7 @@ export function DesignCanvas({
   const smallOverview =
     zoom < 0.22 && nodes.length > 25 && !selected.size && !selectedEdge;
   const zoomButton = (delta: number) =>
-    editor
+    sharedViewport
       ? navigation.zoomTo(navigation.current.current.zoom + delta)
       : setZoom((value) => Math.min(1.8, Math.max(0.2, value + delta)));
   function clickNode(id: number, multiple = false) {
@@ -1081,12 +1117,46 @@ export function DesignCanvas({
     reportRouteOpen?.(Boolean(editingRoute));
     return () => reportRouteOpen?.(false);
   }, [editingRoute, reportRouteOpen]);
-  const reportViewport = editor?.onCaptureViewport;
+  const reportViewport =
+    editor?.onCaptureViewport ?? onCaptureWorkspaceViewport;
   const captureViewport = navigation.capture;
   useEffect(() => {
     reportViewport?.(captureViewport);
     return () => reportViewport?.(null);
   }, [captureViewport, reportViewport]);
+  const saveFeedback = saveNotice && saveNotice.state !== "idle" && (
+    <div className="flex flex-wrap items-center gap-x-2">
+      <MutationFeedback state={saveNotice.state} />
+      {saveNotice.onVerify && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={saveNotice.verifying}
+          onClick={async () => {
+            const verified = await saveNotice.onVerify?.();
+            if (!verified) return;
+            setLayoutError(undefined);
+            setRouteError(undefined);
+            if (verified.kind === "placement") {
+              if (verified.applyWasConfirmed && arrangement) {
+                setPreviousLayout(arrangement.before);
+                setArrangement(undefined);
+              }
+              if (verified.applyWasConfirmed && failedLayoutUndo.current) {
+                setPreviousLayout(undefined);
+              }
+              failedLayoutUndo.current = false;
+            } else if (verified.applyWasConfirmed) {
+              setRouteDraft(undefined);
+              setRouteUndo(undefined);
+            }
+          }}
+        >
+          図の最新状態を確認
+        </Button>
+      )}
+    </div>
+  );
   const canvasFeedback = (
     <>
       {layoutError && (
@@ -1267,7 +1337,7 @@ export function DesignCanvas({
         <Button
           size="sm"
           variant="outline"
-          disabled={busy}
+          disabled={busy || !canSaveDiagram}
           onClick={() => void saveRoute(null)}
         >
           自動経路に戻す
@@ -1275,7 +1345,9 @@ export function DesignCanvas({
       )}
       <Button
         size="sm"
-        disabled={busy || !activeDraft || !activeRoute.routed}
+        disabled={
+          busy || !canSaveDiagram || !activeDraft || !activeRoute.routed
+        }
         onClick={() => activeDraft && void saveRoute(activeDraft)}
       >
         経路を保存
@@ -1302,58 +1374,38 @@ export function DesignCanvas({
           }
           onClick={() => {
             const editable = nodes.filter((node) => !referenceIds.has(node.id));
-            if (!screenDiagram) {
-              const area = viewport.current;
-              const proposed = databaseGrid(
-                editable,
-                sizes,
-                area ? area.clientWidth / area.clientHeight : 1.65,
-              );
-              const fixed = new Map(
-                [...referenceIds].flatMap((id) =>
-                  positions.has(id) ? [[id, point(id)] as const] : [],
-                ),
-              );
-              const safe = resolveScreenPositions(
-                sizes,
-                proposed,
-                fixed,
-                false,
-              ).placed;
-              setArrangement({
-                before: new Map(
-                  editable.map((node) => [node.id, point(node.id)]),
-                ),
-                preview: new Map(
-                  editable.map((node) => [
-                    node.id,
-                    safe.get(node.id) ?? proposed.get(node.id)!,
-                  ]),
-                ),
-              });
-              return;
-            }
-            setPreviousLayout(
-              new Map(editable.map((node) => [node.id, point(node.id)])),
+            const area = viewport.current;
+            const proposed = screenDiagram
+              ? (defaults ?? new Map<number, Position>())
+              : databaseGrid(
+                  editable,
+                  sizes,
+                  area ? area.clientWidth / area.clientHeight : 1.65,
+                );
+            const fixed = new Map(
+              [...referenceIds]
+                .filter((id) => positions.has(id))
+                .map((id) => [id, point(id)]),
             );
-            const proposed =
-              defaults &&
-              resolveScreenPositions(
-                sizes,
-                defaults,
-                new Map(
-                  [...referenceIds]
-                    .filter((id) => positions.has(id))
-                    .map((id) => [id, point(id)]),
-                ),
-                vertical,
-              ).placed;
-            save(
-              editable.map((node, index) => [
-                node.id,
-                proposed?.get(node.id) ?? defaultPosition(index),
-              ]),
-            );
+            const safe = resolveScreenPositions(
+              sizes,
+              proposed,
+              fixed,
+              screenDiagram && vertical,
+            ).placed;
+            setArrangement({
+              before: new Map(
+                editable.map((node) => [node.id, point(node.id)]),
+              ),
+              preview: new Map(
+                editable.map((node, index) => [
+                  node.id,
+                  safe.get(node.id) ??
+                    proposed.get(node.id) ??
+                    defaultPosition(index),
+                ]),
+              ),
+            });
           }}
         >
           {editor ? (
@@ -1372,7 +1424,7 @@ export function DesignCanvas({
         <>
           <Button
             size="sm"
-            disabled={busy}
+            disabled={busy || !canSaveDiagram}
             onClick={() => void saveArrangement()}
           >
             整列を適用
@@ -1393,15 +1445,8 @@ export function DesignCanvas({
           size="sm"
           aria-label="整列を元に戻す"
           title="整列を元に戻す"
-          disabled={busy}
-          onClick={() => {
-            if (!screenDiagram) {
-              void saveArrangement(true);
-              return;
-            }
-            save(previousLayout);
-            setPreviousLayout(undefined);
-          }}
+          disabled={busy || !canSaveDiagram}
+          onClick={() => void saveArrangement(true)}
         >
           {editor ? (
             <>
@@ -1427,8 +1472,10 @@ export function DesignCanvas({
         className={cn(
           editor
             ? "relative min-h-0 flex-1 overflow-clip overscroll-contain bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"
-            : "h-[min(64dvh,46rem)] min-h-80 overflow-auto overscroll-contain",
-          editor?.mode === "pan" && "cursor-grab active:cursor-grabbing",
+            : databaseWorkspace
+              ? "relative h-[min(64dvh,46rem)] min-h-80 overflow-clip overscroll-contain bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"
+              : "h-[min(64dvh,46rem)] min-h-80 overflow-auto overscroll-contain",
+          viewportMode === "pan" && "cursor-grab active:cursor-grabbing",
           editor?.mode === "connect" && "cursor-crosshair",
         )}
         data-viewport-zoom={zoom}
@@ -1436,7 +1483,7 @@ export function DesignCanvas({
         aria-label="設計図キャンバス"
         tabIndex={0}
         onScroll={
-          !editor && !historical
+          !sharedViewport && !historical
             ? (event) => {
                 const area = event.currentTarget;
                 clearTimeout(releaseScroll.current);
@@ -1448,18 +1495,26 @@ export function DesignCanvas({
             : undefined
         }
         onKeyDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (editor && event.key === " ") {
-            event.preventDefault();
-            heldSpace.current = true;
-          } else if (
+          if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+          if (
             !editor &&
             event.key === "Escape" &&
             onClearSelection &&
-            !busy
+            !busy &&
+            (selected.size > 0 || selectedEdge) &&
+            event.target instanceof Element &&
+            !event.target.closest("input,textarea,select,[contenteditable]")
           ) {
             event.preventDefault();
+            event.stopPropagation();
             onClearSelection();
+            viewport.current?.focus({ preventScroll: true });
+            return;
+          }
+          if (event.target !== event.currentTarget) return;
+          if (sharedViewport && event.key === " ") {
+            event.preventDefault();
+            heldSpace.current = true;
           }
         }}
         onKeyUp={(event) => {
@@ -1472,13 +1527,13 @@ export function DesignCanvas({
           heldSpace.current = false;
         }}
         onPointerDownCapture={
-          editor
+          sharedViewport
             ? (event) => {
                 suppressClick.current = false;
                 if (
                   event.button !== 1 &&
                   (event.button !== 0 ||
-                    (!heldSpace.current && editor.mode !== "pan"))
+                    (!heldSpace.current && viewportMode !== "pan"))
                 ) {
                   if (
                     event.target === event.currentTarget ||
@@ -1502,7 +1557,7 @@ export function DesignCanvas({
             : undefined
         }
         onPointerMove={
-          editor
+          sharedViewport
             ? (event) => {
                 const pan = editorPan.current;
                 if (pan?.id === event.pointerId) {
@@ -1533,7 +1588,7 @@ export function DesignCanvas({
           }
         }}
         onClickCapture={
-          editor
+          sharedViewport
             ? (event) => {
                 if (suppressClick.current && event.detail) {
                   event.stopPropagation();
@@ -1543,7 +1598,7 @@ export function DesignCanvas({
             : undefined
         }
         onClick={
-          editor
+          sharedViewport
             ? (event) => {
                 if (
                   event.target !== event.currentTarget &&
@@ -1554,15 +1609,23 @@ export function DesignCanvas({
                   const source = clickSource.current;
                   clearConnection();
                   onConnect?.(source);
-                } else if (editor.mode === "select") editor.onClear();
+                } else if (viewportMode === "select" && !busy) {
+                  if (editor) editor.onClear();
+                  else onClearSelection?.();
+                }
               }
             : undefined
         }
       >
+        {databaseWorkspace && saveFeedback && (
+          <div className="absolute bottom-2 left-2 z-10 max-w-[min(90%,28rem)] rounded border bg-background p-2 shadow-sm">
+            {saveFeedback}
+          </div>
+        )}
         <div
-          className={editor ? "contents" : "relative"}
+          className={sharedViewport ? "contents" : "relative"}
           style={
-            editor
+            sharedViewport
               ? undefined
               : {
                   width: width * zoom + fitOffset.x,
@@ -1574,12 +1637,12 @@ export function DesignCanvas({
             ref={stage}
             className={cn(
               "absolute top-0 left-0 origin-top-left touch-none",
-              !editor &&
+              !sharedViewport &&
                 "bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]",
             )}
             data-diagram-stage=""
             style={
-              editor
+              sharedViewport
                 ? {
                     width,
                     height,
@@ -1595,7 +1658,7 @@ export function DesignCanvas({
             onPointerDown={(event) => {
               const area = viewport.current;
               if (
-                editor ||
+                sharedViewport ||
                 !area ||
                 event.target !== event.currentTarget ||
                 event.button !== 0
@@ -2139,7 +2202,7 @@ export function DesignCanvas({
         <button
           type="button"
           onClick={(event) => {
-            if (!editor || event.detail === 0) {
+            if (!sharedViewport || event.detail === 0) {
               fit();
               return;
             }
@@ -2157,7 +2220,7 @@ export function DesignCanvas({
           }}
           onKeyDown={(event) => {
             if (
-              !editor ||
+              !sharedViewport ||
               !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(
                 event.key,
               )
@@ -2183,9 +2246,11 @@ export function DesignCanvas({
             });
           }}
           aria-label={
-            editor ? "ミニマップで表示位置を移動" : "ミニマップから全体を表示"
+            sharedViewport
+              ? "ミニマップで表示位置を移動"
+              : "ミニマップから全体を表示"
           }
-          title={editor ? "ミニマップで表示位置を移動" : undefined}
+          title={sharedViewport ? "ミニマップで表示位置を移動" : undefined}
           className="absolute right-3 bottom-14 hidden h-16 w-26 overflow-hidden rounded border bg-background/90 shadow-sm sm:block"
         >
           <svg
@@ -2216,7 +2281,7 @@ export function DesignCanvas({
                 />
               );
             })}
-            {editor && (
+            {sharedViewport && (
               <rect
                 x={-navigation.view.x / zoom}
                 y={-navigation.view.y / zoom}
@@ -2264,13 +2329,15 @@ export function DesignCanvas({
           editor.routeHost,
         )}
       {editor &&
-      (layoutError ||
+      (saveFeedback ||
+        layoutError ||
         resolved?.repaired.size ||
         invalidRoutes.length ||
         invalidManualRoutes.length ||
         smallOverview ||
         (crop && zoom === minimumZoom)) ? (
         <div className="absolute bottom-12 left-2 max-w-[min(90%,28rem)] space-y-1 rounded border bg-background p-2 text-xs shadow-sm">
+          {saveFeedback}
           {canvasFeedback}
           {smallOverview && !crop && (
             <p>
@@ -2292,7 +2359,34 @@ export function DesignCanvas({
       >
         {!editor && canvasFeedback}
         {!editor && routeTools}
-        <div className="flex items-center gap-1">
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            databaseWorkspace && "min-w-0 flex-wrap",
+          )}
+        >
+          {databaseWorkspace && (
+            <>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="選択"
+                aria-pressed={databaseMode === "select"}
+                onClick={() => setDatabaseMode("select")}
+              >
+                <MousePointer2Icon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="パン"
+                aria-pressed={databaseMode === "pan"}
+                onClick={() => setDatabaseMode("pan")}
+              >
+                <HandIcon />
+              </Button>
+            </>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -2302,7 +2396,7 @@ export function DesignCanvas({
           >
             <MinusIcon />
           </Button>
-          {editor ? (
+          {sharedViewport ? (
             <Button
               variant="ghost"
               size="sm"
@@ -2327,7 +2421,7 @@ export function DesignCanvas({
           >
             <PlusIcon />
           </Button>
-          {editor && (
+          {sharedViewport && (
             <select
               aria-label="倍率を指定"
               className="h-7 max-w-16 rounded border bg-background px-1 text-xs"

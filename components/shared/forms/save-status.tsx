@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { MutationFeedback, type MutationState } from "./mutation-feedback";
 
 export function SaveStatus({
   readOnly = false,
@@ -15,31 +15,21 @@ export function SaveStatus({
   dirty?: boolean;
   version?: number;
 }) {
-  const label = readOnly
-    ? "閲覧専用"
-    : saving
-      ? "保存中…"
-      : conflict
-        ? "版の競合"
-        : failed
-          ? "保存失敗"
-          : dirty
-            ? "未保存"
-            : version === undefined
-              ? "保存済み"
-              : `保存済み v${version}`;
+  let state: MutationState = "success";
+  if (readOnly) state = "readonly";
+  else if (saving) state = "pending";
+  else if (conflict) state = "conflict";
+  else if (failed) state = "error";
+  else if (dirty) state = "dirty";
 
   return (
-    <span
-      role="status"
-      className={cn(
-        "shrink-0 text-xs text-muted-foreground",
-        !readOnly && !saving && (conflict || failed)
-          ? "text-[var(--status-danger-fg)]"
-          : !readOnly && !saving && dirty && "text-[var(--status-warning-fg)]",
-      )}
-    >
-      {label}
-    </span>
+    <MutationFeedback
+      state={state}
+      label={
+        state === "success" && version !== undefined
+          ? `保存済み v${version}`
+          : undefined
+      }
+    />
   );
 }

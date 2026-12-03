@@ -80,7 +80,7 @@ import { SpecificationReview } from "../specification-review";
 import { DesignCanvas } from "./design-canvas";
 import { ScreenDiagramReview } from "./screen-diagram-review";
 import { DiagramAction } from "./diagram-action";
-import { DiagramPaneResize } from "./diagram-pane-resize";
+import { DiagramWorkspacePane } from "./diagram-workspace-pane";
 import {
   DiagramMemberships,
   DiagramTree,
@@ -149,6 +149,7 @@ export function ScreenDiagramEditor({
   onPlace,
   onRoute,
   busy,
+  saveNotice,
   onSave,
   footerAlert,
   dialogs,
@@ -181,6 +182,7 @@ export function ScreenDiagramEditor({
   onPlace: ComponentProps<typeof DesignCanvas>["onPlace"];
   onRoute: ComponentProps<typeof DesignCanvas>["onRoute"];
   busy: boolean;
+  saveNotice: ComponentProps<typeof DesignCanvas>["saveNotice"];
   onSave: () => Promise<void>;
   footerAlert?: ReactNode;
   dialogs?: ReactNode;
@@ -254,7 +256,6 @@ export function ScreenDiagramEditor({
   const [diagramReview, setDiagramReview] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const workspace = useRef<HTMLElement>(null);
-  const treePane = useRef<HTMLElement>(null);
   const [treeScroll, saveTreeScroll] = useScreenViewPreference<number>(
     projectId,
     "tree-scroll",
@@ -266,7 +267,6 @@ export function ScreenDiagramEditor({
     if (treeScrollElement.current)
       treeScrollElement.current.scrollTop = initialTreeScroll.current;
   }, [treeChoice]);
-  const inspectorPane = useRef<HTMLElement>(null);
   const inspectorBody = useRef<HTMLDivElement>(null);
   const lastInspectorFocus = useRef<HTMLElement>(null);
   const [returnTo, setReturnTo] = useState<InspectorReturn>();
@@ -1137,10 +1137,12 @@ export function ScreenDiagramEditor({
           )}
         >
           {
-            <aside
-              ref={treePane}
+            <DiagramWorkspacePane
+              side="left"
+              resizeLabel="画面構成の幅"
+              onWidthChange={treeSize.setWidth}
               aria-label="画面構成ペイン"
-              style={{ width: treeSize.width }}
+              width={treeSize.width}
               className={cn(
                 "relative min-w-40 max-w-[min(45%,25rem)] shrink-0 overflow-hidden border-r bg-muted/25",
                 !showTree
@@ -1150,13 +1152,6 @@ export function ScreenDiagramEditor({
                     : "absolute inset-y-0 left-0 z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg lg:relative",
               )}
             >
-              <DiagramPaneResize
-                pane={treePane}
-                width={treeSize.width}
-                side="left"
-                label="画面構成の幅"
-                onChange={treeSize.setWidth}
-              />
               <div
                 ref={treeScrollElement}
                 className="h-full overflow-auto overscroll-contain p-2"
@@ -1201,7 +1196,7 @@ export function ScreenDiagramEditor({
                   onClose={() => setTreeChoice("closed")}
                 />
               </div>
-            </aside>
+            </DiagramWorkspacePane>
           }
           {
             <div
@@ -1387,6 +1382,7 @@ export function ScreenDiagramEditor({
                 }
                 logical={false}
                 busy={busy || saving}
+                saveNotice={saveNotice}
                 canEdit={canEdit && !collapsed}
                 screenDiagram
                 vertical={vertical}
@@ -1481,10 +1477,12 @@ export function ScreenDiagramEditor({
             )}
           </div>
           {hasInspector && (
-            <aside
-              ref={inspectorPane}
+            <DiagramWorkspacePane
+              side="right"
+              resizeLabel="インスペクターの幅"
+              onWidthChange={inspectorSize.setWidth}
               aria-label="インスペクター"
-              style={{ width: inspectorSize.width }}
+              width={inspectorSize.width}
               className={cn(
                 "flex min-w-56 max-w-[min(42%,38rem)] shrink-0 flex-col overflow-hidden border-l bg-background",
                 "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:max-w-[calc(100%-32px)] max-lg:shadow-lg lg:relative",
@@ -1492,13 +1490,6 @@ export function ScreenDiagramEditor({
                 view !== "diagram" && "hidden",
               )}
             >
-              <DiagramPaneResize
-                pane={inspectorPane}
-                width={inspectorSize.width}
-                side="right"
-                label="インスペクターの幅"
-                onChange={inspectorSize.setWidth}
-              />
               <header className="flex shrink-0 items-center justify-between gap-1 border-b px-3 py-1">
                 {(activeEdge || connection?.edge) && (
                   <DiagramAction
@@ -1741,8 +1732,10 @@ export function ScreenDiagramEditor({
                     onOpen={() => openDetail(active.id)}
                     onOpenGraph={() => openScreenGraph(active.id)}
                     onHide={
-                      canEdit && !canvasData.reference.has(active.id)
-                        ? () => {
+                      canEdit &&
+                      !saveNotice?.onVerify &&
+                      !canvasData.reference.has(active.id)
+                        ? async () => {
                             if (!allowSwitch()) return;
                             if (
                               !active.placement?.hidden &&
@@ -1751,16 +1744,20 @@ export function ScreenDiagramEditor({
                               )
                             )
                               return;
-                            onPlace([
-                              {
-                                specification_id: active.id,
-                                x: active.placement?.x ?? 38,
-                                y: active.placement?.y ?? 40,
-                                version: active.placement?.version ?? 0,
-                                hidden: !active.placement?.hidden,
-                              },
-                            ]);
-                            reset();
+                            try {
+                              await onPlace([
+                                {
+                                  specification_id: active.id,
+                                  x: active.placement?.x ?? 38,
+                                  y: active.placement?.y ?? 40,
+                                  version: active.placement?.version ?? 0,
+                                  hidden: !active.placement?.hidden,
+                                },
+                              ]);
+                              reset();
+                            } catch {
+                              // The diagram shows the save result and retains the selection.
+                            }
                           }
                         : undefined
                     }
@@ -1791,7 +1788,7 @@ export function ScreenDiagramEditor({
                   )
                 )}
               </div>
-            </aside>
+            </DiagramWorkspacePane>
           )}
           {rightPane}
         </section>

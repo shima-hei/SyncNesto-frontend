@@ -22,3 +22,18 @@ export function readTaskListColumns(value: string) {
     value ? keys.includes(column.key) : column.initial,
   ).map((column) => column.key);
 }
+
+export type TaskGridColumn = "id" | "title" | TaskListColumn;
+export const taskGridColumnDefinitions = {
+  id: { label: "タスクID", width: 132, required: true },
+  title: { label: "タスク名", width: 300, required: true },
+  ...Object.fromEntries(
+    TASK_LIST_COLUMNS.map(({ key, label }) => [
+      key,
+      { label, width: key === "requirements" || key === "tags" ? 180 : 124 },
+    ]),
+  ),
+} as Record<
+  TaskGridColumn,
+  { label: string; width: number; required?: boolean }
+>;

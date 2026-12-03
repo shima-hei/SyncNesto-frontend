@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
+import { loadTypeScript } from "../../../tests/load-typescript.mjs";
 
-const { outputText } = ts.transpileModule(
-  readFileSync(new URL("./screen-list-columns.ts", import.meta.url), "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.ESNext } },
-);
 const { defaultScreenColumns, layoutScreenColumns, readScreenColumnSettings } =
-  await import(
-    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
-  );
+  loadTypeScript(new URL("./screen-list-columns.ts", import.meta.url));
 
 const visible = defaultScreenColumns.order.filter(
   (id) => !defaultScreenColumns.hidden.includes(id),

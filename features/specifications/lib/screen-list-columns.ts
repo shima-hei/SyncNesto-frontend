@@ -1,3 +1,4 @@
+import { clampGridColumnWidth } from "../../../lib/tables/grid-column-width";
 export const screenColumns = {
   id: { label: "画面ID", width: 110 },
   title: { label: "画面名", width: 230 },
@@ -25,8 +26,7 @@ export const defaultScreenColumns = {
   widths: {} as Partial<Record<ScreenColumn, number>>,
   fixed: ["id", "title"] as ScreenColumn[],
 };
-export const screenColumnWidth = (value: number) =>
-  Math.min(640, Math.max(72, Math.round(value)));
+export const screenColumnWidth = clampGridColumnWidth;
 
 export function readScreenColumnSettings(
   raw: string,

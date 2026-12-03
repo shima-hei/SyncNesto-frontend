@@ -30,6 +30,10 @@ import {
 } from "../../lib/estimate-worksheet";
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
+import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { PhaseRead, TaskRead } from "@/lib/api/generated/model";
@@ -57,6 +61,12 @@ import { EstimatePanel } from "./task-estimate-panel";
 import styles from "./effort-workspace.module.css";
 
 const PAGE = 30;
+const resultColumns = {
+  estimated: { label: "見積工数", width: 96, required: true },
+  planned: { label: "計画工数", width: 96 },
+  actual: { label: "実績工数", width: 96 },
+  remaining: { label: "残工数", width: 96 },
+};
 export function mayLeaveEffortEditor() {
   if (document.querySelector('[data-effort-pending="true"]')) return false;
   return (
@@ -172,6 +182,14 @@ export function TaskEstimateWorkbench({
       title.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }, [active, hasLinkedRow, linkedId]);
+  const resultLayout = useGridColumnPreferences(
+    projectId,
+    "effort-worksheet-results",
+    resultColumns,
+  );
+  const visibleMeasures = effortMeasures.filter(({ key }) =>
+    resultLayout.visible.includes(key),
+  );
   const sheet = useEstimateWorksheet(
     table,
     projectId,
@@ -180,6 +198,7 @@ export function TaskEstimateWorkbench({
     worksheet.data ?? [],
     canUpdate && active && !!standard.data && worksheet.isSuccess,
     currentId,
+    visibleMeasures.map(({ key }) => key),
   );
   const method = sheet.method;
   const current = allTasks.find((t) => t.id === currentId);
@@ -331,6 +350,21 @@ export function TaskEstimateWorkbench({
           </DialogContent>
         )}
       </Dialog>
+      <GridPastePreview
+        title="見積の貼り付けを確認"
+        description="一覧の未保存の入力に反映します。「変更を保存」で確定します。"
+        rows={sheet.pastePreview?.changes.map(
+          ({ cell, title, previous, value }) => ({
+            key: `${cell.id}:${cell.field}`,
+            label: `${title} · ${sheetLabels[cell.field]}`,
+            before: previous,
+            after: value,
+          }),
+        )}
+        applyLabel="未保存の入力に反映"
+        onClose={sheet.cancelPaste}
+        onApply={sheet.confirmPaste}
+      />
       <EstimateTotals tasks={tasks} />
       {filters}
       {worksheet.isError && (
@@ -341,15 +375,19 @@ export function TaskEstimateWorkbench({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span role="status">
-          {sheet.pending
-            ? "保存中…"
-            : sheet.feedback ||
-              (sheet.count
-                ? sheet.count + "件の変更を編集中"
-                : "保存済みの見積を表示")}
-        </span>
+        <MutationFeedback
+          state={sheet.pending ? "pending" : sheet.count ? "dirty" : "success"}
+          label={
+            sheet.pending
+              ? undefined
+              : sheet.feedback ||
+                (sheet.count
+                  ? `${sheet.count}件の変更を編集中`
+                  : "保存済みの見積を表示")
+          }
+        />
         <div className="flex flex-wrap gap-1">
+          <GridColumnSettings {...resultLayout} />
           <TableCopyButton
             count={copied.length}
             label="表示中の保存済み工数をコピー"
@@ -358,13 +396,13 @@ export function TaskEstimateWorkbench({
                 "コード",
                 "タスク名",
                 "工程",
-                ...effortMeasures.map((measure) => `${measure.label}（分）`),
+                ...visibleMeasures.map((measure) => `${measure.label}（分）`),
               ],
               ...copied.map((task) => [
                 task.task_code,
                 task.title,
                 taskPhaseLabel(task),
-                ...effortMeasures.map(({ key }) => task[`${key}_minutes`]),
+                ...visibleMeasures.map(({ key }) => task[`${key}_minutes`]),
               ]),
             ]}
           />
@@ -481,8 +519,8 @@ export function TaskEstimateWorkbench({
                       }}
                     />
                   ))}
-                {effortMeasures.map(({ key }) => (
-                  <col key={key} className={styles.hoursColumn} />
+                {visibleMeasures.map(({ key }) => (
+                  <col key={key} style={{ width: resultLayout.widths[key] }} />
                 ))}
                 <col className={styles.statusColumn} />
               </colgroup>
@@ -504,7 +542,7 @@ export function TaskEstimateWorkbench({
                         {sheetLabels[field]}
                       </th>
                     ))}
-                  {effortMeasures.map((m) => (
+                  {visibleMeasures.map((m) => (
                     <th scope="col" key={m.key} data-number>
                       {m.key === "estimated" && method !== "simple"
                         ? "算出見積"
@@ -555,7 +593,7 @@ export function TaskEstimateWorkbench({
                         >
                           工程小計
                         </td>
-                        {effortMeasures.map((m) => {
+                        {visibleMeasures.map((m) => {
                           const t = sumMeasure(all, m.key);
                           return (
                             <td key={m.key} data-number title={measureNote(t)}>
@@ -692,7 +730,7 @@ export function TaskEstimateWorkbench({
                                           : "—"}
                                   </td>
                                 ))}
-                              {effortMeasures.map((m) => {
+                              {visibleMeasures.map((m) => {
                                 const field = `${m.key}_minutes` as const;
                                 const value = task[field],
                                   excluded =
@@ -728,6 +766,17 @@ export function TaskEstimateWorkbench({
                                   return (
                                     <td
                                       key={field}
+                                      {...sheet.result(
+                                        task.id,
+                                        method === "simple"
+                                          ? "hours"
+                                          : "estimated",
+                                        draft
+                                          ? error
+                                            ? "入力を確認"
+                                            : formatEstimateHours(trial)
+                                          : displayValue,
+                                      )}
                                       data-number
                                       className={styles.resultCell}
                                       title={error ?? undefined}
@@ -760,7 +809,15 @@ export function TaskEstimateWorkbench({
                                   (field === "planned_minutes" ||
                                     field === "remaining_minutes");
                                 return (
-                                  <td key={field} data-number>
+                                  <td
+                                    key={field}
+                                    {...sheet.result(
+                                      task.id,
+                                      m.key,
+                                      displayValue,
+                                    )}
+                                    data-number
+                                  >
                                     {editing?.task.id === task.id &&
                                     editing.field === field ? (
                                       editCell(

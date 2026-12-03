@@ -82,7 +82,7 @@ export function TaskDetailSheet({
           const trigger = triggerRef.current;
           if (trigger?.isConnected) {
             event.preventDefault();
-            trigger.focus();
+            trigger.focus({ preventScroll: true });
           }
         }}
       >

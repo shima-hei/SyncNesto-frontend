@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { DatabaseColumn, DesignNode } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 import {
   databaseColumnKeys,
   databaseColumnType,
@@ -21,13 +23,19 @@ export function DesignResults({
   label,
   headers,
   widths,
+  stretchColumn,
+  pinSelectionAndId = false,
   copy,
+  viewport,
   children,
 }: {
   label: string;
   headers: ReactNode[];
   widths?: number[];
-  copy?: React.ComponentProps<typeof TableCopyButton>;
+  stretchColumn?: number;
+  pinSelectionAndId?: boolean;
+  copy?: ComponentProps<typeof TableCopyButton>;
+  viewport?: ComponentProps<"div">;
   children: ReactNode;
 }) {
   return (
@@ -38,27 +46,38 @@ export function DesignResults({
         </div>
       )}
       <div
-        className="max-h-[65dvh] overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+        {...viewport}
+        className="max-h-[65dvh] overflow-auto focus-visible:outline-2 focus-visible:outline-ring [&_[data-grid-selected=true]]:bg-accent"
         role="region"
         aria-label={label}
         tabIndex={0}
       >
         <table
-          className={
+          className={cn(
             widths
               ? "w-full table-fixed text-left text-sm"
-              : "w-full min-w-max text-left text-sm"
-          }
+              : "w-full min-w-max text-left text-sm",
+            pinSelectionAndId &&
+              "[&_tr>*:nth-child(-n+2)]:sticky [&_tr>*:first-child]:start-0 [&_tr>*:nth-child(2)]:start-(--design-selection-width) [&_thead_tr>*:nth-child(-n+2)]:z-10 [&_thead_tr>*:nth-child(-n+2)]:bg-muted [&_tbody_tr>*:nth-child(-n+2)]:z-1 [&_tbody_tr>*:nth-child(-n+2):not([data-grid-selected=true])]:bg-background",
+          )}
           style={
             widths
-              ? { minWidth: widths.reduce((sum, width) => sum + width, 0) }
+              ? ({
+                  minWidth: widths.reduce((sum, width) => sum + width, 0),
+                  "--design-selection-width": pinSelectionAndId
+                    ? `${widths[0]}px`
+                    : undefined,
+                } as CSSProperties)
               : undefined
           }
         >
           {widths && (
             <colgroup>
               {widths.map((width, index) => (
-                <col key={index} style={{ width }} />
+                <col
+                  key={index}
+                  style={index === stretchColumn ? undefined : { width }}
+                />
               ))}
             </colgroup>
           )}
@@ -117,17 +136,38 @@ export function DesignResultLink({
   );
 }
 
+export const dictionaryColumnDefinitions = {
+  order: { label: "順序", width: 74 },
+  name: { label: "論理名", width: 170 },
+  physical: { label: "物理名", width: 166, required: true },
+  type: { label: "型", width: 136 },
+  nullable: { label: "NULL", width: 78 },
+  default: { label: "既定値", width: 178 },
+  keys: { label: "キー", width: 118 },
+  description: { label: "説明", width: 240 },
+  status: { label: "状態", width: 96 },
+  updated: { label: "更新日時", width: 156 },
+} as const;
+
+type DictionaryColumnId = keyof typeof dictionaryColumnDefinitions;
+type DictionaryOptions = {
+  visibleColumns: DictionaryColumnId[];
+  columnWidths: Record<DictionaryColumnId, number>;
+  query: string;
+};
+
 export function DatabaseDictionary({
   projectId,
   node,
   tableTotal,
   href,
+  ...options
 }: {
   projectId: number;
   node: DesignNode;
   tableTotal?: number;
   href: (columnId?: string) => string;
-}) {
+} & DictionaryOptions) {
   const query = useQuery({
     queryKey: specificationKeys.detail(projectId, node.id),
     queryFn: () => readSpecification(projectId, node.id),
@@ -148,6 +188,7 @@ export function DatabaseDictionary({
     }
     return (
       <DatabaseDictionaryTable
+        {...options}
         node={node}
         columns={dictionary.columns}
         keys={keys}
@@ -179,6 +220,7 @@ export function DatabaseDictionary({
   );
   return (
     <DatabaseDictionaryTable
+      {...options}
       node={node}
       tableTotal={tableTotal}
       columns={columns}
@@ -196,6 +238,9 @@ function DatabaseDictionaryTable({
   notNull,
   href,
   tableTotal,
+  visibleColumns,
+  columnWidths,
+  query,
 }: {
   node: DesignNode;
   columns: DatabaseColumn[];
@@ -203,26 +248,51 @@ function DatabaseDictionaryTable({
   notNull: Set<string>;
   href: (columnId?: string) => string;
   tableTotal?: number;
-}) {
-  const headers = [
-    "順序",
-    "論理名",
-    "物理名",
-    "型",
-    "NULL",
-    "既定値",
-    "キー",
-    "説明",
-    "状態",
-    "更新日時",
-  ];
+} & DictionaryOptions) {
+  const headers = visibleColumns.map(
+    (id) => dictionaryColumnDefinitions[id].label,
+  );
   const nullStatus = (column: DatabaseColumn) =>
     column.nullable === false ||
     (column.id && (notNull.has(column.id) || keys.get(column.id)?.has("PK")))
       ? "不可"
       : "可";
-  const keyNames = (column: DatabaseColumn) =>
-    [...(keys.get(column.id ?? "") ?? [])].join(" / ");
+  const search = query.trim().toLowerCase();
+  const rows = columns
+    .map((column, index) => ({
+      id: column.id ?? index,
+      column,
+      values: {
+        order: index + 1,
+        name: column.name,
+        physical: column.physical_name,
+        type: databaseColumnType(column),
+        nullable: nullStatus(column),
+        default: column.default_value,
+        keys: [...(keys.get(column.id ?? "") ?? [])].join(" / "),
+        description: column.description,
+        status: statusLabels[node.status],
+        updated: formatDateTime(node.updated_at),
+      },
+    }))
+    .filter(
+      (row) =>
+        !search ||
+        [
+          row.values.name,
+          row.values.physical,
+          row.values.description,
+          row.values.type,
+        ].some((value) => value?.toLowerCase().includes(search)),
+    );
+  const orderedIds = rows.map((row) => row.id);
+  const values = new Map(rows.map((row) => [row.id, row.values]));
+  const grid = useTableGrid({
+    rows: orderedIds,
+    columns: visibleColumns,
+    scope: JSON.stringify([node.id, orderedIds, visibleColumns, search]),
+    value: ({ id, column }) => values.get(id)?.[column],
+  });
   return (
     <section className="min-w-0">
       <header className="flex flex-wrap items-center gap-2 border-b p-2">
@@ -232,11 +302,12 @@ function DatabaseDictionaryTable({
           {[node.subtype, node.identifier].filter(Boolean).join(".")}
         </span>
         <span className="text-xs text-muted-foreground">
+          {search ? `${rows.length} / ` : ""}
           {columns.length}カラム{" "}
           {tableTotal !== undefined && `· 対象テーブル ${tableTotal}件`}
         </span>
       </header>
-      {columns.length ? (
+      {rows.length ? (
         <DesignResults
           label={
             tableTotal === undefined
@@ -244,67 +315,48 @@ function DatabaseDictionaryTable({
               : "データ辞書のカラム"
           }
           headers={headers}
+          widths={visibleColumns.map((id) => columnWidths[id])}
+          stretchColumn={visibleColumns.indexOf("description")}
+          viewport={grid.viewport}
           copy={{
-            count: columns.length,
+            count: rows.length,
             label: "このテーブルのカラムをコピー",
             getRows: () => [
               headers,
-              ...columns.map((column, index) => [
-                index + 1,
-                column.name,
-                column.physical_name,
-                databaseColumnType(column),
-                nullStatus(column),
-                column.default_value,
-                keyNames(column),
-                column.description,
-                statusLabels[node.status],
-                formatDateTime(node.updated_at),
-              ]),
+              ...rows.map((row) => visibleColumns.map((id) => row.values[id])),
             ],
           }}
         >
-          {columns.map((column, index) => (
-            <tr key={column.id ?? index}>
-              <td>{index + 1}</td>
-              <td>{column.name ?? "—"}</td>
-              <td className="font-mono text-xs">
-                {column.id ? (
-                  <Link
-                    className="text-primary hover:underline"
-                    prefetch={false}
-                    href={href(column.id)}
-                  >
-                    {column.physical_name || "未確定"}{" "}
-                    <span aria-hidden>↗</span>
-                  </Link>
-                ) : (
-                  column.physical_name
-                )}
-              </td>
-              <td className="font-mono text-xs">
-                {databaseColumnType(column)}
-              </td>
-              <td>{nullStatus(column)}</td>
-              <td className="font-mono text-xs">
-                <ResultText value={column.default_value} />
-              </td>
-              <td>{keyNames(column) || "—"}</td>
-              <td>
-                <ResultText value={column.description} wide />
-              </td>
-              <td className="min-w-24 text-nowrap">
-                {statusLabels[node.status]}
-              </td>
-              <td className="min-w-36 text-xs text-nowrap text-muted-foreground">
-                {formatDateTime(node.updated_at)}
-              </td>
+          {rows.map(({ id, column, values }) => (
+            <tr key={id}>
+              {visibleColumns.map((key) => (
+                <td key={key} {...grid.cell(id, key)}>
+                  {key === "physical" && column.id ? (
+                    <Link
+                      className="text-primary hover:underline"
+                      prefetch={false}
+                      href={href(column.id)}
+                    >
+                      {values.physical || "未確定"} <span aria-hidden>↗</span>
+                    </Link>
+                  ) : key === "order" ? (
+                    values.order
+                  ) : (
+                    <ResultText
+                      value={values[key]}
+                      wide={key === "description"}
+                    />
+                  )}
+                </td>
+              ))}
             </tr>
           ))}
         </DesignResults>
       ) : (
         <p className="p-3 text-sm text-muted-foreground">
-          このテーブルにカラムは登録されていません。
+          {columns.length
+            ? "表示中のテーブルに条件と一致するカラムはありません。"
+            : "このテーブルにカラムは登録されていません。"}
         </p>
       )}
     </section>

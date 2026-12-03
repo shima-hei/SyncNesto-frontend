@@ -1,0 +1,229 @@
+"use client";
+
+import { useRef, useState, type ClipboardEvent, type MouseEvent } from "react";
+import {
+  getAdjacentGridCell,
+  getGridRectangle,
+  type GridAddress,
+  type GridRange,
+} from "@/lib/tables/grid-geometry";
+import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
+import { useGridPointerRange } from "./use-grid-pointer-range";
+
+export type GridValue = string | number | null | undefined;
+
+export function useTableGrid<
+  Column extends string,
+  Row extends number | string = number,
+>({
+  rows,
+  columns,
+  value,
+  onSelectCells,
+  onPasteCells,
+  scope,
+}: {
+  rows: readonly Row[];
+  columns: readonly Column[];
+  value: (address: GridAddress<Row, Column>) => GridValue;
+  onSelectCells?: () => void;
+  onPasteCells?: (
+    text: string,
+    address: GridAddress<Row, Column>,
+    range?: GridRange<Row, Column>,
+  ) => void;
+  scope: string;
+}) {
+  type Address = GridAddress<Row, Column>;
+  const region = useRef<HTMLDivElement>(null);
+  const pasteOrigin = useRef<Address>(undefined);
+  const [state, setState] = useState<{
+    scope: string;
+    active: Address;
+    range?: GridRange<Row, Column>;
+  }>();
+  const active =
+    state?.scope === scope &&
+    rows.includes(state.active.id) &&
+    columns.includes(state.active.column)
+      ? state.active
+      : rows[0] !== undefined && columns[0] !== undefined
+        ? { id: rows[0], column: columns[0] }
+        : undefined;
+  const range = state?.scope === scope ? state.range : undefined;
+  const rect = getGridRectangle(rows, columns, range);
+  const idsByAttribute = new Map(rows.map((row) => [String(row), row]));
+  const rowIndexes = new Map(rows.map((row, index) => [row, index]));
+  const columnIndexes = new Map(
+    columns.map((column, index) => [column, index]),
+  );
+
+  function getAddress(element: Element | null): Address | undefined {
+    const target = element?.closest<HTMLElement>("[data-grid-column]");
+    if (!target || !region.current?.contains(target)) return;
+    const id = idsByAttribute.get(target.dataset.gridRow ?? "");
+    const column = target.dataset.gridColumn as Column;
+    if (id !== undefined && columnIndexes.has(column)) return { id, column };
+  }
+
+  function focus(address: Address) {
+    const cell = region.current?.querySelector<HTMLElement>(
+      `[data-grid-row="${CSS.escape(String(address.id))}"][data-grid-column="${CSS.escape(address.column)}"]`,
+    );
+    cell?.focus();
+    return Boolean(cell);
+  }
+
+  function moveFocusByTab(address: Address, backward: boolean) {
+    const row = rowIndexes.get(address.id);
+    const column = columnIndexes.get(address.column);
+    if (row === undefined || column === undefined || !columns.length) return;
+    const next = row * columns.length + column + (backward ? -1 : 1);
+    const id = rows[Math.floor(next / columns.length)];
+    const field = columns[next % columns.length];
+    if (
+      id === undefined ||
+      field === undefined ||
+      !focus({ id, column: field })
+    )
+      region.current?.focus();
+  }
+
+  function select(anchor: Address, end: Address) {
+    onSelectCells?.();
+    setState({ scope, active: end, range: { anchor, end } });
+  }
+
+  const { interceptDragClick, ...pointer } = useGridPointerRange({
+    disabled: false,
+    getAddress,
+    focusCell: focus,
+    onRange: select,
+  });
+
+  function clear() {
+    if (active) setState({ scope, active });
+  }
+
+  function cell(id: Row, column: Column) {
+    const selected =
+      rect &&
+      (rowIndexes.get(id) ?? -1) >= rect.top &&
+      (rowIndexes.get(id) ?? -1) <= rect.bottom &&
+      (columnIndexes.get(column) ?? -1) >= rect.left &&
+      (columnIndexes.get(column) ?? -1) <= rect.right;
+    return {
+      "data-grid-row": id,
+      "data-grid-column": column,
+      "data-grid-selected": selected ? "true" : undefined,
+      tabIndex: active?.id === id && active.column === column ? 0 : -1,
+      onFocus: (event: React.FocusEvent<HTMLTableCellElement>) => {
+        if (
+          event.target !== event.currentTarget ||
+          (active?.id === id && active.column === column)
+        )
+          return;
+        setState({ scope, active: { id, column }, range });
+      },
+      onKeyDown: (event: React.KeyboardEvent<HTMLTableCellElement>) => {
+        if (
+          event.target !== event.currentTarget ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey
+        )
+          return;
+        const current = { id, column };
+        const end = getAdjacentGridCell(rows, columns, current, event.key);
+        if (end) {
+          event.preventDefault();
+          focus(end);
+          if (event.shiftKey) select(range?.anchor ?? current, end);
+          else setState({ scope, active: end });
+        } else if (event.key === "Escape" && rect) {
+          event.preventDefault();
+          event.stopPropagation();
+          clear();
+        } else if (event.key === "Enter" || event.key === "F2") {
+          const control = event.currentTarget.querySelector<HTMLElement>(
+            event.key === "F2"
+              ? "button:not([disabled])"
+              : "a,button:not([disabled])",
+          );
+          if (control) {
+            event.preventDefault();
+            control.click();
+          }
+        }
+      },
+    };
+  }
+
+  function onClickCapture(event: MouseEvent<HTMLDivElement>) {
+    if (
+      interceptDragClick(event) ||
+      !(event.target instanceof Element) ||
+      event.target.closest(
+        "a,button,input,textarea,select,label,[contenteditable],[role=dialog]",
+      )
+    )
+      return;
+    const end = getAddress(event.target);
+    if (!end) return;
+    event.preventDefault();
+    event.stopPropagation();
+    focus(end);
+    select(event.shiftKey ? (range?.anchor ?? active ?? end) : end, end);
+  }
+
+  function onCopy(event: ClipboardEvent<HTMLDivElement>) {
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest("input,textarea,[contenteditable]") ||
+      (window.getSelection()?.toString() && !rect)
+    )
+      return;
+    const current = getAddress(event.target);
+    if (!current) return;
+    const cells = rect
+      ? rows
+          .slice(rect.top, rect.bottom + 1)
+          .map((id) =>
+            columns
+              .slice(rect.left, rect.right + 1)
+              .map((column) => value({ id, column })),
+          )
+      : [[value(current)]];
+    event.clipboardData.setData("text/plain", toSpreadsheetTsv(cells));
+    event.preventDefault();
+  }
+
+  function onPaste(event: ClipboardEvent<HTMLDivElement>) {
+    if (
+      !onPasteCells ||
+      !(event.target instanceof Element) ||
+      event.target.closest("input,textarea,[contenteditable],[role=dialog]") ||
+      !event.clipboardData.types.includes("text/plain")
+    )
+      return;
+    const current = getAddress(event.target);
+    if (!current) return;
+    event.preventDefault();
+    pasteOrigin.current = current;
+    onPasteCells(event.clipboardData.getData("text/plain"), current, range);
+  }
+
+  return {
+    cell,
+    clear,
+    moveFocusByTab,
+    restorePasteFocus: () => {
+      const origin = pasteOrigin.current;
+      if (origin) focus(origin);
+    },
+    viewport: { ref: region, ...pointer, onClickCapture, onCopy, onPaste },
+  };
+}

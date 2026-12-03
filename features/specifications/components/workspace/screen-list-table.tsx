@@ -12,7 +12,6 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -70,7 +69,15 @@ import type {
   ScreenListRow,
   SpecificationRead,
 } from "@/lib/api/generated/model";
+import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
 import { cn } from "@/lib/utils";
+import {
+  getAdjacentGridCell,
+  getGridRectangle,
+  type GridAddress,
+  type GridRange,
+} from "@/lib/tables/grid-geometry";
+import { useGridPointerRange } from "@/components/shared/grids/use-grid-pointer-range";
 import {
   copyScreenList,
   mapScreenValues,
@@ -283,16 +290,8 @@ export function ScreenListTable({
   const duplicateOrigin = useRef<HTMLElement | null>(null);
   const [copyFallback, setCopyFallback] = useState<string>();
   const searchInput = useRef<HTMLInputElement>(null);
-  type Address = { id: number; column: Column };
-  const [range, setRange] = useState<{ anchor: Address; end: Address }>();
-  const pointer = useRef<{
-    anchor: Address;
-    x: number;
-    y: number;
-    moved: boolean;
-    id: number;
-  }>(undefined);
-  const noClick = useRef(false);
+  type Address = GridAddress<number, Column>;
+  const [range, setRange] = useState<GridRange<number, Column>>();
   const rowAnchor = useRef<number>(undefined);
   const [notice, setNotice] = useState("");
   const [reviewSelection, setReviewSelection] = useState(false);
@@ -766,28 +765,7 @@ export function ScreenListTable({
     rowAnchor.current = undefined;
     setRange({ anchor, end });
   };
-  const bounds = range
-    ? {
-        top: Math.min(
-          rowOrder.indexOf(range.anchor.id),
-          rowOrder.indexOf(range.end.id),
-        ),
-        bottom: Math.max(
-          rowOrder.indexOf(range.anchor.id),
-          rowOrder.indexOf(range.end.id),
-        ),
-        left: Math.min(
-          visible.indexOf(range.anchor.column),
-          visible.indexOf(range.end.column),
-        ),
-        right: Math.max(
-          visible.indexOf(range.anchor.column),
-          visible.indexOf(range.end.column),
-        ),
-      }
-    : null;
-  const rectangle =
-    bounds && Math.min(bounds.top, bounds.left) >= 0 ? bounds : null;
+  const rectangle = getGridRectangle(rowOrder, visible, range);
   const cellCount = rectangle
     ? (rectangle.bottom - rectangle.top + 1) *
       (rectangle.right - rectangle.left + 1)
@@ -799,53 +777,15 @@ export function ScreenListTable({
       true,
     );
   const addressIds = (address: Address) => cellId(address.id, address.column);
-  const interactive = (target: Element | null) =>
-    target?.closest("a,button,input,select,textarea,[role=dialog]");
-  const startPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    noClick.current = false;
-    if (
-      event.button !== 0 ||
-      event.pointerType === "touch" ||
-      event.shiftKey ||
-      bulkSaving ||
-      dirtyText ||
-      !(event.target instanceof Element) ||
-      interactive(event.target)
-    )
-      return;
-    const anchor = addressOf(event.target);
-    if (anchor)
-      pointer.current = {
-        anchor,
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        moved: false,
-      };
-  };
-  const movePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const gesture = pointer.current;
-    if (!gesture || gesture.id !== event.pointerId || event.buttons !== 1)
-      return;
-    if (
-      !gesture.moved &&
-      Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5
-    )
-      return;
-    if (!gesture.moved) {
-      gesture.moved = true;
-      noClick.current = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      window.getSelection()?.removeAllRanges();
+  const { interceptDragClick, ...gridPointer } = useGridPointerRange({
+    disabled: bulkSaving || dirtyText || pending,
+    getAddress: addressOf,
+    onRange: setExtent,
+    focusCell: (address) =>
       document
-        .getElementById(addressIds(gesture.anchor))
-        ?.focus({ preventScroll: true });
-    }
-    const end = addressOf(
-      document.elementFromPoint(event.clientX, event.clientY),
-    );
-    if (end) setExtent(gesture.anchor, end);
-  };
+        .getElementById(addressIds(address))
+        ?.focus({ preventScroll: true }),
+  });
   const pasteCells = (text: string, address: Address) => {
     if (!canEdit || !allowDeparture()) return;
     const top = rectangle?.top ?? rowOrder.indexOf(address.id);
@@ -966,7 +906,6 @@ export function ScreenListTable({
       return;
     const rowIndex = ordered.indexOf(row);
     const columnIndex = editable.indexOf(column as EditableColumn);
-    const visibleColumnIndex = visible.indexOf(column);
     const currentId = cellId(row.id, column);
     if (event.key === "Escape" && editing && !busy.current) {
       event.preventDefault();
@@ -996,18 +935,14 @@ export function ScreenListTable({
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const move = {
-        ArrowLeft: [0, -1],
-        ArrowRight: [0, 1],
-        ArrowUp: [-1, 0],
-        ArrowDown: [1, 0],
-      }[event.key];
-      if (!move) return;
-      const nextRow = ordered[rowIndex + move[0]];
-      const nextColumn = visible[visibleColumnIndex + move[1]];
-      if (nextRow && nextColumn) {
+      const end = getAdjacentGridCell(
+        rowOrder,
+        visible,
+        { id: row.id, column },
+        event.key,
+      );
+      if (end) {
         event.preventDefault();
-        const end = { id: nextRow.id, column: nextColumn };
         if (event.shiftKey)
           setExtent(range?.anchor ?? { id: row.id, column }, end);
         else setRange(undefined);
@@ -1592,122 +1527,108 @@ export function ScreenListTable({
             </DropdownMenu>
           )}
         </div>
-        <div
-          className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto rounded-sm bg-muted/40 px-1.5 text-xs whitespace-nowrap [&>*]:shrink-0"
-          aria-label="一括操作"
+        <GridBulkBar
+          count={checked.length}
+          idle={notice || "行のチェックで一括操作"}
         >
-          {checked.length ? (
-            <>
-              <strong role="status">{checked.length}件選択中</strong>
-              <span className="mr-1 text-muted-foreground">表示ページのみ</span>
-              {canEdit &&
-                (["group", "owner"] as const).map((mode) => (
-                  <ScreenListBulkPopover
-                    key={mode}
-                    mode={mode}
-                    projectId={projectId}
-                    rows={checked}
-                    groups={groups}
-                    members={memberOptions}
-                    memberStatus={memberStatus}
-                    disabled={!!batch.edits.length || bulkSaving || pending}
-                    allowOpen={allowDeparture}
-                    onBusy={setBulkSaving}
-                    onProgress={bulkResult}
-                    onGroupsChanged={refresh}
-                    focusFallback={() =>
-                      searchInput.current?.focus({ preventScroll: true })
-                    }
-                  />
-                ))}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={bulkSaving}
-                onClick={() =>
-                  void copyText(
-                    copyRows(),
-                    `${checked.length}行をコピーしました。`,
-                  )
+          {canEdit &&
+            (["group", "owner"] as const).map((mode) => (
+              <ScreenListBulkPopover
+                key={mode}
+                mode={mode}
+                projectId={projectId}
+                rows={checked}
+                groups={groups}
+                members={memberOptions}
+                memberStatus={memberStatus}
+                disabled={!!batch.edits.length || bulkSaving || pending}
+                allowOpen={allowDeparture}
+                onBusy={setBulkSaving}
+                onProgress={bulkResult}
+                onGroupsChanged={refresh}
+                focusFallback={() =>
+                  searchInput.current?.focus({ preventScroll: true })
                 }
-              >
-                行をコピー
-              </Button>
-              {canEdit && (
-                <>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        ref={selectionMenu}
-                        disabled={bulkSaving}
-                        aria-label="選択行のその他の操作"
-                        title="選択行のその他の操作"
-                      >
-                        <EllipsisIcon />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          if (allowDeparture()) setClassification(checked);
-                        }}
-                      >
-                        分類候補を確認
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          if (allowDeparture()) setReviewSelection(true);
-                        }}
-                      >
-                        レビュー・承認を依頼
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          if (allowDeparture()) openPaste({ mode: "id" });
-                        }}
-                      >
-                        ID指定で一括更新
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <DesignReviewRequestDialog
-                    projectId={projectId}
-                    defaults={checked.map((row) => ({
-                      ...row,
-                      kind: "screen",
-                    }))}
-                    controlled={{
-                      open: reviewSelection,
-                      onOpenChange: setReviewSelection,
-                      restoreFocus: () => selectionMenu.current?.focus(),
+              />
+            ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={bulkSaving}
+            onClick={() =>
+              void copyText(copyRows(), `${checked.length}行をコピーしました。`)
+            }
+          >
+            行をコピー
+          </Button>
+          {canEdit && (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    ref={selectionMenu}
+                    disabled={bulkSaving}
+                    aria-label="選択行のその他の操作"
+                    title="選択行のその他の操作"
+                  >
+                    <EllipsisIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (allowDeparture()) setClassification(checked);
                     }}
-                  />
-                </>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto"
-                disabled={bulkSaving}
-                onClick={() => clearSelection(true)}
-              >
-                <XIcon /> 解除
-              </Button>
+                  >
+                    分類候補を確認
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (allowDeparture()) setReviewSelection(true);
+                    }}
+                  >
+                    レビュー・承認を依頼
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (allowDeparture()) openPaste({ mode: "id" });
+                    }}
+                  >
+                    ID指定で一括更新
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DesignReviewRequestDialog
+                projectId={projectId}
+                defaults={checked.map((row) => ({
+                  ...row,
+                  kind: "screen",
+                }))}
+                controlled={{
+                  open: reviewSelection,
+                  onOpenChange: setReviewSelection,
+                  restoreFocus: () => selectionMenu.current?.focus(),
+                }}
+              />
             </>
-          ) : (
-            <span
-              className="min-w-0 !shrink truncate text-muted-foreground"
-              title={notice}
-            >
-              {notice || "行のチェックで一括操作"}
-            </span>
           )}
-          {notice && (
-            <span role="status" className="sr-only" aria-label={notice} />
-          )}
-        </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            disabled={bulkSaving}
+            onClick={() => clearSelection(true)}
+          >
+            <XIcon /> 解除
+          </Button>
+        </GridBulkBar>
+        {notice && (
+          <span role="status" className="sr-only">
+            {notice}
+          </span>
+        )}
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {groupName && (
             <span
@@ -1914,22 +1835,9 @@ export function ScreenListTable({
               scrollPosition.current = value;
               storeScroll(value);
             }}
-            onPointerDown={startPointer}
-            onPointerMove={movePointer}
-            onPointerUp={() => {
-              pointer.current = undefined;
-            }}
-            onPointerCancel={() => {
-              pointer.current = undefined;
-              noClick.current = false;
-            }}
+            {...gridPointer}
             onClickCapture={(event) => {
-              if (noClick.current) {
-                noClick.current = false;
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-              }
+              if (interceptDragClick(event)) return;
               if (
                 !event.shiftKey ||
                 !(event.target instanceof Element) ||

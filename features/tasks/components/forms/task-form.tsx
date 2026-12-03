@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskPriorityBadge } from "../shared/task-badges";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
@@ -262,6 +263,7 @@ export function TaskForm({
       label="優先度"
       value={values.priority}
       options={TASK_PRIORITY_OPTIONS}
+      renderOption={(priority) => <TaskPriorityBadge priority={priority} />}
       error={errors.priority}
       onChange={(value) => updateValue("priority", value)}
     />

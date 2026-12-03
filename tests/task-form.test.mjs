@@ -1,22 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import test from "node:test";
-import ts from "typescript";
+import { loadTypeScript } from "./load-typescript.mjs";
 
-async function load(path) {
-  const source = ts.transpileModule(
-    fs.readFileSync(new URL(path, import.meta.url), "utf8"),
-    {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ES2022,
-      },
-    },
-  ).outputText;
-  return import(
-    `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-  );
-}
+const load = (path) => loadTypeScript(new URL(path, import.meta.url));
 const mapper = await load("../features/tasks/lib/task-mappers.ts");
 const draft = await load("../features/tasks/lib/task-form-draft.ts");
 const scope = await load("../features/tasks/lib/task-view-scope.ts");
@@ -550,4 +536,33 @@ test("date-only inline editing sends only the chosen date with the original vers
     version: 7,
     due_date: "2026-12-04",
   });
+});
+
+test("grid paste fits the visible rectangle and ignores a selection from another page", () => {
+  const { planGridPaste } = load("../lib/tables/grid-paste.ts");
+  const rows = [1, 2],
+    columns = ["id", "title"],
+    at = { id: 1, column: "title" };
+  assert.deepEqual(
+    planGridPaste("更新", rows, columns, at, {
+      anchor: at,
+      end: { id: 2, column: "title" },
+    }),
+    [
+      { address: at, value: "更新" },
+      { address: { id: 2, column: "title" }, value: "更新" },
+    ],
+  );
+  assert.deepEqual(
+    planGridPaste("更新", rows, columns, at, {
+      anchor: { id: 8, column: "title" },
+      end: { id: 9, column: "title" },
+    }),
+    [{ address: at, value: "更新" }],
+  );
+  assert.throws(() => planGridPaste("A\tB", rows, columns, at), /このページ/);
+  assert.throws(
+    () => planGridPaste("A\tB\nC", rows, columns, { id: 1, column: "id" }),
+    /列数/,
+  );
 });

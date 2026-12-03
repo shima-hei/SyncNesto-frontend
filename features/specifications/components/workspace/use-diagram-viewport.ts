@@ -274,6 +274,7 @@ export function useDiagramViewport(
     reveal,
     panTo,
     zoomTo,
-    fit: () => bounds && applyInteraction(fitScreenView(area.current, bounds)),
+    fit: (target = bounds) =>
+      target && applyInteraction(fitScreenView(area.current, target)),
   };
 }
