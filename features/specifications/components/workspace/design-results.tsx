@@ -8,6 +8,9 @@ import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { DatabaseColumn, DesignNode } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
+import { GridColumnResizeHandle } from "./grid-column-resize-handle";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { DesignListGrid } from "./design-list-grid";
 import {
   databaseColumnKeys,
   databaseColumnType,
@@ -24,18 +27,30 @@ export function DesignResults({
   headers,
   widths,
   stretchColumn,
+  resize,
   pinSelectionAndId = false,
+  pinTitle = false,
   copy,
   viewport,
+  footer,
   children,
 }: {
   label: string;
   headers: ReactNode[];
   widths?: number[];
   stretchColumn?: number;
+  resize?: (index: number) =>
+    | {
+        label: string;
+        onResize: (width: number) => void;
+        onPreview: (width?: number) => void;
+      }
+    | undefined;
   pinSelectionAndId?: boolean;
+  pinTitle?: boolean;
   copy?: ComponentProps<typeof TableCopyButton>;
   viewport?: ComponentProps<"div">;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -45,56 +60,74 @@ export function DesignResults({
           <TableCopyButton {...copy} />
         </div>
       )}
-      <div
-        {...viewport}
-        className="max-h-[65dvh] overflow-auto focus-visible:outline-2 focus-visible:outline-ring [&_[data-grid-selected=true]]:bg-accent"
-        role="region"
-        aria-label={label}
-        tabIndex={0}
-      >
-        <table
-          className={cn(
-            widths
-              ? "w-full table-fixed text-left text-sm"
-              : "w-full min-w-max text-left text-sm",
+      <DesignListGrid
+        label={label}
+        viewport={{
+          ...viewport,
+          className: cn(
+            viewport?.className,
+            "max-h-[65dvh] [&_[data-grid-selected=true]]:bg-accent",
+          ),
+        }}
+        table={{
+          className: cn(
+            widths ? "w-full table-fixed" : "w-full min-w-max",
             pinSelectionAndId &&
               "[&_tr>*:nth-child(-n+2)]:sticky [&_tr>*:first-child]:start-0 [&_tr>*:nth-child(2)]:start-(--design-selection-width) [&_thead_tr>*:nth-child(-n+2)]:z-10 [&_thead_tr>*:nth-child(-n+2)]:bg-muted [&_tbody_tr>*:nth-child(-n+2)]:z-1 [&_tbody_tr>*:nth-child(-n+2):not([data-grid-selected=true])]:bg-background",
-          )}
-          style={
-            widths
-              ? ({
-                  minWidth: widths.reduce((sum, width) => sum + width, 0),
-                  "--design-selection-width": pinSelectionAndId
-                    ? `${widths[0]}px`
-                    : undefined,
-                } as CSSProperties)
-              : undefined
-          }
-        >
-          {widths && (
-            <colgroup>
-              {widths.map((width, index) => (
-                <col
+            pinTitle &&
+              "[&_tr>*:nth-child(3)]:sticky [&_tr>*:nth-child(3)]:start-(--design-title-offset) [&_thead_tr>*:nth-child(3)]:z-10 [&_thead_tr>*:nth-child(3)]:bg-muted [&_tbody_tr>*:nth-child(3)]:z-1 [&_tbody_tr>*:nth-child(3):not([data-grid-selected=true])]:bg-background",
+          ),
+          style: widths
+            ? ({
+                minWidth: widths.reduce((sum, width) => sum + width, 0),
+                "--design-selection-width": pinSelectionAndId
+                  ? `${widths[0]}px`
+                  : undefined,
+                "--design-title-offset": pinTitle
+                  ? `${widths[0] + widths[1]}px`
+                  : undefined,
+              } as CSSProperties)
+            : undefined,
+        }}
+      >
+        {widths && (
+          <colgroup>
+            {widths.map((width, index) => (
+              <col
+                key={index}
+                style={index === stretchColumn ? undefined : { width }}
+              />
+            ))}
+          </colgroup>
+        )}
+        <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
+          <tr>
+            {headers.map((header, index) => {
+              const handle = resize?.(index);
+              return (
+                <th
+                  scope="col"
                   key={index}
-                  style={index === stretchColumn ? undefined : { width }}
-                />
-              ))}
-            </colgroup>
-          )}
-          <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
-            <tr>
-              {headers.map((header, index) => (
-                <th scope="col" key={index} className="h-9 px-2 text-nowrap">
+                  className="relative h-9 px-2 text-nowrap"
+                >
                   {header}
+                  {handle && widths && (
+                    <GridColumnResizeHandle
+                      {...handle}
+                      width={widths[index]}
+                      clamp={clampGridColumnWidth}
+                    />
+                  )}
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y [&>tr>td]:h-9 [&>tr>td]:px-2 [&>tr>td]:py-1">
-            {children}
-          </tbody>
-        </table>
-      </div>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className="[&_tr:hover]:bg-muted/40 [&>tr>td]:h-11 [&>tr>td]:border-b [&>tr>td]:px-2 [&>tr>td]:py-1">
+          {children}
+        </tbody>
+        {footer}
+      </DesignListGrid>
     </>
   );
 }
@@ -119,14 +152,17 @@ export function ResultText({
 export function DesignResultLink({
   node,
   href,
+  onNavigate,
 }: {
   node: DesignNode;
   href: string;
+  onNavigate?: ComponentProps<typeof Link>["onNavigate"];
 }) {
   return (
     <Link
       prefetch={false}
       href={href}
+      onNavigate={onNavigate}
       aria-label={`${specificationCode(node)}の詳細を開く`}
       className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline focus-visible:underline"
     >

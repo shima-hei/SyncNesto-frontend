@@ -535,7 +535,7 @@ export function TaskTreeTable({
                       )}
                     >
                       <div
-                        className="flex items-start gap-1"
+                        className="flex min-w-0 items-center gap-1"
                         style={{ paddingLeft: Math.min(depth, 6) * 16 }}
                       >
                         {task.has_children ? (
@@ -556,34 +556,37 @@ export function TaskTreeTable({
                         ) : (
                           <span className="w-7 shrink-0" aria-hidden="true" />
                         )}
-                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5 [&>button:first-child]:min-w-0">
                           {edit(
                             "title",
                             "タスク名を編集",
                             <span
-                              className="line-clamp-2 text-start font-medium wrap-anywhere"
+                              className="block truncate text-start font-medium"
                               title={task.title}
                             >
                               {task.title}
                             </span>,
                           )}
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            {depth > 6 && <span>深さ{depth + 1}</span>}
-                            {source !== "match" && (
-                              <span>
-                                {source === "outside"
-                                  ? "検索条件外"
-                                  : source === "other-match"
-                                    ? "別ページの一致"
-                                    : "親子の文脈"}
-                              </span>
-                            )}
-                          </div>
+                          {depth > 6 && (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              深さ{depth + 1}
+                            </span>
+                          )}
+                          {source !== "match" && (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {source === "outside"
+                                ? "検索条件外"
+                                : source === "other-match"
+                                  ? "別ページの一致"
+                                  : "親子の文脈"}
+                            </span>
+                          )}
                           {filtered && task.parent_task_id ? (
                             parent ? (
                               <Link
                                 href={detailHref(parent.id)}
-                                className="break-words text-xs hover:underline"
+                                className="max-w-28 truncate text-xs hover:underline"
+                                title={parent.title}
                                 onNavigate={(event) => {
                                   event.preventDefault();
                                   onNavigate(parent.id);
@@ -592,7 +595,10 @@ export function TaskTreeTable({
                                 親：{parent.title}
                               </Link>
                             ) : (
-                              <span className="text-xs text-muted-foreground">
+                              <span
+                                className="max-w-28 truncate text-xs text-muted-foreground"
+                                title="親の名称を確認できません"
+                              >
                                 親の名称を確認できません
                               </span>
                             )
@@ -601,7 +607,7 @@ export function TaskTreeTable({
                             <Button
                               variant="link"
                               size="sm"
-                              className="h-auto p-0"
+                              className="h-7 shrink-0 px-1 text-xs"
                               aria-label={`${task.title}の${contextIds.includes(task.id) ? "文脈を閉じる" : "親子を表示"}`}
                               onClick={() => onContext(task.id)}
                             >

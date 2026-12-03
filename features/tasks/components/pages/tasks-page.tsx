@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useTaskTypes } from "../../hooks/use-task-types";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
@@ -503,27 +508,46 @@ export function TasksPage({ projectId }: TasksPageProps) {
               </div>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
-                <TaskFilterSelect
-                  label="スイムレーン"
-                  value={boardSwimlane}
-                  placeholder="スイムレーン"
-                  options={BOARD_SWIMLANE_OPTIONS}
-                  onValueChange={(value) =>
-                    setBoardSwimlane(value as BoardSwimlane)
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setBoardCompleted(
-                      isBoardCompletedCollapsed ? "expanded" : "collapsed",
-                    )
-                  }
-                >
-                  {isBoardCompletedCollapsed ? "完了を表示" : "完了を隠す"}
-                </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button type="button" size="sm" variant="outline">
+                      階層・スイムレーン
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    className="w-[min(24rem,calc(100vw-2rem))] space-y-2"
+                  >
+                    <TaskListScopeNav
+                      projectId={projectId}
+                      {...taskListScope}
+                      onScopeChange={handleScopeChange}
+                      onHierarchyChange={taskListScope.setHierarchy}
+                      onRetryParent={taskListScope.retryParent}
+                    />
+                    <TaskFilterSelect
+                      label="スイムレーン"
+                      value={boardSwimlane}
+                      placeholder="スイムレーン"
+                      options={BOARD_SWIMLANE_OPTIONS}
+                      onValueChange={(value) =>
+                        setBoardSwimlane(value as BoardSwimlane)
+                      }
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setBoardCompleted(
+                          isBoardCompletedCollapsed ? "expanded" : "collapsed",
+                        )
+                      }
+                    >
+                      {isBoardCompletedCollapsed ? "完了を表示" : "完了を隠す"}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
                 <TaskBoardDisplaySettings {...boardDisplay} />
               </div>
             )
@@ -612,20 +636,17 @@ export function TasksPage({ projectId }: TasksPageProps) {
           />
         </TabsContent>
 
-        <TabsContent value="board" className="flex flex-col gap-4">
+        <TabsContent value="board" className="flex flex-col gap-2">
           {renderCreate(board.tasks.map((task) => task.id))}
-          <TaskListScopeNav
-            projectId={projectId}
-            {...taskListScope}
-            onScopeChange={handleScopeChange}
-            onHierarchyChange={taskListScope.setHierarchy}
-            onRetryParent={taskListScope.retryParent}
-          />
-          <p className="text-sm text-muted-foreground">
-            {boardSwimlane === "none"
-              ? "検索と絞り込みは一覧・ボードに共通です。各列で続きを取得できます。"
-              : "スイムレーンには取得済みのカードを表示します。続きは同じ状態の列にまとめて追加されます。"}
-          </p>
+          {taskListScope.scope.kind === "children" &&
+            taskListScope.parentTask && (
+              <p
+                className="truncate text-xs text-muted-foreground"
+                title={taskListScope.parentTask.title}
+              >
+                選択した親の子：{taskListScope.parentTask.title}
+              </p>
+            )}
           <p role="status" className="text-sm text-muted-foreground">
             {board.total === undefined
               ? "件数を確認中…"

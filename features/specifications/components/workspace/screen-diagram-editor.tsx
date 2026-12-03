@@ -64,7 +64,7 @@ import { readRevision, readSpecification } from "../../lib/api";
 import {
   groupOverview,
   readScreenCandidates,
-  readScreenGraph,
+  readDesignGraph,
 } from "../../lib/screen-graph";
 import {
   useScreenPaneWidth,
@@ -81,6 +81,12 @@ import { DesignCanvas } from "./design-canvas";
 import { ScreenDiagramReview } from "./screen-diagram-review";
 import { DiagramAction } from "./diagram-action";
 import { DiagramWorkspacePane } from "./diagram-workspace-pane";
+import { DesignWorkspaceShell } from "./design-workspace-shell";
+import { DesignDiagramToolbar } from "./design-diagram-toolbar";
+import {
+  DesignInspectorContent,
+  DesignInspectorPane,
+} from "./design-inspector-shell";
 import {
   DiagramMemberships,
   DiagramTree,
@@ -340,7 +346,6 @@ export function ScreenDiagramEditor({
   const setCancelRoute = useCallback((callback: (() => void) | null) => {
     cancelRoute.current = callback;
   }, []);
-  const [toolbarFocus, setToolbarFocus] = useState<HTMLDivElement | null>(null);
 
   const interrupted = saving || routeDirty || reviewDirty || connectionDirty;
   useEffect(() => {
@@ -423,7 +428,7 @@ export function ScreenDiagramEditor({
   const all = useQuery({
     queryKey: [...designKey(projectId), "diagram-project-transitions"],
     queryFn: ({ signal }) =>
-      readScreenGraph(projectId, { kind: "screen", page_size: 100 }, signal),
+      readDesignGraph(projectId, { kind: "screen", page_size: 100 }, signal),
     enabled: listOpen && projectWide && !collapsed,
   });
   const sourceTerm = useDeferredValue(sourceSearch.trim());
@@ -1128,15 +1133,11 @@ export function ScreenDiagramEditor({
         onKeyDown={editorKeyDown}
         aria-label="画面遷移図エディタ"
       >
-        <section
-          ref={workspace}
-          aria-label="画面遷移図"
-          className={cn(
-            "relative isolate flex min-h-0 min-w-0 overflow-hidden rounded-md border",
-            maximized ? "flex-1" : "h-[max(320px,calc(100dvh-17rem))]",
-          )}
-        >
-          {
+        <DesignWorkspaceShell
+          workspaceRef={workspace}
+          label="画面遷移図"
+          expanded={maximized}
+          explorer={
             <DiagramWorkspacePane
               side="left"
               resizeLabel="画面構成の幅"
@@ -1198,6 +1199,329 @@ export function ScreenDiagramEditor({
               </div>
             </DiagramWorkspacePane>
           }
+          inspector={
+            hasInspector && (
+              <DesignInspectorPane
+                resizeLabel="インスペクターの幅"
+                onWidthChange={inspectorSize.setWidth}
+                aria-label="インスペクター"
+                width={inspectorSize.width}
+                className={cn(
+                  !showWideInspector && "max-lg:hidden",
+                  view !== "diagram" && "hidden",
+                )}
+              >
+                <DesignInspectorContent
+                  back={
+                    (activeEdge || connection?.edge) && (
+                      <DiagramAction
+                        label={
+                          connection || routeOpen || inspectorTab === "review"
+                            ? "遷移仕様に戻る"
+                            : returnTo?.focusKey?.startsWith("list:")
+                              ? "遷移一覧に戻る"
+                              : returnTo?.selection?.kind === "aggregate"
+                                ? "グループ間の遷移に戻る"
+                                : returnTo?.selection || returnTo?.diagramReview
+                                  ? "前の画面情報に戻る"
+                                  : "図に戻る"
+                        }
+                        className="size-8 shrink-0"
+                        onClick={() => void goBack()}
+                      >
+                        <ChevronLeftIcon />
+                      </DiagramAction>
+                    )
+                  }
+                  title={
+                    diagramReview
+                      ? "図への指摘"
+                      : connection
+                        ? connection.edge
+                          ? "遷移仕様を編集"
+                          : "遷移を追加"
+                        : activeEdge
+                          ? "遷移仕様"
+                          : aggregateEdge
+                            ? "グループ間の遷移"
+                            : groupNode
+                              ? "機能グループ"
+                              : "画面の情報"
+                  }
+                  close={
+                    <DiagramAction
+                      label="インスペクターを閉じる"
+                      onClick={clear}
+                    >
+                      <XIcon />
+                    </DiagramAction>
+                  }
+                  scrollRef={inspectorBody}
+                  onFocusCapture={(event) => {
+                    if (event.target instanceof HTMLElement)
+                      lastInspectorFocus.current = event.target;
+                  }}
+                >
+                  {diagramReview ? (
+                    <ScreenDiagramReview
+                      projectId={projectId}
+                      canEdit={canEdit}
+                      onDirty={setReviewDirty}
+                      onJump={() =>
+                        document
+                          .querySelector<HTMLElement>(
+                            '[aria-label="設計図キャンバス"]',
+                          )
+                          ?.focus()
+                      }
+                    />
+                  ) : connection ? (
+                    <TransitionForm
+                      projectId={projectId}
+                      {...connection}
+                      groupId={groupId}
+                      nodes={catalog}
+                      canCreate={canCreate}
+                      onSave={connectionSaved}
+                      onCancel={() => {
+                        if (allowSwitch()) setConnection(undefined);
+                      }}
+                      onBusy={setSaving}
+                      onDirty={setConnectionDirty}
+                    />
+                  ) : activeEdge ? (
+                    <>
+                      <EdgeDetails
+                        projectId={projectId}
+                        edge={activeEdge}
+                        nodes={catalog}
+                        reason={edgeHidden(activeEdge)}
+                        canEdit={canEdit}
+                        onEdit={() =>
+                          connect(
+                            activeEdge.source_id,
+                            activeEdge.target_id,
+                            activeEdge,
+                          )
+                        }
+                        onJump={() =>
+                          !common && activeEdge.common
+                            ? setCommon(true)
+                            : openScreenGraph(activeEdge.source_id, activeEdge)
+                        }
+                        onFocusNode={(id) => {
+                          const node = catalog.get(id);
+                          if (node) focusFromTree(node, "");
+                        }}
+                        reviewing={inspectorTab === "review"}
+                        onReview={() => {
+                          if (allowSwitch())
+                            setInspectorTab(
+                              inspectorTab === "review" ? "summary" : "review",
+                            );
+                        }}
+                      />
+                      {inspectorTab === "review" ? (
+                        <TargetReview
+                          key={transitionKey(activeEdge)}
+                          projectId={projectId}
+                          nodeId={activeEdge.source_id}
+                          canEdit={canEdit}
+                          label={transitionName(activeEdge)}
+                          path={`content/transitions/${activeEdge.id}`}
+                          onDirty={setReviewDirty}
+                          onJump={() => {
+                            if (edgeHidden(activeEdge))
+                              openScreenGraph(activeEdge.source_id, activeEdge);
+                            else
+                              setSelection({
+                                kind: "edge",
+                                key: transitionKey(activeEdge),
+                                fallback: activeEdge,
+                                reveal: true,
+                              });
+                          }}
+                        />
+                      ) : (
+                        <div ref={setRouteHost} />
+                      )}
+                    </>
+                  ) : aggregateEdge ? (
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold">
+                        {screenName(
+                          new Map(displayed.map((node) => [node.id, node])),
+                          aggregateEdge.source_id,
+                        )}{" "}
+                        →{" "}
+                        {screenName(
+                          new Map(displayed.map((node) => [node.id, node])),
+                          aggregateEdge.target_id,
+                        )}
+                      </p>
+                      <ul className="divide-y">
+                        {aggregate?.transitions
+                          .get(aggregateEdge.id)
+                          ?.map((edge) => (
+                            <li key={transitionKey(edge)}>
+                              <button
+                                type="button"
+                                className="w-full space-y-0.5 rounded px-1 py-2 text-start text-xs hover:bg-accent"
+                                data-inspector-origin={`aggregate:${transitionKey(edge)}`}
+                                onClick={(event) =>
+                                  selectEdge(
+                                    edge,
+                                    true,
+                                    false,
+                                    event.currentTarget,
+                                  )
+                                }
+                              >
+                                <span className="block font-semibold">
+                                  {transitionName(edge)}
+                                </span>
+                                {screenName(catalog, edge.source_id)} →{" "}
+                                {screenName(catalog, edge.target_id)}
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  ) : groupNode ? (
+                    <div className="space-y-3">
+                      <h3 className="text-base font-semibold wrap-anywhere">
+                        {groupNode.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        親グループ{" "}
+                        {groups.find((item) => item.id === groupRow?.parent_id)
+                          ?.name ?? "最上位"}{" "}
+                        · {groupNode.identifier}
+                      </p>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          groupRow
+                            ? openGroup(groupRow.id)
+                            : openView("unclassified")
+                        }
+                      >
+                        {groupRow ? "機能別の図を開く" : "未分類の画面一覧"}
+                      </Button>
+                      {canEdit && groupRow && (
+                        <div className="flex flex-wrap gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setTreeChoice("open");
+                              setGroupChange({
+                                kind: "rename",
+                                group: groupRow,
+                              });
+                            }}
+                          >
+                            名称を変更
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              navigate({
+                                group: groupRow.id,
+                                view: "list",
+                                screen: "",
+                                expanded: "",
+                              })
+                            }
+                          >
+                            所属を整理
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ) : active ? (
+                    <ScreenInspector
+                      projectId={projectId}
+                      node={active}
+                      canEdit={canEdit}
+                      groups={groups}
+                      edges={rawEdges}
+                      nodes={catalog}
+                      tab={inspectorTab}
+                      onTab={(tab) => {
+                        if (allowSwitch()) setInspectorTab(tab);
+                      }}
+                      onSave={onSave}
+                      onAdd={() => connect(active.id)}
+                      onSelectEdge={(edge, origin) =>
+                        selectEdge(edge, true, false, origin)
+                      }
+                      onOpen={() => openDetail(active.id)}
+                      onOpenGraph={() => openScreenGraph(active.id)}
+                      onHide={
+                        canEdit &&
+                        !saveNotice?.onVerify &&
+                        !canvasData.reference.has(active.id)
+                          ? async () => {
+                              if (!allowSwitch()) return;
+                              if (
+                                !active.placement?.hidden &&
+                                !window.confirm(
+                                  "この図から画面の配置を解除しますか？画面設計は保持されます。",
+                                )
+                              )
+                                return;
+                              try {
+                                await onPlace([
+                                  {
+                                    specification_id: active.id,
+                                    x: active.placement?.x ?? 38,
+                                    y: active.placement?.y ?? 40,
+                                    version: active.placement?.version ?? 0,
+                                    hidden: !active.placement?.hidden,
+                                  },
+                                ]);
+                                reset();
+                              } catch {
+                                // The diagram shows the save result and retains the selection.
+                              }
+                            }
+                          : undefined
+                      }
+                      onDirty={setReviewDirty}
+                      onFocus={() => focusScreen(active.id)}
+                    />
+                  ) : (
+                    canEdit && (
+                      <div className="space-y-3">
+                        <p className="text-sm font-medium">
+                          {selected.size}画面を選択中
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setClassify(true)}
+                        >
+                          グループに分類
+                        </Button>
+                        <DesignReviewRequestDialog
+                          projectId={projectId}
+                          defaults={rawNodes.filter(
+                            (node) =>
+                              selected.has(node.id) &&
+                              node.status !== "approved",
+                          )}
+                        />
+                      </div>
+                    )
+                  )}
+                </DesignInspectorContent>
+              </DesignInspectorPane>
+            )
+          }
+          overlay={rightPane}
+        >
           {
             <div
               className={cn(
@@ -1248,43 +1572,7 @@ export function ScreenDiagramEditor({
                   </p>
                 </div>
               </div>
-              <div
-                role="toolbar"
-                aria-label="作図ツール"
-                ref={setToolbarFocus}
-                className="flex shrink-0 items-center gap-0.5"
-                onKeyDown={(event) => {
-                  if (
-                    !toolbarFocus ||
-                    !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
-                      event.key,
-                    ) ||
-                    (event.target instanceof Element &&
-                      !toolbarFocus.contains(event.target))
-                  )
-                    return;
-                  const buttons = [
-                    ...toolbarFocus.querySelectorAll<HTMLButtonElement>(
-                      "button:not([disabled])",
-                    ),
-                  ].filter((button) => button.getClientRects().length);
-                  if (!buttons.length) return;
-                  const index = buttons.indexOf(
-                    document.activeElement as HTMLButtonElement,
-                  );
-                  const next =
-                    event.key === "Home"
-                      ? 0
-                      : event.key === "End"
-                        ? buttons.length - 1
-                        : (index +
-                            (event.key === "ArrowRight" ? 1 : -1) +
-                            buttons.length) %
-                          buttons.length;
-                  event.preventDefault();
-                  buttons[next].focus();
-                }}
-              >
+              <DesignDiagramToolbar className="justify-end">
                 {(
                   [
                     ["select", "選択", MousePointer2Icon],
@@ -1348,7 +1636,7 @@ export function ScreenDiagramEditor({
                 >
                   {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
                 </DiagramAction>
-              </div>
+              </DesignDiagramToolbar>
             </header>
             {graphError ? (
               <DataLoadError resourceName="画面遷移図" onRetry={onRetry} />
@@ -1476,322 +1764,7 @@ export function ScreenDiagramEditor({
               </div>
             )}
           </div>
-          {hasInspector && (
-            <DiagramWorkspacePane
-              side="right"
-              resizeLabel="インスペクターの幅"
-              onWidthChange={inspectorSize.setWidth}
-              aria-label="インスペクター"
-              width={inspectorSize.width}
-              className={cn(
-                "flex min-w-56 max-w-[min(42%,38rem)] shrink-0 flex-col overflow-hidden border-l bg-background",
-                "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:max-w-[calc(100%-32px)] max-lg:shadow-lg lg:relative",
-                !showWideInspector && "max-lg:hidden",
-                view !== "diagram" && "hidden",
-              )}
-            >
-              <header className="flex shrink-0 items-center justify-between gap-1 border-b px-3 py-1">
-                {(activeEdge || connection?.edge) && (
-                  <DiagramAction
-                    label={
-                      connection || routeOpen || inspectorTab === "review"
-                        ? "遷移仕様に戻る"
-                        : returnTo?.focusKey?.startsWith("list:")
-                          ? "遷移一覧に戻る"
-                          : returnTo?.selection?.kind === "aggregate"
-                            ? "グループ間の遷移に戻る"
-                            : returnTo?.selection || returnTo?.diagramReview
-                              ? "前の画面情報に戻る"
-                              : "図に戻る"
-                    }
-                    className="size-8 shrink-0"
-                    onClick={() => void goBack()}
-                  >
-                    <ChevronLeftIcon />
-                  </DiagramAction>
-                )}
-                <h2 className="mr-auto text-xs font-semibold text-muted-foreground">
-                  {diagramReview
-                    ? "図への指摘"
-                    : connection
-                      ? connection.edge
-                        ? "遷移仕様を編集"
-                        : "遷移を追加"
-                      : activeEdge
-                        ? "遷移仕様"
-                        : aggregateEdge
-                          ? "グループ間の遷移"
-                          : groupNode
-                            ? "機能グループ"
-                            : "画面の情報"}
-                </h2>
-                <DiagramAction label="インスペクターを閉じる" onClick={clear}>
-                  <XIcon />
-                </DiagramAction>
-              </header>
-              <div
-                ref={inspectorBody}
-                onFocusCapture={(event) => {
-                  if (event.target instanceof HTMLElement)
-                    lastInspectorFocus.current = event.target;
-                }}
-                className="min-h-0 flex-1 space-y-3 overflow-auto overscroll-contain p-3"
-              >
-                {diagramReview ? (
-                  <ScreenDiagramReview
-                    projectId={projectId}
-                    canEdit={canEdit}
-                    onDirty={setReviewDirty}
-                    onJump={() =>
-                      document
-                        .querySelector<HTMLElement>(
-                          '[aria-label="設計図キャンバス"]',
-                        )
-                        ?.focus()
-                    }
-                  />
-                ) : connection ? (
-                  <TransitionForm
-                    projectId={projectId}
-                    {...connection}
-                    groupId={groupId}
-                    nodes={catalog}
-                    canCreate={canCreate}
-                    onSave={connectionSaved}
-                    onCancel={() => {
-                      if (allowSwitch()) setConnection(undefined);
-                    }}
-                    onBusy={setSaving}
-                    onDirty={setConnectionDirty}
-                  />
-                ) : activeEdge ? (
-                  <>
-                    <EdgeDetails
-                      projectId={projectId}
-                      edge={activeEdge}
-                      nodes={catalog}
-                      reason={edgeHidden(activeEdge)}
-                      canEdit={canEdit}
-                      onEdit={() =>
-                        connect(
-                          activeEdge.source_id,
-                          activeEdge.target_id,
-                          activeEdge,
-                        )
-                      }
-                      onJump={() =>
-                        !common && activeEdge.common
-                          ? setCommon(true)
-                          : openScreenGraph(activeEdge.source_id, activeEdge)
-                      }
-                      onFocusNode={(id) => {
-                        const node = catalog.get(id);
-                        if (node) focusFromTree(node, "");
-                      }}
-                      reviewing={inspectorTab === "review"}
-                      onReview={() => {
-                        if (allowSwitch())
-                          setInspectorTab(
-                            inspectorTab === "review" ? "summary" : "review",
-                          );
-                      }}
-                    />
-                    {inspectorTab === "review" ? (
-                      <TargetReview
-                        key={transitionKey(activeEdge)}
-                        projectId={projectId}
-                        nodeId={activeEdge.source_id}
-                        canEdit={canEdit}
-                        label={transitionName(activeEdge)}
-                        path={`content/transitions/${activeEdge.id}`}
-                        onDirty={setReviewDirty}
-                        onJump={() => {
-                          if (edgeHidden(activeEdge))
-                            openScreenGraph(activeEdge.source_id, activeEdge);
-                          else
-                            setSelection({
-                              kind: "edge",
-                              key: transitionKey(activeEdge),
-                              fallback: activeEdge,
-                              reveal: true,
-                            });
-                        }}
-                      />
-                    ) : (
-                      <div ref={setRouteHost} />
-                    )}
-                  </>
-                ) : aggregateEdge ? (
-                  <div className="space-y-2">
-                    <p className="text-sm font-semibold">
-                      {screenName(
-                        new Map(displayed.map((node) => [node.id, node])),
-                        aggregateEdge.source_id,
-                      )}{" "}
-                      →{" "}
-                      {screenName(
-                        new Map(displayed.map((node) => [node.id, node])),
-                        aggregateEdge.target_id,
-                      )}
-                    </p>
-                    <ul className="divide-y">
-                      {aggregate?.transitions
-                        .get(aggregateEdge.id)
-                        ?.map((edge) => (
-                          <li key={transitionKey(edge)}>
-                            <button
-                              type="button"
-                              className="w-full space-y-0.5 rounded px-1 py-2 text-start text-xs hover:bg-accent"
-                              data-inspector-origin={`aggregate:${transitionKey(edge)}`}
-                              onClick={(event) =>
-                                selectEdge(
-                                  edge,
-                                  true,
-                                  false,
-                                  event.currentTarget,
-                                )
-                              }
-                            >
-                              <span className="block font-semibold">
-                                {transitionName(edge)}
-                              </span>
-                              {screenName(catalog, edge.source_id)} →{" "}
-                              {screenName(catalog, edge.target_id)}
-                            </button>
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                ) : groupNode ? (
-                  <div className="space-y-3">
-                    <h3 className="text-base font-semibold wrap-anywhere">
-                      {groupNode.title}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      親グループ{" "}
-                      {groups.find((item) => item.id === groupRow?.parent_id)
-                        ?.name ?? "最上位"}{" "}
-                      · {groupNode.identifier}
-                    </p>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        groupRow
-                          ? openGroup(groupRow.id)
-                          : openView("unclassified")
-                      }
-                    >
-                      {groupRow ? "機能別の図を開く" : "未分類の画面一覧"}
-                    </Button>
-                    {canEdit && groupRow && (
-                      <div className="flex flex-wrap gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setTreeChoice("open");
-                            setGroupChange({ kind: "rename", group: groupRow });
-                          }}
-                        >
-                          名称を変更
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            navigate({
-                              group: groupRow.id,
-                              view: "list",
-                              screen: "",
-                              expanded: "",
-                            })
-                          }
-                        >
-                          所属を整理
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ) : active ? (
-                  <ScreenInspector
-                    projectId={projectId}
-                    node={active}
-                    canEdit={canEdit}
-                    groups={groups}
-                    edges={rawEdges}
-                    nodes={catalog}
-                    tab={inspectorTab}
-                    onTab={(tab) => {
-                      if (allowSwitch()) setInspectorTab(tab);
-                    }}
-                    onSave={onSave}
-                    onAdd={() => connect(active.id)}
-                    onSelectEdge={(edge, origin) =>
-                      selectEdge(edge, true, false, origin)
-                    }
-                    onOpen={() => openDetail(active.id)}
-                    onOpenGraph={() => openScreenGraph(active.id)}
-                    onHide={
-                      canEdit &&
-                      !saveNotice?.onVerify &&
-                      !canvasData.reference.has(active.id)
-                        ? async () => {
-                            if (!allowSwitch()) return;
-                            if (
-                              !active.placement?.hidden &&
-                              !window.confirm(
-                                "この図から画面の配置を解除しますか？画面設計は保持されます。",
-                              )
-                            )
-                              return;
-                            try {
-                              await onPlace([
-                                {
-                                  specification_id: active.id,
-                                  x: active.placement?.x ?? 38,
-                                  y: active.placement?.y ?? 40,
-                                  version: active.placement?.version ?? 0,
-                                  hidden: !active.placement?.hidden,
-                                },
-                              ]);
-                              reset();
-                            } catch {
-                              // The diagram shows the save result and retains the selection.
-                            }
-                          }
-                        : undefined
-                    }
-                    onDirty={setReviewDirty}
-                    onFocus={() => focusScreen(active.id)}
-                  />
-                ) : (
-                  canEdit && (
-                    <div className="space-y-3">
-                      <p className="text-sm font-medium">
-                        {selected.size}画面を選択中
-                      </p>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setClassify(true)}
-                      >
-                        グループに分類
-                      </Button>
-                      <DesignReviewRequestDialog
-                        projectId={projectId}
-                        defaults={rawNodes.filter(
-                          (node) =>
-                            selected.has(node.id) && node.status !== "approved",
-                        )}
-                      />
-                    </div>
-                  )
-                )}
-              </div>
-            </DiagramWorkspacePane>
-          )}
-          {rightPane}
-        </section>
+        </DesignWorkspaceShell>
         {dialogs}
         {confirmExpand && (
           <Dialog open onOpenChange={setConfirmExpand}>

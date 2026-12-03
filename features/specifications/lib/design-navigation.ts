@@ -2,7 +2,7 @@ import { specificationHref, type Kind } from "./specification";
 
 const views = {
   screen: ["list", "diagram", "layouts"],
-  api: ["tree", "output"],
+  api: ["list", "tree", "output"],
   database: ["list", "diagram", "dictionary", "output"],
 } satisfies Record<Kind, string[]>;
 const filters = [
@@ -18,6 +18,11 @@ const filters = [
   "scope",
   "direction",
   "hops",
+  "designSort",
+  "apiClassification",
+  "erView",
+  "grouped",
+  "unclassified",
 ] as const;
 
 export function designListHref(
@@ -33,8 +38,6 @@ export function designListHref(
     const value = current.get(key);
     if (value) next.set(key, value);
   }
-  if (kind === "screen" && current.get("unclassified") === "1")
-    next.set("unclassified", "1");
   return `${specificationHref(projectId)}?${next}`;
 }
 

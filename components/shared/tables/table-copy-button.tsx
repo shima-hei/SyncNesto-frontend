@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,15 @@ export function TableCopyButton({
   count,
   getRows,
   label = "表示中の行をコピー",
+  renderTrigger,
 }: {
   count: number;
   getRows: () => readonly (readonly (string | number | null | undefined)[])[];
   label?: string;
+  renderTrigger?: (
+    copy: () => void,
+    focusRef: RefObject<HTMLButtonElement | null>,
+  ) => ReactNode;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
@@ -39,17 +44,21 @@ export function TableCopyButton({
 
   return (
     <>
-      <Button
-        ref={trigger}
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={count === 0}
-        onClick={() => void copy()}
-      >
-        <CopyIcon data-icon="inline-start" />
-        {label}
-      </Button>
+      {renderTrigger ? (
+        renderTrigger(() => void copy(), trigger)
+      ) : (
+        <Button
+          ref={trigger}
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={count === 0}
+          onClick={() => void copy()}
+        >
+          <CopyIcon data-icon="inline-start" />
+          {label}
+        </Button>
+      )}
       <Dialog
         open={Boolean(manualCopy)}
         onOpenChange={(open) => !open && setManualCopy("")}

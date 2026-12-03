@@ -11,12 +11,15 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeftIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { SaveStatus } from "@/components/shared/forms/save-status";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
@@ -103,6 +106,7 @@ import {
 import { DesignImpactPanel, DesignMappings } from "./workspace/design-impact";
 import { DesignFormats } from "./workspace/design-formats";
 import { useScreenViewPreference } from "../lib/screen-view-preference";
+import { DesignDetailShell } from "./workspace/design-detail-shell";
 import { ScreenNavigation } from "./workspace/screen-navigation";
 import { ApiUseSummary } from "./workspace/screen-api-use";
 import { ApiMergePanel } from "./workspace/api-merge-panel";
@@ -125,6 +129,7 @@ export function SpecificationPage({
   kind = "api",
   inline = false,
   onGuard,
+  workspaceActions,
 }: {
   projectId: number;
   id?: number;
@@ -132,6 +137,7 @@ export function SpecificationPage({
   kind?: Kind;
   inline?: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
+  workspaceActions?: ReactNode;
 }) {
   const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
   const query = useQuery({
@@ -225,6 +231,7 @@ export function SpecificationPage({
       row={query.data}
       inline={inline}
       onGuard={onGuard}
+      workspaceActions={workspaceActions}
       canEdit={canUpdateDocument(currentProjectRole) && !merged}
       canRegisterParts={canCreateDocument(currentProjectRole)}
       canDelete={canDeleteDocument(currentProjectRole)}
@@ -315,6 +322,7 @@ function DesignEditor({
   canApprove,
   inline,
   onGuard,
+  workspaceActions,
 }: {
   projectId: number;
   row: SpecificationRead;
@@ -324,6 +332,7 @@ function DesignEditor({
   canApprove: boolean;
   inline: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
+  workspaceActions?: ReactNode;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -334,7 +343,9 @@ function DesignEditor({
     : returnView === "list"
       ? row.kind === "screen"
         ? "画面一覧"
-        : "テーブル一覧"
+        : row.kind === "api"
+          ? "API一覧"
+          : "テーブル一覧"
       : returnView === "dictionary"
         ? "データ辞書"
         : returnView === "diagram" && row.kind === "database"
@@ -535,6 +546,8 @@ function DesignEditor({
       await refresh(saved);
     },
   });
+  const saveInFlight = useRef(false);
+  const [checkingSave, setCheckingSave] = useState(false);
   const saved = useMutation({
     mutationFn: ({ values, version }: { values: Values; version: number }) =>
       updateSpecification(projectId, row.id, {
@@ -550,7 +563,59 @@ function DesignEditor({
     },
     onError: (error) =>
       setConflict(getConflictCurrent<SpecificationRead>(error)),
+    onSettled: () => {
+      saveInFlight.current = false;
+    },
   });
+  const saveFailure = saved.error ? mutationFailure(saved.error) : undefined;
+  async function reconcileSave() {
+    const attempt = saved.variables;
+    if (!attempt || checkingSave) return;
+    setCheckingSave(true);
+    try {
+      const latest = await readSpecification(projectId, row.id);
+      if (latest.version === attempt.version) {
+        saved.reset();
+        return;
+      }
+      const expected = {
+        ...attempt.values,
+        title: attempt.values.title.trim(),
+      };
+      const actual = initialValues(row.kind, latest);
+      const { conflicts, values } = mergeSpecifications(
+        expected,
+        expected,
+        actual,
+      );
+      if (
+        Object.keys(conflicts).length ||
+        JSON.stringify(values) !== JSON.stringify(expected)
+      ) {
+        setConflict(latest);
+        saved.reset();
+        return;
+      }
+      const editedAfterSave =
+        JSON.stringify(current) !== JSON.stringify(attempt.values);
+      if (editedAfterSave) {
+        setDraft({
+          values: current,
+          original: actual,
+          version: latest.version,
+        });
+      } else {
+        drafts.clearDraft();
+        setDraft(null);
+      }
+      saved.reset();
+      await refresh(latest);
+    } catch {
+      toast.error("保存結果を取得できませんでした。再度確認してください。");
+    } finally {
+      setCheckingSave(false);
+    }
+  }
   const status = useMutation({
     mutationFn: ({
       status,
@@ -831,90 +896,80 @@ function DesignEditor({
     />
   );
   const editor = (
-    <div className="flex min-w-0 flex-col gap-2.5">
-      <header
-        className="@container top-0 z-20 min-w-0 border-b bg-background md:sticky"
-        data-design-header
-      >
-        <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 @xl:flex-nowrap @xl:py-0">
-          <div className="flex min-w-0 basis-full items-center gap-2 @xl:flex-1">
-            <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
-              <Link
-                href={workspaceHref}
-                onNavigate={guardNavigation}
-                aria-label={`${returnLabel}に戻る`}
-                title={returnLabel}
+    <DesignDetailShell
+      title={row.title}
+      code={specificationCode(row)}
+      identifier={identifier || undefined}
+      returnHref={workspaceHref}
+      returnLabel={returnLabel}
+      onNavigate={guardNavigation}
+      actions={
+        <>
+          {workspaceActions}
+          <Badge
+            variant="outline"
+            className="shrink-0"
+            title={formatDateTime(row.updated_at)}
+          >
+            版 {row.version} · {statusLabels[row.status]}
+          </Badge>
+          {saveFailure === "unknown" ? (
+            <>
+              <MutationFeedback state="unknown" />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={checkingSave}
+                onClick={() => void reconcileSave()}
               >
-                <ArrowLeftIcon />
-              </Link>
-            </Button>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {specificationCode(row)}
-            </span>
-            <h1
-              className="min-w-0 flex-1 text-base font-semibold wrap-anywhere @xl:truncate"
-              title={row.title}
-            >
-              {row.title}
-            </h1>
-            <span
-              className="hidden max-w-56 shrink-0 truncate font-mono text-xs text-muted-foreground @3xl:inline"
-              title={identifier}
-            >
-              {identifier}
-            </span>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:shrink-0">
-            <Badge
-              variant="outline"
-              className="shrink-0"
-              title={formatDateTime(row.updated_at)}
-            >
-              版 {row.version} · {statusLabels[row.status]}
-            </Badge>
+                {checkingSave ? "確認中…" : "保存結果を確認"}
+              </Button>
+            </>
+          ) : (
             <SaveStatus
               readOnly={!canEdit}
               saving={saved.isPending}
-              conflict={Boolean(conflict)}
+              conflict={Boolean(conflict) || saveFailure === "conflict"}
               failed={Boolean(saved.error)}
               dirty={dirty}
             />
-            {canEdit &&
-              row.kind !== "screen" &&
-              !definitionEditing &&
-              !dirty && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setDefinitionEditing(true)}
-                >
-                  編集
-                </Button>
-              )}
-            {canEdit &&
-              (row.kind === "screen" || definitionEditing || dirty) && (
-                <Button
-                  size="sm"
-                  disabled={
-                    !dirty ||
-                    !current.title.trim() ||
-                    saved.isPending ||
-                    groupSave.isPending ||
-                    Boolean(conflict)
-                  }
-                  onClick={() =>
-                    saved.mutate({
-                      values: current,
-                      version: draft?.version ?? row.version,
-                    })
-                  }
-                >
-                  保存
-                </Button>
-              )}
-          </div>
-        </div>
-        <div className="flex min-w-0 items-center justify-between gap-1">
+          )}
+          {canEdit && row.kind !== "screen" && !definitionEditing && !dirty && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDefinitionEditing(true)}
+            >
+              編集
+            </Button>
+          )}
+          {canEdit && (row.kind === "screen" || definitionEditing || dirty) && (
+            <Button
+              size="sm"
+              disabled={
+                !dirty ||
+                !current.title.trim() ||
+                saved.isPending ||
+                groupSave.isPending ||
+                Boolean(conflict) ||
+                saveFailure === "unknown"
+              }
+              onClick={() => {
+                if (saveInFlight.current) return;
+                saveInFlight.current = true;
+                saved.mutate({
+                  values: current,
+                  version: draft?.version ?? row.version,
+                });
+              }}
+            >
+              保存
+            </Button>
+          )}
+        </>
+      }
+      navigation={
+        <>
           <Tabs
             value={selectedTab}
             onValueChange={chooseTab}
@@ -1059,8 +1114,9 @@ function DesignEditor({
               </Button>
             )}
           </SpecificationActions>
-        </div>
-      </header>
+        </>
+      }
+    >
       {successorId && (
         <p className="rounded-md border px-3 py-2 text-sm" role="status">
           この仮APIの利用元は
@@ -1831,7 +1887,7 @@ function DesignEditor({
           }}
         />
       )}
-    </div>
+    </DesignDetailShell>
   );
   return editor;
 }

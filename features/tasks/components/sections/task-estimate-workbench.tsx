@@ -30,6 +30,7 @@ import {
 } from "../../lib/estimate-worksheet";
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
 import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
@@ -366,7 +367,6 @@ export function TaskEstimateWorkbench({
         onApply={sheet.confirmPaste}
       />
       <EstimateTotals tasks={tasks} />
-      {filters}
       {worksheet.isError && (
         <DataLoadError
           resourceName="見積の入力値"
@@ -374,19 +374,9 @@ export function TaskEstimateWorkbench({
           onRetry={() => void worksheet.refetch()}
         />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <MutationFeedback
-          state={sheet.pending ? "pending" : sheet.count ? "dirty" : "success"}
-          label={
-            sheet.pending
-              ? undefined
-              : sheet.feedback ||
-                (sheet.count
-                  ? `${sheet.count}件の変更を編集中`
-                  : "保存済みの見積を表示")
-          }
-        />
-        <div className="flex flex-wrap gap-1">
+      <GridToolbar>
+        {filters}
+        <div className="flex flex-wrap items-center gap-1">
           <GridColumnSettings {...resultLayout} />
           <TableCopyButton
             count={copied.length}
@@ -438,6 +428,19 @@ export function TaskEstimateWorkbench({
             </>
           )}
         </div>
+      </GridToolbar>
+      <div className="text-xs text-muted-foreground">
+        <MutationFeedback
+          state={sheet.pending ? "pending" : sheet.count ? "dirty" : "success"}
+          label={
+            sheet.pending
+              ? undefined
+              : sheet.feedback ||
+                (sheet.count
+                  ? `${sheet.count}件の変更を編集中`
+                  : "保存済みの見積を表示")
+          }
+        />
       </div>
       <div className={styles.split}>
         <div className={styles.gridArea + " min-w-0"}>

@@ -50,5 +50,12 @@ export function useGridRowSelection<Row>({
       anchor: extend && anchorIndex >= 0 ? anchor : id,
     });
   }
-  return { checked, selected, hasAll, clear, selectAll, toggle };
+  function restore(ids: readonly Row[]) {
+    const visible = new Set(rows);
+    setSelection({
+      scope,
+      checked: new Set(ids.filter((id) => visible.has(id))),
+    });
+  }
+  return { checked, selected, hasAll, clear, selectAll, toggle, restore };
 }

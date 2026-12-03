@@ -10,7 +10,7 @@ import { readDesignDiagram } from "./workspace";
 const graphPageSize = 100;
 const maximumGraphPages = 5;
 
-export async function readScreenGraph(
+export async function readDesignGraph(
   projectId: number,
   params: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
   signal?: AbortSignal,
@@ -65,6 +65,7 @@ export function groupOverview(
   nodes: DesignNode[],
   edges: DesignEdge[],
   collections: CollectionRead[],
+  kind: "screen" | "database" = "screen",
 ) {
   const byId = new Map(collections.map((group) => [group.id, group]));
   function rootOf(id: string) {
@@ -91,7 +92,13 @@ export function groupOverview(
   >();
   for (const node of nodes) {
     const roots = new Set(
-      (node.group_ids ?? []).flatMap((key) => rootOf(key) ?? []),
+      (node.group_ids ?? []).flatMap((key) =>
+        kind === "database"
+          ? byId.has(key)
+            ? [key]
+            : []
+          : (rootOf(key) ?? []),
+      ),
     );
     if (!roots.size) roots.add("");
     const assigned = [...roots].map((root) => {
@@ -146,14 +153,17 @@ export function groupOverview(
       ...sample,
       id,
       title: byId.get(keys.get(id)!)?.name ?? "未分類",
-      identifier: `${count}画面`,
+      identifier: kind === "screen" ? `${count}画面` : `${count}テーブル`,
       pending_count: pending,
-      field_labels: pending ? [`未確定 ${pending}件`] : [],
+      field_labels: kind === "screen" && pending ? [`未確定 ${pending}件`] : [],
       placement: null,
     })),
     edges: [...links.values()].map(({ edge, transitions }) => ({
       ...edge,
-      name: `${transitions.length}件の遷移`,
+      name:
+        kind === "screen"
+          ? `${transitions.length}件の遷移`
+          : `${transitions.length}件の関係`,
     })),
     transitions: new Map(
       [...links].map(([key, value]) => [key, value.transitions]),

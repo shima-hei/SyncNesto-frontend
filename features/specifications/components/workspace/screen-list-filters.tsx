@@ -1,14 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ListFilterIcon, XIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Popover as RadixPopover } from "radix-ui";
+import { GridFilterPanel } from "@/components/shared/grids/grid-filter-panel";
 import type {
   CollectionRead,
   ScreenListMember,
@@ -45,8 +37,6 @@ export function ScreenListFilters({
   owners: Pick<ScreenListMember, "id" | "name">[];
   onApply: (value: FilterValues) => boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
   const choices = [
     {
       key: "screenKind",
@@ -73,42 +63,13 @@ export function ScreenListFilters({
     },
   ] as const;
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setDraft(value);
-        setOpen(next);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button variant={count ? "secondary" : "outline"} size="sm">
-          <ListFilterIcon /> フィルタ{count > 0 && `（${count}）`}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        aria-label="フィルタ"
-        className="max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,85vw)] gap-2 overflow-auto p-3"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">フィルタ</h3>
-          <RadixPopover.Close asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="フィルタを閉じる"
-            >
-              <XIcon />
-            </Button>
-          </RadixPopover.Close>
-        </div>
-        <form
-          className="grid gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (onApply(draft)) setOpen(false);
-          }}
-        >
+    <GridFilterPanel
+      value={value}
+      count={count}
+      onApply={onApply}
+      initial={initial}
+      render={(draft, setDraft) => (
+        <>
           {choices.map(({ key, title, values }) => (
             <label key={key} className="grid gap-1 text-xs">
               {title}
@@ -138,21 +99,8 @@ export function ScreenListFilters({
             />
             未分類のみ
           </label>
-          <div className="flex justify-between border-t pt-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setDraft(initial)}
-            >
-              すべて解除
-            </Button>
-            <Button type="submit" size="sm">
-              適用
-            </Button>
-          </div>
-        </form>
-      </PopoverContent>
-    </Popover>
+        </>
+      )}
+    />
   );
 }

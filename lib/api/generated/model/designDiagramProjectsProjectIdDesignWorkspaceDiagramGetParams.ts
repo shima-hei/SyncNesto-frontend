@@ -17,6 +17,7 @@ export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   screen_kind?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind;
   thumbnails?: boolean;
   dictionary_columns?: boolean;
+  unclassified?: boolean;
   state?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState;
   /** @maxLength 63 */
   namespace?: string;

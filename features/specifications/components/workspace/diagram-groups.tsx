@@ -55,6 +55,7 @@ import {
   updateMemberships,
 } from "../../lib/workspace";
 import { readScreenCandidates } from "../../lib/screen-graph";
+import { DesignExplorer } from "./design-workspace-shell";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { DiagramAction } from "./diagram-action";
 
@@ -345,10 +346,10 @@ export function DiagramTree({
       });
   const [dropParent, setDropParent] = useState<string>();
   return (
-    <nav aria-label="画面構成" className="space-y-2">
-      <header className="flex items-center justify-between gap-1">
-        <h2 className="px-1 text-sm font-semibold">画面構成</h2>
-        <div className="flex items-center">
+    <DesignExplorer
+      title="画面構成"
+      actions={
+        <>
           {canCreate && (
             <DiagramAction label="機能グループを追加" onClick={() => add("")}>
               <PlusIcon />
@@ -363,57 +364,62 @@ export function DiagramTree({
               <XIcon />
             </DiagramAction>
           )}
+        </>
+      }
+      search={
+        <Input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={200}
+          placeholder="画面・IDを検索"
+          aria-label="画面構成を検索"
+          className="h-8"
+        />
+      }
+      views={
+        <div className="space-y-0.5 border-b pb-2">
+          <button
+            type="button"
+            className={cn(
+              rowButton,
+              "flex items-center gap-2",
+              overview && "bg-accent font-semibold",
+            )}
+            aria-current={overview ? "true" : undefined}
+            onClick={() => onGroup("")}
+          >
+            <NetworkIcon size={15} />
+            全体構成
+          </button>
+          <button
+            type="button"
+            className={cn(
+              rowButton,
+              "flex items-center gap-2",
+              view === "list" && "bg-accent font-semibold",
+            )}
+            aria-current={view === "list" ? "page" : undefined}
+            onClick={() => onView("list")}
+          >
+            <ListIcon size={15} />
+            画面一覧
+          </button>
+          <button
+            type="button"
+            className={cn(
+              rowButton,
+              "flex items-center gap-2",
+              view === "layouts" && "bg-accent font-semibold",
+            )}
+            aria-current={view === "layouts" ? "page" : undefined}
+            onClick={() => onView("layouts")}
+          >
+            <PanelTopIcon size={15} />
+            共通レイアウト
+          </button>
         </div>
-      </header>
-      <Input
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        maxLength={200}
-        placeholder="画面・IDを検索"
-        aria-label="画面構成を検索"
-        className="h-8"
-      />
-      <div className="space-y-0.5 border-b pb-2">
-        <button
-          type="button"
-          className={cn(
-            rowButton,
-            "flex items-center gap-2",
-            overview && "bg-accent font-semibold",
-          )}
-          aria-current={overview ? "true" : undefined}
-          onClick={() => onGroup("")}
-        >
-          <NetworkIcon size={15} />
-          全体構成
-        </button>
-        <button
-          type="button"
-          className={cn(
-            rowButton,
-            "flex items-center gap-2",
-            view === "list" && "bg-accent font-semibold",
-          )}
-          aria-current={view === "list" ? "page" : undefined}
-          onClick={() => onView("list")}
-        >
-          <ListIcon size={15} />
-          画面一覧
-        </button>
-        <button
-          type="button"
-          className={cn(
-            rowButton,
-            "flex items-center gap-2",
-            view === "layouts" && "bg-accent font-semibold",
-          )}
-          aria-current={view === "layouts" ? "page" : undefined}
-          onClick={() => onView("layouts")}
-        >
-          <PanelTopIcon size={15} />
-          共通レイアウト
-        </button>
-      </div>
+      }
+    >
       <FormApiError error={addMembership.error} />
       {term ? (
         <ul className="space-y-0.5">
@@ -506,7 +512,7 @@ export function DiagramTree({
           }}
         />
       )}
-    </nav>
+    </DesignExplorer>
   );
 }
 

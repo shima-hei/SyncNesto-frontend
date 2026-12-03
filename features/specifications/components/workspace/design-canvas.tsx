@@ -46,6 +46,7 @@ import type {
 } from "@/lib/api/generated/model";
 import { specificationCode, specificationHref } from "../../lib/specification";
 import { screenKinds } from "../../lib/workspace";
+import { DesignDiagramToolbar } from "./design-diagram-toolbar";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import {
   addBends,
@@ -79,6 +80,8 @@ type DiagramNode = Pick<
   | "version"
   | "placement"
   | "field_labels"
+  | "column_count"
+  | "foreign_key_count"
   | "thumbnail"
   | "thumbnail_html"
   | "thumbnail_image_id"
@@ -1467,6 +1470,41 @@ export function DesignCanvas({
         editor && "flex min-h-0 flex-1 flex-col",
       )}
     >
+      {databaseWorkspace && (
+        <DesignDiagramToolbar className="border-b bg-background px-2 py-1">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="選択"
+            aria-pressed={databaseMode === "select"}
+            onClick={() => setDatabaseMode("select")}
+          >
+            <MousePointer2Icon />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="パン"
+            aria-pressed={databaseMode === "pan"}
+            onClick={() => setDatabaseMode("pan")}
+          >
+            <HandIcon />
+          </Button>
+          {onConnect && canEdit && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={!selectedNode || busy}
+              aria-label="接続"
+              onClick={() => selectedNode && onConnect(selectedNode.id)}
+            >
+              <ArrowRightIcon /> 接続
+            </Button>
+          )}
+          {arrange}
+        </DesignDiagramToolbar>
+      )}
       <div
         ref={viewport}
         className={cn(
@@ -1977,7 +2015,7 @@ export function DesignCanvas({
               const position = point(node.id);
               const reference = referenceIds.has(node.id);
               const title =
-                node.kind === "database" && !logical
+                node.kind === "database" && node.id > 0 && !logical
                   ? node.identifier || node.title
                   : node.title;
               return (
@@ -1993,7 +2031,7 @@ export function DesignCanvas({
                       (editor
                         ? "z-[1] border-(--status-info-chart) bg-(--status-info-bg) ring-2 ring-(--status-info-chart) shadow-[0_0_0_5px_color-mix(in_oklab,var(--status-info-chart)_22%,transparent)]"
                         : "border-primary ring-2 ring-primary/20"),
-                    editor &&
+                    (editor || databaseWorkspace) &&
                       (selected.size > 0 || selectedEdge) &&
                       !selected.has(node.id) &&
                       !incident.has(node.id) &&
@@ -2171,12 +2209,52 @@ export function DesignCanvas({
                       </button>
                     )}
                   {!!node.field_labels?.length && (
-                    <ul className="border-t px-2 py-1 font-mono text-xs">
-                      {node.field_labels.slice(0, 3).map((field, index) => (
-                        <li key={index} className="truncate" title={field}>
-                          {field}
-                        </li>
-                      ))}
+                    <ul
+                      data-er-detail={
+                        databaseWorkspace
+                          ? zoom < 0.6
+                            ? "name"
+                            : zoom < 1
+                              ? "keys"
+                              : "columns"
+                          : undefined
+                      }
+                      className="overflow-hidden border-t px-2 py-1 font-mono text-xs leading-4"
+                      style={
+                        databaseWorkspace
+                          ? {
+                              height:
+                                Math.min(3, node.field_labels.length) * 16 + 9,
+                            }
+                          : undefined
+                      }
+                    >
+                      {!databaseWorkspace || zoom >= 1 ? (
+                        node.field_labels.slice(0, 3).map((field, index) => (
+                          <li key={index} className="truncate" title={field}>
+                            {field}
+                          </li>
+                        ))
+                      ) : zoom >= 0.6 ? (
+                        <>
+                          {node.field_labels
+                            .filter((field) => / · (PK|FK)( · |$)/.test(field))
+                            .slice(0, 2)
+                            .map((field, index) => (
+                              <li
+                                key={index}
+                                className="truncate"
+                                title={field}
+                              >
+                                {field}
+                              </li>
+                            ))}
+                          <li>
+                            {node.column_count ?? 0}カラム · FK{" "}
+                            {node.foreign_key_count ?? 0}件
+                          </li>
+                        </>
+                      ) : null}
                     </ul>
                   )}
                 </div>
@@ -2365,28 +2443,6 @@ export function DesignCanvas({
             databaseWorkspace && "min-w-0 flex-wrap",
           )}
         >
-          {databaseWorkspace && (
-            <>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="選択"
-                aria-pressed={databaseMode === "select"}
-                onClick={() => setDatabaseMode("select")}
-              >
-                <MousePointer2Icon />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="パン"
-                aria-pressed={databaseMode === "pan"}
-                onClick={() => setDatabaseMode("pan")}
-              >
-                <HandIcon />
-              </Button>
-            </>
-          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -2426,7 +2482,18 @@ export function DesignCanvas({
               aria-label="倍率を指定"
               className="h-7 max-w-16 rounded border bg-background px-1 text-xs"
               value={
-                [0.1, 0.2, 0.5, 0.75, 1, 1.25, 1.5, maximumZoom].includes(zoom)
+                [
+                  0.1,
+                  0.2,
+                  0.5,
+                  0.6,
+                  0.75,
+                  0.8,
+                  1,
+                  1.25,
+                  1.5,
+                  maximumZoom,
+                ].includes(zoom)
                   ? zoom
                   : ""
               }
@@ -2436,11 +2503,13 @@ export function DesignCanvas({
               }
             >
               <option value="">倍率</option>
-              {[0.1, 0.2, 0.5, 0.75, 1, 1.25, 1.5, maximumZoom].map((level) => (
-                <option key={level} value={level}>
-                  {level * 100}%
-                </option>
-              ))}
+              {[0.1, 0.2, 0.5, 0.6, 0.75, 0.8, 1, 1.25, 1.5, maximumZoom].map(
+                (level) => (
+                  <option key={level} value={level}>
+                    {level * 100}%
+                  </option>
+                ),
+              )}
             </select>
           )}
           <Button
@@ -2490,7 +2559,7 @@ export function DesignCanvas({
               </Button>
             </>
           )}
-          {!editor && arrange}
+          {!editor && !databaseWorkspace && arrange}
         </div>
         {editor ? (
           <span className="truncate text-xs text-muted-foreground">
