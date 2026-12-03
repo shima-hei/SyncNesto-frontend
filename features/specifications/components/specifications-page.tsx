@@ -432,6 +432,7 @@ function DesignBrowser({
   const inspectorEnter = useRef<HTMLElement>(null);
   const inspectorTitle = useRef<HTMLHeadingElement>(null);
   const inspectorScroll = useRef<HTMLDivElement>(null);
+  const relationList = useRef<HTMLUListElement>(null);
   const [inspectorTab, setInspectorTab] = useState<
     "overview" | "relations" | "review"
   >("overview");
@@ -443,8 +444,10 @@ function DesignBrowser({
   }
   const relationReturn = useRef<{
     focus: HTMLElement | null;
+    focusKey?: string;
     restore?: () => void;
     scroll?: number;
+    listScroll?: number;
   }>(undefined);
   const [edge, setEdge] = useState<DesignEdge>();
   const [newConnection, setNewConnection] = useState<{
@@ -684,6 +687,8 @@ function DesignBrowser({
     retry: false,
     enabled: isScreen || (!detailId && view !== "output"),
   });
+  const graphAccessDenied =
+    graph.error instanceof ApiError && [401, 403].includes(graph.error.status);
   const id =
     kind === "api" ? apiId : selected.size === 1 ? [...selected][0] : undefined;
   const nodes = graph.data?.nodes ?? [];
@@ -802,8 +807,10 @@ function DesignBrowser({
     if (!edge)
       relationReturn.current = {
         focus,
+        focusKey: focus?.dataset.inspectorRelation,
         restore: erViewportCapture.current?.(),
         scroll: inspectorScroll.current?.scrollTop,
+        listScroll: relationList.current?.scrollTop,
       };
     if (inspectorScroll.current) inspectorScroll.current.scrollTop = 0;
     setNewConnection(undefined);
@@ -838,9 +845,16 @@ function DesignBrowser({
     requestAnimationFrame(() => {
       if (previous?.scroll !== undefined && inspectorScroll.current)
         inspectorScroll.current.scrollTop = previous.scroll;
-      if (previous?.focus?.isConnected)
-        previous.focus.focus({ preventScroll: true });
-      else inspectorTitle.current?.focus({ preventScroll: true });
+      if (previous?.listScroll !== undefined && relationList.current)
+        relationList.current.scrollTop = previous.listScroll;
+      const target = previous?.focus?.isConnected
+        ? previous.focus
+        : previous?.focusKey
+          ? relationList.current?.querySelector<HTMLElement>(
+              `[data-inspector-relation="${CSS.escape(previous.focusKey)}"]`,
+            )
+          : undefined;
+      (target ?? inspectorTitle.current)?.focus({ preventScroll: true });
     });
   }
   function closeInspector() {
@@ -1900,7 +1914,7 @@ function DesignBrowser({
     <DesignWorkspaceHeader
       title={title}
       summary={
-        view === "list" && graph.data
+        view === "list" && graph.data && !graphAccessDenied
           ? `${graph.data.total}件`
           : view === "dictionary"
             ? "読み取り専用"
@@ -1978,7 +1992,7 @@ function DesignBrowser({
       }
     />
   );
-  const explorer = hasExplorer && (
+  const explorer = hasExplorer && !graphAccessDenied && (
     <DiagramWorkspacePane
       id={explorerId}
       side="left"
@@ -2197,7 +2211,8 @@ function DesignBrowser({
       </div>
     </DiagramWorkspacePane>
   );
-  const inspector = view === "diagram" &&
+  const inspector = !graphAccessDenied &&
+    view === "diagram" &&
     right &&
     !groupedEr &&
     kind === "database" && (
@@ -2313,7 +2328,10 @@ function DesignBrowser({
                   <option value="outgoing">このテーブルが参照する</option>
                 </select>
               )}
-              <ul className="max-h-48 divide-y overflow-auto">
+              <ul
+                ref={relationList}
+                className="max-h-48 divide-y overflow-auto"
+              >
                 {inspectorEdges.map((item) => (
                   <li key={edgeKey(item)}>
                     <Button
@@ -2321,6 +2339,7 @@ function DesignBrowser({
                       size="sm"
                       className="h-auto w-full min-w-0 justify-start px-1 py-1 text-left"
                       aria-pressed={edge && edgeKey(item) === edgeKey(edge)}
+                      data-inspector-relation={edgeKey(item)}
                       onClick={() => openEdge(item)}
                     >
                       <span
@@ -2602,31 +2621,34 @@ function DesignBrowser({
       )}
     </>
   );
-  const footer = view === "list" && !apiId && !detailId && (
-    <div className="px-3 pb-2">
-      {!!graph.data && graph.data.total > pageSize && (
-        <DataPagination
-          page={page}
-          total={graph.data.total}
-          pageSize={pageSize}
-          currentCount={matches.length}
-          onPageChange={(value) => {
-            resetListSelection();
-            setSelected(new Set());
-            setEdge(undefined);
-            setPage(value);
-          }}
-        />
-      )}
-    </div>
-  );
+  const footer = view === "list" &&
+    !apiId &&
+    !detailId &&
+    !graphAccessDenied && (
+      <div className="px-3 pb-2">
+        {!!graph.data && graph.data.total > pageSize && (
+          <DataPagination
+            page={page}
+            total={graph.data.total}
+            pageSize={pageSize}
+            currentCount={matches.length}
+            onPageChange={(value) => {
+              resetListSelection();
+              setSelected(new Set());
+              setEdge(undefined);
+              setPage(value);
+            }}
+          />
+        )}
+      </div>
+    );
   const workspace = (
     <DesignWorkspaceShell
       label={kind === "api" ? "API設計ワークスペース" : "DB設計ワークスペース"}
       explorer={explorer}
       header={apiId || detailId ? undefined : header}
       inspector={inspector}
-      overlay={overlay}
+      overlay={graphAccessDenied ? undefined : overlay}
       footer={footer}
       expanded={maximized}
     >
@@ -2636,7 +2658,7 @@ function DesignBrowser({
           view === "list" && !detailId && !apiId && "pt-4",
         )}
       >
-        {lastCreated && (
+        {lastCreated && !graphAccessDenied && (
           <p role="status" className="text-xs text-muted-foreground">
             <Link
               className="text-primary underline"
@@ -2750,7 +2772,8 @@ function DesignBrowser({
             {graph.error ? (
               <div className="space-y-2">
                 <DataLoadError
-                  resourceName="設計"
+                  resourceName={view === "dictionary" ? "データ辞書" : "設計"}
+                  error={graph.error}
                   isRetrying={graph.isFetching}
                   onRetry={() => void graph.refetch()}
                 />

@@ -243,6 +243,7 @@ export function DatabaseDictionary({
     return (
       <DataLoadError
         resourceName="カラム"
+        error={query.error}
         onRetry={() => void query.refetch()}
       />
     );
