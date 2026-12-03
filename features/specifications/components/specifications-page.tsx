@@ -87,6 +87,7 @@ import {
 import type { ManualRoute } from "../lib/orthogonal-route";
 import { readScreenGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
+import { screenColumnWidth } from "../lib/screen-list-columns";
 import { designDetailHref } from "../lib/design-navigation";
 import {
   DatabaseDictionary,
@@ -116,6 +117,43 @@ const designTabs = [
   ["database", kindLabels.database],
 ] as const satisfies ReadonlyArray<readonly [View, string]>;
 const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
+
+const databaseListColumns = {
+  id: { label: "ID", width: 96, required: true },
+  title: { label: "論理名", width: 226, required: true },
+  physical: { label: "物理名", width: 164, required: false },
+  schema: { label: "スキーマ", width: 110, required: false },
+  model: { label: "DBモデル", width: 150, required: false },
+  columns: { label: "カラム", width: 82, required: false },
+  foreignKeys: { label: "外部キー", width: 94, required: false },
+  logical: { label: "論理関連", width: 94, required: false },
+  status: { label: "状態", width: 100, required: false },
+  updated: { label: "更新日時", width: 146, required: false },
+} as const;
+type DatabaseListColumn = keyof typeof databaseListColumns;
+const databaseListColumnIds = Object.keys(
+  databaseListColumns,
+) as DatabaseListColumn[];
+type DatabaseListPreference = Partial<
+  Record<DatabaseListColumn, number | "hidden">
+>;
+
+function databaseListPreference(raw: string): DatabaseListPreference {
+  try {
+    const values = JSON.parse(raw) as DatabaseListPreference | null;
+    const settings: DatabaseListPreference = {};
+    for (const key of databaseListColumnIds) {
+      const value = values?.[key];
+      if (value === "hidden" && !databaseListColumns[key].required)
+        settings[key] = value;
+      if (typeof value === "number" && Number.isFinite(value))
+        settings[key] = screenColumnWidth(value);
+    }
+    return settings;
+  } catch {
+    return {};
+  }
+}
 
 export function SpecificationsPage({ projectId }: { projectId: number }) {
   const router = useRouter();
@@ -317,11 +355,31 @@ function DesignBrowser({
   );
   const [apiSort, setApiSort] = useState("path");
   const [order, setOrder] = useState<"ascending" | "descending">("ascending");
-  const [showStatus, setShowStatus] = useState(true);
+  const [rawDbColumns, saveDbColumns] = useScreenViewPreference<string>(
+    projectId,
+    "db-table-columns",
+    "",
+  );
+  const dbColumns = databaseListPreference(rawDbColumns);
+  const visibleDbColumns = databaseListColumnIds.filter(
+    (key) => dbColumns[key] !== "hidden",
+  );
+  const saveDbColumn = (
+    key: DatabaseListColumn,
+    value: DatabaseListPreference[DatabaseListColumn],
+  ) =>
+    saveDbColumns((current) =>
+      JSON.stringify({ ...databaseListPreference(current), [key]: value }),
+    );
   const [collectionEditor, setCollectionEditor] = useState<
     CollectionRead | "group" | "api_set" | "db_model" | null
   >(null);
   const view = initialView || (kind === "api" ? "tree" : "diagram");
+  const dictionaryAll =
+    kind === "database" &&
+    view === "dictionary" &&
+    browserParams.get("dictionary") === "all";
+  const pageSize = dictionaryAll ? 12 : 50;
   const isScreen = kind === "screen";
   const screenView = view === "list" || view === "layouts" ? view : "diagram";
   const screenGraph = isScreen && screenView === "diagram";
@@ -397,6 +455,7 @@ function DesignBrowser({
       state,
       isScreen ? null : page,
       isScreen || view === "diagram",
+      dictionaryAll,
       screenId,
       isScreen && !collapsed && previewNodes,
     ],
@@ -417,7 +476,8 @@ function DesignBrowser({
             ? (state as DesignNode["status"])
             : undefined,
         page: isScreen ? 1 : page,
-        page_size: 50,
+        page_size: pageSize,
+        dictionary_columns: dictionaryAll || undefined,
       };
       return isScreen
         ? readScreenGraph(projectId, params, signal)
@@ -510,7 +570,7 @@ function DesignBrowser({
       return;
     }
     if (view === "dictionary") {
-      setBrowser({ table: String(value) }, true);
+      setBrowser({ table: String(value), dictionary: "" }, true);
       return;
     }
     setEdge(undefined);
@@ -672,6 +732,19 @@ function DesignBrowser({
         ? { tab: "columns", focus: `content/columns/${columnId}/physical_name` }
         : undefined,
     );
+  const dictionaryHref = (node: DesignNode, column?: string) => {
+    const context = new URLSearchParams(browserParams);
+    context.set("table", String(node.id));
+    return designDetailHref(
+      projectId,
+      node.id,
+      view,
+      context,
+      column
+        ? { tab: "columns", focus: `content/columns/${column}/physical_name` }
+        : undefined,
+    );
+  };
   const dictionaryNode =
     matches.find((node) => node.id === tableId) ?? matches[0];
   const filterState = (
@@ -1259,17 +1332,75 @@ function DesignBrowser({
                         表示列
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start">
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={showStatus}
-                          onChange={(event) =>
-                            setShowStatus(event.target.checked)
-                          }
-                        />
-                        状態
-                      </label>
+                    <PopoverContent
+                      align="start"
+                      aria-label="テーブル一覧の表示列"
+                    >
+                      <div className="grid gap-1">
+                        {databaseListColumnIds.map((key) => {
+                          const definition = databaseListColumns[key];
+                          const value = dbColumns[key];
+                          return (
+                            <div
+                              key={key}
+                              className="grid grid-cols-[1fr_5rem] items-center gap-2"
+                            >
+                              <label className="flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={value !== "hidden"}
+                                  disabled={definition.required}
+                                  onChange={(event) =>
+                                    saveDbColumn(
+                                      key,
+                                      event.target.checked
+                                        ? undefined
+                                        : "hidden",
+                                    )
+                                  }
+                                />
+                                {definition.label}
+                              </label>
+                              <Input
+                                type="number"
+                                aria-label={`${definition.label}の幅`}
+                                min={72}
+                                max={640}
+                                className="h-7 text-xs"
+                                key={String(value)}
+                                disabled={value === "hidden"}
+                                defaultValue={
+                                  typeof value === "number"
+                                    ? value
+                                    : definition.width
+                                }
+                                onBlur={(event) => {
+                                  const next = event.target.valueAsNumber;
+                                  if (Number.isFinite(next))
+                                    saveDbColumn(key, screenColumnWidth(next));
+                                  else
+                                    event.target.value = String(
+                                      typeof value === "number"
+                                        ? value
+                                        : definition.width,
+                                    );
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter")
+                                    event.currentTarget.blur();
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => saveDbColumns("")}
+                        >
+                          既定の表示列に戻す
+                        </Button>
+                      </div>
                     </PopoverContent>
                   </Popover>
                   {canEdit && (
@@ -1428,6 +1559,45 @@ function DesignBrowser({
                   </aside>
                 )}
               <div className="min-w-0 flex-1">
+                {view === "dictionary" && (
+                  <div
+                    className="flex flex-wrap items-center gap-2 border-b p-2"
+                    aria-label="データ辞書の表示範囲"
+                  >
+                    <Button
+                      size="sm"
+                      variant={dictionaryAll ? "ghost" : "secondary"}
+                      aria-pressed={!dictionaryAll}
+                      onClick={() => {
+                        if (dictionaryAll)
+                          setBrowser({ dictionary: "", page: "" }, true);
+                      }}
+                    >
+                      選択テーブル
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={dictionaryAll ? "secondary" : "ghost"}
+                      aria-pressed={dictionaryAll}
+                      onClick={() => {
+                        if (!dictionaryAll)
+                          setBrowser({ dictionary: "all", page: "" }, true);
+                      }}
+                    >
+                      テーブル横断
+                    </Button>
+                    {dictionaryAll && graph.data && (
+                      <span
+                        className="text-xs text-muted-foreground"
+                        role="status"
+                      >
+                        対象テーブル {graph.data.total}件 · {pageSize}
+                        テーブルずつ表示
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {graph.isPending ? (
                   <p className="p-4" role="status">
                     設計を読み込み中…
@@ -1581,33 +1751,49 @@ function DesignBrowser({
                       onGuard={setGuard}
                     />
                   </div>
-                ) : view === "dictionary" && dictionaryNode ? (
-                  <DatabaseDictionary
-                    projectId={projectId}
-                    node={dictionaryNode}
-                    tableTotal={graph.data?.total ?? 0}
-                    href={(column) => {
-                      const context = new URLSearchParams(browserParams);
-                      context.set("table", String(dictionaryNode.id));
-                      return designDetailHref(
-                        projectId,
-                        dictionaryNode.id,
-                        view,
-                        context,
-                        column
-                          ? {
-                              tab: "columns",
-                              focus: `content/columns/${column}/physical_name`,
-                            }
-                          : undefined,
-                      );
-                    }}
-                  />
+                ) : view === "dictionary" ? (
+                  dictionaryAll ? (
+                    <div className="divide-y">
+                      {matches.map((node) => (
+                        <DatabaseDictionary
+                          key={node.id}
+                          projectId={projectId}
+                          node={node}
+                          href={(column) => dictionaryHref(node, column)}
+                        />
+                      ))}
+                      {!matches.length && (
+                        <p className="p-3 text-sm text-muted-foreground">
+                          対象となるテーブルがありません。
+                        </p>
+                      )}
+                    </div>
+                  ) : dictionaryNode ? (
+                    <DatabaseDictionary
+                      projectId={projectId}
+                      node={dictionaryNode}
+                      tableTotal={graph.data?.total ?? 0}
+                      href={(column) => dictionaryHref(dictionaryNode, column)}
+                    />
+                  ) : (
+                    <p className="p-3 text-sm text-muted-foreground">
+                      対象となるテーブルがありません。
+                    </p>
+                  )
                 ) : (
                   <>
                     <DesignResults
                       label={
                         kind === "api" ? "API一覧の表" : "テーブル一覧の表"
+                      }
+                      widths={
+                        kind === "database"
+                          ? visibleDbColumns.map((key) =>
+                              typeof dbColumns[key] === "number"
+                                ? dbColumns[key]
+                                : databaseListColumns[key].width,
+                            )
+                          : undefined
                       }
                       headers={
                         kind === "api"
@@ -1619,61 +1805,76 @@ function DesignBrowser({
                               "仕様セット",
                               "状態",
                             ]
-                          : [
-                              "ID",
-                              <Button
-                                key="title"
-                                size="sm"
-                                variant="ghost"
-                                aria-label="論理名で並べ替え"
-                                onClick={() =>
-                                  setOrder(
-                                    order === "ascending"
-                                      ? "descending"
-                                      : "ascending",
-                                  )
-                                }
-                              >
-                                論理名 {order === "ascending" ? "↑" : "↓"}
-                              </Button>,
-                              "物理名",
-                              "スキーマ",
-                              "DBモデル",
-                              "カラム",
-                              "外部キー",
-                              "論理関連",
-                              ...(showStatus ? ["状態"] : []),
-                              "更新日時",
-                            ]
+                          : visibleDbColumns.map((key) =>
+                              key === "title" ? (
+                                <Button
+                                  key={key}
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label="論理名で並べ替え"
+                                  onClick={() =>
+                                    setOrder(
+                                      order === "ascending"
+                                        ? "descending"
+                                        : "ascending",
+                                    )
+                                  }
+                                >
+                                  論理名 {order === "ascending" ? "↑" : "↓"}
+                                </Button>
+                              ) : (
+                                databaseListColumns[key].label
+                              ),
+                            )
                       }
                     >
-                      {sorted.map((node) => (
-                        <tr key={node.id}>
-                          <td>
-                            {kind === "api" ? (
-                              <Link
-                                prefetch={false}
-                                className="font-mono text-xs text-primary underline-offset-4 hover:underline"
-                                href={`?${new URLSearchParams({ ...Object.fromEntries(browserParams), api: String(node.id), tab: "content" })}`}
-                                onNavigate={(event) => {
-                                  event.preventDefault();
-                                  select(node.id);
-                                }}
-                                aria-label={`${specificationCode(node)}の詳細を開く`}
-                              >
-                                {specificationCode(node)} ↗
-                              </Link>
-                            ) : (
-                              <DesignResultLink
-                                node={node}
-                                href={detailHref(node.id)}
-                              />
-                            )}
-                          </td>
-                          <td>
-                            {kind === "database" &&
-                            canEdit &&
-                            view === "list" ? (
+                      {sorted.map((node) => {
+                        const collectionName =
+                          sets.find((item) => item.id === node.collection_id)
+                            ?.name ?? "未所属";
+                        if (kind === "api")
+                          return (
+                            <tr key={node.id}>
+                              <td>
+                                <Link
+                                  prefetch={false}
+                                  className="font-mono text-xs text-primary underline-offset-4 hover:underline"
+                                  href={`?${new URLSearchParams({ ...Object.fromEntries(browserParams), api: String(node.id), tab: "content" })}`}
+                                  onNavigate={(event) => {
+                                    event.preventDefault();
+                                    select(node.id);
+                                  }}
+                                  aria-label={`${specificationCode(node)}の詳細を開く`}
+                                >
+                                  {specificationCode(node)} ↗
+                                </Link>
+                              </td>
+                              <td>
+                                <ResultText value={node.title} wide />
+                              </td>
+                              <td className="font-mono text-xs">
+                                {node.subtype || "未確定"}
+                              </td>
+                              <td className="font-mono text-xs">
+                                <ResultText value={node.identifier} wide />
+                              </td>
+                              <td>
+                                <ResultText value={collectionName} />
+                              </td>
+                              <td className="min-w-24 text-nowrap">
+                                {statusLabels[node.status]}
+                              </td>
+                            </tr>
+                          );
+                        const cells = {
+                          id: (
+                            <DesignResultLink
+                              node={node}
+                              href={detailHref(node.id)}
+                            />
+                          ),
+                          title:
+                            canEdit && view === "list" ? (
                               <QuickTitle
                                 key={`${node.id}:${node.version}`}
                                 projectId={projectId}
@@ -1682,49 +1883,47 @@ function DesignBrowser({
                               />
                             ) : (
                               <ResultText value={node.title} wide />
-                            )}
-                          </td>
-                          {kind === "api" && (
-                            <td className="font-mono text-xs">
-                              {node.subtype || "未確定"}
-                            </td>
-                          )}
-                          <td className="font-mono text-xs">
-                            <ResultText value={node.identifier} wide />
-                          </td>
-                          {kind === "database" && (
-                            <td className="font-mono text-xs">
-                              {node.subtype || "—"}
-                            </td>
-                          )}
-                          <td>
-                            <ResultText
-                              value={
-                                sets.find(
-                                  (item) => item.id === node.collection_id,
-                                )?.name ?? "未所属"
-                              }
-                            />
-                          </td>
-                          {kind === "database" && (
-                            <>
-                              <td>{node.column_count ?? "—"}</td>
-                              <td>{node.foreign_key_count ?? "—"}</td>
-                              <td>{node.logical_relation_count ?? "—"}</td>
-                            </>
-                          )}
-                          {(showStatus || kind === "api") && (
-                            <td className="min-w-24 text-nowrap">
+                            ),
+                          physical: (
+                            <code className="text-xs">
+                              <ResultText value={node.identifier} />
+                            </code>
+                          ),
+                          schema: (
+                            <code className="text-xs">
+                              <ResultText value={node.subtype} />
+                            </code>
+                          ),
+                          model: <ResultText value={collectionName} />,
+                          columns: node.column_count ?? "—",
+                          foreignKeys: node.foreign_key_count ?? "—",
+                          logical: node.logical_relation_count ?? "—",
+                          status: (
+                            <span
+                              className="block truncate"
+                              title={statusLabels[node.status]}
+                            >
                               {statusLabels[node.status]}
-                            </td>
-                          )}
-                          {kind === "database" && (
-                            <td className="text-xs text-nowrap text-muted-foreground">
+                            </span>
+                          ),
+                          updated: (
+                            <time
+                              className="block truncate text-xs text-muted-foreground"
+                              dateTime={node.updated_at}
+                              title={formatDateTime(node.updated_at)}
+                            >
                               {formatDateTime(node.updated_at)}
-                            </td>
-                          )}
-                        </tr>
-                      ))}
+                            </time>
+                          ),
+                        };
+                        return (
+                          <tr key={node.id}>
+                            {visibleDbColumns.map((key) => (
+                              <td key={key}>{cells[key]}</td>
+                            ))}
+                          </tr>
+                        );
+                      })}
                     </DesignResults>
                     {!sorted.length && (
                       <p className="p-3 text-sm text-muted-foreground">
@@ -1843,11 +2042,11 @@ function DesignBrowser({
               )}
             </div>
           )}
-          {!!graph.data && graph.data.total > 50 && (
+          {!!graph.data && graph.data.total > pageSize && (
             <DataPagination
               page={page}
               total={graph.data.total}
-              pageSize={50}
+              pageSize={pageSize}
               currentCount={matches.length}
               onPageChange={(value) => {
                 setSelected(new Set());

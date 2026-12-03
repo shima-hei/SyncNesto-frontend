@@ -13,6 +13,7 @@ const filters = [
   "page",
   "state",
   "table",
+  "dictionary",
   "links",
   "scope",
   "direction",

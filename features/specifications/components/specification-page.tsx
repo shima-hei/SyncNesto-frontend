@@ -775,6 +775,9 @@ function DesignEditor({
       selectedPreviewField={tab === "spec" ? selectedPreviewField : undefined}
       onPreviewField={tab === "spec" ? setSelectedPreviewField : undefined}
       focusQuote={focusedQuote}
+      onSelectProcessingStep={(id) =>
+        chooseTab("processing", `content/processing_steps/${id}`)
+      }
       registerApi={!readOnly ? registerScreenApi : undefined}
       defaultGroup={selectedGroups[0]}
       openSpecification={() => chooseTab("spec")}

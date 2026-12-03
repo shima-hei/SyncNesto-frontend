@@ -6,6 +6,7 @@
  */
 import type { DesignNodeKind } from "./designNodeKind";
 import type { DesignNodeStatus } from "./designNodeStatus";
+import type { DictionaryColumns } from "./dictionaryColumns";
 import type { PlacementRead } from "./placementRead";
 import type { ScreenThumbnailLayer } from "./screenThumbnailLayer";
 
@@ -26,6 +27,7 @@ export interface DesignNode {
   group_ids?: string[];
   placement?: PlacementRead | null;
   field_labels?: string[];
+  dictionary_columns?: DictionaryColumns | null;
   column_count?: number | null;
   foreign_key_count?: number | null;
   logical_relation_count?: number | null;

@@ -200,6 +200,7 @@ export function DesignDetails({
   canRegisterParts = false,
   focusPath,
   focusQuote,
+  onSelectProcessingStep,
   registerApi,
   defaultGroup,
   openSpecification,
@@ -221,6 +222,7 @@ export function DesignDetails({
   canRegisterParts?: boolean;
   focusPath?: string | null;
   focusQuote?: DesignReviewQuote;
+  onSelectProcessingStep?: (id: string) => void;
   registerApi?: RegisterRelatedApi;
   defaultGroup?: string;
   openSpecification?: () => void;
@@ -952,6 +954,8 @@ export function DesignDetails({
           projectId={projectId}
           revision={revision}
           dirty={dirty}
+          focusPath={focusPath}
+          onSelectStep={onSelectProcessingStep}
           steps={content.processing_steps ?? []}
           onChange={(processing_steps) => set({ ...content, processing_steps })}
           readOnly={readOnly}
@@ -1282,6 +1286,8 @@ function ProcessingGrid({
   projectId,
   revision,
   dirty,
+  focusPath,
+  onSelectStep,
   steps,
   onChange,
   readOnly,
@@ -1291,6 +1297,8 @@ function ProcessingGrid({
   projectId: number;
   revision?: number;
   dirty?: boolean;
+  focusPath?: string | null;
+  onSelectStep?: (id: string) => void;
   steps: ProcessingStep[];
   onChange: (steps: ProcessingStep[]) => void;
   readOnly: boolean;
@@ -1301,6 +1309,12 @@ function ProcessingGrid({
     <div className="space-y-3">
       <DesignGrid<ProcessingStep>
         rows={steps}
+        onRowSelect={onSelectStep}
+        highlightedId={
+          focusPath?.startsWith(`${path}/`)
+            ? focusPath.split("/")[2]
+            : undefined
+        }
         onChange={onChange}
         path={path}
         label="処理ステップ"

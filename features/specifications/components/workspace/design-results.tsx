@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import type { DesignNode } from "@/lib/api/generated/model";
+import type { DatabaseColumn, DesignNode } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import {
   databaseColumnKeys,
@@ -19,10 +19,12 @@ import {
 export function DesignResults({
   label,
   headers,
+  widths,
   children,
 }: {
   label: string;
   headers: ReactNode[];
+  widths?: number[];
   children: ReactNode;
 }) {
   return (
@@ -32,7 +34,25 @@ export function DesignResults({
       aria-label={label}
       tabIndex={0}
     >
-      <table className="w-full min-w-max text-left text-sm">
+      <table
+        className={
+          widths
+            ? "w-full table-fixed text-left text-sm"
+            : "w-full min-w-max text-left text-sm"
+        }
+        style={
+          widths
+            ? { minWidth: widths.reduce((sum, width) => sum + width, 0) }
+            : undefined
+        }
+      >
+        {widths && (
+          <colgroup>
+            {widths.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+        )}
         <thead className="bg-muted/50 text-xs text-muted-foreground">
           <tr>
             {headers.map((header, index) => (
@@ -95,14 +115,37 @@ export function DatabaseDictionary({
 }: {
   projectId: number;
   node: DesignNode;
-  tableTotal: number;
+  tableTotal?: number;
   href: (columnId?: string) => string;
 }) {
   const query = useQuery({
     queryKey: specificationKeys.detail(projectId, node.id),
     queryFn: () => readSpecification(projectId, node.id),
     retry: false,
+    enabled: !node.dictionary_columns,
   });
+  const dictionary = node.dictionary_columns;
+  if (dictionary) {
+    const keys = new Map<string, Set<string>>();
+    for (const [marker, ids] of [
+      ["PK", dictionary.primary_keys],
+      ["FK", dictionary.foreign_keys],
+    ] as const) {
+      for (const id of ids) {
+        if (!keys.has(id)) keys.set(id, new Set());
+        keys.get(id)?.add(marker);
+      }
+    }
+    return (
+      <DatabaseDictionaryTable
+        node={node}
+        columns={dictionary.columns}
+        keys={keys}
+        notNull={new Set(dictionary.not_null)}
+        href={href}
+      />
+    );
+  }
   if (query.isPending)
     return (
       <p role="status" className="p-3">
@@ -125,20 +168,52 @@ export function DatabaseDictionary({
       .flatMap((item) => item.column_ids ?? []),
   );
   return (
+    <DatabaseDictionaryTable
+      node={node}
+      tableTotal={tableTotal}
+      columns={columns}
+      keys={keys}
+      notNull={notNull}
+      href={href}
+    />
+  );
+}
+
+function DatabaseDictionaryTable({
+  node,
+  columns,
+  keys,
+  notNull,
+  href,
+  tableTotal,
+}: {
+  node: DesignNode;
+  columns: DatabaseColumn[];
+  keys: Map<string, Set<string>>;
+  notNull: Set<string>;
+  href: (columnId?: string) => string;
+  tableTotal?: number;
+}) {
+  return (
     <section className="min-w-0">
       <header className="flex flex-wrap items-center gap-2 border-b p-2">
         <DesignResultLink node={node} href={href()} />
         <h2 className="min-w-0 font-medium wrap-anywhere">{node.title}</h2>
         <span className="font-mono text-xs wrap-anywhere">
-          {[table.namespace, table.physical_name].filter(Boolean).join(".")}
+          {[node.subtype, node.identifier].filter(Boolean).join(".")}
         </span>
         <span className="text-xs text-muted-foreground">
-          {columns.length}カラム · 対象テーブル {tableTotal}件
+          {columns.length}カラム{" "}
+          {tableTotal !== undefined && `· 対象テーブル ${tableTotal}件`}
         </span>
       </header>
       {columns.length ? (
         <DesignResults
-          label="データ辞書のカラム"
+          label={
+            tableTotal === undefined
+              ? `${node.title}のカラム定義`
+              : "データ辞書のカラム"
+          }
           headers={[
             "順序",
             "論理名",

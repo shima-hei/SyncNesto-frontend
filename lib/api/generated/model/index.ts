@@ -173,6 +173,7 @@ export * from "./designScreenListProjectsProjectIdDesignWorkspaceScreenListGetSt
 export * from "./designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams";
 export * from "./designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams";
 export * from "./diagramPoint";
+export * from "./dictionaryColumns";
 export * from "./documentAttachmentRead";
 export * from "./documentCreate";
 export * from "./documentDownload";
