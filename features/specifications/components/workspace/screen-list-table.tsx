@@ -19,6 +19,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ArrowUpRightIcon,
+  HistoryIcon,
   CheckIcon,
   EllipsisIcon,
   PlusIcon,
@@ -1030,11 +1031,17 @@ export function ScreenListTable({
               guardLink(event, `${cellId(row.id, "id")}-detail`)
             }
             id={`${cellId(row.id, "id")}-detail`}
-            title={code(row.id)}
+            title={`${code(row.id)}の詳細を開く`}
+            aria-label={`${code(row.id)}の詳細を開く`}
             prefetch={false}
-            className="block truncate font-mono text-xs text-(--status-info-fg) hover:underline focus-visible:underline"
+            className="inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap font-mono text-xs text-(--status-info-fg) hover:underline focus-visible:underline"
           >
-            {code(row.id)}
+            {code(row.id)}{" "}
+            <ArrowUpRightIcon
+              size={12}
+              className="shrink-0"
+              aria-hidden="true"
+            />
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -1119,20 +1126,6 @@ export function ScreenListTable({
           >
             {value || "—"}
           </span>
-          {column === "title" && (
-            <Link
-              href={detail}
-              aria-label={`${code(row.id)}の詳細を開く`}
-              id={`${cellId(row.id, "title")}-detail`}
-              onNavigate={(event) =>
-                guardLink(event, `${cellId(row.id, "title")}-detail`)
-              }
-              prefetch={false}
-              className="shrink-0 rounded p-0.5 text-(--status-info-fg) opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 focus-visible:opacity-100"
-            >
-              <ArrowUpRightIcon size={15} />
-            </Link>
-          )}
           {column === "route" && value && (
             <ScreenCellText
               value={value}
@@ -1330,15 +1323,9 @@ export function ScreenListTable({
       );
     if (column === "status")
       return (
-        <Link
-          href={fromListHref(row.id, "history")}
-          prefetch={false}
-          id={`${cellId(row.id, "status")}-history`}
-          onNavigate={(event) =>
-            guardLink(event, `${cellId(row.id, "status")}-history`)
-          }
-          title={`${statusLabels[row.status]} · 版履歴を確認`}
-          className="flex min-w-0 items-center gap-1.5 hover:underline focus-visible:underline"
+        <div
+          className="flex min-w-0 items-center gap-1"
+          title={statusLabels[row.status]}
         >
           <span
             aria-hidden="true"
@@ -1347,8 +1334,29 @@ export function ScreenListTable({
               stateColors[row.status],
             )}
           />
-          <span className="truncate">{statusLabels[row.status]}</span>
-        </Link>
+          <span className="min-w-0 flex-1 truncate">
+            {statusLabels[row.status]}
+          </span>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon-sm"
+            className="size-5 shrink-0"
+          >
+            <Link
+              href={fromListHref(row.id, "history")}
+              prefetch={false}
+              id={`${cellId(row.id, "status")}-history`}
+              onNavigate={(event) =>
+                guardLink(event, `${cellId(row.id, "status")}-history`)
+              }
+              aria-label={`${code(row.id)}の版履歴`}
+              title="版履歴"
+            >
+              <HistoryIcon />
+            </Link>
+          </Button>
+        </div>
       );
     return (
       <time
@@ -1584,104 +1592,122 @@ export function ScreenListTable({
             </DropdownMenu>
           )}
         </div>
-        {checked.length > 0 && (
-          <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-1 rounded-sm bg-muted/40 px-1.5 text-xs">
-            <strong role="status">{checked.length}件選択中</strong>
-            <span className="mr-1 text-muted-foreground">表示ページのみ</span>
-            {canEdit &&
-              (["group", "owner"] as const).map((mode) => (
-                <ScreenListBulkPopover
-                  key={mode}
-                  mode={mode}
-                  projectId={projectId}
-                  rows={checked}
-                  groups={groups}
-                  members={memberOptions}
-                  memberStatus={memberStatus}
-                  disabled={!!batch.edits.length || bulkSaving || pending}
-                  allowOpen={allowDeparture}
-                  onBusy={setBulkSaving}
-                  onProgress={bulkResult}
-                  onGroupsChanged={refresh}
-                  focusFallback={() =>
-                    searchInput.current?.focus({ preventScroll: true })
-                  }
-                />
-              ))}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={bulkSaving}
-              onClick={() =>
-                void copyText(
-                  copyRows(),
-                  `${checked.length}行をコピーしました。`,
-                )
-              }
+        <div
+          className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto rounded-sm bg-muted/40 px-1.5 text-xs whitespace-nowrap [&>*]:shrink-0"
+          aria-label="一括操作"
+        >
+          {checked.length ? (
+            <>
+              <strong role="status">{checked.length}件選択中</strong>
+              <span className="mr-1 text-muted-foreground">表示ページのみ</span>
+              {canEdit &&
+                (["group", "owner"] as const).map((mode) => (
+                  <ScreenListBulkPopover
+                    key={mode}
+                    mode={mode}
+                    projectId={projectId}
+                    rows={checked}
+                    groups={groups}
+                    members={memberOptions}
+                    memberStatus={memberStatus}
+                    disabled={!!batch.edits.length || bulkSaving || pending}
+                    allowOpen={allowDeparture}
+                    onBusy={setBulkSaving}
+                    onProgress={bulkResult}
+                    onGroupsChanged={refresh}
+                    focusFallback={() =>
+                      searchInput.current?.focus({ preventScroll: true })
+                    }
+                  />
+                ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={bulkSaving}
+                onClick={() =>
+                  void copyText(
+                    copyRows(),
+                    `${checked.length}行をコピーしました。`,
+                  )
+                }
+              >
+                行をコピー
+              </Button>
+              {canEdit && (
+                <>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        ref={selectionMenu}
+                        disabled={bulkSaving}
+                        aria-label="選択行のその他の操作"
+                        title="選択行のその他の操作"
+                      >
+                        <EllipsisIcon />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setClassification(checked);
+                        }}
+                      >
+                        分類候補を確認
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setReviewSelection(true);
+                        }}
+                      >
+                        レビュー・承認を依頼
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) openPaste({ mode: "id" });
+                        }}
+                      >
+                        ID指定で一括更新
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <DesignReviewRequestDialog
+                    projectId={projectId}
+                    defaults={checked.map((row) => ({
+                      ...row,
+                      kind: "screen",
+                    }))}
+                    controlled={{
+                      open: reviewSelection,
+                      onOpenChange: setReviewSelection,
+                      restoreFocus: () => selectionMenu.current?.focus(),
+                    }}
+                  />
+                </>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto"
+                disabled={bulkSaving}
+                onClick={() => clearSelection(true)}
+              >
+                <XIcon /> 解除
+              </Button>
+            </>
+          ) : (
+            <span
+              className="min-w-0 !shrink truncate text-muted-foreground"
+              title={notice}
             >
-              行をコピー
-            </Button>
-            {canEdit && (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      ref={selectionMenu}
-                      disabled={bulkSaving}
-                      aria-label="選択行のその他の操作"
-                      title="選択行のその他の操作"
-                    >
-                      <EllipsisIcon />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        if (allowDeparture()) setClassification(checked);
-                      }}
-                    >
-                      分類候補を確認
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        if (allowDeparture()) setReviewSelection(true);
-                      }}
-                    >
-                      レビュー・承認を依頼
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        if (allowDeparture()) openPaste({ mode: "id" });
-                      }}
-                    >
-                      ID指定で一括更新
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <DesignReviewRequestDialog
-                  projectId={projectId}
-                  defaults={checked.map((row) => ({ ...row, kind: "screen" }))}
-                  controlled={{
-                    open: reviewSelection,
-                    onOpenChange: setReviewSelection,
-                    restoreFocus: () => selectionMenu.current?.focus(),
-                  }}
-                />
-              </>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto"
-              disabled={bulkSaving}
-              onClick={() => clearSelection(true)}
-            >
-              <XIcon /> 解除
-            </Button>
-          </div>
-        )}
+              {notice || "行のチェックで一括操作"}
+            </span>
+          )}
+          {notice && (
+            <span role="status" className="sr-only" aria-label={notice} />
+          )}
+        </div>
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {groupName && (
             <span
@@ -1852,11 +1878,6 @@ export function ScreenListTable({
         {pending && (
           <p role="status" className="shrink-0 text-xs text-muted-foreground">
             保存中…
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="shrink-0 text-xs text-muted-foreground">
-            {notice}
           </p>
         )}
         {quickError && (

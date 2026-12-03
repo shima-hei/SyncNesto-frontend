@@ -4,9 +4,11 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetScope } from "./exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetScope";
 
 export type ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams = {
   collection_id?: string | null;
   design_id?: number | null;
   revision?: number | null;
+  scope?: ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetScope;
 };

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ListTreeIcon, PlusIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export function ScreenDesignWorkspace({
   onChange,
   onEditLayout,
   onOpenSpec,
-  renderInspector,
+  renderEditor,
   switchScreen,
 }: {
   projectId: number;
@@ -32,7 +33,7 @@ export function ScreenDesignWorkspace({
   onChange: (next: ScreenSpecification) => void;
   onEditLayout: (kind: LayoutKind, targetId?: string) => void;
   onOpenSpec: () => void;
-  renderInspector: (selection: ScreenSelection) => ReactNode;
+  renderEditor: (selection: ScreenSelection) => ReactNode;
   switchScreen: ReactNode;
 }) {
   const fields = content.fields ?? [];
@@ -41,6 +42,10 @@ export function ScreenDesignWorkspace({
     type: "basic",
   });
   const [search, setSearch] = useState("");
+  const [onlyUndefined, setOnlyUndefined] = useState(false);
+  const [eventTarget, setEventTarget] = useState("");
+  const [previewFirst, setPreviewFirst] = useState(false);
+
   const [screenTree, setScreenTree] = useState(false);
   const [outline, setOutline] = useState(false);
   const [numbers, setNumbers] = useState(true);
@@ -97,10 +102,16 @@ export function ScreenDesignWorkspace({
     label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   function choose(next: ScreenSelection) {
     setSelection(next);
+    if (next.type === "layout" && selected) setPreviewFirst(true);
     setOutline(false);
   }
   const pick = (type: "field" | "event", id: string) => choose({ type, id });
-  const row = (name: string, next: ScreenSelection, depth = 0) => (
+  const row = (
+    name: string,
+    next: ScreenSelection,
+    depth = 0,
+    incomplete = false,
+  ) => (
     <button
       type="button"
       aria-pressed={
@@ -111,7 +122,7 @@ export function ScreenDesignWorkspace({
       style={{ paddingInlineStart: 8 + depth * 10 }}
       className="block w-full rounded px-2 py-1.5 text-left text-xs break-words hover:bg-accent focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:font-semibold"
     >
-      {name}
+      {name} {incomplete && <Badge variant="outline">処理未定義</Badge>}
     </button>
   );
   const fieldRows = (parent: string | null, ancestry: Set<string>): ReactNode =>
@@ -135,12 +146,33 @@ export function ScreenDesignWorkspace({
         </li>
       );
     });
+  const eventGroups = Map.groupBy(
+    events.filter(
+      (event) =>
+        event.id &&
+        visible(event.name || "名称未定のイベント") &&
+        (!onlyUndefined || !event.steps?.length) &&
+        (!eventTarget || (event.field_id ?? "screen") === eventTarget),
+    ),
+    (event) => {
+      const trigger = event.trigger?.trim().toLowerCase() ?? "";
+      if (["load", "onload", "initial", "初期表示"].includes(trigger))
+        return "初期表示";
+      if (
+        ["click", "submit", "change", "input", "ユーザー操作"].includes(trigger)
+      )
+        return "ユーザー操作";
+      if (["internal", "timer", "内部処理"].includes(trigger))
+        return "内部処理";
+      return "未分類";
+    },
+  );
   const currentField = selection.type === "field" ? selection.id : undefined;
   const eventId = selection.type === "event" ? selection.id : undefined;
 
   return (
     <div className="@container min-w-0">
-      <div className="mb-2 flex items-center gap-2 @4xl:hidden">
+      <div className="mb-2 flex items-center gap-2 @2xl:hidden">
         <Button
           variant="outline"
           size="sm"
@@ -150,10 +182,10 @@ export function ScreenDesignWorkspace({
           <ListTreeIcon /> 設計アウトライン
         </Button>
       </div>
-      <div className="grid min-w-0 items-start gap-3 @4xl:grid-cols-[minmax(9rem,0.7fr)_minmax(0,2.35fr)_minmax(14rem,1fr)]">
+      <div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-[13rem_minmax(0,1fr)]">
         <aside
           className={cn(
-            "min-w-0 space-y-2 rounded-md border p-2 @4xl:block",
+            "min-w-0 space-y-2 rounded-md border p-2 @2xl:block",
             !outline && "hidden",
           )}
           aria-label="画面設計アウトライン"
@@ -207,18 +239,56 @@ export function ScreenDesignWorkspace({
                 <summary className="cursor-pointer px-2 py-1 text-xs font-medium">
                   操作・イベント {events.length}件
                 </summary>
-                <ul>
-                  {events.map((event) =>
-                    event.id && visible(event.name ?? "名称未定のイベント") ? (
-                      <li key={event.id}>
-                        {row(
-                          `${event.name || "名称未定のイベント"}${event.steps?.length ? "" : " · 処理未定義"}`,
-                          { type: "event", id: event.id },
-                        )}
-                      </li>
-                    ) : null,
+                <label className="flex items-center gap-1 px-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={onlyUndefined}
+                    onChange={(event) => setOnlyUndefined(event.target.checked)}
+                  />
+                  処理未定義のみ
+                </label>
+                <select
+                  className="my-1 h-7 w-full rounded border bg-background text-xs"
+                  aria-label="イベントの対象項目"
+                  value={eventTarget}
+                  onChange={(event) => setEventTarget(event.target.value)}
+                >
+                  <option value="">すべての対象</option>
+                  <option value="screen">画面全体</option>
+                  {fields.flatMap((field) =>
+                    field.id
+                      ? [
+                          <option key={field.id} value={field.id}>
+                            {field.name}
+                          </option>,
+                        ]
+                      : [],
                   )}
-                </ul>
+                </select>
+                {[...eventGroups].map(([name, items]) => (
+                  <details key={name} open>
+                    <summary className="cursor-pointer px-2 text-xs text-muted-foreground">
+                      {name} {items.length}件
+                    </summary>
+                    <ul>
+                      {items.map((event) => (
+                        <li key={event.id}>
+                          {row(
+                            event.name || "名称未定のイベント",
+                            { type: "event", id: event.id! },
+                            1,
+                            !event.steps?.length,
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+                {!eventGroups.size && (
+                  <p className="px-2 text-xs text-muted-foreground">
+                    該当するイベントはありません。
+                  </p>
+                )}
                 {!readOnly && (
                   <Button
                     variant="ghost"
@@ -240,9 +310,50 @@ export function ScreenDesignWorkspace({
             </div>
           )}
         </aside>
-        <div className="min-w-0 space-y-3" aria-label="代表レイアウト">
+        <div className="min-w-0 space-y-3" aria-label="中央の画面仕様">
           <header className="flex flex-wrap items-center gap-2 border-b pb-2">
-            <h2 className="mr-auto text-sm font-semibold">代表レイアウト</h2>
+            <h2 className="mr-auto text-sm font-semibold">
+              {selected ? "代表レイアウト" : "レイアウト未登録"}
+            </h2>
+            {!selected && !readOnly && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEditLayout("wireframe")}
+                >
+                  白紙・テンプレート
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEditLayout("html")}
+                >
+                  HTML・CSSを使用
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEditLayout("image")}
+                >
+                  画像を使用
+                </Button>
+              </>
+            )}
+            {!selected && (
+              <Button size="sm" variant="ghost" onClick={onOpenSpec}>
+                画面仕様書を開く
+              </Button>
+            )}
+            {selected && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setPreviewFirst(!previewFirst)}
+              >
+                {previewFirst ? "仕様中心にする" : "プレビュー中心にする"}
+              </Button>
+            )}
             {selected && (
               <>
                 <select
@@ -264,7 +375,7 @@ export function ScreenDesignWorkspace({
                     </option>
                   ))}
                 </select>
-                {selected.preview.kind === "wireframe" && (
+                {previewFirst && selected.preview.kind === "wireframe" && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -273,14 +384,16 @@ export function ScreenDesignWorkspace({
                     フィット
                   </Button>
                 )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={numbers}
-                  onClick={() => setNumbers(!numbers)}
-                >
-                  項目番号
-                </Button>
+                {previewFirst && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={numbers}
+                    onClick={() => setNumbers(!numbers)}
+                  >
+                    項目番号
+                  </Button>
+                )}
                 {!readOnly && (
                   <Button
                     size="sm"
@@ -297,7 +410,15 @@ export function ScreenDesignWorkspace({
               </>
             )}
           </header>
-          {selected ? (
+          {!previewFirst && (
+            <section
+              className="min-w-0 space-y-2 rounded-md border p-3 [overflow-wrap:anywhere]"
+              aria-label="選択した画面仕様"
+            >
+              {renderEditor(selection)}
+            </section>
+          )}
+          {selected && previewFirst && (
             <ScreenRepresentativePreview
               projectId={projectId}
               content={content}
@@ -313,51 +434,16 @@ export function ScreenDesignWorkspace({
               onField={(id) => pick("field", id)}
               onEvent={(id) => pick("event", id)}
             />
-          ) : (
-            <div className="grid min-h-56 place-content-center gap-3 rounded-md border bg-muted/25 p-4 text-center">
-              <h3 className="font-medium">画面レイアウトを作成</h3>
-              <p className="text-sm text-muted-foreground">
-                {fields.length
-                  ? "既存の項目を選んで設計を続けたり、作図して配置したりできます。"
-                  : "レイアウトは後から追加できます。"}
-              </p>
-              {!readOnly && (
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEditLayout("wireframe")}
-                  >
-                    白紙・テンプレート
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEditLayout("image")}
-                  >
-                    画像を使用
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEditLayout("html")}
-                  >
-                    HTML・CSSを使用
-                  </Button>
-                </div>
-              )}
-              <Button variant="ghost" size="sm" onClick={onOpenSpec}>
-                画面仕様書を開く
-              </Button>
-            </div>
+          )}
+          {previewFirst && (
+            <section
+              className="min-w-0 space-y-2 rounded-md border p-3 [overflow-wrap:anywhere]"
+              aria-label="選択した画面仕様"
+            >
+              {renderEditor(selection)}
+            </section>
           )}
         </div>
-        <aside
-          className="min-w-0 space-y-2 rounded-md border p-3 [overflow-wrap:anywhere] @4xl:max-h-[69dvh] @4xl:overflow-auto"
-          aria-label="選択した画面仕様"
-        >
-          {renderInspector(selection)}
-        </aside>
       </div>
     </div>
   );

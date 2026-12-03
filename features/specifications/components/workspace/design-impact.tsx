@@ -374,6 +374,51 @@ export function DesignImpactPanel({
                 ? `現在 版${query.data.source_version} · 共通定義との比較`
                 : "比較できる変更はありません。"}
           </p>
+          {!!query.data.changes?.length && (
+            <details className="rounded-md border p-3" open>
+              <summary className="cursor-pointer text-sm font-medium">
+                変更箇所 {query.data.changes.length}件の詳細
+              </summary>
+              <dl className="divide-y text-sm">
+                {query.data.changes.map((change) => (
+                  <div key={change.source_path} className="grid gap-1 py-2">
+                    <dt className="flex flex-wrap items-center gap-2">
+                      <code className="text-xs wrap-anywhere">
+                        {change.source_path}
+                      </code>
+                      {onFocus &&
+                        change.source_path &&
+                        change.after !== "項目なし" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onFocus(change.source_path!)}
+                          >
+                            変更箇所を開く
+                          </Button>
+                        )}
+                      {change.source_path && change.after === "項目なし" && (
+                        <Link
+                          className="text-primary hover:underline"
+                          href={`${specificationHref(projectId, id)}?tab=history&version=${change.base_version}&focus=${encodeURIComponent(change.source_path)}`}
+                        >
+                          変更前の版を開く
+                        </Link>
+                      )}
+                    </dt>
+                    <dd className="grid min-w-0 gap-2 sm:grid-cols-2">
+                      <div className="whitespace-pre-wrap wrap-anywhere">
+                        <strong>変更前</strong> {change.before}
+                      </div>
+                      <div className="whitespace-pre-wrap wrap-anywhere">
+                        <strong>変更後</strong> {change.after}
+                      </div>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
           <ul className="divide-y">
             {query.data.items.map((item) => (
               <li
@@ -383,7 +428,7 @@ export function DesignImpactPanel({
                 <div>
                   <p className="text-xs text-muted-foreground">
                     {
-                      { error: "エラー", warning: "警告", review: "要確認" }[
+                      { error: "エラー", warning: "警告", review: "確認候補" }[
                         item.level
                       ]
                     }
@@ -401,6 +446,25 @@ export function DesignImpactPanel({
                     {item.title}
                   </Link>
                   <p className="break-words">{item.detail}</p>
+                  {item.target_type === "specification" &&
+                  item.target_paths?.length ? (
+                    <ul className="space-y-1 pt-1 text-xs">
+                      {item.target_paths.map((path) => (
+                        <li key={path}>
+                          <Link
+                            className="wrap-anywhere text-primary hover:underline"
+                            href={`${specificationHref(projectId, Number(item.target_id))}?focus=${encodeURIComponent(path)}`}
+                          >
+                            参照箇所を開く · {path}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : item.level === "review" && !item.change ? (
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      参照関係から抽出 · 対応する項目は未特定
+                    </p>
+                  ) : null}
                   {item.change && (
                     <div className="mt-2 min-w-0 space-y-2 rounded-md bg-muted/40 p-2 text-xs">
                       <dl className="grid min-w-0 gap-2 sm:grid-cols-2">
@@ -432,7 +496,7 @@ export function DesignImpactPanel({
                           variant="ghost"
                           onClick={() => onFocus(item.change!.source_path!)}
                         >
-                          対象の利用要求を開く
+                          この設計の該当箇所を開く
                         </Button>
                       )}
                     </div>

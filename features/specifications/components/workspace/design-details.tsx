@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type {
@@ -29,6 +36,11 @@ import type {
   ScreenTransition,
   SpecificationField,
 } from "@/lib/api/generated/model";
+import {
+  databaseColumnKeys,
+  databaseColumnType,
+} from "../../lib/database-definition";
+import { DesignResults } from "./design-results";
 import { readSpecification } from "../../lib/api";
 import {
   reviewElementId,
@@ -41,13 +53,16 @@ import {
 import type { DesignReviewQuote } from "../../lib/specification";
 import {
   designKey,
+  exportOpenApi,
   readDesignCollections,
   readDesignDiagram,
   screenKinds,
 } from "../../lib/workspace";
 import { ApiOperationMetadata, TextField } from "../specification-fields";
+import { DesignReferenceField } from "./design-reference-field";
 import { DesignGrid } from "./design-grid";
 import { DesignFormats } from "./design-formats";
+import { ApiReferenceDocument } from "./api-schema-reference";
 import { ApiOperationEditor } from "./api-operation-editor";
 import { ScreenStateMatrix } from "./screen-state-matrix";
 import { SharedScreenLayouts } from "./shared-screen-layouts";
@@ -122,8 +137,7 @@ export const designTabs = {
   ],
   api: [
     ["content", "基本情報"],
-    ["request", "リクエスト"],
-    ["responses", "レスポンス"],
+    ["contract", "契約"],
     ["processing", "処理仕様"],
     ["security", "認証・認可"],
     ["output", "OpenAPI"],
@@ -133,7 +147,7 @@ export const designTabs = {
     ["columns", "カラム"],
     ["constraints", "制約"],
     ["indexes", "インデックス"],
-    ["relationships", "リレーション"],
+    ["relationships", "関係"],
     ["output", "DDL"],
   ],
 } as const;
@@ -175,6 +189,7 @@ export function detailsTab(kind: Content["type"], path: string): string {
 export function DesignDetails({
   projectId: scopedProjectId,
   id,
+  version,
   values,
   onChange,
   readOnly,
@@ -196,6 +211,7 @@ export function DesignDetails({
   onPreviewField,
 }: {
   id?: number;
+  version?: number;
   values: Values;
   onChange: (value: Values) => void;
   readOnly: boolean;
@@ -220,6 +236,11 @@ export function DesignDetails({
 )) {
   const projectId = scopedProjectId ?? 0;
   const { content } = values;
+  const formatCollections = useQuery({
+    queryKey: [...designKey(projectId), "collections"],
+    queryFn: () => readDesignCollections(projectId),
+    enabled: tab === "output" && content.type !== "screen" && projectId > 0,
+  });
   const annotationId = focusPath?.match(/^content\/annotations\/([^/]+)$/)?.[1];
   const annotation =
     content.type === "screen" && annotationId
@@ -844,47 +865,62 @@ export function DesignDetails({
   if (tab === "output" && id)
     return (
       <DesignFormats
-        key={revision ?? "draft"}
+        key={revision ?? version ?? "draft"}
         projectId={projectId}
         kind={content.type}
         designId={id}
         revision={revision}
+        title={values.title}
+        version={version}
+        collectionId={content.collection_id ?? undefined}
+        namespace={content.type === "database" ? content.namespace : undefined}
+        collections={formatCollections.data}
         dataChanged={dirty}
       />
     );
   if (content.type === "api") {
-    if (tab === "request" || tab === "responses")
+    if (["contract", "request", "responses"].includes(tab))
       return (
-        <ApiOperationEditor
-          content={content}
-          onChange={(next) => set({ ...next, type: "api" })}
-          tab={tab}
-          onReview={onReview}
-          focusPath={focusPath}
-          readOnly={readOnly}
-          legacy={
-            <FieldGrid
-              rows={
-                tab === "request"
-                  ? (content.request_fields ?? [])
-                  : (content.response_fields ?? [])
-              }
-              readOnly={readOnly}
-              path={
-                tab === "request"
-                  ? "content/request_fields"
-                  : "content/response_fields"
-              }
+        <ApiContract
+          projectId={projectId}
+          id={id}
+          revision={revision}
+          collectionId={content.collection_id}
+          section={tab}
+          render={(tab) => (
+            <ApiOperationEditor
+              content={content}
+              onChange={(next) => set({ ...next, type: "api" })}
+              tab={tab}
               onReview={onReview}
-              onChange={(rows) =>
-                set({
-                  ...content,
-                  [tab === "request" ? "request_fields" : "response_fields"]:
-                    rows,
-                })
+              focusPath={focusPath}
+              readOnly={readOnly}
+              legacy={
+                <FieldGrid
+                  rows={
+                    tab === "request"
+                      ? (content.request_fields ?? [])
+                      : (content.response_fields ?? [])
+                  }
+                  readOnly={readOnly}
+                  path={
+                    tab === "request"
+                      ? "content/request_fields"
+                      : "content/response_fields"
+                  }
+                  onReview={onReview}
+                  onChange={(rows) =>
+                    set({
+                      ...content,
+                      [tab === "request"
+                        ? "request_fields"
+                        : "response_fields"]: rows,
+                    })
+                  }
+                />
               }
             />
-          }
+          )}
         />
       );
     if (tab === "security")
@@ -913,6 +949,9 @@ export function DesignDetails({
     if (tab === "processing")
       return (
         <ProcessingGrid
+          projectId={projectId}
+          revision={revision}
+          dirty={dirty}
           steps={content.processing_steps ?? []}
           onChange={(processing_steps) => set({ ...content, processing_steps })}
           readOnly={readOnly}
@@ -930,9 +969,83 @@ export function DesignDetails({
       content={content}
       readOnly={readOnly}
       revision={revision}
+      focusPath={focusPath}
       onReview={onReview}
       onChange={(next) => set({ ...next, type: "database" })}
     />
+  );
+}
+
+function ApiContract({
+  projectId,
+  id,
+  revision,
+  collectionId,
+  section,
+  render,
+}: {
+  projectId: number;
+  id?: number;
+  revision?: number;
+  collectionId?: string | null;
+  section: string;
+  render: (tab: "request" | "responses") => React.ReactNode;
+}) {
+  const live = useQuery({
+    queryKey: [...designKey(projectId), "collections"],
+    queryFn: () => readDesignCollections(projectId),
+    enabled: Boolean(collectionId && !revision),
+  });
+  const fixed = useQuery({
+    queryKey: [
+      ...specificationKeys.detail(projectId, id ?? 0),
+      "openapi",
+      revision,
+    ],
+    queryFn: () =>
+      exportOpenApi(projectId, { design_id: id, revision, inspect: true }),
+    enabled: Boolean(id && revision),
+    retry: false,
+  });
+  const document = revision
+    ? fixed.data?.document
+    : live.data?.find((item) => item.id === collectionId)?.configuration;
+  const value = {
+    document,
+    pending: revision
+      ? fixed.isPending
+      : Boolean(collectionId && live.isPending),
+    failed: revision ? fixed.isError : live.isError,
+  };
+  const sections =
+    section === "responses"
+      ? (["responses", "request"] as const)
+      : (["request", "responses"] as const);
+  return (
+    <ApiReferenceDocument.Provider value={value}>
+      <div className="space-y-3">
+        <nav className="flex gap-3 text-sm" aria-label="契約内を移動">
+          <a href="#api-contract-request" className="text-primary underline">
+            リクエスト
+          </a>
+          <a href="#api-contract-responses" className="text-primary underline">
+            レスポンス
+          </a>
+        </nav>
+        {sections.map((tab) => (
+          <section
+            key={tab}
+            id={`api-contract-${tab}`}
+            className="min-w-0 scroll-mt-24 space-y-2 rounded-md border p-3"
+          >
+            <h2 className="font-semibold">
+              {tab === "request" ? "リクエスト" : "レスポンス"}
+            </h2>
+            {render(tab)}
+          </section>
+        ))}
+      </div>
+    </ApiReferenceDocument.Provider>
   );
 }
 
@@ -941,16 +1054,19 @@ function Property({
   value,
   readOnly,
   onChange,
+  multiline,
 }: {
+  multiline?: boolean;
   label: string;
   value?: string | null;
   readOnly: boolean;
   onChange: (value: string) => void;
 }) {
+  const Control = multiline ? Textarea : Input;
   return (
     <label className="flex flex-col gap-1 text-xs">
       {label}
-      <Input
+      <Control
         value={value ?? ""}
         readOnly={readOnly}
         onChange={(event) => onChange(event.target.value)}
@@ -1163,12 +1279,18 @@ function FieldGrid({
 }
 
 function ProcessingGrid({
+  projectId,
+  revision,
+  dirty,
   steps,
   onChange,
   readOnly,
   onReview,
   path,
 }: {
+  projectId: number;
+  revision?: number;
+  dirty?: boolean;
   steps: ProcessingStep[];
   onChange: (steps: ProcessingStep[]) => void;
   readOnly: boolean;
@@ -1194,25 +1316,48 @@ function ProcessingGrid({
           <>
             <Property
               label="処理内容"
+              multiline
               value={row.description}
               readOnly={readOnly}
               onChange={(description) => update({ ...row, description })}
             />
-            <label className="flex flex-col gap-1 text-xs">
-              参照する設計ID
-              <Input
-                type="number"
-                min={1}
-                value={row.specification_id ?? ""}
-                readOnly={readOnly}
-                onChange={(event) =>
-                  update({
-                    ...row,
-                    specification_id: Number(event.target.value) || null,
-                  })
+            <Property
+              label="条件"
+              multiline
+              value={row.condition}
+              readOnly={readOnly}
+              onChange={(condition) => update({ ...row, condition })}
+            />
+            {revision ? (
+              row.specification_id && (
+                <p className="text-xs">
+                  固定版の参照 ID {row.specification_id}
+                </p>
+              )
+            ) : (
+              <DesignReferenceField
+                projectId={projectId}
+                id={row.specification_id}
+                kind={
+                  row.kind === "db_read" || row.kind === "db_write"
+                    ? "database"
+                    : row.kind === "transition"
+                      ? "screen"
+                      : "api"
+                }
+                beforeNavigate={() =>
+                  !dirty ||
+                  window.confirm(
+                    "未保存の変更があります。この画面を離れますか？",
+                  )
+                }
+                onSelect={
+                  readOnly
+                    ? undefined
+                    : (id) => update({ ...row, specification_id: id })
                 }
               />
-            </label>
+            )}
             {(["on_success", "on_failure"] as const).map((key) => (
               <label className="flex flex-col gap-1 text-xs" key={key}>
                 {key === "on_success" ? "成功時" : "失敗時"}
@@ -1347,6 +1492,7 @@ export function ScreenElementField({
           </label>
           <Property
             label="入力制約"
+            multiline
             value={field.constraints}
             readOnly={readOnly}
             onChange={(constraints) => update({ ...field, constraints })}
@@ -1369,7 +1515,12 @@ export function ScreenElementField({
               })
             }
           />
-          {field.options_api_id && <p>取得元 API-{field.options_api_id}</p>}
+          {field.options_api_id && (
+            <DesignReferenceField
+              projectId={projectId}
+              id={field.options_api_id}
+            />
+          )}
           {!readOnly && field.id && (
             <Button
               variant="outline"
@@ -1394,6 +1545,7 @@ export function ScreenElementField({
       )}
       <Property
         label="項目の仕様"
+        multiline
         value={field.description}
         readOnly={readOnly}
         onChange={(description) => update({ ...field, description })}
@@ -1594,12 +1746,14 @@ export function ScreenEventSteps({
           />
           <Property
             label="条件・処理内容"
+            multiline
             value={step.description}
             readOnly={readOnly}
             onChange={(description) => updateStep({ ...step, description })}
           />
           <Property
             label="条件"
+            multiline
             value={step.condition}
             readOnly={readOnly}
             onChange={(condition) => updateStep({ ...step, condition })}
@@ -1631,6 +1785,18 @@ export function ScreenEventSteps({
           )}
           {step.kind === "api" && (
             <>
+              {step.specification_id && !revision && (
+                <DesignReferenceField
+                  projectId={projectId}
+                  id={step.specification_id}
+                  beforeNavigate={() =>
+                    readOnly ||
+                    window.confirm(
+                      "未保存の編集がある場合は保存してください。この画面を離れますか？",
+                    )
+                  }
+                />
+              )}
               {!readOnly && (
                 <Button
                   size="sm"
@@ -1638,7 +1804,7 @@ export function ScreenEventSteps({
                   onClick={() => setPicker(true)}
                 >
                   {step.specification_id
-                    ? `API-${step.specification_id}を付け替え`
+                    ? "APIを付け替え"
                     : "APIを検索・再利用"}
                 </Button>
               )}
@@ -2309,6 +2475,92 @@ function ScreenEvents({
   );
 }
 
+const columnLabel = (columns: DatabaseColumn[], id?: string) => {
+  if (!id) return "未指定";
+  const match = columns.find((column) => column.id === id);
+  return match?.physical_name || match?.name || "参照列未確認";
+};
+const orderedColumns = (columns: DatabaseColumn[], ids?: string[]) =>
+  ids
+    ?.map((id, index) => `${index + 1}. ${columnLabel(columns, id)}`)
+    .join(" → ") || "—";
+
+function ColumnPicker({
+  columns,
+  label,
+  value,
+  onSelect,
+}: {
+  columns: DatabaseColumn[];
+  label: string;
+  value?: string;
+  onSelect: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const term = query.trim().toLocaleLowerCase();
+  const matches = columns.filter(
+    (column) =>
+      column.id &&
+      `${column.physical_name} ${column.name ?? ""}`
+        .toLocaleLowerCase()
+        .includes(term),
+  );
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setQuery("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={label}
+          title={label}
+          aria-expanded={open}
+        >
+          {value ? columnLabel(columns, value) : label}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64" aria-label={label}>
+        <Input
+          aria-label={`${label}を検索`}
+          placeholder="カラム名を検索"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div className="grid max-h-52 gap-1 overflow-auto">
+          {matches.map((column) => (
+            <Button
+              key={column.id}
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              onClick={() => {
+                onSelect(column.id!);
+                setOpen(false);
+              }}
+            >
+              {column.physical_name || column.name}{" "}
+              <span className="text-xs text-muted-foreground">
+                {databaseColumnType(column)}
+              </span>
+            </Button>
+          ))}
+          {!matches.length && (
+            <p className="p-1 text-xs text-muted-foreground">
+              選択できるカラムがありません。
+            </p>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function ColumnSelection({
   columns,
   value,
@@ -2324,32 +2576,229 @@ function ColumnSelection({
 }) {
   return (
     <fieldset className="space-y-1 text-xs">
-      <legend>{label}</legend>
-      {columns.map(
-        (column) =>
-          column.id && (
-            <label key={column.id} className="flex gap-2">
-              <input
-                type="checkbox"
-                className="accent-primary"
-                disabled={disabled}
-                checked={value.includes(column.id)}
-                onChange={(event) =>
-                  onChange(
-                    event.target.checked
-                      ? [...value, column.id!]
-                      : value.filter((id) => id !== column.id),
-                  )
-                }
-              />
-              {value.includes(column.id) && (
-                <span>{value.indexOf(column.id) + 1}.</span>
-              )}
-              {column.physical_name || column.name || "カラム"}
-            </label>
-          ),
+      <legend className="font-medium">{label}</legend>
+      <ol className="flex flex-wrap items-center gap-1">
+        {value.map((id, index) => (
+          <li
+            key={id}
+            className="inline-flex items-center gap-1 rounded-md border px-1.5"
+          >
+            {index + 1}. {columnLabel(columns, id)}
+            {!disabled && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="size-5"
+                aria-label={`${columnLabel(columns, id)}を解除`}
+                onClick={() => onChange(value.filter((item) => item !== id))}
+              >
+                <XIcon />
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {!value.length && disabled && <p>未指定</p>}
+      {!disabled && (
+        <ColumnPicker
+          columns={columns.filter((column) => !value.includes(column.id ?? ""))}
+          label={`${label}を追加`}
+          onSelect={(id) => onChange([...value, id])}
+        />
       )}
     </fieldset>
+  );
+}
+
+function ForeignKeyPairs({
+  columns,
+  remote,
+  value,
+  readOnly,
+  onChange,
+}: {
+  columns: DatabaseColumn[];
+  remote: DatabaseColumn[];
+  value: DatabaseConstraint;
+  readOnly: boolean;
+  onChange: (value: DatabaseConstraint) => void;
+}) {
+  const [adding, setAdding] = useState<{ local?: string; target?: string }>();
+  const local = value.column_ids ?? [];
+  const target = value.target_column_ids ?? [];
+  const pairs = Array.from(
+    { length: Math.max(local.length, target.length) },
+    (_, index) => [local[index], target[index]] as const,
+  );
+  const save = (
+    next: Array<readonly [string | undefined, string | undefined]>,
+  ) =>
+    onChange({
+      ...value,
+      column_ids: next.flatMap(([source]) => (source ? [source] : [])),
+      target_column_ids: next.flatMap(([, destination]) =>
+        destination ? [destination] : [],
+      ),
+    });
+  const localCandidates = (index: number) =>
+    columns.filter(
+      (column) =>
+        !local.includes(column.id ?? "") || column.id === local[index],
+    );
+  const targetCandidates = (index: number) =>
+    remote.filter(
+      (column) =>
+        !target.includes(column.id ?? "") || column.id === target[index],
+    );
+  return (
+    <div className="space-y-2">
+      <DesignResults
+        label="外部キーのカラム対応"
+        headers={[
+          "順序",
+          "自カラム",
+          "参照先カラム",
+          ...(readOnly ? [] : ["操作"]),
+        ]}
+      >
+        {pairs.map(([source, destination], index) => (
+          <tr key={`${source ?? ""}:${destination ?? ""}:${index}`}>
+            <td>{index + 1}</td>
+            <td>
+              {readOnly ? (
+                columnLabel(columns, source)
+              ) : (
+                <ColumnPicker
+                  columns={localCandidates(index)}
+                  label={`自カラム ${index + 1}`}
+                  value={source}
+                  onSelect={(id) =>
+                    save(
+                      pairs.map((pair, at) =>
+                        index === at ? [id, pair[1]] : pair,
+                      ),
+                    )
+                  }
+                />
+              )}
+            </td>
+            <td>
+              {readOnly || !remote.length ? (
+                columnLabel(remote, destination)
+              ) : (
+                <ColumnPicker
+                  columns={targetCandidates(index)}
+                  label={`参照先カラム ${index + 1}`}
+                  value={destination}
+                  onSelect={(id) =>
+                    save(
+                      pairs.map((pair, at) =>
+                        index === at ? [pair[0], id] : pair,
+                      ),
+                    )
+                  }
+                />
+              )}
+            </td>
+            {!readOnly && (
+              <td className="text-nowrap">
+                {([-1, 1] as const).map((step) => (
+                  <Button
+                    key={step}
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`対応 ${index + 1} を${step < 0 ? "上" : "下"}へ移動`}
+                    disabled={
+                      index + step < 0 ||
+                      index + step >= pairs.length ||
+                      local.length !== target.length
+                    }
+                    onClick={() => {
+                      const next = [...pairs];
+                      [next[index], next[index + step]] = [
+                        next[index + step],
+                        next[index],
+                      ];
+                      save(next);
+                    }}
+                  >
+                    {step < 0 ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                  </Button>
+                ))}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`対応 ${index + 1} を解除`}
+                  onClick={() => save(pairs.filter((_, at) => index !== at))}
+                >
+                  <XIcon />
+                </Button>
+              </td>
+            )}
+          </tr>
+        ))}
+        {!readOnly && adding && (
+          <tr>
+            <td>{pairs.length + 1}</td>
+            <td>
+              <ColumnPicker
+                columns={localCandidates(pairs.length)}
+                label="新しい自カラム"
+                value={adding.local}
+                onSelect={(local) => setAdding({ ...adding, local })}
+              />
+            </td>
+            <td>
+              <ColumnPicker
+                columns={targetCandidates(pairs.length)}
+                label="新しい参照先カラム"
+                value={adding.target}
+                onSelect={(target) => setAdding({ ...adding, target })}
+              />
+            </td>
+            <td className="text-nowrap">
+              <Button
+                size="sm"
+                disabled={!adding.local || !adding.target}
+                onClick={() => {
+                  save([...pairs, [adding.local, adding.target]]);
+                  setAdding(undefined);
+                }}
+              >
+                対応を追加
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAdding(undefined)}
+              >
+                取消
+              </Button>
+            </td>
+          </tr>
+        )}
+      </DesignResults>
+      {!pairs.length && !adding && (
+        <p className="text-xs text-muted-foreground">
+          カラムの対応は未設定です。
+        </p>
+      )}
+      {!readOnly && !adding && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!remote.length || local.length !== target.length}
+          onClick={() => setAdding({})}
+        >
+          <PlusIcon /> 対応を追加
+        </Button>
+      )}
+      {local.length !== target.length && (
+        <p role="status" className="text-xs">
+          自カラムと参照先カラムの対応を確認してください。
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -2362,6 +2811,7 @@ function DatabaseDetails({
   readOnly,
   onReview,
   revision,
+  focusPath,
 }: {
   projectId: number;
   id?: number;
@@ -2371,17 +2821,51 @@ function DatabaseDetails({
   readOnly: boolean;
   onReview?: Review;
   revision?: number;
+  focusPath?: string | null;
 }) {
   const options = useQuery({
     queryKey: [...designKey(projectId), "tables"],
     queryFn: () =>
       readDesignDiagram(projectId, { kind: "database", page_size: 100 }),
-    enabled: (tab === "constraints" || tab === "relationships") && !revision,
+    enabled: tab === "relationships" && !revision,
   });
   const columns = content.columns ?? [];
+  const relations = useQuery({
+    queryKey: [...designKey(projectId), "table-relations", id],
+    queryFn: ({ signal }) =>
+      readDesignDiagram(
+        projectId,
+        {
+          kind: "database",
+          q: specificationCode({ kind: "database", id: id! }),
+          page_size: 1,
+          include_references: true,
+        },
+        { signal },
+      ),
+    enabled: Boolean(
+      id && !revision && ["constraints", "relationships"].includes(tab),
+    ),
+  });
+  const label = (target?: number | null) => {
+    if (!target) return "—";
+    if (id === target) return `${content.namespace}.${content.physical_name}`;
+    const node = relations.data?.nodes.find((node) => node.id === target);
+    return node
+      ? `${node.subtype}.${node.identifier || node.title}`
+      : specificationCode({ kind: "database", id: target });
+  };
+  const keys = databaseColumnKeys(content);
+  const focusedRow = focusPath?.startsWith(`content/${tab}/`)
+    ? focusPath.split("/")[2]
+    : undefined;
+
   if (tab === "columns")
     return (
       <DesignGrid<DatabaseColumn>
+        editCell
+        detailsBelow
+        highlightedId={focusedRow}
         rows={columns}
         onChange={(columns) => onChange({ ...content, columns })}
         create={() => ({
@@ -2397,7 +2881,15 @@ function DatabaseDetails({
           {
             key: "data_type",
             label: "型",
+            format: databaseColumnType,
             choices: databaseTypes.map((type) => [type, type]),
+          },
+          {
+            key: "identity",
+            label: "PK / FK",
+            displayOnly: true,
+            format: (column) =>
+              [...(keys.get(column.id ?? "") ?? [])].join(" / ") || "—",
           },
           { key: "nullable", label: "NULL許容", type: "boolean" },
           { key: "default_value", label: "既定値" },
@@ -2503,6 +2995,9 @@ function DatabaseDetails({
   if (tab === "constraints")
     return (
       <DesignGrid<DatabaseConstraint>
+        editCell
+        detailsBelow
+        highlightedId={focusedRow}
         rows={content.constraints ?? []}
         onChange={(constraints) => onChange({ ...content, constraints })}
         create={() => ({
@@ -2524,6 +3019,33 @@ function DatabaseDetails({
               ["not_null", "NOT NULL"],
             ],
           },
+          {
+            key: "column_ids",
+            label: "対象カラム・順序",
+            displayOnly: true,
+            format: (row) => orderedColumns(columns, row.column_ids),
+          },
+          {
+            key: "target_id",
+            label: "参照先",
+            displayOnly: true,
+            format: (row) => label(row.target_id),
+          },
+          {
+            key: "on_delete",
+            label: "削除時",
+            displayOnly: true,
+            format: (row) =>
+              row.kind === "foreign_key" ? (row.on_delete ?? "未指定") : "—",
+          },
+          {
+            key: "on_update",
+            label: "更新時",
+            displayOnly: true,
+            format: (row) =>
+              row.kind === "foreign_key" ? (row.on_update ?? "未指定") : "—",
+          },
+          { key: "expression", label: "式" },
           { key: "description", label: "説明" },
         ]}
         label="制約"
@@ -2535,13 +3057,7 @@ function DatabaseDetails({
             projectId={projectId}
             id={id}
             value={row}
-            options={
-              options.data?.nodes.filter(
-                (node) =>
-                  node.collection_id === content.collection_id ||
-                  (!node.collection_id && !content.collection_id),
-              ) ?? []
-            }
+            collectionId={content.collection_id ?? null}
             columns={columns}
             readOnly={readOnly}
             revision={revision}
@@ -2553,6 +3069,9 @@ function DatabaseDetails({
   if (tab === "indexes")
     return (
       <DesignGrid<DatabaseIndex>
+        editCell
+        detailsBelow
+        highlightedId={focusedRow}
         rows={content.indexes ?? []}
         onChange={(indexes) => onChange({ ...content, indexes })}
         create={() => ({
@@ -2571,6 +3090,19 @@ function DatabaseDetails({
             ),
           },
           { key: "unique", label: "一意", type: "boolean" },
+          {
+            key: "column_ids",
+            label: "キー列・順序",
+            displayOnly: true,
+            format: (row) => orderedColumns(columns, row.column_ids),
+          },
+          {
+            key: "descending",
+            label: "降順の列",
+            displayOnly: true,
+            format: (row) => orderedColumns(columns, row.descending),
+          },
+          { key: "predicate", label: "条件" },
         ]}
         label="インデックス"
         path="content/indexes"
@@ -2604,6 +3136,7 @@ function DatabaseDetails({
             />
             <Property
               label="条件"
+              multiline
               value={row.predicate}
               readOnly={readOnly}
               onChange={(predicate) => update({ ...row, predicate })}
@@ -2614,90 +3147,197 @@ function DatabaseDetails({
     );
   if (tab === "relationships")
     return (
-      <DesignGrid<DatabaseRelationship>
-        rows={content.relationships ?? []}
-        onChange={(relationships) => onChange({ ...content, relationships })}
-        create={() => ({
-          id: uid(),
-          name: "",
-          target_id: id ?? options.data?.nodes[0]?.id ?? 1,
-          cardinality: null,
-        })}
-        columns={[
-          { key: "name", label: "論理関連名" },
-          {
-            key: "cardinality",
-            label: "多重度",
-            nullable: true,
-            choices: [
-              ["one_to_one", "1 対 1"],
-              ["one_to_many", "1 対 多"],
-              ["many_to_many", "多 対 多"],
-            ],
-          },
-          { key: "optional", label: "任意", type: "boolean" },
-        ]}
-        label="論理リレーション"
-        path="content/relationships"
-        readOnly={readOnly}
-        onReview={onReview}
-        details={(row, update) => (
-          <>
-            <label className="flex flex-col gap-1 text-xs">
-              対象テーブル
-              <select
-                className={select}
-                disabled={readOnly}
-                value={row.target_id}
-                onChange={(event) =>
-                  update({ ...row, target_id: Number(event.target.value) })
-                }
-              >
-                {!options.data?.nodes.some(
-                  (node) => node.id === row.target_id,
-                ) && (
-                  <option value={row.target_id}>DB-ID {row.target_id}</option>
-                )}
-                {options.data?.nodes.map((node) => (
-                  <option value={node.id} key={node.id}>
-                    {node.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              対応する外部キー
-              <select
-                className={select}
-                disabled={readOnly}
-                value={row.constraint_id ?? ""}
-                onChange={(event) =>
-                  update({ ...row, constraint_id: event.target.value || null })
-                }
-              >
-                <option value="">未設定</option>
-                {content.constraints
-                  ?.filter(
-                    (item) =>
-                      item.kind === "foreign_key" &&
-                      item.target_id === row.target_id,
+      <section className="min-w-0 space-y-3">
+        <div className="rounded-md border p-3">
+          <h2 className="font-semibold">物理外部キー</h2>
+          <p className="text-xs text-muted-foreground">
+            PostgreSQLの制約として保存します。変更は参照元の制約を開いて行います。
+          </p>
+          {relations.isPending && !revision && id && (
+            <p role="status" className="text-xs">
+              参照元を読み込み中…
+            </p>
+          )}
+          {relations.isError && <FormApiError error={relations.error} />}
+          {(["outgoing", "incoming"] as const).map((direction) => {
+            const edges =
+              direction === "incoming"
+                ? (relations.data?.edges ?? []).filter(
+                    (edge) =>
+                      edge.kind === "foreign_key" && edge.target_id === id,
                   )
-                  .map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.name}
+                : [];
+            const own =
+              direction === "outgoing"
+                ? (content.constraints ?? []).filter(
+                    (constraint) => constraint.kind === "foreign_key",
+                  )
+                : [];
+            return (
+              <div key={direction} className="mt-2 space-y-1 text-sm">
+                <h3>
+                  {direction === "outgoing" ? "参照先" : "参照元"}{" "}
+                  {revision && direction === "incoming"
+                    ? "（固定版で取得なし）"
+                    : `${own.length + edges.length}件`}
+                </h3>
+                {own.map((constraint) => (
+                  <p key={constraint.id} className="wrap-anywhere">
+                    {revision ? (
+                      constraint.name
+                    ) : (
+                      <Link
+                        className="text-primary hover:underline"
+                        href={`${specificationHref(projectId, id)}?tab=constraints&focus=${encodeURIComponent(`content/constraints/${constraint.id}`)}`}
+                      >
+                        {constraint.name}
+                      </Link>
+                    )}
+                    <span className="mx-2">
+                      {orderedColumns(columns, constraint.column_ids)} →{" "}
+                      {label(constraint.target_id)}
+                    </span>
+                  </p>
+                ))}
+                {edges.map((edge) => (
+                  <p
+                    key={`${edge.source_id}:${edge.id}`}
+                    className="wrap-anywhere"
+                  >
+                    <Link
+                      className="text-primary hover:underline"
+                      href={`${specificationHref(projectId, edge.source_id)}?tab=constraints&focus=${encodeURIComponent(`content/constraints/${edge.id}`)}`}
+                    >
+                      {label(edge.source_id)} · {edge.name}
+                    </Link>
+                  </p>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        <div className="space-y-1">
+          <h2 className="font-semibold">論理関連</h2>
+          <p className="text-xs text-muted-foreground">
+            設計上の関係です。外部キー制約とは別に管理します。参照先{" "}
+            {content.relationships?.length ?? 0}件。
+          </p>
+          {!revision && relations.data && (
+            <details className="text-sm">
+              <summary>
+                参照元{" "}
+                {
+                  relations.data.edges.filter(
+                    (edge) => edge.kind === "logical" && edge.target_id === id,
+                  ).length
+                }
+                件
+              </summary>
+              {relations.data.edges
+                .filter(
+                  (edge) => edge.kind === "logical" && edge.target_id === id,
+                )
+                .map((edge) => (
+                  <p key={`${edge.source_id}:${edge.id}`}>
+                    <Link
+                      className="text-primary hover:underline"
+                      href={`${specificationHref(projectId, edge.source_id)}?tab=relationships&focus=${encodeURIComponent(`content/relationships/${edge.id}`)}`}
+                    >
+                      {label(edge.source_id)} · {edge.name}
+                    </Link>
+                  </p>
+                ))}
+            </details>
+          )}
+        </div>
+        <DesignGrid<DatabaseRelationship>
+          rows={content.relationships ?? []}
+          onChange={(relationships) => onChange({ ...content, relationships })}
+          create={() => ({
+            id: uid(),
+            name: "",
+            target_id: id ?? options.data?.nodes[0]?.id ?? 1,
+            cardinality: null,
+          })}
+          columns={[
+            { key: "name", label: "論理関連名" },
+            {
+              key: "cardinality",
+              label: "多重度",
+              nullable: true,
+              choices: [
+                ["one_to_one", "1 対 1"],
+                ["one_to_many", "1 対 多"],
+                ["many_to_many", "多 対 多"],
+              ],
+            },
+            { key: "optional", label: "任意", type: "boolean" },
+          ]}
+          label="論理リレーション"
+          path="content/relationships"
+          readOnly={readOnly}
+          onReview={onReview}
+          details={(row, update) => (
+            <>
+              <label className="flex flex-col gap-1 text-xs">
+                対象テーブル
+                <select
+                  className={select}
+                  disabled={readOnly}
+                  value={row.target_id}
+                  onChange={(event) =>
+                    update({ ...row, target_id: Number(event.target.value) })
+                  }
+                >
+                  {!options.data?.nodes.some(
+                    (node) => node.id === row.target_id,
+                  ) && (
+                    <option value={row.target_id}>DB-ID {row.target_id}</option>
+                  )}
+                  {options.data?.nodes.map((node) => (
+                    <option value={node.id} key={node.id}>
+                      {node.title}
                     </option>
                   ))}
-              </select>
-            </label>
-            <Property
-              label="論理仕様"
-              value={row.description}
-              readOnly={readOnly}
-              onChange={(description) => update({ ...row, description })}
-            />
-          </>
-        )}
-      />
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs">
+                対応する外部キー
+                <select
+                  className={select}
+                  disabled={readOnly}
+                  value={row.constraint_id ?? ""}
+                  onChange={(event) =>
+                    update({
+                      ...row,
+                      constraint_id: event.target.value || null,
+                    })
+                  }
+                >
+                  <option value="">未設定</option>
+                  {content.constraints
+                    ?.filter(
+                      (item) =>
+                        item.kind === "foreign_key" &&
+                        item.target_id === row.target_id,
+                    )
+                    .map((item) => (
+                      <option value={item.id} key={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <Property
+                label="論理仕様"
+                value={row.description}
+                readOnly={readOnly}
+                onChange={(description) => update({ ...row, description })}
+              />
+            </>
+          )}
+        />
+      </section>
     );
   return null;
 }
@@ -2706,7 +3346,7 @@ export function ConstraintDetails({
   projectId,
   id,
   value,
-  options,
+  collectionId,
   columns,
   readOnly,
   revision,
@@ -2716,7 +3356,7 @@ export function ConstraintDetails({
   projectId: number;
   id?: number;
   value: DatabaseConstraint;
-  options: { id: number; title: string }[];
+  collectionId?: string | null;
   columns: DatabaseColumn[];
   readOnly: boolean;
   revision?: number;
@@ -2739,13 +3379,15 @@ export function ConstraintDetails({
         : [];
   return (
     <>
-      <ColumnSelection
-        columns={columns}
-        label="対象カラム（選択順）"
-        value={value.column_ids ?? []}
-        disabled={readOnly}
-        onChange={(column_ids) => onChange({ ...value, column_ids })}
-      />
+      {value.kind !== "foreign_key" && (
+        <ColumnSelection
+          columns={columns}
+          label="対象カラム（選択順）"
+          value={value.column_ids ?? []}
+          disabled={readOnly}
+          onChange={(column_ids) => onChange({ ...value, column_ids })}
+        />
+      )}
       {value.kind === "check" && (
         <label className="flex flex-col gap-1 text-xs">
           CHECK式
@@ -2760,42 +3402,50 @@ export function ConstraintDetails({
       )}
       {value.kind === "foreign_key" && (
         <>
-          {!hideTarget && (
-            <label className="flex flex-col gap-1 text-xs">
-              参照先テーブル
-              <select
-                className={select}
-                value={targetId ?? ""}
-                disabled={readOnly}
-                onChange={(event) =>
-                  onChange({
-                    ...value,
-                    target_id: Number(event.target.value) || null,
-                    target_column_ids: [],
-                  })
+          {!hideTarget &&
+            (revision ? (
+              <p className="text-xs">
+                固定版の参照先{" "}
+                {targetId
+                  ? specificationCode({ kind: "database", id: targetId })
+                  : "未指定"}
+              </p>
+            ) : (
+              <DesignReferenceField
+                projectId={projectId}
+                id={targetId}
+                kind="database"
+                fixedKind
+                collectionId={collectionId}
+                onSelect={
+                  readOnly
+                    ? undefined
+                    : (id) => {
+                        if (id === targetId) return;
+                        if (
+                          value.target_column_ids?.length &&
+                          !window.confirm(
+                            "参照先を変更すると、参照先カラムの選択を解除します。変更しますか？",
+                          )
+                        )
+                          return;
+                        onChange({
+                          ...value,
+                          target_id: id,
+                          target_column_ids: [],
+                        });
+                      }
                 }
-              >
-                <option value="">未設定</option>
-                {targetId &&
-                  !options.some((option) => option.id === targetId) && (
-                    <option value={targetId}>DB-ID {targetId}</option>
-                  )}
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <ColumnSelection
-            columns={remote}
-            label="参照先カラム（選択順）"
-            value={value.target_column_ids ?? []}
-            disabled={readOnly}
-            onChange={(target_column_ids) =>
-              onChange({ ...value, target_column_ids })
-            }
+              />
+            ))}
+          {target.isError && <FormApiError error={target.error} />}
+          <ForeignKeyPairs
+            key={targetId}
+            columns={columns}
+            remote={remote}
+            value={value}
+            readOnly={readOnly}
+            onChange={onChange}
           />
           {(["on_delete", "on_update"] as const).map((key) => (
             <label className="flex flex-col gap-1 text-xs" key={key}>
@@ -2803,11 +3453,12 @@ export function ConstraintDetails({
               <select
                 className={select}
                 disabled={readOnly}
-                value={value[key] ?? "NO ACTION"}
+                value={value[key] ?? ""}
                 onChange={(event) =>
                   onChange({ ...value, [key]: event.target.value })
                 }
               >
+                <option value="">未指定</option>
                 {actions.map((action) => (
                   <option key={action}>{action}</option>
                 ))}

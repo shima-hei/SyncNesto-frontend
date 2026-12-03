@@ -10,4 +10,6 @@ export type ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetParams 
     collection_id?: string | null;
     design_id?: number | null;
     revision?: number | null;
+    scope?: "project" | null;
+    inspect?: boolean;
   };

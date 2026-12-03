@@ -6,6 +6,7 @@
  */
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind";
 import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind";
+import type { DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState } from "./designDiagramProjectsProjectIdDesignWorkspaceDiagramGetState";
 
 export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   kind: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetKind;
@@ -15,6 +16,7 @@ export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   screen_id?: number | null;
   screen_kind?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetScreenKind;
   thumbnails?: boolean;
+  state?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState;
   /** @maxLength 63 */
   namespace?: string;
   /** @maxLength 200 */

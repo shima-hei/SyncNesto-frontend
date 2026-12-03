@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  useCallback,
   useDeferredValue,
   useEffect,
   useId,
@@ -30,6 +31,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import {
   canCreateDocument,
@@ -81,6 +87,13 @@ import {
 import type { ManualRoute } from "../lib/orthogonal-route";
 import { readScreenGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
+import { designDetailHref } from "../lib/design-navigation";
+import {
+  DatabaseDictionary,
+  DesignResultLink,
+  DesignResults,
+  ResultText,
+} from "./workspace/design-results";
 import { SpecificationPage } from "./specification-page";
 import { ApiSetSettings } from "./workspace/api-set-settings";
 import { DesignCanvas } from "./workspace/design-canvas";
@@ -200,8 +213,32 @@ function DesignBrowser({
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateDocument(currentProjectRole);
   const canEdit = canUpdateDocument(currentProjectRole);
-  const [localGroup, setLocalGroup] = useState(initialGroup);
-  const group = kind === "screen" ? initialGroup : localGroup;
+  const browserParams = useSearchParams();
+  const inlineGuard = useRef<(() => boolean) | null>(null);
+  const setBrowser = (updates: Record<string, string>, push = false) => {
+    const next = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    const href = `${window.location.pathname}?${next}`;
+    if (push) window.history.pushState(null, "", href);
+    else window.history.replaceState(null, "", href);
+  };
+  const group = initialGroup;
+  const setGuard = useCallback(
+    (guard: (() => boolean) | null) => {
+      inlineGuard.current = guard;
+      if (kind === "api") workspaceGuardRef.current = guard;
+    },
+    [kind, workspaceGuardRef],
+  );
+  useEffect(() => {
+    if (kind === "api")
+      return () => {
+        workspaceGuardRef.current = null;
+      };
+  }, [kind, workspaceGuardRef]);
   const setGroup = (group: string) => {
     setEdge(undefined);
     setSelected(new Set());
@@ -213,15 +250,32 @@ function DesignBrowser({
         expanded: "",
         unclassified: "",
       });
-    else setLocalGroup(group);
+    else setBrowser({ group, page: "", table: "" });
   };
-  const [setId, setSetId] = useState("");
-  const [q, setQ] = useState("");
-  const [namespace, setNamespace] = useState("");
+  const setId = browserParams.get("set") ?? "";
+  const setSetId = (set: string) => setBrowser({ set, page: "", table: "" });
+  const q = browserParams.get("q") ?? "";
+  const setQ = (q: string) => setBrowser({ q, page: "", table: "" });
+  const namespace = browserParams.get("namespace") ?? "";
+  const setNamespace = (namespace: string) =>
+    setBrowser({ namespace, page: "", table: "" });
+  const state = browserParams.get("state") ?? "";
+  const apiId = Number(browserParams.get("api")) || undefined;
+  const tableId = Number(browserParams.get("table")) || undefined;
   const schema = useDeferredValue(namespace);
   const search = useDeferredValue(q);
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const page = Math.min(
+    100_000,
+    Math.max(1, Math.trunc(Number(browserParams.get("page")) || 1)),
+  );
+  const setPage = (value: number) =>
+    setBrowser({ page: value === 1 ? "" : String(value), table: "" });
+  const [multiSelected, setSelected] = useState<Set<number>>(new Set());
+  const selected = multiSelected.size
+    ? multiSelected
+    : kind === "database" && tableId
+      ? new Set([tableId])
+      : multiSelected;
   const [edge, setEdge] = useState<DesignEdge>();
   const [newConnection, setNewConnection] = useState<{
     targetId?: number;
@@ -250,7 +304,12 @@ function DesignBrowser({
   const [left, setOtherLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [maximized, setMaximized] = useState(false);
-  const [logical, setLogical] = useState(false);
+  const logical = browserParams.get("links") === "logical";
+  const neighborhood = browserParams.get("scope") === "nearby";
+  const direction = browserParams.get("direction") ?? "both";
+  const hops = browserParams.get("hops") === "2" ? 2 : 1;
+  const [relationSearch, setRelationSearch] = useState("");
+
   const [previewNodes] = useScreenViewPreference<boolean>(
     projectId,
     "preview",
@@ -335,6 +394,7 @@ function DesignBrowser({
       setId,
       isScreen ? null : search,
       schema,
+      state,
       isScreen ? null : page,
       isScreen || view === "diagram",
       screenId,
@@ -352,6 +412,10 @@ function DesignBrowser({
         include_references: isScreen || view === "diagram",
         q: isScreen ? undefined : search,
         namespace: kind === "database" ? schema : undefined,
+        state:
+          kind === "database" && Object.hasOwn(statusLabels, state)
+            ? (state as DesignNode["status"])
+            : undefined,
         page: isScreen ? 1 : page,
         page_size: 50,
       };
@@ -362,7 +426,8 @@ function DesignBrowser({
     retry: false,
     enabled: isScreen || view !== "output",
   });
-  const id = selected.size === 1 ? [...selected][0] : undefined;
+  const id =
+    kind === "api" ? apiId : selected.size === 1 ? [...selected][0] : undefined;
   const nodes = graph.data?.nodes ?? [];
   const outsidePage = new Set(graph.data?.reference_ids ?? []);
   const matches = nodes.filter(
@@ -388,12 +453,71 @@ function DesignBrowser({
       !node.placement?.hidden &&
       (matchingIds.has(node.id) || referenceIds.has(node.id)),
   );
-  const active = nodes.find((node) => node.id === id);
+  const active = nodes.find((node) => node.id === (edge?.source_id ?? id));
+  const rootId = tableId ?? id;
+  const relatedIds = new Set(rootId ? [rootId] : []);
+  const nearbyEdges = new Set<string>();
+  const edgeKey = (item: DesignEdge) => `${item.source_id}:${item.id}`;
+  for (let hop = 0; hop < hops && rootId; hop++) {
+    const frontier = new Set(relatedIds);
+    for (const item of edgeList) {
+      if (
+        (direction !== "incoming" && frontier.has(item.source_id)) ||
+        (direction !== "outgoing" && frontier.has(item.target_id))
+      ) {
+        relatedIds.add(item.source_id);
+        relatedIds.add(item.target_id);
+        nearbyEdges.add(edgeKey(item));
+      }
+    }
+  }
+  const useNearby = Boolean(neighborhood && rootId);
+  const visibleEdges = useNearby
+    ? edgeList.filter((item) => nearbyEdges.has(edgeKey(item)))
+    : edgeList;
+  const names = new Map(
+    nodes.map((node) => [
+      node.id,
+      [node.subtype, node.identifier].filter(Boolean).join(".") || node.title,
+    ]),
+  );
+  const relationTerm = relationSearch.trim().toLocaleLowerCase();
+  const inspectorEdges = (
+    useNearby
+      ? visibleEdges
+      : rootId
+        ? edgeList.filter(
+            (item) => item.source_id === rootId || item.target_id === rootId,
+          )
+        : edgeList
+  ).filter((item) =>
+    [item.name, names.get(item.source_id), names.get(item.target_id)].some(
+      (name) => name?.toLocaleLowerCase().includes(relationTerm),
+    ),
+  );
+  const openEdge = (item: DesignEdge) => {
+    setNewConnection(undefined);
+    setEdge(item);
+    setRight(true);
+  };
   const select = (value: number, multiple = false) => {
+    if (kind === "api") {
+      if (apiId !== value && inlineGuard.current?.() !== false)
+        setBrowser(
+          { api: String(value), tab: "", focus: "", version: "" },
+          true,
+        );
+      return;
+    }
+    if (view === "dictionary") {
+      setBrowser({ table: String(value) }, true);
+      return;
+    }
     setEdge(undefined);
     setNewConnection(undefined);
     setRight(true);
     if (!multiple) {
+      if (kind === "database") setBrowser({ table: String(value) });
       setSelected(new Set([value]));
       return;
     }
@@ -538,10 +662,41 @@ function DesignBrowser({
   const reviewTargets = matches.filter(
     (design) => selected.has(design.id) && design.status !== "approved",
   );
+  const detailHref = (id: number, columnId?: string) =>
+    designDetailHref(
+      projectId,
+      id,
+      view,
+      browserParams,
+      columnId
+        ? { tab: "columns", focus: `content/columns/${columnId}/physical_name` }
+        : undefined,
+    );
+  const dictionaryNode =
+    matches.find((node) => node.id === tableId) ?? matches[0];
+  const filterState = (
+    <label className="grid gap-1 text-xs font-medium">
+      状態
+      <select
+        className={selectClass}
+        value={state}
+        onChange={(event) =>
+          setBrowser({ state: event.target.value, page: "", table: "" })
+        }
+      >
+        <option value="">すべての状態</option>
+        {Object.entries(statusLabels).map(([key, label]) => (
+          <option key={key} value={key}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const searchInput = (
     <Input
       aria-label="設計を検索"
-      placeholder="設計を検索"
+      placeholder="コード・設計名・識別子を検索"
       value={q}
       maxLength={200}
       onChange={(event) => {
@@ -787,8 +942,8 @@ function DesignBrowser({
         >
           {(kind === "api"
             ? [
-                ["tree", "APIツリー"],
-                ["output", "取込・出力"],
+                ["tree", "API一覧"],
+                ["output", "OpenAPI 取込・出力"],
               ]
             : [
                 ["diagram", "ER図"],
@@ -802,11 +957,23 @@ function DesignBrowser({
               size="sm"
               variant={view === key ? "secondary" : "ghost"}
               aria-pressed={view === key}
-              onClick={() =>
-                onNavigate({
-                  view: key,
-                })
-              }
+              onClick={() => {
+                if (key === view || inlineGuard.current?.() === false) return;
+                setSelected(new Set());
+                setEdge(undefined);
+                setBrowser(
+                  {
+                    view: key,
+                    page: "",
+                    api: "",
+                    tab: "",
+                    table: "",
+                    focus: "",
+                    version: "",
+                  },
+                  true,
+                );
+              }}
             >
               {label}
             </Button>
@@ -819,7 +986,7 @@ function DesignBrowser({
               defaults={reviewTargets}
             />
           )}
-          {view === "diagram" && (
+          {(view === "diagram" || (kind === "api" && view === "tree")) && (
             <Button
               variant="ghost"
               size="icon-sm"
@@ -859,34 +1026,49 @@ function DesignBrowser({
           )}
         </div>
       </div>
-      {(creation || view === "list") && canCreate && (
-        <form className="flex max-w-xl gap-2" onSubmit={saveName}>
-          <Input
-            aria-label="新しい設計の名前"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={200}
-            autoFocus={Boolean(creation)}
-            placeholder="名前のみで仮登録"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={create.isPending || !name.trim()}
-          >
-            {createLabel}
-          </Button>
-          {creation && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setCreation(null)}
-            >
-              取消
-            </Button>
-          )}
-        </form>
+      {canCreate && (
+        <Dialog
+          open={Boolean(creation)}
+          onOpenChange={(open) => {
+            if (!open && !create.isPending) setCreation(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{createLabel}</DialogTitle>
+              <DialogDescription>名前で下書きを登録します。</DialogDescription>
+            </DialogHeader>
+            <form className="flex flex-wrap gap-2" onSubmit={saveName}>
+              <Input
+                aria-label="新しい設計の名前"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={200}
+                autoFocus
+                required
+                placeholder="名前のみで仮登録"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={create.isPending || !name.trim()}
+              >
+                {createLabel}
+              </Button>
+              {creation && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCreation(null)}
+                >
+                  取消
+                </Button>
+              )}
+            </form>
+            <FormApiError error={create.error} />
+          </DialogContent>
+        </Dialog>
       )}
       <FormApiError error={create.error ?? place.error} />
       {create.data?.partial && (
@@ -922,7 +1104,9 @@ function DesignBrowser({
               value={setId}
               onChange={(event) => setSetId(event.target.value)}
             >
-              <option value="">既定</option>
+              <option value="">
+                {kind === "api" ? "未所属のAPI" : "未所属のテーブル"}
+              </option>
               {sets.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -943,6 +1127,11 @@ function DesignBrowser({
               </Button>
             )}
           </div>
+          {kind === "api" && canEdit && !selectedSet && (
+            <p className="text-sm text-muted-foreground">
+              OpenAPIを取り込むには対象の仕様セットを選択してください。
+            </p>
+          )}
           {kind === "api" && canEdit && selectedSet && (
             <OpenApiImportPanel
               key={selectedSet.id}
@@ -957,6 +1146,7 @@ function DesignBrowser({
               projectId={projectId}
               kind={kind}
               collectionId={setId || undefined}
+              collections={sets}
             />
           }
         </div>
@@ -964,135 +1154,279 @@ function DesignBrowser({
         <>
           {collections.error && <FormApiError error={collections.error} />}
           {graph.error ? (
-            <DataLoadError
-              resourceName="設計"
-              isRetrying={graph.isFetching}
-              onRetry={() => void graph.refetch()}
-            />
+            <div className="space-y-2">
+              <DataLoadError
+                resourceName="設計"
+                isRetrying={graph.isFetching}
+                onRetry={() => void graph.refetch()}
+              />
+              {Boolean(
+                group || setId || namespace || q || state || page > 1,
+              ) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSelected(new Set());
+                    setBrowser(
+                      {
+                        group: "",
+                        set: "",
+                        namespace: "",
+                        q: "",
+                        state: "",
+                        page: "",
+                        table: "",
+                      },
+                      true,
+                    );
+                  }}
+                >
+                  条件を解除して一覧へ戻る
+                </Button>
+              )}
+            </div>
           ) : (
             <div
               className={cn(
-                "min-w-0 overflow-hidden rounded-md border",
+                "min-w-0 overflow-clip rounded-md border",
                 view !== "list" && "flex flex-col lg:flex-row",
               )}
             >
-              {(left || view !== "diagram") && (
-                <aside
-                  className={cn(
-                    "min-w-0 space-y-3 bg-muted/20 p-3",
-                    view !== "list" &&
-                      "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
-                  )}
-                >
-                  {searchInput}
-                  {
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      機能グループ
-                      <select
-                        aria-label="機能グループ"
-                        className={selectClass}
-                        value={group}
-                        onChange={(event) => {
-                          setPage(1);
-                          setGroup(event.target.value);
-                        }}
-                      >
-                        <option value="">すべての機能</option>
-                        {orderedGroups(groups).map(({ item, depth }) => (
-                          <option
-                            key={item.id}
-                            value={item.id}
-                          >{`${"　".repeat(depth)}${item.name}`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  }
-                  {kind === "database" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      スキーマで絞り込む
-                      <Input
-                        value={namespace}
-                        maxLength={63}
-                        placeholder="すべてのスキーマ"
-                        onChange={(event) => {
-                          setNamespace(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      />
-                    </label>
-                  )}
-                  {canEdit && (
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setCollectionEditor("group")}
-                      >
-                        ＋ グループ
+              {view === "list" && (
+                <div className="flex flex-wrap items-center gap-2 border-b p-2">
+                  <div className="w-64 max-w-full">{searchInput}</div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button size="sm" variant="outline">
+                        フィルタ
+                        {[group, setId, namespace, state].filter(Boolean).length
+                          ? ` (${[group, setId, namespace, state].filter(Boolean).length})`
+                          : ""}
                       </Button>
-                      {group && (
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      className="space-y-2"
+                      aria-label="テーブル一覧を絞り込む"
+                    >
+                      <label className="grid gap-1 text-xs">
+                        機能グループ
+                        <select
+                          className={selectClass}
+                          value={group}
+                          onChange={(event) => setGroup(event.target.value)}
+                        >
+                          <option value="">すべて</option>
+                          {orderedGroups(groups).map(({ item, depth }) => (
+                            <option key={item.id} value={item.id}>
+                              {"　".repeat(depth)}
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        DBモデル
+                        <select
+                          className={selectClass}
+                          value={setId}
+                          onChange={(event) => setSetId(event.target.value)}
+                        >
+                          <option value="">すべて</option>
+                          {sets.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        スキーマ
+                        <Input
+                          value={namespace}
+                          maxLength={63}
+                          placeholder="すべて"
+                          onChange={(event) => setNamespace(event.target.value)}
+                        />
+                      </label>
+                      {filterState}
+                    </PopoverContent>
+                  </Popover>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button size="sm" variant="outline">
+                        表示列
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start">
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={showStatus}
+                          onChange={(event) =>
+                            setShowStatus(event.target.checked)
+                          }
+                        />
+                        状態
+                      </label>
+                    </PopoverContent>
+                  </Popover>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setCollectionEditor("group")}
+                    >
+                      グループを追加
+                    </Button>
+                  )}
+                  {canEdit && group && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setCollectionEditor(
+                          groups.find((item) => item.id === group) ?? null,
+                        )
+                      }
+                    >
+                      グループを編集
+                    </Button>
+                  )}
+                </div>
+              )}
+              {view !== "list" &&
+                (left || (view !== "tree" && view !== "diagram")) && (
+                  <aside
+                    className={cn(
+                      "min-w-0 space-y-3 bg-muted/20 p-3",
+                      view !== "list" &&
+                        "border-b lg:w-52 lg:max-w-[45%] lg:min-w-42 lg:shrink-0 lg:resize-x lg:overflow-auto lg:border-r lg:border-b-0",
+                    )}
+                  >
+                    {searchInput}
+                    {
+                      <label className="flex flex-col gap-1 text-xs font-medium">
+                        機能グループ
+                        <select
+                          aria-label="機能グループ"
+                          className={selectClass}
+                          value={group}
+                          onChange={(event) => {
+                            setPage(1);
+                            setGroup(event.target.value);
+                          }}
+                        >
+                          <option value="">すべての機能</option>
+                          {orderedGroups(groups).map(({ item, depth }) => (
+                            <option
+                              key={item.id}
+                              value={item.id}
+                            >{`${"　".repeat(depth)}${item.name}`}</option>
+                          ))}
+                        </select>
+                      </label>
+                    }
+                    {kind === "database" && (
+                      <label className="flex flex-col gap-1 text-xs font-medium">
+                        スキーマで絞り込む
+                        <Input
+                          value={namespace}
+                          maxLength={63}
+                          placeholder="すべてのスキーマ"
+                          onChange={(event) => {
+                            setNamespace(event.target.value);
+                            setPage(1);
+                            setSelected(new Set());
+                          }}
+                        />
+                      </label>
+                    )}
+                    {canEdit && (
+                      <div className="flex flex-wrap gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            setCollectionEditor(
-                              groups.find((item) => item.id === group) ?? null,
-                            )
-                          }
+                          onClick={() => setCollectionEditor("group")}
                         >
-                          編集
+                          ＋ グループ
                         </Button>
-                      )}
-                    </div>
-                  )}
-                  {
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      {kind === "api" ? "API仕様セット" : "DBモデル"}
-                      <select
-                        className={selectClass}
-                        value={setId}
-                        onChange={(event) => {
-                          setSetId(event.target.value);
-                          setPage(1);
-                          setSelected(new Set());
-                        }}
-                      >
-                        <option value="">すべて</option>
-                        {sets.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  }
-                  {kind === "api" && (
-                    <label className="flex flex-col gap-1 text-xs font-medium">
-                      分類
-                      <select
-                        className={selectClass}
-                        value={apiSort}
-                        onChange={(event) => setApiSort(event.target.value)}
-                      >
-                        <option value="path">パス</option>
-                        <option value="tag">タグ</option>
-                        <option value="group">機能グループ</option>
-                      </select>
-                    </label>
-                  )}
-                  {view !== "list" && (
-                    <DesignNodeList
-                      nodes={matches}
-                      selected={selected}
-                      onSelect={select}
-                      sort={apiSort}
-                      groups={groups}
-                      kind={kind}
-                    />
-                  )}
-                </aside>
-              )}
+                        {group && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setCollectionEditor(
+                                groups.find((item) => item.id === group) ??
+                                  null,
+                              )
+                            }
+                          >
+                            編集
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {
+                      <label className="flex flex-col gap-1 text-xs font-medium">
+                        {kind === "api" ? "API仕様セット" : "DBモデル"}
+                        <select
+                          className={selectClass}
+                          value={setId}
+                          onChange={(event) => {
+                            setSetId(event.target.value);
+                            setPage(1);
+                            setSelected(new Set());
+                          }}
+                        >
+                          <option value="">すべて</option>
+                          {sets.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    }
+                    {kind === "api" && (
+                      <label className="flex flex-col gap-1 text-xs font-medium">
+                        分類
+                        <select
+                          className={selectClass}
+                          value={apiSort}
+                          onChange={(event) => setApiSort(event.target.value)}
+                        >
+                          <option value="path">パス</option>
+                          <option value="tag">タグ</option>
+                          <option value="group">機能グループ</option>
+                        </select>
+                      </label>
+                    )}
+                    {view !== "list" && (
+                      <DesignNodeList
+                        nodes={matches}
+                        selected={
+                          new Set(
+                            (
+                              kind === "api"
+                                ? apiId
+                                : view === "dictionary"
+                                  ? dictionaryNode?.id
+                                  : undefined
+                            )
+                              ? [(kind === "api" ? apiId : dictionaryNode?.id)!]
+                              : selected,
+                          )
+                        }
+                        onSelect={select}
+                        sort={apiSort}
+                        groups={groups}
+                        kind={kind}
+                      />
+                    )}
+                  </aside>
+                )}
               <div className="min-w-0 flex-1">
                 {graph.isPending ? (
                   <p className="p-4" role="status">
@@ -1101,36 +1435,110 @@ function DesignBrowser({
                 ) : view === "diagram" && kind !== "api" ? (
                   <>
                     {kind === "database" && (
-                      <div className="border-b p-2">
-                        <Button
-                          variant={logical ? "secondary" : "outline"}
-                          size="sm"
-                          disabled={connectionSaving}
-                          onClick={() => {
-                            setLogical((value) => !value);
-                            setEdge(undefined);
-                            setNewConnection(undefined);
-                          }}
-                        >
-                          {logical
-                            ? "論理名・論理リレーション"
-                            : "物理名・外部キー"}
-                        </Button>
+                      <div className="flex flex-wrap items-center gap-2 border-b p-2 text-xs">
+                        <label className="flex items-center gap-1">
+                          関係
+                          <select
+                            aria-label="関係"
+                            className={selectClass}
+                            value={logical ? "logical" : "foreign"}
+                            disabled={connectionSaving}
+                            onChange={(event) => {
+                              setBrowser({
+                                links:
+                                  event.target.value === "logical"
+                                    ? "logical"
+                                    : "",
+                              });
+                              setEdge(undefined);
+                              setNewConnection(undefined);
+                            }}
+                          >
+                            <option value="foreign">物理外部キー</option>
+                            <option value="logical">論理関連</option>
+                          </select>
+                        </label>
+                        <label className="flex items-center gap-1">
+                          範囲
+                          <select
+                            aria-label="関係の表示範囲"
+                            className={selectClass}
+                            value={neighborhood ? "nearby" : "all"}
+                            onChange={(event) => {
+                              setBrowser({
+                                scope:
+                                  event.target.value === "nearby"
+                                    ? "nearby"
+                                    : "",
+                              });
+                              setEdge(undefined);
+                            }}
+                          >
+                            <option value="all">全体</option>
+                            <option value="nearby">選択テーブル周辺</option>
+                          </select>
+                        </label>
+                        {neighborhood && (
+                          <>
+                            <select
+                              className={selectClass}
+                              aria-label="参照方向"
+                              value={direction}
+                              onChange={(event) => {
+                                setBrowser({
+                                  direction:
+                                    event.target.value === "both"
+                                      ? ""
+                                      : event.target.value,
+                                });
+                                setEdge(undefined);
+                              }}
+                            >
+                              <option value="both">参照元と参照先</option>
+                              <option value="incoming">参照元のみ</option>
+                              <option value="outgoing">参照先のみ</option>
+                            </select>
+                            <select
+                              className={selectClass}
+                              aria-label="周辺の範囲"
+                              value={hops}
+                              onChange={(event) => {
+                                setBrowser({
+                                  hops: event.target.value === "2" ? "2" : "",
+                                });
+                                setEdge(undefined);
+                              }}
+                            >
+                              <option value="1">1段の関係</option>
+                              <option value="2">2段の関係</option>
+                            </select>
+                            {!rootId && (
+                              <span>
+                                図または一覧でテーブルを選択してください。
+                              </span>
+                            )}
+                          </>
+                        )}
+                        <span role="status" className="text-muted-foreground">
+                          {visibleEdges.length}/{edgeList.length}件を表示
+                        </span>
                       </div>
                     )}
                     <DesignCanvas
-                      key={`${group}:${logical}`}
+                      key={`${group}:${setId}:${namespace}:${page}`}
                       projectId={projectId}
-                      nodes={diagram}
-                      edges={edgeList}
+                      nodes={
+                        useNearby
+                          ? diagram.filter((node) => relatedIds.has(node.id))
+                          : diagram
+                      }
+                      edges={visibleEdges}
+                      databaseNeighborhood={useNearby}
+                      getDatabaseDetailHref={detailHref}
+                      viewScope={`er:${group}:${setId}:${page}`}
                       selected={selected}
                       onSelect={select}
-                      onEdge={(item) => {
-                        setNewConnection(undefined);
-                        setEdge(item);
-                        setRight(true);
-                        setSelected(new Set([item.source_id]));
-                      }}
+                      onEdge={openEdge}
                       onConnect={
                         canEdit
                           ? (sourceId, targetId) => {
@@ -1143,7 +1551,7 @@ function DesignBrowser({
                             }
                           : undefined
                       }
-                      onPlace={(positions) => place.mutate(positions)}
+                      onPlace={(positions) => place.mutateAsync(positions)}
                       onAdd={(position) => setCreation(position ?? {})}
                       referenceIds={referenceIds}
                       logical={logical}
@@ -1164,126 +1572,166 @@ function DesignBrowser({
                       </p>
                     )}
                   </>
-                ) : view === "tree" ? (
-                  <div className="space-y-3 p-4">
-                    <p className="text-sm text-muted-foreground">
-                      {active
-                        ? active.title
-                        : "左側のツリーからAPIを選択してください。"}
-                    </p>
-                    {active && (
-                      <SpecificationPage
-                        projectId={projectId}
-                        id={active.id}
-                        inline
-                      />
-                    )}
-                    {!matches.length && canCreate && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCreation({})}
-                      >
-                        {createLabel}
-                      </Button>
-                    )}
+                ) : kind === "api" && apiId ? (
+                  <div className="min-w-0 p-2">
+                    <SpecificationPage
+                      projectId={projectId}
+                      id={apiId}
+                      inline
+                      onGuard={setGuard}
+                    />
                   </div>
+                ) : view === "dictionary" && dictionaryNode ? (
+                  <DatabaseDictionary
+                    projectId={projectId}
+                    node={dictionaryNode}
+                    tableTotal={graph.data?.total ?? 0}
+                    href={(column) => {
+                      const context = new URLSearchParams(browserParams);
+                      context.set("table", String(dictionaryNode.id));
+                      return designDetailHref(
+                        projectId,
+                        dictionaryNode.id,
+                        view,
+                        context,
+                        column
+                          ? {
+                              tab: "columns",
+                              focus: `content/columns/${column}/physical_name`,
+                            }
+                          : undefined,
+                      );
+                    }}
+                  />
                 ) : (
-                  <div className="space-y-2 overflow-x-auto p-3">
-                    {view === "list" && (
-                      <label className="text-sm">
-                        <input
-                          type="checkbox"
-                          className="mr-2 accent-primary"
-                          checked={showStatus}
-                          onChange={(event) =>
-                            setShowStatus(event.target.checked)
-                          }
-                        />
-                        状態列
-                      </label>
-                    )}
-                    <table className="w-full min-w-[38rem] text-left text-sm">
-                      <thead className="border-b text-xs text-muted-foreground">
-                        <tr>
-                          <th className="p-2">ID</th>
-                          <th aria-sort={order}>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                setOrder((value) =>
-                                  value === "ascending"
-                                    ? "descending"
-                                    : "ascending",
-                                )
-                              }
-                            >
-                              設計名
-                            </Button>
-                          </th>
-                          <th>識別子</th>
-                          <th>
-                            {view === "dictionary" ? "カラム" : "機能グループ"}
-                          </th>
-                          {showStatus && <th>状態</th>}
-                          <th>更新日時</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {sorted.map((node) => (
-                          <tr key={node.id}>
-                            <td className="p-2 font-mono text-xs">
-                              {specificationCode(node)}
-                            </td>
-                            <td>
-                              {canEdit && view === "list" ? (
-                                <QuickTitle
-                                  key={`${node.id}:${node.version}`}
-                                  projectId={projectId}
-                                  node={node}
-                                  onSave={refresh}
-                                />
-                              ) : (
-                                node.title
-                              )}
-                              <Link
-                                href={specificationHref(projectId, node.id)}
-                                className="text-xs text-primary underline-offset-4 hover:underline"
+                  <>
+                    <DesignResults
+                      label={
+                        kind === "api" ? "API一覧の表" : "テーブル一覧の表"
+                      }
+                      headers={
+                        kind === "api"
+                          ? [
+                              "ID",
+                              "API名",
+                              "メソッド",
+                              "パス",
+                              "仕様セット",
+                              "状態",
+                            ]
+                          : [
+                              "ID",
+                              <Button
+                                key="title"
+                                size="sm"
+                                variant="ghost"
+                                aria-label="論理名で並べ替え"
+                                onClick={() =>
+                                  setOrder(
+                                    order === "ascending"
+                                      ? "descending"
+                                      : "ascending",
+                                  )
+                                }
                               >
-                                開く
+                                論理名 {order === "ascending" ? "↑" : "↓"}
+                              </Button>,
+                              "物理名",
+                              "スキーマ",
+                              "DBモデル",
+                              "カラム",
+                              "外部キー",
+                              "論理関連",
+                              ...(showStatus ? ["状態"] : []),
+                              "更新日時",
+                            ]
+                      }
+                    >
+                      {sorted.map((node) => (
+                        <tr key={node.id}>
+                          <td>
+                            {kind === "api" ? (
+                              <Link
+                                prefetch={false}
+                                className="font-mono text-xs text-primary underline-offset-4 hover:underline"
+                                href={`?${new URLSearchParams({ ...Object.fromEntries(browserParams), api: String(node.id), tab: "content" })}`}
+                                onNavigate={(event) => {
+                                  event.preventDefault();
+                                  select(node.id);
+                                }}
+                                aria-label={`${specificationCode(node)}の詳細を開く`}
+                              >
+                                {specificationCode(node)} ↗
                               </Link>
+                            ) : (
+                              <DesignResultLink
+                                node={node}
+                                href={detailHref(node.id)}
+                              />
+                            )}
+                          </td>
+                          <td>
+                            {kind === "database" &&
+                            canEdit &&
+                            view === "list" ? (
+                              <QuickTitle
+                                key={`${node.id}:${node.version}`}
+                                projectId={projectId}
+                                node={node}
+                                onSave={refresh}
+                              />
+                            ) : (
+                              <ResultText value={node.title} wide />
+                            )}
+                          </td>
+                          {kind === "api" && (
+                            <td className="font-mono text-xs">
+                              {node.subtype || "未確定"}
                             </td>
-                            <td className="p-2 font-mono text-xs">
-                              {node.identifier || "未設定"}
+                          )}
+                          <td className="font-mono text-xs">
+                            <ResultText value={node.identifier} wide />
+                          </td>
+                          {kind === "database" && (
+                            <td className="font-mono text-xs">
+                              {node.subtype || "—"}
                             </td>
-                            <td>
-                              {view === "dictionary"
-                                ? node.field_labels?.join(" / ")
-                                : node.group_ids
-                                    ?.map(
-                                      (groupId) =>
-                                        groups.find(
-                                          (item) => item.id === groupId,
-                                        )?.name,
-                                    )
-                                    .filter(Boolean)
-                                    .join("、")}
+                          )}
+                          <td>
+                            <ResultText
+                              value={
+                                sets.find(
+                                  (item) => item.id === node.collection_id,
+                                )?.name ?? "未所属"
+                              }
+                            />
+                          </td>
+                          {kind === "database" && (
+                            <>
+                              <td>{node.column_count ?? "—"}</td>
+                              <td>{node.foreign_key_count ?? "—"}</td>
+                              <td>{node.logical_relation_count ?? "—"}</td>
+                            </>
+                          )}
+                          {(showStatus || kind === "api") && (
+                            <td className="min-w-24 text-nowrap">
+                              {statusLabels[node.status]}
                             </td>
-                            {showStatus && <td>{statusLabels[node.status]}</td>}
-                            <td className="text-xs text-muted-foreground">
+                          )}
+                          {kind === "database" && (
+                            <td className="text-xs text-nowrap text-muted-foreground">
                               {formatDateTime(node.updated_at)}
                             </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                          )}
+                        </tr>
+                      ))}
+                    </DesignResults>
                     {!sorted.length && (
-                      <p className="py-4 text-sm text-muted-foreground">
+                      <p className="p-3 text-sm text-muted-foreground">
                         表示する設計はありません。
                       </p>
                     )}
-                  </div>
+                  </>
                 )}
               </div>
               {view === "diagram" && right && kind === "database" && (
@@ -1293,8 +1741,53 @@ function DesignBrowser({
                       ? "接続プロパティ"
                       : "設計プロパティ"}
                   </h2>
+                  <details className="space-y-1" open>
+                    <summary className="cursor-pointer text-sm font-medium">
+                      関連一覧 {inspectorEdges.length}件
+                    </summary>
+                    <Input
+                      aria-label="関連を検索"
+                      placeholder="関連名・テーブル名"
+                      value={relationSearch}
+                      onChange={(event) =>
+                        setRelationSearch(event.target.value)
+                      }
+                    />
+                    <ul className="max-h-48 divide-y overflow-auto">
+                      {inspectorEdges.map((item) => (
+                        <li key={edgeKey(item)}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto w-full justify-start px-1 py-1 text-left whitespace-normal"
+                            aria-pressed={
+                              edge && edgeKey(item) === edgeKey(edge)
+                            }
+                            onClick={() => openEdge(item)}
+                          >
+                            <span className="min-w-0 wrap-anywhere">
+                              {item.name ||
+                                (item.kind === "foreign_key"
+                                  ? "外部キー"
+                                  : "論理関連")}
+                              <span className="block font-mono text-xs text-muted-foreground">
+                                {names.get(item.source_id)} →{" "}
+                                {names.get(item.target_id)}
+                              </span>
+                            </span>
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    {!inspectorEdges.length && (
+                      <p className="text-xs text-muted-foreground">
+                        該当する関連はありません。
+                      </p>
+                    )}
+                  </details>
                   {active ? (
                     <NodeInspector
+                      detailHref={detailHref(active.id)}
                       key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
                       projectId={projectId}
                       node={active}
@@ -1356,7 +1849,11 @@ function DesignBrowser({
               total={graph.data.total}
               pageSize={50}
               currentCount={matches.length}
-              onPageChange={setPage}
+              onPageChange={(value) => {
+                setSelected(new Set());
+                setEdge(undefined);
+                setPage(value);
+              }}
             />
           )}
         </>
@@ -1631,6 +2128,7 @@ function QuickTitle({
 }
 
 function NodeInspector({
+  detailHref,
   projectId,
   node,
   groups,
@@ -1645,6 +2143,7 @@ function NodeInspector({
   newConnection,
   onConnectionSaving,
 }: {
+  detailHref: string;
   projectId: number;
   node: DesignNode;
   groups: CollectionRead[];
@@ -1694,8 +2193,9 @@ function NodeInspector({
     queryKey: specificationKeys.detail(projectId, node.id),
     queryFn: () => readSpecification(projectId, node.id),
     enabled:
-      canEdit &&
-      (node.kind === "database" || (node.kind === "screen" && connectionOpen)),
+      node.kind === "database"
+        ? Boolean(canEdit || edge)
+        : canEdit && node.kind === "screen" && connectionOpen,
   });
   const screenContent =
     screen.data?.content.type === "screen" ? screen.data.content : undefined;
@@ -1933,11 +2433,50 @@ function NodeInspector({
           </p>
         )}
       </div>
+      {edge && node.kind === "database" && (
+        <section
+          className="space-y-1 rounded-md border p-2 text-xs"
+          aria-label="選択した関係"
+        >
+          <p className="font-semibold wrap-anywhere">
+            {edge.kind === "foreign_key" ? "物理外部キー" : "論理関連"} ·{" "}
+            {edge.name}
+          </p>
+          <p className="wrap-anywhere">
+            参照元 {node.subtype}.{node.identifier || node.title}
+          </p>
+          {(() => {
+            const targetNode = nodes.find((item) => item.id === edge.target_id);
+            return (
+              <p className="wrap-anywhere">
+                参照先{" "}
+                {targetNode
+                  ? `${targetNode.subtype}.${targetNode.identifier || targetNode.title}`
+                  : specificationCode({ kind: "database", id: edge.target_id })}
+              </p>
+            );
+          })()}
+          {existingForeignKey && db && !canEdit && (
+            <ConstraintDetails
+              projectId={projectId}
+              id={node.id}
+              value={existingForeignKey}
+              columns={db.columns ?? []}
+              readOnly
+              hideTarget
+              onChange={() => undefined}
+            />
+          )}
+          {existingRelation?.description && (
+            <p className="whitespace-pre-wrap">
+              {existingRelation.description}
+            </p>
+          )}
+        </section>
+      )}
       <div className="flex flex-wrap gap-1">
         <Button asChild size="sm" variant="outline">
-          <Link href={specificationHref(projectId, node.id)}>
-            個別設計を開く
-          </Link>
+          <Link href={detailHref}>個別設計を開く</Link>
         </Button>
         {canEdit && node.kind !== "api" && (
           <Button asChild size="sm" variant="ghost">
@@ -2089,6 +2628,14 @@ function NodeInspector({
             aria-label="既存の接続先"
             value={target}
             onChange={(event) => {
+              if (
+                node.kind === "database" &&
+                foreignKey.target_column_ids?.length &&
+                !window.confirm(
+                  "参照先を変更すると参照先カラムの選択を解除します。変更しますか？",
+                )
+              )
+                return;
               setTarget(event.target.value);
               if (node.kind === "database")
                 setPhysical({ ...foreignKey, target_column_ids: [] });
@@ -2109,7 +2656,6 @@ function NodeInspector({
               projectId={projectId}
               id={node.id}
               value={foreignKey}
-              options={[]}
               columns={db.columns ?? []}
               readOnly={false}
               hideTarget

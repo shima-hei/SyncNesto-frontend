@@ -20,6 +20,7 @@ import {
   type JsonObject,
 } from "../../lib/openapi-schema";
 import { reviewElementId } from "../../lib/specification";
+import { ApiSchemaReference } from "./api-schema-reference";
 import { MediaExamples, SchemaDetails } from "./api-schema-details";
 
 const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm";
@@ -231,9 +232,7 @@ export function ApiOperationEditor({
             )}
           </div>
           {requestBody.$ref ? (
-            <p className="rounded-md border p-3 font-mono text-xs break-all">
-              {asString(requestBody.$ref)}
-            </p>
+            <ApiSchemaReference reference={asString(requestBody.$ref)} />
           ) : (
             <MediaEditor
               label="Request Body"
@@ -324,9 +323,7 @@ export function ApiOperationEditor({
             />
           )}
           {response.$ref ? (
-            <p className="rounded-md border p-3 font-mono text-xs break-all">
-              {asString(response.$ref)}
-            </p>
+            <ApiSchemaReference reference={asString(response.$ref)} />
           ) : (
             <>
               <ResponseHeaders
@@ -878,37 +875,42 @@ export function SchemaTree({
         >
           {expanded ? "▾" : "▸"} {label}
         </Button>
-        <PropertySchema
-          label={`${label}の型`}
-          value={value}
-          onChange={onChange}
-          readOnly={readOnly}
-        />
-        {!!value.$ref && (
-          <span className="font-mono text-xs">{asString(value.$ref)}</span>
+        {(!value.$ref || value.type || !readOnly) && (
+          <PropertySchema
+            label={`${label}の型`}
+            value={value}
+            onChange={onChange}
+            readOnly={readOnly}
+          />
         )}
+        <span className="text-xs text-muted-foreground">
+          {value.$ref ? "共通定義を参照" : "直接定義"}
+        </span>
         {anchor && onReview && (
           <SchemaReviewButton path={anchor} label={label} onReview={onReview} />
         )}
       </div>
+      {!!value.$ref && <ApiSchemaReference reference={asString(value.$ref)} />}
       {expanded && (
         <div className="space-y-2 py-2">
-          <label className="flex gap-2 text-xs" htmlFor={id}>
-            共通スキーマ参照
-            <Input
-              id={id}
-              className="h-7 max-w-80"
-              value={asString(value.$ref)}
-              readOnly={readOnly}
-              placeholder="#/components/schemas/..."
-              onChange={(event) => {
-                const next = { ...value };
-                if (event.target.value) next.$ref = event.target.value;
-                else delete next.$ref;
-                onChange(next);
-              }}
-            />
-          </label>
+          {!readOnly && (
+            <label className="flex gap-2 text-xs" htmlFor={id}>
+              共通スキーマ参照
+              <Input
+                id={id}
+                className="h-7 max-w-80"
+                value={asString(value.$ref)}
+                readOnly={readOnly}
+                placeholder="#/components/schemas/..."
+                onChange={(event) => {
+                  const next = { ...value };
+                  if (event.target.value) next.$ref = event.target.value;
+                  else delete next.$ref;
+                  onChange(next);
+                }}
+              />
+            </label>
+          )}
           <SchemaDetails
             value={value}
             onChange={onChange}

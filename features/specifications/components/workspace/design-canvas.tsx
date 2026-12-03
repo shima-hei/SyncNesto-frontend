@@ -87,6 +87,41 @@ function defaultPosition(index: number): Position {
   return { x: 36 + (index % 3) * 294, y: 40 + Math.floor(index / 3) * 194 };
 }
 
+function databaseGrid(
+  nodes: DiagramNode[],
+  sizes: Map<number, Size>,
+  aspect: number,
+) {
+  const width =
+    Math.max(
+      nodeWidth,
+      ...nodes.map((node) => sizes.get(node.id)?.width ?? 0),
+    ) + 92;
+  const height =
+    Math.max(
+      nodeHeight,
+      ...nodes.map((node) => sizes.get(node.id)?.height ?? 0),
+    ) + 75;
+  const columns = Math.max(
+    1,
+    Math.min(
+      nodes.length,
+      Math.round(
+        Math.sqrt((nodes.length * Math.max(0.4, aspect) * height) / width),
+      ),
+    ),
+  );
+  return new Map(
+    nodes.map((node, index) => [
+      node.id,
+      {
+        x: 40 + (index % columns) * width,
+        y: 40 + Math.floor(index / columns) * height,
+      },
+    ]),
+  );
+}
+
 function shifted(positions: Map<number, Position>, x: number, y: number) {
   return new Map(
     [...positions].map(([id, start]) => [
@@ -118,6 +153,8 @@ export function DesignCanvas({
   onOpen,
   onActivate,
   previewNodes = false,
+  databaseNeighborhood = false,
+  getDatabaseDetailHref,
   viewScope = "fixed",
   editor,
 }: {
@@ -128,7 +165,7 @@ export function DesignCanvas({
   onSelect: (id: number, multiple: boolean) => void;
   onEdge: (edge: DesignEdge) => void;
   onConnect?: (sourceId: number, targetId?: number) => void;
-  onPlace: (positions: PlacementInput[]) => void;
+  onPlace: (positions: PlacementInput[]) => void | Promise<unknown>;
   onAdd?: (position?: Position) => void;
   canEdit: boolean;
   busy: boolean;
@@ -143,6 +180,8 @@ export function DesignCanvas({
   onActivate?: (id: number) => boolean;
   previewNodes?: boolean;
   viewScope?: string;
+  databaseNeighborhood?: boolean;
+  getDatabaseDetailHref?: (id: number) => string;
   editor?: {
     mode: "select" | "pan" | "connect";
     trackpad: boolean;
@@ -199,17 +238,17 @@ export function DesignCanvas({
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
   const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    screenDiagram && !isEditor ? projectId : 0,
+    !isEditor && !historical ? projectId : 0,
     `zoom:${viewScope}`,
     1,
   );
   const [localZoom, setLocalZoom] = useState(1);
-  const legacyZoom = screenDiagram
-    ? Math.min(1.8, Math.max(0.2, zoomPreference))
-    : localZoom;
-  const setZoom = screenDiagram ? saveZoom : setLocalZoom;
+  const legacyZoom = historical
+    ? localZoom
+    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
+  const setZoom = historical ? setLocalZoom : saveZoom;
   const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    screenDiagram && !isEditor ? projectId : 0,
+    !isEditor && !historical ? projectId : 0,
     `pan:${viewScope}`,
     "0,0",
   );
@@ -238,6 +277,15 @@ export function DesignCanvas({
     route: ManualRoute;
   }>();
   const [previousLayout, setPreviousLayout] = useState<Map<number, Position>>();
+  const [arrangement, setArrangement] = useState<{
+    before: Map<number, Position>;
+    preview: Map<number, Position>;
+  }>();
+  const [fitCenter, setFitCenter] = useState<Position>();
+  const [fitOffset, setFitOffset] = useState<Position>({ x: 0, y: 0 });
+  const fitRequest = useRef<number>(0);
+  const storedOffset = useRef<Position>({ x: 0, y: 0 });
+  useEffect(() => () => cancelAnimationFrame(fitRequest.current), []);
   const routeDrag = useRef<{
     index: number;
     route: ManualRoute;
@@ -364,6 +412,10 @@ export function DesignCanvas({
         : undefined,
     [defaults, nodes, sizes, vertical],
   );
+  const databaseDefaults = useMemo(
+    () => (screenDiagram ? undefined : databaseGrid(nodes, sizes, 1.65)),
+    [nodes, screenDiagram, sizes],
+  );
   const positions = useMemo(
     () =>
       resolved?.placed ??
@@ -372,21 +424,26 @@ export function DesignCanvas({
           node.id,
           {
             ...sizes.get(node.id)!,
-            ...(node.placement ?? defaultPosition(index)),
+            ...(node.placement ??
+              databaseDefaults?.get(node.id) ??
+              defaultPosition(index)),
           },
         ]),
       ),
-    [resolved, nodes, sizes],
+    [resolved, nodes, sizes, databaseDefaults],
   );
   const detailHref = (node: DiagramNode) => {
     const href = specificationHref(projectId, node.id);
-    return historical ? `${href}?tab=history&version=${node.version}` : href;
+    return historical
+      ? `${href}?tab=history&version=${node.version}`
+      : (getDatabaseDetailHref?.(node.id) ?? href);
   };
   const selectedNode =
     selected.size === 1 && nodes.find((node) => selected.has(node.id));
   const point = useCallback(
     (id: number): Position => {
-      const start = positions.get(id) ?? defaultPosition(0);
+      const start =
+        arrangement?.preview.get(id) ?? positions.get(id) ?? defaultPosition(0);
       return offset?.ids.has(id)
         ? {
             x: Math.max(0, start.x + offset.x),
@@ -394,7 +451,7 @@ export function DesignCanvas({
           }
         : start;
     },
-    [offset, positions],
+    [offset, positions, arrangement],
   );
   const width = Math.max(
     780,
@@ -404,18 +461,47 @@ export function DesignCanvas({
     520,
     ...nodes.map((node) => point(node.id).y + sizes.get(node.id)!.height + 88),
   );
-  const save = (entries: Iterable<[number, Position]>) => {
+  const placementInputs = (entries: Iterable<[number, Position]>) => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
-    const values = Array.from(entries, ([specification_id, { x, y }]) => ({
+    return Array.from(entries, ([specification_id, { x, y }]) => ({
       x,
       y,
       specification_id,
       version: byId.get(specification_id)?.placement?.version ?? 0,
     }));
-    if (values.length) onPlace(values);
   };
+  const save = (entries: Iterable<[number, Position]>) => {
+    const values = placementInputs(entries);
+    if (values.length)
+      void Promise.resolve(onPlace(values)).catch(() =>
+        setLayoutError("配置を保存できませんでした。"),
+      );
+  };
+  async function saveArrangement(undo = false) {
+    const target = undo ? previousLayout : arrangement?.preview;
+    if (!target || !target.size) return;
+    setLayoutError(undefined);
+    try {
+      await onPlace(placementInputs(target));
+      if (undo) setPreviousLayout(undefined);
+      else {
+        setPreviousLayout(arrangement?.before);
+        setArrangement(undefined);
+      }
+    } catch {
+      setLayoutError(
+        "配置を保存できませんでした。表示を確認して再試行してください。",
+      );
+    }
+  }
   function start(event: PointerEvent<HTMLButtonElement>, node: DiagramNode) {
-    if (event.button !== 0 || busy || !canEdit || referenceIds.has(node.id))
+    if (
+      event.button !== 0 ||
+      busy ||
+      arrangement ||
+      !canEdit ||
+      referenceIds.has(node.id)
+    )
       return;
     event.stopPropagation();
     setLayoutError(undefined);
@@ -470,7 +556,7 @@ export function DesignCanvas({
       ArrowDown: { x: 0, y: step },
     };
     const delta = movement[event.key];
-    if (!delta || busy) return;
+    if (!delta || busy || arrangement) return;
     event.preventDefault();
     const previous = point(node.id);
     const next = shifted(new Map([[node.id, previous]]), delta.x, delta.y);
@@ -524,9 +610,53 @@ export function DesignCanvas({
     )
       onConnect?.(drag.sourceId, target);
   }
+  const fitDatabase = (mode: "all" | "selected" | "around") => {
+    const area = viewport.current;
+    if (!area) return;
+    const ids = new Set(selected);
+    if (mode === "around")
+      for (const edge of edges) {
+        if (selected.has(edge.source_id) || selected.has(edge.target_id)) {
+          ids.add(edge.source_id);
+          ids.add(edge.target_id);
+        }
+      }
+    const list = [...rectangles]
+      .filter(([id]) => mode === "all" || ids.has(id))
+      .map(([, rect]) => rect);
+    if (!list.length) return;
+    const x = Math.min(...list.map((rect) => rect.x));
+    const y = Math.min(...list.map((rect) => rect.y));
+    const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
+    const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
+    const next = Math.max(
+      0.08,
+      Math.min(1, (area.clientWidth - 40) / w, (area.clientHeight - 40) / h),
+    );
+    setZoom(next);
+    const center = { x: x + w / 2, y: y + h / 2 };
+    const origin = {
+      x: Math.max(0, area.clientWidth / 2 - center.x * next),
+      y: Math.max(0, area.clientHeight / 2 - center.y * next),
+    };
+    storedOffset.current = origin;
+    setFitOffset(origin);
+    setFitCenter(center);
+    cancelAnimationFrame(fitRequest.current);
+    fitRequest.current = requestAnimationFrame(() => {
+      area.scrollTo(
+        center.x * next + origin.x - area.clientWidth / 2,
+        center.y * next + origin.y - area.clientHeight / 2,
+      );
+    });
+  };
   const fit = () => {
     if (isEditor) {
       navigation.fit();
+      return;
+    }
+    if (!screenDiagram) {
+      fitDatabase("all");
       return;
     }
     const area = viewport.current;
@@ -678,6 +808,16 @@ export function DesignCanvas({
     editor?.trackpad ?? false,
   );
   const zoom = editor ? navigation.view.zoom : legacyZoom;
+  useLayoutEffect(() => {
+    const area = viewport.current;
+    if (!screenDiagram && fitCenter && area) {
+      const origin = storedOffset.current;
+      area.scrollTo(
+        fitCenter.x * zoom + origin.x - area.clientWidth / 2,
+        fitCenter.y * zoom + origin.y - area.clientHeight / 2,
+      );
+    }
+  }, [fitCenter, screenDiagram, zoom]);
   const { ready, reveal } = navigation;
   const focus = editor?.focus;
   const edgeFocus = editor?.edgeFocus;
@@ -1115,7 +1255,10 @@ export function DesignCanvas({
           size="sm"
           aria-label="自動整列"
           disabled={
-            busy || !nodes.length || nodes.length - referenceIds.size > 100
+            busy ||
+            Boolean(arrangement) ||
+            !nodes.length ||
+            nodes.length - referenceIds.size > 100
           }
           title={
             screenDiagram
@@ -1124,6 +1267,37 @@ export function DesignCanvas({
           }
           onClick={() => {
             const editable = nodes.filter((node) => !referenceIds.has(node.id));
+            if (!screenDiagram) {
+              const area = viewport.current;
+              const proposed = databaseGrid(
+                editable,
+                sizes,
+                area ? area.clientWidth / area.clientHeight : 1.65,
+              );
+              const fixed = new Map(
+                [...referenceIds].flatMap((id) =>
+                  positions.has(id) ? [[id, point(id)] as const] : [],
+                ),
+              );
+              const safe = resolveScreenPositions(
+                sizes,
+                proposed,
+                fixed,
+                false,
+              ).placed;
+              setArrangement({
+                before: new Map(
+                  editable.map((node) => [node.id, point(node.id)]),
+                ),
+                preview: new Map(
+                  editable.map((node) => [
+                    node.id,
+                    safe.get(node.id) ?? proposed.get(node.id)!,
+                  ]),
+                ),
+              });
+              return;
+            }
             setPreviousLayout(
               new Map(editable.map((node) => [node.id, point(node.id)])),
             );
@@ -1152,10 +1326,31 @@ export function DesignCanvas({
               <LayoutGridIcon />
               <span className="hidden sm:inline">自動整列</span>
             </>
-          ) : (
+          ) : screenDiagram ? (
             "自動整列"
+          ) : (
+            "整列をプレビュー"
           )}
         </Button>
+      )}
+      {arrangement && (
+        <>
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() => void saveArrangement()}
+          >
+            整列を適用
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setArrangement(undefined)}
+          >
+            整列を取消
+          </Button>
+        </>
       )}
       {canEdit && previousLayout && (
         <Button
@@ -1165,6 +1360,10 @@ export function DesignCanvas({
           title="整列を元に戻す"
           disabled={busy}
           onClick={() => {
+            if (!screenDiagram) {
+              void saveArrangement(true);
+              return;
+            }
             save(previousLayout);
             setPreviousLayout(undefined);
           }}
@@ -1201,7 +1400,7 @@ export function DesignCanvas({
         aria-label="設計図キャンバス"
         tabIndex={0}
         onScroll={
-          screenDiagram && !editor
+          !editor && !historical
             ? (event) => {
                 const area = event.currentTarget;
                 clearTimeout(releaseScroll.current);
@@ -1322,7 +1521,12 @@ export function DesignCanvas({
         <div
           className={editor ? "contents" : "relative"}
           style={
-            editor ? undefined : { width: width * zoom, height: height * zoom }
+            editor
+              ? undefined
+              : {
+                  width: width * zoom + fitOffset.x,
+                  height: height * zoom + fitOffset.y,
+                }
           }
         >
           <div
@@ -1341,7 +1545,11 @@ export function DesignCanvas({
                     transform: `translate(${navigation.view.x}px, ${navigation.view.y}px) scale(${zoom})`,
                     visibility: ready ? undefined : "hidden",
                   }
-                : { width, height, transform: `scale(${zoom})` }
+                : {
+                    width,
+                    height,
+                    transform: `translate(${fitOffset.x}px, ${fitOffset.y}px) scale(${zoom})`,
+                  }
             }
             onPointerDown={(event) => {
               const area = viewport.current;
@@ -1504,35 +1712,66 @@ export function DesignCanvas({
               {!screenDiagram &&
                 [...parallelEdges.values()].flatMap((parallel) =>
                   parallel.map((edge, index) => {
-                    const from = point(edge.source_id);
-                    const to = point(edge.target_id);
+                    const from = rectangles.get(edge.source_id)!;
+                    const to = rectangles.get(edge.target_id)!;
+                    const active =
+                      selectedEdge && edgeKey(selectedEdge) === edgeKey(edge);
                     const related =
                       selected.has(edge.source_id) ||
                       selected.has(edge.target_id);
-                    const curve = (index - (parallel.length - 1) / 2) * 18;
+                    const lane = Math.round(
+                      (index - (parallel.length - 1) / 2) * 12,
+                    );
+                    const routed =
+                      databaseNeighborhood && connections.length <= 45
+                        ? routeConnection(from, to, obstacles, { lane })?.points
+                        : undefined;
                     const forward = to.x >= from.x;
-                    const sourceX = from.x + (forward ? nodeWidth : 0);
-                    const sourceY = from.y + 36;
-                    const targetX = to.x + (forward ? 0 : nodeWidth);
-                    const targetY = to.y + 36;
-                    const direction = forward ? 1 : -1;
-                    const d =
-                      edge.source_id === edge.target_id
-                        ? `M ${sourceX} ${sourceY} C ${sourceX + 112 + curve} ${sourceY - 110}, ${targetX - 112 - curve} ${targetY - 110}, ${targetX} ${targetY}`
-                        : `M ${sourceX} ${sourceY} C ${sourceX + 64 * direction} ${sourceY + curve}, ${targetX - 64 * direction} ${targetY + curve}, ${targetX} ${targetY}`;
+                    const x1 = from.x + (forward ? nodeWidth : 0);
+                    const x2 = to.x + (forward ? 0 : nodeWidth);
+                    const y1 = from.y + 34 + lane;
+                    const y2 = to.y + 34 + lane;
+                    const middle = (x1 + x2) / 2 + lane;
+                    const path = routed
+                      ? polylinePath(routed)
+                      : edge.source_id === edge.target_id
+                        ? `M ${from.x + nodeWidth} ${y1} h ${28 + lane} V ${from.y - 20 - lane} H ${from.x + nodeWidth / 2} V ${from.y}`
+                        : `M ${x1} ${y1} H ${middle} V ${y2} H ${x2}`;
                     return (
-                      <path
-                        key={edge.id}
-                        d={d}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={related ? 2.5 : 1.4}
-                        className={cn(related && "text-primary")}
-                        strokeDasharray={
-                          edge.kind === "logical" ? "5 4" : undefined
-                        }
-                        markerEnd={`url(#${markerId})`}
-                      />
+                      <g
+                        key={edgeKey(edge)}
+                        className={cn(
+                          active && "text-primary",
+                          !active &&
+                            selected.size > 0 &&
+                            !related &&
+                            "opacity-20",
+                        )}
+                      >
+                        <title>{edge.name}</title>
+                        <path
+                          data-db-edge-id={edge.id}
+                          d={path}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={active ? 3 : related ? 2 : 1.3}
+                          strokeDasharray={
+                            edge.kind === "logical" ? "5 4" : undefined
+                          }
+                          markerEnd={`url(#${markerId})`}
+                        />
+                        <path
+                          d={path}
+                          fill="none"
+                          stroke="transparent"
+                          strokeWidth={10}
+                          className="pointer-events-auto cursor-pointer"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onEdge(edge);
+                          }}
+                        />
+                      </g>
                     );
                   }),
                 )}
@@ -2110,6 +2349,26 @@ export function DesignCanvas({
               "全体表示"
             )}
           </Button>
+          {!editor && !screenDiagram && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!selected.size}
+                onClick={() => fitDatabase("selected")}
+              >
+                選択にフィット
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!selected.size}
+                onClick={() => fitDatabase("around")}
+              >
+                周辺にフィット
+              </Button>
+            </>
+          )}
           {!editor && arrange}
         </div>
         {editor ? (
@@ -2119,7 +2378,7 @@ export function DesignCanvas({
             {visibleEdgeKeys.size} 遷移
             {referenceIds.size > 0 && `（参照 ${referenceIds.size}）`}
           </span>
-        ) : (
+        ) : screenDiagram ? (
           <div
             className="flex min-w-0 items-center gap-1 overflow-x-auto"
             aria-label="接続線を選択"
@@ -2145,6 +2404,10 @@ export function DesignCanvas({
               </Button>
             )}
           </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            {nodes.length}テーブル · {connections.length}接続
+          </span>
         )}
         {!editor && screenDiagram && connections.length > 0 && (
           <details className="min-w-0 text-xs">

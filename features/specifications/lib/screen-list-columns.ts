@@ -1,13 +1,13 @@
 export const screenColumns = {
   id: { label: "画面ID", width: 110 },
-  title: { label: "画面名", width: 280 },
+  title: { label: "画面名", width: 230 },
   screen_kind: { label: "画面種別", width: 130 },
+  route: { label: "URL・識別子", width: 205 },
   groups: { label: "機能グループ", width: 160 },
   related_apis: { label: "関連API", width: 90 },
   pending_count: { label: "未確定事項", width: 100 },
   assignee: { label: "担当者", width: 140 },
   status: { label: "レビュー・承認状態", width: 150 },
-  route: { label: "URL・識別子", width: 250 },
   related_requirements: { label: "関連要件", width: 100 },
   field_count: { label: "項目数", width: 80 },
   updated_at: { label: "更新日時", width: 160 },
@@ -18,7 +18,6 @@ export const screenColumnIds = Object.keys(screenColumns) as ScreenColumn[];
 export const defaultScreenColumns = {
   order: screenColumnIds,
   hidden: [
-    "route",
     "related_requirements",
     "field_count",
     "updated_at",
@@ -113,13 +112,13 @@ export function layoutScreenColumns(
       capacity -= room;
     }
   }
-  const flexible = (["title", "groups"] as const).filter(
+  const flexible = (["title", "route"] as const).filter(
     (id) => widths.has(id) && overrides[id] === undefined,
   );
   if (surplus && flexible.length === 2) {
     const titleExtra = Math.round((surplus * 2) / 3);
     widths.set("title", screenColumns.title.width + titleExtra);
-    widths.set("groups", screenColumns.groups.width + surplus - titleExtra);
+    widths.set("route", screenColumns.route.width + surplus - titleExtra);
   } else if (surplus) {
     const target =
       flexible[0] ?? visible.find((id) => overrides[id] === undefined);
