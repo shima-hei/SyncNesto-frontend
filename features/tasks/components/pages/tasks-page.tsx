@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  WorkspaceFrame,
+  WorkspaceToolbar,
+} from "@/components/shared/layout/workspace-frame";
 import { useTaskTypes } from "../../hooks/use-task-types";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
@@ -338,11 +342,14 @@ export function TasksPage({ projectId }: TasksPageProps) {
     }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <WorkspaceFrame
+      template={activeTab === "board" ? "workspace" : "collection"}
+      contentClassName="gap-4"
+    >
       <OverviewReturn projectId={projectId} />
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">タスク</h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <WorkspaceToolbar label="タスクの操作">
           <Button asChild variant="outline" size="sm">
             <Link
               href={planningHref}
@@ -377,7 +384,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
               </Link>
             </Button>
           )}
-        </div>
+        </WorkspaceToolbar>
       </header>
 
       {activeTab !== "list" ? (
@@ -685,6 +692,6 @@ export function TasksPage({ projectId }: TasksPageProps) {
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </WorkspaceFrame>
   );
 }

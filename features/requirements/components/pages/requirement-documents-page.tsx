@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
@@ -81,7 +82,7 @@ export function RequirementDocumentsPage({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <WorkspaceFrame template="collection">
       <PageHeader
         title="要件定義"
         description="プロジェクトの要件定義書と要件を管理します。"
@@ -174,6 +175,6 @@ export function RequirementDocumentsPage({
           )}
         </>
       )}
-    </div>
+    </WorkspaceFrame>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canManageProjectMembers } from "@/features/auth/utils/authorization";
@@ -26,12 +27,12 @@ export function ProjectNavigationPage({ projectId }: { projectId: number }) {
     );
   }
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <WorkspaceFrame template="settings">
       <PageHeader
         title="案件メニュー設定"
         description="この案件で共通の表示順と表示位置を変更します。各画面のアクセス権限は従来どおり適用されます。"
       />
       <ProjectNavigationSettings project={project} />
-    </div>
+    </WorkspaceFrame>
   );
 }
