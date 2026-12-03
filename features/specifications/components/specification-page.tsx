@@ -17,6 +17,7 @@ import { ArtifactReleaseLink } from "@/features/artifact-releases/components/art
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { SaveStatus } from "@/components/shared/forms/save-status";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
@@ -871,22 +872,13 @@ function DesignEditor({
             >
               版 {row.version} · {statusLabels[row.status]}
             </Badge>
-            <span
-              className="shrink-0 text-xs text-muted-foreground"
-              role="status"
-            >
-              {!canEdit
-                ? "閲覧専用"
-                : saved.isPending
-                  ? "保存中"
-                  : conflict
-                    ? "版の競合"
-                    : saved.error
-                      ? "保存失敗"
-                      : dirty
-                        ? "未保存"
-                        : "保存済み"}
-            </span>
+            <SaveStatus
+              readOnly={!canEdit}
+              saving={saved.isPending}
+              conflict={Boolean(conflict)}
+              failed={Boolean(saved.error)}
+              dirty={dirty}
+            />
             {canEdit &&
               row.kind !== "screen" &&
               !definitionEditing &&

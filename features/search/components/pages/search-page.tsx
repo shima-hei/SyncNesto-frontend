@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -31,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { searchResourcesSearchGet as searchResources } from "@/lib/api/generated/search/search";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import {
   matchingParts,
@@ -58,7 +58,7 @@ function MatchText({ text, q }: { text: string; q: string }) {
 export function SearchPage({ state }: { state: SearchState }) {
   const router = useRouter();
   const { tenant } = useTenant();
-  const [input, setInput] = useState(state.q);
+  const [input, setInput] = useListSearchInput(state.q);
   const query = useQuery({
     queryKey: ["resource-search", tenant?.id, state],
     queryFn: ({ signal }) =>
@@ -146,6 +146,7 @@ export function SearchPage({ state }: { state: SearchState }) {
         <EmptyState message="キーワードを入力して検索してください。日本語の本文や業務コードでも探せます。" />
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
           resourceName="検索結果"
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}
@@ -162,7 +163,7 @@ export function SearchPage({ state }: { state: SearchState }) {
               : `「${state.q}」の検索結果：${query.data?.total ?? 0}件`}
           </p>
           {query.isPending ? (
-            <TableListSkeleton widths={["w-48", "w-28"]} />
+            <TableListSkeleton message="" widths={["w-48", "w-28"]} />
           ) : (
             <Table className="table-fixed">
               <TableHeader>

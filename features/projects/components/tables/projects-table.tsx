@@ -1,6 +1,7 @@
 "use client";
 
 import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import {
@@ -20,12 +21,14 @@ type ProjectsTableProps = {
   projects: ProjectListItem[];
   isLoading: boolean;
   detailBasePath: string;
+  emptyMessage: string;
 };
 
 export function ProjectsTable({
   projects,
   isLoading,
   detailBasePath,
+  emptyMessage,
 }: ProjectsTableProps) {
   if (isLoading) {
     return <TableListSkeleton widths={["w-48", "w-24", "w-20", "w-28"]} />;
@@ -48,14 +51,13 @@ export function ProjectsTable({
             const href = `${detailBasePath}/${project.id}`;
 
             return (
-              <ClickableTableRow key={project.id} href={href}>
+              <ClickableTableRow key={project.id} href={href} hasDetailLink>
                 <TableCell>
-                  <div className="flex min-w-64 flex-col">
-                    <span className="truncate font-medium">{project.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {project.project_code}
-                    </span>
-                  </div>
+                  <TableDetailLink
+                    href={href}
+                    label={project.name}
+                    secondary={project.project_code}
+                  />
                 </TableCell>
                 <TableCell>
                   <ProjectStatusBadge status={project.status} />
@@ -67,10 +69,7 @@ export function ProjectsTable({
             );
           })
         ) : (
-          <TableEmptyRow
-            colSpan={5}
-            message="条件に一致するプロジェクトがありません。"
-          />
+          <TableEmptyRow colSpan={5} message={emptyMessage} />
         )}
       </TableBody>
     </Table>

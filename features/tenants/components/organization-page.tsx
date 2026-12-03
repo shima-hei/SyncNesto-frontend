@@ -6,11 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
+import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   Dialog,
@@ -128,10 +130,12 @@ function OrganizationContent() {
             </div>
           </div>
           {members.isPending ? (
-            <Skeleton className="h-40" />
+            <TableListSkeleton avatar />
           ) : members.isError ? (
             <DataLoadError
+              error={members.error}
               resourceName="メンバー"
+              isRetrying={members.isFetching}
               onRetry={() => void members.refetch()}
             />
           ) : (
@@ -146,13 +150,24 @@ function OrganizationContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {!members.data.length && (
+                  <TableEmptyRow
+                    colSpan={5}
+                    message="組織メンバーはまだ登録されていません。"
+                  />
+                )}
                 {members.data.map((member) => (
                   <TableRow key={member.id}>
                     <TableCell>
-                      <p>{member.display_name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {member.email}
-                      </p>
+                      <div className="flex max-w-64 flex-col">
+                        <UserDisplay name={member.display_name} truncate />
+                        <span
+                          className="truncate text-xs text-muted-foreground"
+                          title={member.email}
+                        >
+                          {member.email}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       {[member.department, member.position]
