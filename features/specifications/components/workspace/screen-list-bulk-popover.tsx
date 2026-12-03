@@ -40,7 +40,7 @@ import {
   type ScreenListFailure,
 } from "../../lib/screen-list-bulk";
 import { specificationCode } from "../../lib/specification";
-import { createScreenListGroup } from "../../lib/workspace";
+import { createScreenListGroup, readScreenRows } from "../../lib/workspace";
 import { ScreenOwnerOptions } from "./screen-list-popovers";
 
 type Props = {
@@ -141,6 +141,9 @@ function BulkFields({
   const [error, setError] = useState<Error>();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState<ScreenListFailure[]>([]);
+  const unresolved = failed.filter((item) => item.unknown);
+  const retryable = failed.filter((item) => !item.unknown);
+  const [checkError, setCheckError] = useState<string>();
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const uncertain = isUncertainScreenSave(error);
   const createRequest = useRef<ScreenListGroupCreate>(undefined);
@@ -183,24 +186,119 @@ function BulkFields({
         )
       : 0;
   const tooMany = edits.some((edit) => (edit.group_ids?.length ?? 0) > 40);
-  const run = async (requests: ScreenListBatch[]) => {
+  function editFor(row: ScreenListRow) {
+    if (!group) {
+      return owner !== undefined
+        ? { id: row.id, version: row.version, assignee_id: owner }
+        : undefined;
+    }
+    if (!chosen) return;
+    const before = row.groups.map((item) => item.id);
+    return {
+      id: row.id,
+      version: row.version,
+      group_ids: replace ? [chosen] : [...new Set([...before, chosen])],
+    };
+  }
+  async function readFailed(items: ScreenListFailure[]) {
+    const ids = items.flatMap((item) => item.request.edits[0]?.id ?? []);
+    const loaded: ScreenListRow[] = [];
+    for (let start = 0; start < ids.length; start += 100) {
+      loaded.push(
+        ...(await readScreenRows(projectId, {
+          ids: ids.slice(start, start + 100),
+        })),
+      );
+    }
+    return new Map(loaded.map((item) => [item.id, item]));
+  }
+  async function reconcile() {
+    if (busy.current || !unresolved.length) return;
+    busy.current = true;
+    setPending(true);
+    setBusy(true);
+    setCheckError(undefined);
+    try {
+      const current = await readFailed(unresolved);
+      const confirmed = [...savedIds];
+      const remaining = failed.flatMap((item) => {
+        if (!item.unknown) return [item];
+        const edit = item.request.edits[0];
+        if (!edit?.id || !edit.version) return [item];
+        const actual = current.get(edit.id);
+        if (!actual) return [item];
+        const groups = actual.groups.map((entry) => entry.id);
+        const matches = edit.group_ids
+          ? groups.length === edit.group_ids.length &&
+            groups.every((id) => edit.group_ids?.includes(id))
+          : (actual.assignee?.id ?? null) === edit.assignee_id;
+        if (actual.version > edit.version && matches) {
+          confirmed.push(actual.id);
+          return [];
+        }
+        if (actual.version === edit.version) {
+          return [
+            {
+              ...item,
+              unknown: false,
+              message: "保存前の版を確認しました。同じ要求で再試行できます。",
+            },
+          ];
+        }
+        return [item];
+      });
+      setSavedIds(confirmed);
+      setFailed(remaining);
+      await onProgress(
+        confirmed.length,
+        remaining.map((item) => item.request.edits[0].id!),
+      );
+      if (!remaining.length) {
+        close();
+        requestAnimationFrame(focusFallback);
+      }
+    } catch {
+      setCheckError("現在の版を照合できませんでした。");
+    } finally {
+      busy.current = false;
+      setPending(false);
+      setBusy(false);
+    }
+  }
+  const run = async (requests: ScreenListBatch[], refreshConflicts = false) => {
     if (busy.current || !requests.length) return;
     busy.current = true;
     setPending(true);
     setBusy(true);
+    setCheckError(undefined);
     try {
+      if (refreshConflicts) {
+        const conflicts = retryable.filter((item) => item.status === 409);
+        const latest = await readFailed(conflicts);
+        requests = requests.map((request) => {
+          const original = request.edits[0];
+          const current = original.id ? latest.get(original.id) : undefined;
+          const next = current && editFor(current);
+          return next
+            ? { request_id: crypto.randomUUID(), edits: [next] }
+            : request;
+        });
+      }
       const result = await saveScreenListRows(projectId, requests);
-      setFailed(result.failed);
+      const failures = [...unresolved, ...result.failed];
+      setFailed(failures);
       const confirmed = [...savedIds, ...result.savedIds];
       setSavedIds(confirmed);
       await onProgress(
         confirmed.length,
-        result.failed.map((item) => item.request.edits[0].id!),
+        failures.map((item) => item.request.edits[0].id!),
       );
-      if (!result.failed.length) {
+      if (!failures.length) {
         close();
         requestAnimationFrame(focusFallback);
       }
+    } catch {
+      setCheckError("再試行する画面の版を取得できませんでした。");
     } finally {
       busy.current = false;
       setPending(false);
@@ -474,7 +572,8 @@ function BulkFields({
       {!!failed.length && (
         <div role="alert" className="flex flex-col gap-1 text-xs">
           <strong>
-            成功 {savedIds.length}件 / 失敗 {failed.length}件
+            成功 {savedIds.length}件 / 失敗 {retryable.length}件 / 不明{" "}
+            {unresolved.length}件
           </strong>
           {!!savedIds.length && (
             <details>
@@ -493,17 +592,36 @@ function BulkFields({
                   id: item.request.edits[0].id!,
                   kind: "screen",
                 })}{" "}
-                {item.message}
+                {item.unknown
+                  ? "結果不明。保存済みの版を照合してください。"
+                  : item.message}
               </li>
             ))}
           </ul>
         </div>
+      )}
+      {checkError && (
+        <p role="alert" className="text-xs text-destructive">
+          {checkError}
+        </p>
+      )}
+      {!!unresolved.length && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() => void reconcile()}
+        >
+          結果を照合
+        </Button>
       )}
       <Button
         type="button"
         size="sm"
         disabled={
           pending ||
+          (failed.length > 0 && retryable.length === 0) ||
           (!failed.length &&
             (!edits.length ||
               tooMany ||
@@ -513,11 +631,12 @@ function BulkFields({
         onClick={() =>
           void run(
             failed.length
-              ? failed.map((item) => item.request)
+              ? retryable.map((item) => item.request)
               : edits.map((edit) => ({
                   request_id: crypto.randomUUID(),
                   edits: [edit],
                 })),
+            failed.length > 0,
           )
         }
       >

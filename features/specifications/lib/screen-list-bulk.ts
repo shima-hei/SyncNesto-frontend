@@ -6,6 +6,7 @@ export type ScreenListFailure = {
   request: ScreenListBatch;
   message: string;
   status?: number;
+  unknown: boolean;
 };
 
 export function isUncertainScreenSave(error: Error | undefined) {
@@ -34,6 +35,9 @@ export async function saveScreenListRows(
       failed.push({
         request,
         status: error instanceof ApiError ? error.status : undefined,
+        unknown: isUncertainScreenSave(
+          error instanceof Error ? error : new Error(),
+        ),
         message:
           error instanceof Error ? error.message : "保存できませんでした。",
       });
