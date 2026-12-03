@@ -68,7 +68,25 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 }
 
 const proxyRequest = async (request: NextRequest, context: RouteContext) => {
-  const upstreamPath = await getUpstreamPath(context);
+  const { path: segments } = await context.params;
+  const versionPrefix = segments[0] === "v1" ? "/v1" : "";
+  const apiSegments = versionPrefix ? segments.slice(1) : segments;
+  if (
+    versionPrefix &&
+    apiSegments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        /[/\\]/.test(segment),
+    )
+  ) {
+    return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
+  const upstreamPath = `/${apiSegments.join("/")}`;
+  const forwardPath = versionPrefix
+    ? `${versionPrefix}/${apiSegments.map(encodeURIComponent).join("/")}`
+    : upstreamPath;
   const privatePublication =
     /^\/projects\/[^/]+\/(?:requirement-verification-plans|requirement-verification-requests|requirement-verdicts)(?:\/|$)/.test(
       upstreamPath,
@@ -89,10 +107,12 @@ const proxyRequest = async (request: NextRequest, context: RouteContext) => {
     upstreamPath === "/shared/publications" ||
     upstreamPath.startsWith("/shared/publications/") ||
     upstreamPath.startsWith("/guest-invitations/");
-  if (!privatePublication) return proxyUpstream(request, upstreamPath);
+  if (!privatePublication) {
+    return proxyUpstream(request, upstreamPath, forwardPath);
+  }
   let response: NextResponse;
   try {
-    response = await proxyUpstream(request, upstreamPath);
+    response = await proxyUpstream(request, upstreamPath, forwardPath);
   } catch {
     response = NextResponse.json(
       { message: "Service unavailable", code: "SERVICE_UNAVAILABLE" },
@@ -104,7 +124,11 @@ const proxyRequest = async (request: NextRequest, context: RouteContext) => {
   return response;
 };
 
-const proxyUpstream = async (request: NextRequest, upstreamPath: string) => {
+const proxyUpstream = async (
+  request: NextRequest,
+  upstreamPath: string,
+  forwardPath: string,
+) => {
   if (!isAllowedPath(upstreamPath)) {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
   }
@@ -128,7 +152,7 @@ const proxyUpstream = async (request: NextRequest, upstreamPath: string) => {
     );
   }
 
-  const upstreamUrl = getUpstreamUrl(upstreamPath, request.nextUrl.search);
+  const upstreamUrl = getUpstreamUrl(forwardPath, request.nextUrl.search);
   let upstreamHeaders: Headers;
   try {
     upstreamHeaders = getUpstreamRequestHeaders(request);
@@ -156,12 +180,6 @@ const proxyUpstream = async (request: NextRequest, upstreamPath: string) => {
   });
 
   return createProxyResponse(upstreamResponse);
-};
-
-const getUpstreamPath = async (context: RouteContext) => {
-  const { path } = await context.params;
-
-  return `/${path.join("/")}`;
 };
 
 const isAllowedPath = (path: string) => {

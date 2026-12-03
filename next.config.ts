@@ -36,10 +36,15 @@ const nextConfig: NextConfig = {
         "/api/shared/publications/:path*",
         "/api/projects/:projectId/artifact-publications/:path*",
         "/api/projects/:projectId/guest-participations/:path*",
-      ].map((source) => ({
-        source,
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-      })),
+      ].flatMap((source) => {
+        const sources = source.startsWith("/api/")
+          ? [source, source.replace("/api/", "/api/v1/")]
+          : [source];
+        return sources.map((path) => ({
+          source: path,
+          headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+        }));
+      }),
     ];
   },
 };

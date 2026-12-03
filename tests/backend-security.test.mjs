@@ -45,6 +45,39 @@ new Function("require", "module", "exports", routeSource)(
   route.exports,
 );
 
+test("v1は既存の判定を使い、版付きパスとクエリを上流へ渡す", async () => {
+  const oldFetch = globalThis.fetch;
+  const apiSegments = ["projects", "7", "requirement-schedule"];
+  const apiPath = `/${apiSegments.join("/")}`;
+  try {
+    for (const version of ["", "v1"]) {
+      const path = version ? [version, ...apiSegments] : apiSegments;
+      const pathname = version ? `/${version}${apiPath}` : apiPath;
+      globalThis.fetch = async (url, options) => {
+        assert.equal(url.pathname, pathname);
+        assert.equal(url.search, "?date=2026-12-03");
+        assert.equal(options.headers.get("Cookie"), "access_token=jwt");
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 });
+      };
+
+      const response = await route.exports.GET(
+        {
+          method: "GET",
+          nextUrl: new URL(
+            `https://front.example/api${pathname}?date=2026-12-03`,
+          ),
+          headers: new Headers({ Cookie: "access_token=jwt" }),
+        },
+        { params: Promise.resolve({ path }) },
+      );
+      assert.equal(response.status, 403);
+      assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    }
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
 test("本人メール設定はTenantを外し、本人照合ヘッダーを中継して失敗応答も保存しない", async () => {
   const previous = globalThis.fetch;
   const oldVercel = process.env.VERCEL;
@@ -176,6 +209,11 @@ test("MCP利用資格APIの追加でOAuthや他の連携パスを公開しない
       ["integrations", "other"],
       ["oauth", "token"],
       ["mcp"],
+      ["v1"],
+      ["v1", "internal", "trash", "cleanup"],
+      ["v1", "oauth", "token"],
+      ["v1", "mcp"],
+      ["v2", "projects"],
     ]) {
       const response = await route.exports.GET(
         {
