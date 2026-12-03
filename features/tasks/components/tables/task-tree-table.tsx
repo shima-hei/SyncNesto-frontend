@@ -64,7 +64,7 @@ type Props = {
   onContext: (id: number) => void;
   onMore: (id: number) => void;
   onRetry: (id: number) => void;
-  onCheck: (id: number, checked: boolean) => void;
+  onCheck: (id: number, checked: boolean, range: boolean) => void;
   onCheckAll: (checked: boolean) => void;
 };
 export function TaskTreeTable({
@@ -92,6 +92,7 @@ export function TaskTreeTable({
   const phases = usePlanningPhases(projectId);
   const { usersById } = useTaskUserMap(projectId);
   const moreFocusRef = useRef<number | null>(null);
+  const rangeToggle = useRef(false);
   useLayoutEffect(() => {
     const id = moreFocusRef.current;
     if (id === null || document.querySelector(`[data-tree-more="${id}"]`))
@@ -134,7 +135,7 @@ export function TaskTreeTable({
     >
       <Table className="[&_th]:h-9">
         <TableCaption className="sr-only">
-          タスク一覧。矢印で子タスクを展開し、タスク名で詳細を開きます。
+          タスク一覧。矢印で子タスクを展開し、タスク名で詳細を開きます。Shiftを押しながらチェックすると表示中の行を範囲選択できます。
         </TableCaption>
         <TableHeader>
           <TableRow>
@@ -349,9 +350,26 @@ export function TaskTreeTable({
                         aria-label={`${task.title}を複数選択`}
                         disabled={source !== "match"}
                         checked={selectedIds.includes(task.id)}
-                        onCheckedChange={(value) =>
-                          onCheck(task.id, value === true)
-                        }
+                        onClick={(event) => {
+                          rangeToggle.current = event.shiftKey;
+                        }}
+                        onKeyDown={(event) => {
+                          if (
+                            event.shiftKey &&
+                            (event.key === " " || event.key === "Enter")
+                          ) {
+                            event.preventDefault();
+                            onCheck(
+                              task.id,
+                              !selectedIds.includes(task.id),
+                              true,
+                            );
+                          }
+                        }}
+                        onCheckedChange={(value) => {
+                          onCheck(task.id, value === true, rangeToggle.current);
+                          rangeToggle.current = false;
+                        }}
                       />
                     </TableCell>
                   ) : null}

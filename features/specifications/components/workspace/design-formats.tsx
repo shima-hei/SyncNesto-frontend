@@ -50,6 +50,7 @@ export function DesignFormats({
   );
   const [common, setCommon] = useState(designId ? "dependencies" : "all");
   const [copyState, setCopyState] = useState("");
+  const outputField = useRef<HTMLTextAreaElement>(null);
   const modelCount = useQuery({
     queryKey: [...designKey(projectId), "ddl-model-count", collectionId],
     queryFn: ({ signal }) =>
@@ -244,7 +245,11 @@ export function DesignFormats({
                   await navigator.clipboard.writeText(text);
                   setCopyState("コピーしました");
                 } catch {
-                  setCopyState("コピーできませんでした");
+                  outputField.current?.focus();
+                  outputField.current?.select();
+                  setCopyState(
+                    "出力を選択しました。コピー操作で取り出せます。",
+                  );
                 }
               }}
             >
@@ -281,6 +286,7 @@ export function DesignFormats({
             )}
           </div>
           <Textarea
+            ref={outputField}
             aria-label={`${label}出力`}
             readOnly
             value={text}

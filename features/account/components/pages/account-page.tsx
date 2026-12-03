@@ -3,6 +3,7 @@
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import { formatDateTime } from "@/lib/format/date";
 
@@ -81,6 +82,21 @@ function AccountForm({
         }
       />
 
+      <SectionLinks
+        sections={[
+          { id: "account-profile", name: "プロフィール" },
+          ...(!user.review_access_expires_at
+            ? [{ id: "account-credentials", name: "ログイン情報" }]
+            : []),
+          ...(!user.review_access_expires_at && !user.demo
+            ? [{ id: "account-security", name: "多要素認証" }]
+            : []),
+          ...(mcpEnabled && !user.demo
+            ? [{ id: "account-integrations", name: "外部サービス連携" }]
+            : []),
+        ]}
+      />
+
       {user.review_access_expires_at ? (
         <p className="rounded-md border bg-muted p-4 text-sm">
           公開審査用アカウントです。サンプル組織内で利用できます。 利用期限：
@@ -88,7 +104,12 @@ function AccountForm({
           このアカウントはMFAの対象外で、プロフィール・認証情報は変更できません。
         </p>
       ) : null}
-      <section className="flex flex-col gap-4">
+      <section
+        id="account-profile"
+        tabIndex={-1}
+        aria-label="プロフィール"
+        className="flex scroll-mt-20 flex-col gap-4"
+      >
         {!user.review_access_expires_at ? (
           <AccountAvatarSection user={user} />
         ) : null}
@@ -108,15 +129,38 @@ function AccountForm({
             </div>
             <AccountProfileForm key={user.version} user={user} />
           </section>
-          <AccountCredentialsSection
-            key={`credentials:${user.email}`}
-            user={user}
-          />
-          {!user.demo ? <MfaSecuritySection /> : null}
+          <section
+            id="account-credentials"
+            tabIndex={-1}
+            aria-label="ログイン情報"
+            className="scroll-mt-20"
+          >
+            <AccountCredentialsSection
+              key={`credentials:${user.email}`}
+              user={user}
+            />
+          </section>
+          {!user.demo ? (
+            <section
+              id="account-security"
+              tabIndex={-1}
+              aria-label="多要素認証"
+              className="scroll-mt-20"
+            >
+              <MfaSecuritySection />
+            </section>
+          ) : null}
         </>
       ) : null}
       {mcpEnabled && !user.demo ? (
-        <McpConnections installUrl={mcpInstallUrl} />
+        <section
+          id="account-integrations"
+          tabIndex={-1}
+          aria-label="外部サービス連携"
+          className="scroll-mt-20"
+        >
+          <McpConnections installUrl={mcpInstallUrl} />
+        </section>
       ) : null}
     </div>
   );

@@ -23,6 +23,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  CommentPaneResizeHandle,
+  useCommentPaneWidth,
+} from "@/components/shared/comments/comment-pane-resize";
+import type { CSSProperties } from "react";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,6 +123,9 @@ export function RequirementReviewWorkspace({
   const [decision, setDecision] = useState<ReviewDecision | null>(null);
   const mainContent = useRef<HTMLDivElement>(null);
   const discussion = useRef<HTMLElement>(null);
+  const discussionToggle = useRef<HTMLButtonElement>(null);
+  const discussionOrigin = useRef<HTMLElement | null>(null);
+  const discussionWidth = useCommentPaneWidth(user?.id);
   const decisionTrigger = useRef<HTMLElement | null>(null);
   const noteId = useId();
   const request = useQuery({
@@ -239,11 +247,27 @@ export function RequirementReviewWorkspace({
   }
 
   function openDiscussion(value: DiscussionDraft) {
+    if (
+      document.activeElement instanceof HTMLElement &&
+      !discussion.current?.contains(document.activeElement)
+    )
+      discussionOrigin.current = document.activeElement;
     setShowDiscussion(true);
     setDraft(value);
     requestAnimationFrame(() =>
       discussion.current?.querySelector("textarea")?.focus(),
     );
+  }
+
+  function closeDiscussion(restoreOrigin = true) {
+    setShowDiscussion(false);
+    requestAnimationFrame(() => {
+      const origin = discussionOrigin.current;
+      (restoreOrigin && origin?.getClientRects().length
+        ? origin
+        : discussionToggle.current
+      )?.focus({ preventScroll: true });
+    });
   }
 
   function openDecision(action: ReviewDecision, trigger: HTMLElement) {
@@ -426,12 +450,15 @@ export function RequirementReviewWorkspace({
         </Button>
         {reviewable ? (
           <Button
+            ref={discussionToggle}
             type="button"
             variant="outline"
             size="sm"
             aria-expanded={showDiscussion}
             aria-controls="review-discussion"
-            onClick={() => setShowDiscussion(!showDiscussion)}
+            onClick={() =>
+              showDiscussion ? closeDiscussion(false) : setShowDiscussion(true)
+            }
           >
             <ChevronDownIcon
               data-icon="inline-start"
@@ -452,6 +479,11 @@ export function RequirementReviewWorkspace({
         </p>
       ) : selected ? (
         <div
+          style={
+            {
+              "--discussion-width": `${discussionWidth.width}px`,
+            } as CSSProperties
+          }
           className={cn(
             "grid min-w-0 items-start gap-y-4 border-y py-4 @3xl/review:gap-x-5 @6xl/review:gap-x-6",
             showTargets &&
@@ -459,11 +491,11 @@ export function RequirementReviewWorkspace({
             showTargets &&
               showDiscussion &&
               reviewable &&
-              "@6xl/review:grid-cols-[minmax(10rem,0.75fr)_minmax(0,2fr)_minmax(15rem,1.1fr)]",
+              "@6xl/review:grid-cols-[minmax(10rem,0.75fr)_minmax(0,2fr)_min(var(--discussion-width),38cqi)]",
             !showTargets &&
               showDiscussion &&
               reviewable &&
-              "@3xl/review:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]",
+              "@3xl/review:grid-cols-[minmax(0,2fr)_min(var(--discussion-width),42cqi)]",
           )}
         >
           <nav
@@ -629,7 +661,7 @@ export function RequirementReviewWorkspace({
               className={
                 showDiscussion
                   ? cn(
-                      "grid min-w-0 gap-3 border-t pt-4 @6xl/review:border-s @6xl/review:border-t-0 @6xl/review:ps-4 @6xl/review:pt-0",
+                      "relative grid min-w-0 gap-3 border-t pt-4 @6xl/review:border-s @6xl/review:border-t-0 @6xl/review:ps-4 @6xl/review:pt-0",
                       showTargets
                         ? "@3xl/review:col-start-2 @6xl/review:col-start-auto"
                         : "@3xl/review:border-s @3xl/review:border-t-0 @3xl/review:ps-4 @3xl/review:pt-0",
@@ -637,7 +669,26 @@ export function RequirementReviewWorkspace({
                   : "hidden"
               }
             >
-              <h2 className="font-semibold">指摘・コメント</h2>
+              <CommentPaneResizeHandle
+                {...discussionWidth}
+                pane="review-discussion"
+                className={
+                  showTargets
+                    ? "hidden @6xl/review:block"
+                    : "hidden @3xl/review:block"
+                }
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">指摘・コメント</h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => closeDiscussion()}
+                >
+                  ペインを閉じる
+                </Button>
+              </div>
               {workflow.external_review ? (
                 <p className="text-sm text-muted-foreground">
                   外部参加者の指摘への返信と修正回答は、その指摘を登録した本人に表示されます。
@@ -661,9 +712,13 @@ export function RequirementReviewWorkspace({
                 onDraft={setDraft}
                 onHighlight={(field, quote, start) => {
                   setHighlight({ field, quote, start });
-                  document
-                    .getElementById(`review-field-${field}`)
-                    ?.scrollIntoView({ block: "nearest" });
+                  requestAnimationFrame(() => {
+                    const target = document.getElementById(
+                      `review-field-${field}`,
+                    );
+                    target?.focus({ preventScroll: true });
+                    target?.scrollIntoView({ block: "nearest" });
+                  });
                 }}
               />
             </aside>

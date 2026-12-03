@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { TaskListDraftNotice } from "./task-list-quick-edit";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
+import { getTaskStatusLabel } from "../../constants/task-options";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useTaskOrigin } from "@/hooks/use-task-origin";
 import { withListReturn } from "@/lib/navigation/list-return";
@@ -84,8 +86,12 @@ export function TaskListWorkbench({
     };
   }, [editor.guard, navigationGuardRef]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const selectionAnchor = useRef<number | null>(null);
   useEffect(() => {
-    selectionResetRef.current = () => setSelectedIds([]);
+    selectionResetRef.current = () => {
+      selectionAnchor.current = null;
+      setSelectedIds([]);
+    };
     return () => {
       selectionResetRef.current = () => {};
     };
@@ -99,6 +105,7 @@ export function TaskListWorkbench({
     .filter((row) => row.source === "match")
     .map((row) => row.task);
   const selected = selectable.filter((task) => selectedIds.includes(task.id));
+  const copied = selected.length ? selected : selectable;
   const outside = selectedIds.length - selected.length;
   const contextCount = taskRows.filter((row) => row.source !== "match").length;
   const lastActive = useRef(activeId);
@@ -142,18 +149,34 @@ export function TaskListWorkbench({
       setActiveId(id);
     });
   };
-  const check = (id: number, checked: boolean) =>
+  const check = (id: number, checked: boolean, range = false) => {
+    const index = selectable.findIndex((task) => task.id === id);
+    if (index < 0) return;
+    const anchor = selectable.findIndex(
+      (task) => task.id === selectionAnchor.current,
+    );
+    const targets = new Set(
+      range && anchor >= 0
+        ? selectable
+            .slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+            .map((task) => task.id)
+        : [id],
+    );
+    if (!range || anchor < 0) selectionAnchor.current = id;
     setSelectedIds((current) =>
       checked
-        ? [...new Set([...current, id])]
-        : current.filter((value) => value !== id),
+        ? [...new Set([...current, ...targets])]
+        : current.filter((value) => !targets.has(value)),
     );
-  const checkAll = (checked: boolean) =>
+  };
+  const checkAll = (checked: boolean) => {
+    selectionAnchor.current = null;
     setSelectedIds((current) =>
       checked
         ? [...new Set([...current, ...selectable.map((task) => task.id)])]
         : current.filter((id) => !selectable.some((task) => task.id === id)),
     );
+  };
   const detailHref = (id: number, returnTo: string) =>
     withOrigin(
       withListReturn(`/projects/joined/${projectId}/tasks/${id}`, returnTo),
@@ -247,6 +270,26 @@ export function TaskListWorkbench({
               {isFetching ? " · 更新中" : ""}
             </p>
           ) : null}
+          {!error && !busy && (
+            <TableCopyButton
+              count={copied.length}
+              label={
+                selected.length
+                  ? "選択したタスクをコピー"
+                  : "表示中のタスクをコピー"
+              }
+              getRows={() => [
+                ["コード", "タスク名", "状態", "開始日", "終了予定日"],
+                ...copied.map((task) => [
+                  task.task_code,
+                  task.title,
+                  getTaskStatusLabel(task.status),
+                  task.start_date,
+                  task.due_date,
+                ]),
+              ]}
+            />
+          )}
         </div>
         {error ? (
           <DataLoadError

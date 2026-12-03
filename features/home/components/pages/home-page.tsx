@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { NotificationSummary } from "@/components/shared/notifications/notification-summary";
-import { Separator } from "@/components/ui/separator";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 
 import { useHomeProjects, useHomeTasks } from "../../hooks/use-home";
@@ -34,8 +34,16 @@ export function HomePage() {
           ) : null
         }
       />
-      <div
+      <SectionLinks
+        sections={[
+          { id: "my-work", name: "自分の作業" },
+          { id: "home-notifications", name: "通知" },
+          { id: "home-projects", name: "参加プロジェクト" },
+        ]}
+      />
+      <section
         id="my-work"
+        aria-label="自分の作業"
         tabIndex={-1}
         className="grid min-w-0 scroll-mt-4 gap-6"
       >
@@ -43,11 +51,23 @@ export function HomePage() {
         {user?.user_type === "internal" && !user.demo ? (
           <HomeRequirementWorkSection />
         ) : null}
-      </div>
-      <Separator />
-      <NotificationSummary />
-      <Separator />
-      <HomeProjectsSection query={projectsQuery} />
+      </section>
+      <section
+        id="home-notifications"
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-20 border-t pt-4"
+        aria-label="通知"
+      >
+        <NotificationSummary />
+      </section>
+      <section
+        id="home-projects"
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-20 border-t pt-4"
+        aria-label="参加プロジェクト"
+      >
+        <HomeProjectsSection query={projectsQuery} />
+      </section>
     </div>
   );
 }

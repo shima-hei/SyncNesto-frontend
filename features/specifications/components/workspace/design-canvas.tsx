@@ -155,6 +155,7 @@ export function DesignCanvas({
   previewNodes = false,
   databaseNeighborhood = false,
   getDatabaseDetailHref,
+  onClearSelection,
   viewScope = "fixed",
   editor,
 }: {
@@ -182,6 +183,7 @@ export function DesignCanvas({
   viewScope?: string;
   databaseNeighborhood?: boolean;
   getDatabaseDetailHref?: (id: number) => string;
+  onClearSelection?: () => void;
   editor?: {
     mode: "select" | "pan" | "connect";
     trackpad: boolean;
@@ -1430,6 +1432,7 @@ export function DesignCanvas({
           editor?.mode === "connect" && "cursor-crosshair",
         )}
         data-viewport-zoom={zoom}
+        role="region"
         aria-label="設計図キャンバス"
         tabIndex={0}
         onScroll={
@@ -1444,16 +1447,21 @@ export function DesignCanvas({
               }
             : undefined
         }
-        onKeyDown={
-          editor
-            ? (event) => {
-                if (event.key === " " && event.target === event.currentTarget) {
-                  event.preventDefault();
-                  heldSpace.current = true;
-                }
-              }
-            : undefined
-        }
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (editor && event.key === " ") {
+            event.preventDefault();
+            heldSpace.current = true;
+          } else if (
+            !editor &&
+            event.key === "Escape" &&
+            onClearSelection &&
+            !busy
+          ) {
+            event.preventDefault();
+            onClearSelection();
+          }
+        }}
         onKeyUp={(event) => {
           if (event.key !== " ") return;
           if (spacePanned.current) event.preventDefault();
@@ -2365,6 +2373,19 @@ export function DesignCanvas({
               >
                 選択にフィット
               </Button>
+              {onClearSelection && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy || (!selected.size && !selectedEdge)}
+                  onClick={() => {
+                    onClearSelection();
+                    viewport.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  選択解除
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"

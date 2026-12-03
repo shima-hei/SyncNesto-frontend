@@ -16,6 +16,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import {
   PlanningCellInput,
   type CellExit,
@@ -239,6 +240,35 @@ export function PlanningPhaseActions({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {phases.isSuccess && (
+            <TableCopyButton
+              count={visiblePhases.length}
+              label="表示中の工程をコピー"
+              getRows={() => [
+                [
+                  "工程名",
+                  "状態",
+                  "説明",
+                  "タスク件数",
+                  "見積工数（分）",
+                  "実績工数（分）",
+                ],
+                ...visiblePhases.map((phase) => {
+                  const members = groups.get(String(phase.id)) ?? [];
+                  const estimated = sumMeasure(members, "estimated");
+                  const actual = sumMeasure(members, "actual");
+                  return [
+                    phase.name,
+                    phase.archived_at ? "アーカイブ済み" : "有効",
+                    phase.description,
+                    tasks ? members.length : phase.task_count,
+                    estimated.entered ? estimated.minutes : null,
+                    actual.entered ? actual.minutes : null,
+                  ];
+                }),
+              ]}
+            />
+          )}
           {canManage ? (
             <Button
               ref={createTrigger}

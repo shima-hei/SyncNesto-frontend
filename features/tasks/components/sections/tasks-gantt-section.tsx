@@ -10,6 +10,9 @@ import {
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { useScrollRegionPosition } from "@/hooks/use-scroll-region-position";
+import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
   GanttResponse,
   MilestoneRead,
@@ -163,7 +166,11 @@ export function TasksGanttSection({
   const [dragRange, setDragRange] = useState<DateRange | null>(null);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
   const order = useGanttOrder(projectId);
-  const chartRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const chartRef = useScrollRegionPosition(
+    `syncnesto:gantt-scroll:${user?.id ?? "default"}:${projectId}:${displayUnit}:${displayStart}:${displayEnd}`,
+    !isLoading,
+  );
   const unscheduledTrigger = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<{
     task: TaskRead;
@@ -191,7 +198,7 @@ export function TasksGanttSection({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [revealed, isLoading]);
+  }, [chartRef, revealed, isLoading]);
   const revealTask = (task: TaskRead, focusRow = false) => {
     const groupKey = getPlanningPhaseKey(task);
     setCollapsedGroups((previous) => {
@@ -208,9 +215,10 @@ export function TasksGanttSection({
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-        ガントチャートを読み込んでいます。
-      </div>
+      <LoadingState
+        message="ガントチャートを読み込んでいます。"
+        className="rounded-lg border p-4"
+      />
     );
   }
 
@@ -474,12 +482,50 @@ export function TasksGanttSection({
           dropUnscheduledTask(task, toCalendarDate(new Date()))
         }
       />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            chartRef.current?.scrollTo({ left: 0 });
+            chartRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          表示期間の先頭へ
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => chartRef.current?.focus()}
+        >
+          日程表にフォーカス
+        </Button>
+      </div>
       <div
         ref={chartRef}
         role="region"
         data-gantt-scroll=""
         aria-label="ガントの日程表"
+        aria-keyshortcuts="Home End"
         tabIndex={0}
+        onKeyDown={(event) => {
+          if (
+            event.target !== event.currentTarget ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+          )
+            return;
+          if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            event.currentTarget.scrollTo({
+              left: event.key === "Home" ? 0 : event.currentTarget.scrollWidth,
+            });
+          }
+        }}
         className="max-h-[min(68dvh,52rem)] overflow-auto rounded-lg border data-[gantt-reordering]:cursor-grabbing [--gantt-task-width:min(17rem,65cqi)] @min-[50rem]:[--gantt-task-width:min(39rem,56cqi)] focus-visible:outline-2 focus-visible:outline-ring"
       >
         <div

@@ -42,6 +42,7 @@ import { SharedNotificationsLink } from "@/features/notifications/components/sha
 import { ThemeSwitcher } from "@/components/shared/display/theme-switcher";
 import { cn } from "@/lib/utils";
 import { PublicationComments } from "./publication-comments";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import type { PublicationQuote } from "../lib/publication-quote";
 
 const workspaceLinks = [
@@ -535,13 +536,30 @@ export function SharedPublicationDetail({
                 目的・受け入れ条件と設計・テストの内容を確認してください。元の編集内容が更新されても、この固定内容は変わりません。あなたへの判断依頼がある場合は、依頼を開いて判断します。
               </AlertDescription>
             </Alert>
-            <SharedDecisionLists
-              key={identity}
-              publicationId={identity}
-              returnTo={`/shared/publications/${identity}${threadId ? `?thread=${threadId}#shared-comments` : ""}`}
+            <SectionLinks
+              sections={[
+                { id: "shared-publication-decisions", name: "判断依頼" },
+                { id: "shared-publication-body", name: "固定本文・添付" },
+                { id: "shared-comments", name: "共有コメント" },
+              ]}
             />
+            <div
+              id="shared-publication-decisions"
+              tabIndex={-1}
+              className="scroll-mt-20"
+            >
+              <SharedDecisionLists
+                key={identity}
+                publicationId={identity}
+                returnTo={`/shared/publications/${identity}${threadId ? `?thread=${threadId}#shared-comments` : ""}`}
+              />
+            </div>
             <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]">
-              <div className="grid min-w-0 gap-5">
+              <div
+                id="shared-publication-body"
+                tabIndex={-1}
+                className="grid min-w-0 scroll-mt-20 gap-5"
+              >
                 <PublicationBody
                   sharedPublicationId={identity}
                   authorizationRevision={

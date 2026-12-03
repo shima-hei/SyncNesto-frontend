@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -56,6 +56,11 @@ export function GuestReviewDiscussion({
   const [draftBody, setDraftBody] = useState("");
   const bodyId = useId();
   const visibleComposer = composing || Boolean(anchor);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const composerButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (visibleComposer && review.can_discuss) textarea.current?.focus();
+  }, [anchor, visibleComposer, review.can_discuss]);
   const threads = useQuery({
     queryKey: [
       "shared-review-threads",
@@ -114,6 +119,7 @@ export function GuestReviewDiscussion({
         <h2 className="font-semibold">指摘・コメント</h2>
         {review.can_discuss && !visibleComposer ? (
           <Button
+            ref={composerButton}
             type="button"
             size="sm"
             variant="outline"
@@ -157,6 +163,7 @@ export function GuestReviewDiscussion({
                 指摘・コメントの内容
               </label>
               <Textarea
+                ref={textarea}
                 id={bodyId}
                 name="body"
                 required
@@ -176,6 +183,7 @@ export function GuestReviewDiscussion({
                   setComposing(false);
                   clearAnchor();
                   create.reset();
+                  requestAnimationFrame(() => composerButton.current?.focus());
                 }}
               >
                 コメントを投稿

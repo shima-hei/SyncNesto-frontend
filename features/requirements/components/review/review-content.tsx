@@ -139,7 +139,8 @@ export function ReviewContent({
           <section
             key={field}
             id={`review-field-${field}`}
-            className="min-w-0 scroll-mt-28"
+            tabIndex={-1}
+            className="min-w-0 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <h3 className="font-semibold">{label}</h3>
             <div data-review-field={field}>

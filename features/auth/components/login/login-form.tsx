@@ -31,6 +31,7 @@ export function LoginForm({
   const passwordId = useId();
   const { login, isPending, error } = useLogin(returnTo);
   const [errors, setErrors] = useState<LoginFormErrors>({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
@@ -50,6 +51,11 @@ export function LoginForm({
         email: fieldErrors.email?.[0],
         password: fieldErrors.password?.[0],
       });
+      event.currentTarget
+        .querySelector<HTMLInputElement>(
+          fieldErrors.email ? "[name=email]" : "[name=password]",
+        )
+        ?.focus();
       return;
     }
 
@@ -106,11 +112,22 @@ export function LoginForm({
               </Field>
 
               <Field data-invalid={errors.password ? true : undefined}>
-                <FieldLabel htmlFor={passwordId}>パスワード</FieldLabel>
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <FieldLabel htmlFor={passwordId}>パスワード</FieldLabel>
+                  <button
+                    type="button"
+                    className="rounded-sm px-1 text-xs text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                    aria-pressed={showPassword}
+                    aria-controls={passwordId}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    パスワードを表示
+                  </button>
+                </div>
                 <Input
                   id={passwordId}
                   name="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   onChange={() =>
                     setErrors((current) => ({

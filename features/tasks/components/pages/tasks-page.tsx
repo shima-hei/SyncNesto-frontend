@@ -16,6 +16,7 @@ import { useCurrentRoute } from "@/hooks/use-current-route";
 import { getTaskCreateHref } from "../../lib/task-create-route";
 import { readTaskListColumns } from "../../lib/task-list-columns";
 import { TaskListColumnsMenu } from "./controls/task-list-columns-menu";
+import { TaskBatchCreate } from "../forms/task-batch-create";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FieldGroup } from "@/components/ui/field";
@@ -442,10 +443,20 @@ export function TasksPage({ projectId }: TasksPageProps) {
               appliedFilters.filter((filter) => filter.key !== "q").length
             }
             toolbarAction={
-              <TaskListColumnsMenu
-                columns={columns}
-                onChange={setColumnSetting}
-              />
+              <div className="flex flex-wrap gap-2">
+                <TaskListColumnsMenu
+                  columns={columns}
+                  onChange={setColumnSetting}
+                />
+                {canCreateHere && (
+                  <TaskBatchCreate
+                    key={parentId ?? "root"}
+                    projectId={projectId}
+                    parentTitle={taskListScope.parentTask?.title}
+                    defaults={initialValues}
+                  />
+                )}
+              </div>
             }
             help={
               <p className="text-muted-foreground">

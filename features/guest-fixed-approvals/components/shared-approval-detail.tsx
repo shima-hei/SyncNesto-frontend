@@ -30,7 +30,8 @@ import {
   FieldDescription,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { PublicationBody } from "@/features/artifact-publications/components/publication-content";
 import { SharedAttachments } from "@/features/artifact-publications/components/shared-attachments";
@@ -248,7 +249,7 @@ export function SharedApprovalDetail({
             </AlertDescription>
           </Alert>
         ) : !value || !row ? (
-          <Skeleton className="h-48" />
+          <LoadingState message="判断依頼と固定本文を確認しています…" />
         ) : (
           <>
             <div>
@@ -298,7 +299,20 @@ export function SharedApprovalDetail({
                 </AlertDescription>
               </Alert>
             ) : null}
-            <Card>
+            <SectionLinks
+              sections={[
+                { id: "shared-approval-request", name: "依頼と確認範囲" },
+                { id: "shared-approval-content", name: "固定本文・添付" },
+                ...(row.status === "requested" && row.can_decide
+                  ? [{ id: "shared-approval-decision", name: "承認・差し戻し" }]
+                  : []),
+              ]}
+            />
+            <Card
+              id="shared-approval-request"
+              tabIndex={-1}
+              className="scroll-mt-20"
+            >
               <CardHeader>
                 <CardTitle>今回、確認していただきたいこと</CardTitle>
                 <CardDescription>
@@ -340,21 +354,28 @@ export function SharedApprovalDetail({
                 </Button>
               </CardContent>
             </Card>
-            <PublicationBody
-              sharedPublicationId={publicationId}
-              key={row.authorization_revision}
-              nodes={value.content.nodes}
-              publicationId={`${publicationId}:${row.authorization_revision}`}
-              onReady={setReady}
-            />
-            <SharedAttachments
-              key={`${row.authorization_revision}:files`}
-              publicationId={publicationId}
-              files={value.content.metadata.content.files}
-              downloadAllowed={value.content.downloadAllowed}
-              revision={row.authorization_revision}
-              signal={data.operationSignal}
-            />
+            <section
+              id="shared-approval-content"
+              tabIndex={-1}
+              aria-label="固定本文・添付"
+              className="grid min-w-0 scroll-mt-20 gap-4"
+            >
+              <PublicationBody
+                sharedPublicationId={publicationId}
+                key={row.authorization_revision}
+                nodes={value.content.nodes}
+                publicationId={`${publicationId}:${row.authorization_revision}`}
+                onReady={setReady}
+              />
+              <SharedAttachments
+                key={`${row.authorization_revision}:files`}
+                publicationId={publicationId}
+                files={value.content.metadata.content.files}
+                downloadAllowed={value.content.downloadAllowed}
+                revision={row.authorization_revision}
+                signal={data.operationSignal}
+              />
+            </section>
             {row.target_kind === "requirement_document" ? (
               <Card>
                 <CardHeader>

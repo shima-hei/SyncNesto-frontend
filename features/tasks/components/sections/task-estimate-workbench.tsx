@@ -31,6 +31,7 @@ import {
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { PhaseRead, TaskRead } from "@/lib/api/generated/model";
 import {
   useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet,
@@ -137,6 +138,7 @@ export function TaskEstimateWorkbench({
   );
   const visible = ordered.slice((page - 1) * PAGE, page * PAGE);
   const pageGroups = groupEffortTasks(visible, phaseKey);
+  const copied = visible.filter((task) => !collapsed.includes(phaseKey(task)));
   const ids = visible.map((t) => t.id);
   const worksheet =
     useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
@@ -347,37 +349,57 @@ export function TaskEstimateWorkbench({
                 ? sheet.count + "件の変更を編集中"
                 : "保存済みの見積を表示")}
         </span>
-        {canUpdate && (
-          <div className="flex flex-wrap gap-1">
-            {sheet.canFill && (
+        <div className="flex flex-wrap gap-1">
+          <TableCopyButton
+            count={copied.length}
+            label="表示中の保存済み工数をコピー"
+            getRows={() => [
+              [
+                "コード",
+                "タスク名",
+                "工程",
+                ...effortMeasures.map((measure) => `${measure.label}（分）`),
+              ],
+              ...copied.map((task) => [
+                task.task_code,
+                task.title,
+                taskPhaseLabel(task),
+                ...effortMeasures.map(({ key }) => task[`${key}_minutes`]),
+              ]),
+            ]}
+          />
+          {canUpdate && (
+            <>
+              {sheet.canFill && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={sheet.fillDown}
+                  disabled={sheet.pending}
+                >
+                  先頭行を範囲に適用
+                </Button>
+              )}
+              {!!sheet.count && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void sheet.discard()}
+                  disabled={sheet.pending}
+                >
+                  変更を破棄
+                </Button>
+              )}
               <Button
                 size="sm"
-                variant="outline"
-                onClick={sheet.fillDown}
-                disabled={sheet.pending}
+                disabled={!sheet.count || sheet.pending}
+                onClick={() => void sheet.save()}
               >
-                先頭行を範囲に適用
+                変更を保存{sheet.count ? " (" + sheet.count + ")" : ""}
               </Button>
-            )}
-            {!!sheet.count && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void sheet.discard()}
-                disabled={sheet.pending}
-              >
-                変更を破棄
-              </Button>
-            )}
-            <Button
-              size="sm"
-              disabled={!sheet.count || sheet.pending}
-              onClick={() => void sheet.save()}
-            >
-              変更を保存{sheet.count ? " (" + sheet.count + ")" : ""}
-            </Button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
       <div className={styles.split}>
         <div className={styles.gridArea + " min-w-0"}>

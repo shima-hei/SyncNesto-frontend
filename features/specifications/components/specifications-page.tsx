@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PanelLeftIcon,
   PanelRightIcon,
+  PencilIcon,
   PlusIcon,
   ScanIcon,
 } from "lucide-react";
@@ -358,8 +359,18 @@ function DesignBrowser({
     "preview",
     false,
   );
-  const [apiSort, setApiSort] = useState("path");
-  const [order, setOrder] = useState<"ascending" | "descending">("ascending");
+  const apiSort =
+    browserParams.get("apiClassification") === "tag"
+      ? "tag"
+      : browserParams.get("apiClassification") === "group"
+        ? "group"
+        : "path";
+  const order =
+    browserParams.get("designSort") === "descending"
+      ? "descending"
+      : "ascending";
+  const setOrder = (next: string) =>
+    setBrowser({ designSort: next === "ascending" ? "" : next }, true);
   const [rawDbColumns, saveDbColumns] = useScreenViewPreference<string>(
     projectId,
     "db-table-columns",
@@ -1570,7 +1581,17 @@ function DesignBrowser({
                       <select
                         className={selectClass}
                         value={apiSort}
-                        onChange={(event) => setApiSort(event.target.value)}
+                        onChange={(event) =>
+                          setBrowser(
+                            {
+                              apiClassification:
+                                event.target.value === "path"
+                                  ? ""
+                                  : event.target.value,
+                            },
+                            true,
+                          )
+                        }
                       >
                         <option value="path">パス</option>
                         <option value="tag">タグ</option>
@@ -1751,6 +1772,16 @@ function DesignBrowser({
                       selected={selected}
                       onSelect={select}
                       onEdge={openEdge}
+                      onClearSelection={
+                        newConnection
+                          ? undefined
+                          : () => {
+                              if (connectionSaving) return;
+                              setSelected(new Set());
+                              setEdge(undefined);
+                              setBrowser({ table: "", scope: "" });
+                            }
+                      }
                       onConnect={
                         canEdit
                           ? (sourceId, targetId) => {
@@ -1825,6 +1856,54 @@ function DesignBrowser({
                 ) : (
                   <>
                     <DesignResults
+                      copy={{
+                        count: sorted.length,
+                        getRows: () => {
+                          const apiHeaders = [
+                            "コード",
+                            "設計名",
+                            "メソッド",
+                            "パス",
+                            "API仕様セット",
+                            "状態",
+                          ];
+                          return [
+                            kind === "api"
+                              ? apiHeaders
+                              : visibleDbColumns.map(
+                                  (key) => databaseListColumns[key].label,
+                                ),
+                            ...sorted.map((node) => {
+                              const collection =
+                                sets.find(
+                                  (item) => item.id === node.collection_id,
+                                )?.name ?? "未所属";
+                              if (kind === "api")
+                                return [
+                                  specificationCode(node),
+                                  node.title,
+                                  node.subtype,
+                                  node.identifier,
+                                  collection,
+                                  statusLabels[node.status],
+                                ];
+                              const values = {
+                                id: specificationCode(node),
+                                title: node.title,
+                                physical: node.identifier,
+                                schema: node.subtype,
+                                model: collection,
+                                columns: node.column_count,
+                                foreignKeys: node.foreign_key_count,
+                                logical: node.logical_relation_count,
+                                status: statusLabels[node.status],
+                                updated: formatDateTime(node.updated_at),
+                              };
+                              return visibleDbColumns.map((key) => values[key]);
+                            }),
+                          ];
+                        },
+                      }}
                       label={
                         kind === "api" ? "API一覧の表" : "テーブル一覧の表"
                       }
@@ -1892,7 +1971,15 @@ function DesignBrowser({
                                 </Link>
                               </td>
                               <td>
-                                <ResultText value={node.title} wide />
+                                {canEdit ? (
+                                  <QuickTitle
+                                    projectId={projectId}
+                                    node={node}
+                                    onSave={refresh}
+                                  />
+                                ) : (
+                                  <ResultText value={node.title} wide />
+                                )}
                               </td>
                               <td className="font-mono text-xs">
                                 {node.subtype || "未確定"}
@@ -1918,7 +2005,6 @@ function DesignBrowser({
                           title:
                             canEdit && view === "list" ? (
                               <QuickTitle
-                                key={`${node.id}:${node.version}`}
                                 projectId={projectId}
                                 node={node}
                                 onSave={refresh}
@@ -2323,35 +2409,81 @@ function QuickTitle({
   onSave: () => Promise<void>;
 }) {
   const [value, setValue] = useState(node.title);
+  const [editing, setEditing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = (focus: boolean) => {
+    setEditing(false);
+    if (focus)
+      requestAnimationFrame(() =>
+        trigger.current?.focus({ preventScroll: true }),
+      );
+  };
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (returnFocus: boolean) => {
       const row = await readSpecification(projectId, node.id);
-      return updateSpecification(projectId, node.id, {
+      await updateSpecification(projectId, node.id, {
         title: value.trim(),
         summary: row.summary,
         content: row.content,
         version: node.version,
       });
+      return returnFocus;
     },
-    onSuccess: onSave,
+    onSuccess: async (returnFocus) => {
+      await onSave();
+      close(returnFocus);
+    },
   });
+  if (!editing) {
+    return (
+      <Button
+        ref={trigger}
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="group h-8 w-full min-w-0 justify-between px-1"
+        aria-label={`${node.title}の名前を編集`}
+        onClick={() => {
+          save.reset();
+          setValue(node.title);
+          setEditing(true);
+        }}
+      >
+        <ResultText value={node.title} wide />
+        <PencilIcon data-icon="inline-end" className="text-muted-foreground" />
+      </Button>
+    );
+  }
   return (
     <form
       className="py-1"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim() && value.trim() !== node.title) save.mutate();
+        if (save.isPending) return;
+        if (value.trim() && value.trim() !== node.title) save.mutate(true);
+        else if (value.trim()) close(true);
       }}
     >
       <Input
         className="h-7"
+        autoFocus
         value={value}
+        required
+        readOnly={save.isPending}
         aria-label={`${node.title}の名前`}
         maxLength={200}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing && event.key === "Enter")
             event.preventDefault();
+          if (
+            event.key === "Escape" &&
+            !event.nativeEvent.isComposing &&
+            !save.isPending
+          ) {
+            event.preventDefault();
+            close(true);
+          }
         }}
         onBlur={() => {
           if (
@@ -2360,7 +2492,10 @@ function QuickTitle({
             !save.isPending &&
             !save.error
           )
-            save.mutate();
+            save.mutate(false);
+          else if (!save.isPending && !save.error && value === node.title) {
+            close(false);
+          }
         }}
       />
       <FormApiError error={save.error} />

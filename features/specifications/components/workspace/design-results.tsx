@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { DatabaseColumn, DesignNode } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import {
@@ -20,53 +21,62 @@ export function DesignResults({
   label,
   headers,
   widths,
+  copy,
   children,
 }: {
   label: string;
   headers: ReactNode[];
   widths?: number[];
+  copy?: React.ComponentProps<typeof TableCopyButton>;
   children: ReactNode;
 }) {
   return (
-    <div
-      className="overflow-x-auto"
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <table
-        className={
-          widths
-            ? "w-full table-fixed text-left text-sm"
-            : "w-full min-w-max text-left text-sm"
-        }
-        style={
-          widths
-            ? { minWidth: widths.reduce((sum, width) => sum + width, 0) }
-            : undefined
-        }
+    <>
+      {copy && (
+        <div className="flex justify-end border-b px-2 py-1">
+          <TableCopyButton {...copy} />
+        </div>
+      )}
+      <div
+        className="max-h-[65dvh] overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+        role="region"
+        aria-label={label}
+        tabIndex={0}
       >
-        {widths && (
-          <colgroup>
-            {widths.map((width, index) => (
-              <col key={index} style={{ width }} />
-            ))}
-          </colgroup>
-        )}
-        <thead className="bg-muted/50 text-xs text-muted-foreground">
-          <tr>
-            {headers.map((header, index) => (
-              <th scope="col" key={index} className="h-9 px-2 text-nowrap">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y [&>tr>td]:h-9 [&>tr>td]:px-2 [&>tr>td]:py-1">
-          {children}
-        </tbody>
-      </table>
-    </div>
+        <table
+          className={
+            widths
+              ? "w-full table-fixed text-left text-sm"
+              : "w-full min-w-max text-left text-sm"
+          }
+          style={
+            widths
+              ? { minWidth: widths.reduce((sum, width) => sum + width, 0) }
+              : undefined
+          }
+        >
+          {widths && (
+            <colgroup>
+              {widths.map((width, index) => (
+                <col key={index} style={{ width }} />
+              ))}
+            </colgroup>
+          )}
+          <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
+            <tr>
+              {headers.map((header, index) => (
+                <th scope="col" key={index} className="h-9 px-2 text-nowrap">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y [&>tr>td]:h-9 [&>tr>td]:px-2 [&>tr>td]:py-1">
+            {children}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -194,6 +204,25 @@ function DatabaseDictionaryTable({
   href: (columnId?: string) => string;
   tableTotal?: number;
 }) {
+  const headers = [
+    "順序",
+    "論理名",
+    "物理名",
+    "型",
+    "NULL",
+    "既定値",
+    "キー",
+    "説明",
+    "状態",
+    "更新日時",
+  ];
+  const nullStatus = (column: DatabaseColumn) =>
+    column.nullable === false ||
+    (column.id && (notNull.has(column.id) || keys.get(column.id)?.has("PK")))
+      ? "不可"
+      : "可";
+  const keyNames = (column: DatabaseColumn) =>
+    [...(keys.get(column.id ?? "") ?? [])].join(" / ");
   return (
     <section className="min-w-0">
       <header className="flex flex-wrap items-center gap-2 border-b p-2">
@@ -214,18 +243,26 @@ function DatabaseDictionaryTable({
               ? `${node.title}のカラム定義`
               : "データ辞書のカラム"
           }
-          headers={[
-            "順序",
-            "論理名",
-            "物理名",
-            "型",
-            "NULL",
-            "既定値",
-            "キー",
-            "説明",
-            "状態",
-            "更新日時",
-          ]}
+          headers={headers}
+          copy={{
+            count: columns.length,
+            label: "このテーブルのカラムをコピー",
+            getRows: () => [
+              headers,
+              ...columns.map((column, index) => [
+                index + 1,
+                column.name,
+                column.physical_name,
+                databaseColumnType(column),
+                nullStatus(column),
+                column.default_value,
+                keyNames(column),
+                column.description,
+                statusLabels[node.status],
+                formatDateTime(node.updated_at),
+              ]),
+            ],
+          }}
         >
           {columns.map((column, index) => (
             <tr key={column.id ?? index}>
@@ -248,19 +285,11 @@ function DatabaseDictionaryTable({
               <td className="font-mono text-xs">
                 {databaseColumnType(column)}
               </td>
-              <td>
-                {column.nullable === false ||
-                (column.id &&
-                  (notNull.has(column.id) || keys.get(column.id)?.has("PK")))
-                  ? "不可"
-                  : "可"}
-              </td>
+              <td>{nullStatus(column)}</td>
               <td className="font-mono text-xs">
                 <ResultText value={column.default_value} />
               </td>
-              <td>
-                {[...(keys.get(column.id ?? "") ?? [])].join(" / ") || "—"}
-              </td>
+              <td>{keyNames(column) || "—"}</td>
               <td>
                 <ResultText value={column.description} wide />
               </td>
