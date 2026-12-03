@@ -4141,6 +4141,7 @@ function NodeInspector({
     Boolean(edge || newConnection),
   );
   const [targetSearch, setTargetSearch] = useState("");
+  const [columnReviewOpen, setColumnReviewOpen] = useState(false);
   const [physical, setPhysical] = useState<DatabaseConstraint>();
   const [cardinality, setCardinality] =
     useState<DatabaseRelationship["cardinality"]>();
@@ -4152,7 +4153,7 @@ function NodeInspector({
     queryFn: () => readSpecification(projectId, node.id),
     enabled:
       node.kind === "database"
-        ? Boolean(canEdit || edge)
+        ? Boolean(edge || connectionOpen || columnReviewOpen)
         : canEdit && node.kind === "screen" && connectionOpen,
   });
   const screenContent =
@@ -4484,29 +4485,45 @@ function NodeInspector({
           </Button>
         )}
       </div>
-      {canEdit && db && Boolean(db.columns?.length) && (
-        <details className="space-y-1 rounded-md border p-2 text-xs">
+      {canEdit && node.kind === "database" && Boolean(node.column_count) && (
+        <details
+          className="space-y-1 rounded-md border p-2 text-xs"
+          onToggle={(event) => setColumnReviewOpen(event.currentTarget.open)}
+        >
           <summary className="cursor-pointer">カラムに指摘</summary>
-          <ul className="max-h-48 space-y-1 overflow-auto">
-            {db.columns?.map(
-              (column) =>
-                column.id && (
-                  <li key={column.id}>
-                    <Link
-                      className="block rounded p-1 text-primary hover:bg-muted"
-                      href={sectionHref(
-                        "review",
-                        `content/columns/${column.id}/name`,
-                      )}
-                    >
-                      {column.name ||
-                        column.physical_name ||
-                        "名称未設定のカラム"}
-                    </Link>
-                  </li>
-                ),
-            )}
-          </ul>
+          {columnReviewOpen && screen.isPending && (
+            <p role="status">カラムを読み込み中…</p>
+          )}
+          {columnReviewOpen && screen.error && (
+            <DataLoadError
+              resourceName="カラム"
+              error={screen.error}
+              onRetry={() => void screen.refetch()}
+              isRetrying={screen.isFetching}
+            />
+          )}
+          {columnReviewOpen && db && (
+            <ul className="max-h-48 space-y-1 overflow-auto">
+              {db.columns?.map(
+                (column) =>
+                  column.id && (
+                    <li key={column.id}>
+                      <Link
+                        className="block rounded p-1 text-primary hover:bg-muted"
+                        href={sectionHref(
+                          "review",
+                          `content/columns/${column.id}/name`,
+                        )}
+                      >
+                        {column.name ||
+                          column.physical_name ||
+                          "名称未設定のカラム"}
+                      </Link>
+                    </li>
+                  ),
+              )}
+            </ul>
+          )}
         </details>
       )}
       {node.summary && <p className="line-clamp-3 text-sm">{node.summary}</p>}
