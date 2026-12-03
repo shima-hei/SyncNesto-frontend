@@ -40,6 +40,7 @@ import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-pro
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { createDraftScope } from "@/lib/draft/draft-key";
+import { ApiError } from "@/lib/api/error";
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format/date";
@@ -149,6 +150,27 @@ export function SpecificationPage({
   });
   if (isLoading || (id && query.isPending))
     return <p role="status">設計書を読み込み中…</p>;
+  if (
+    query.error instanceof ApiError &&
+    [403, 404].includes(query.error.status)
+  ) {
+    const denied = query.error.status === 403;
+    const href = inline
+      ? designListHref(projectId, "api", createParams, false)
+      : specificationHref(projectId);
+    return (
+      <section className="space-y-2 rounded-md border p-3" role="alert">
+        <p>
+          {denied
+            ? "この設計を閲覧する権限がありません。"
+            : "指定された設計を確認できません。設計の削除やURL変更を確認してください。"}
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <Link href={href}>{inline ? "API一覧に戻る" : "設計一覧に戻る"}</Link>
+        </Button>
+      </section>
+    );
+  }
   if (query.error)
     return (
       <DataLoadError
