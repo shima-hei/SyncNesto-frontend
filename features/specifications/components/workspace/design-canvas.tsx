@@ -610,69 +610,6 @@ export function DesignCanvas({
     )
       onConnect?.(drag.sourceId, target);
   }
-  const fitDatabase = (mode: "all" | "selected" | "around") => {
-    const area = viewport.current;
-    if (!area) return;
-    const ids = new Set(selected);
-    if (mode === "around")
-      for (const edge of edges) {
-        if (selected.has(edge.source_id) || selected.has(edge.target_id)) {
-          ids.add(edge.source_id);
-          ids.add(edge.target_id);
-        }
-      }
-    const list = [...rectangles]
-      .filter(([id]) => mode === "all" || ids.has(id))
-      .map(([, rect]) => rect);
-    if (!list.length) return;
-    const x = Math.min(...list.map((rect) => rect.x));
-    const y = Math.min(...list.map((rect) => rect.y));
-    const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
-    const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
-    const next = Math.max(
-      0.08,
-      Math.min(1, (area.clientWidth - 40) / w, (area.clientHeight - 40) / h),
-    );
-    setZoom(next);
-    const center = { x: x + w / 2, y: y + h / 2 };
-    const origin = {
-      x: Math.max(0, area.clientWidth / 2 - center.x * next),
-      y: Math.max(0, area.clientHeight / 2 - center.y * next),
-    };
-    storedOffset.current = origin;
-    setFitOffset(origin);
-    setFitCenter(center);
-    cancelAnimationFrame(fitRequest.current);
-    fitRequest.current = requestAnimationFrame(() => {
-      area.scrollTo(
-        center.x * next + origin.x - area.clientWidth / 2,
-        center.y * next + origin.y - area.clientHeight / 2,
-      );
-    });
-  };
-  const fit = () => {
-    if (isEditor) {
-      navigation.fit();
-      return;
-    }
-    if (!screenDiagram) {
-      fitDatabase("all");
-      return;
-    }
-    const area = viewport.current;
-    if (!area) return;
-    setZoom(
-      Math.max(
-        0.2,
-        Math.min(
-          1,
-          (area.clientWidth - 16) / width,
-          (area.clientHeight - 16) / height,
-        ),
-      ),
-    );
-    area.scrollTo(0, 0);
-  };
   const rectangles = useMemo(
     () =>
       new Map(
@@ -704,6 +641,39 @@ export function DesignCanvas({
     }
     return groups;
   }, [connections]);
+  const databasePaths = useMemo(() => {
+    if (screenDiagram) return [];
+    return [...parallelEdges.values()].flatMap((parallel) =>
+      parallel.map((edge, index) => {
+        const from = rectangles.get(edge.source_id)!;
+        const to = rectangles.get(edge.target_id)!;
+        const lane = Math.round((index - (parallel.length - 1) / 2) * 12);
+        const routed =
+          databaseNeighborhood && connections.length <= 45
+            ? routeConnection(from, to, obstacles, { lane })?.points
+            : undefined;
+        const forward = to.x >= from.x;
+        const x1 = from.x + (forward ? nodeWidth : 0);
+        const x2 = to.x + (forward ? 0 : nodeWidth);
+        const y1 = from.y + 34 + lane;
+        const y2 = to.y + 34 + lane;
+        const middle = (x1 + x2) / 2 + lane;
+        const path = routed
+          ? polylinePath(routed)
+          : edge.source_id === edge.target_id
+            ? `M ${from.x + nodeWidth} ${y1} h ${28 + lane} V ${from.y - 20 - lane} H ${from.x + nodeWidth / 2} V ${from.y}`
+            : `M ${x1} ${y1} H ${middle} V ${y2} H ${x2}`;
+        return { edge, path };
+      }),
+    );
+  }, [
+    screenDiagram,
+    parallelEdges,
+    rectangles,
+    databaseNeighborhood,
+    connections.length,
+    obstacles,
+  ]);
   const routes = useMemo(() => {
     if (!screenDiagram) return [];
     const occupied: RouteSegment[] = [];
@@ -807,6 +777,69 @@ export function DesignCanvas({
     measured.size >= nodes.length,
     editor?.trackpad ?? false,
   );
+  const fitDatabase = (mode: "all" | "selected" | "around") => {
+    const area = viewport.current;
+    if (!area) return;
+    const ids = new Set(selected);
+    if (mode === "around")
+      for (const edge of edges) {
+        if (selected.has(edge.source_id) || selected.has(edge.target_id)) {
+          ids.add(edge.source_id);
+          ids.add(edge.target_id);
+        }
+      }
+    const list = [...rectangles]
+      .filter(([id]) => mode === "all" || ids.has(id))
+      .map(([, rect]) => rect);
+    if (!list.length) return;
+    const x = Math.min(...list.map((rect) => rect.x));
+    const y = Math.min(...list.map((rect) => rect.y));
+    const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
+    const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
+    const next = Math.max(
+      0.08,
+      Math.min(1, (area.clientWidth - 40) / w, (area.clientHeight - 40) / h),
+    );
+    setZoom(next);
+    const center = { x: x + w / 2, y: y + h / 2 };
+    const origin = {
+      x: Math.max(0, area.clientWidth / 2 - center.x * next),
+      y: Math.max(0, area.clientHeight / 2 - center.y * next),
+    };
+    storedOffset.current = origin;
+    setFitOffset(origin);
+    setFitCenter(center);
+    cancelAnimationFrame(fitRequest.current);
+    fitRequest.current = requestAnimationFrame(() => {
+      area.scrollTo(
+        center.x * next + origin.x - area.clientWidth / 2,
+        center.y * next + origin.y - area.clientHeight / 2,
+      );
+    });
+  };
+  const fit = () => {
+    if (isEditor) {
+      navigation.fit();
+      return;
+    }
+    if (!screenDiagram) {
+      fitDatabase("all");
+      return;
+    }
+    const area = viewport.current;
+    if (!area) return;
+    setZoom(
+      Math.max(
+        0.2,
+        Math.min(
+          1,
+          (area.clientWidth - 16) / width,
+          (area.clientHeight - 16) / height,
+        ),
+      ),
+    );
+    area.scrollTo(0, 0);
+  };
   const zoom = editor ? navigation.view.zoom : legacyZoom;
   useLayoutEffect(() => {
     const area = viewport.current;
@@ -1709,72 +1742,45 @@ export function DesignCanvas({
                   </g>
                 );
               })}
-              {!screenDiagram &&
-                [...parallelEdges.values()].flatMap((parallel) =>
-                  parallel.map((edge, index) => {
-                    const from = rectangles.get(edge.source_id)!;
-                    const to = rectangles.get(edge.target_id)!;
-                    const active =
-                      selectedEdge && edgeKey(selectedEdge) === edgeKey(edge);
-                    const related =
-                      selected.has(edge.source_id) ||
-                      selected.has(edge.target_id);
-                    const lane = Math.round(
-                      (index - (parallel.length - 1) / 2) * 12,
-                    );
-                    const routed =
-                      databaseNeighborhood && connections.length <= 45
-                        ? routeConnection(from, to, obstacles, { lane })?.points
-                        : undefined;
-                    const forward = to.x >= from.x;
-                    const x1 = from.x + (forward ? nodeWidth : 0);
-                    const x2 = to.x + (forward ? 0 : nodeWidth);
-                    const y1 = from.y + 34 + lane;
-                    const y2 = to.y + 34 + lane;
-                    const middle = (x1 + x2) / 2 + lane;
-                    const path = routed
-                      ? polylinePath(routed)
-                      : edge.source_id === edge.target_id
-                        ? `M ${from.x + nodeWidth} ${y1} h ${28 + lane} V ${from.y - 20 - lane} H ${from.x + nodeWidth / 2} V ${from.y}`
-                        : `M ${x1} ${y1} H ${middle} V ${y2} H ${x2}`;
-                    return (
-                      <g
-                        key={edgeKey(edge)}
-                        className={cn(
-                          active && "text-primary",
-                          !active &&
-                            selected.size > 0 &&
-                            !related &&
-                            "opacity-20",
-                        )}
-                      >
-                        <title>{edge.name}</title>
-                        <path
-                          data-db-edge-id={edge.id}
-                          d={path}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={active ? 3 : related ? 2 : 1.3}
-                          strokeDasharray={
-                            edge.kind === "logical" ? "5 4" : undefined
-                          }
-                          markerEnd={`url(#${markerId})`}
-                        />
-                        <path
-                          d={path}
-                          fill="none"
-                          stroke="transparent"
-                          strokeWidth={10}
-                          className="pointer-events-auto cursor-pointer"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onEdge(edge);
-                          }}
-                        />
-                      </g>
-                    );
-                  }),
-                )}
+              {databasePaths.map(({ edge, path }) => {
+                const active =
+                  selectedEdge && edgeKey(selectedEdge) === edgeKey(edge);
+                const related =
+                  selected.has(edge.source_id) || selected.has(edge.target_id);
+                return (
+                  <g
+                    key={edgeKey(edge)}
+                    className={cn(
+                      active && "text-primary",
+                      !active && selected.size > 0 && !related && "opacity-20",
+                    )}
+                  >
+                    <title>{edge.name}</title>
+                    <path
+                      data-db-edge-id={edge.id}
+                      d={path}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={active ? 3 : related ? 2 : 1.3}
+                      strokeDasharray={
+                        edge.kind === "logical" ? "5 4" : undefined
+                      }
+                      markerEnd={`url(#${markerId})`}
+                    />
+                    <path
+                      d={path}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={10}
+                      className="pointer-events-auto cursor-pointer"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onEdge(edge);
+                      }}
+                    />
+                  </g>
+                );
+              })}
               {previewPath && (
                 <path
                   d={polylinePath(previewPath)}
