@@ -90,7 +90,7 @@ import {
 } from "../lib/workspace";
 import { designListHref } from "../lib/design-navigation";
 import { ScreenGroupOptions } from "./workspace/screen-list-popovers";
-import { mergeSpecifications } from "../lib/merge";
+import { mergeSpecifications, sameSpecificationValues } from "../lib/merge";
 import { CompactScreenCreate } from "./workspace/screen-create-pane";
 import { SpecificationForm } from "./specification-form";
 import { SpecificationReview } from "./specification-review";
@@ -546,6 +546,22 @@ function DesignEditor({
       await refresh(saved);
     },
   });
+  function acknowledgeSaved(result: SpecificationRead, submitted: Values) {
+    const latest = initialValues(row.kind, result);
+    drafts.clearDraft();
+    setDraft((existing) =>
+      existing && !sameSpecificationValues(existing.values, submitted)
+        ? {
+            values: mergeSpecifications(submitted, existing.values, latest)
+              .values,
+            original: latest,
+            version: result.version,
+          }
+        : null,
+    );
+    setConflict(null);
+    setDefinitionEditing(false);
+  }
   const saveInFlight = useRef(false);
   const [checkingSave, setCheckingSave] = useState(false);
   const saved = useMutation({
@@ -555,11 +571,8 @@ function DesignEditor({
         title: values.title.trim(),
         version,
       }),
-    onSuccess: async (result) => {
-      drafts.clearDraft();
-      setDraft(null);
-      setConflict(null);
-      setDefinitionEditing(false);
+    onSuccess: async (result, submitted) => {
+      acknowledgeSaved(result, submitted.values);
       await refresh(result);
     },
     onError: (error) =>
@@ -583,32 +596,12 @@ function DesignEditor({
         ...attempt.values,
         title: attempt.values.title.trim(),
       };
-      const actual = initialValues(row.kind, latest);
-      const { conflicts, values } = mergeSpecifications(
-        expected,
-        expected,
-        actual,
-      );
-      if (
-        Object.keys(conflicts).length ||
-        JSON.stringify(values) !== JSON.stringify(expected)
-      ) {
+      if (!sameSpecificationValues(expected, initialValues(row.kind, latest))) {
         setConflict(latest);
         saved.reset();
         return;
       }
-      const editedAfterSave =
-        JSON.stringify(current) !== JSON.stringify(attempt.values);
-      if (editedAfterSave) {
-        setDraft({
-          values: current,
-          original: actual,
-          version: latest.version,
-        });
-      } else {
-        drafts.clearDraft();
-        setDraft(null);
-      }
+      acknowledgeSaved(latest, attempt.values);
       saved.reset();
       await refresh(latest);
     } catch {
@@ -935,6 +928,17 @@ function DesignEditor({
               dirty={dirty}
             />
           )}
+          {saveFailure === "conflict" && !conflict && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={checkingSave}
+              onClick={() => void reconcileSave()}
+            >
+              {checkingSave ? "確認中…" : "最新版を取得"}
+            </Button>
+          )}
           {canEdit && row.kind !== "screen" && !definitionEditing && !dirty && (
             <Button
               size="sm"
@@ -953,6 +957,7 @@ function DesignEditor({
                 saved.isPending ||
                 groupSave.isPending ||
                 Boolean(conflict) ||
+                saveFailure === "conflict" ||
                 saveFailure === "unknown"
               }
               onClick={() => {
