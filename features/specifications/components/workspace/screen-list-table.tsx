@@ -2489,7 +2489,7 @@ export function ScreenListTable({
             if (!open) setCopyFallback(undefined);
           }}
         >
-          <DialogContent>
+          <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>手動でコピー</DialogTitle>
               <DialogDescription>
@@ -2498,6 +2498,7 @@ export function ScreenListTable({
             </DialogHeader>
             <Textarea
               aria-label="コピーする内容"
+              className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
               readOnly
               value={copyFallback ?? ""}
               rows={6}
