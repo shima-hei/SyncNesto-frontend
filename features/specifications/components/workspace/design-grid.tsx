@@ -16,6 +16,8 @@ export type Column<T> = {
   type?: "text" | "number" | "boolean";
   nullable?: boolean;
   emptyLabel?: string;
+  format?: (row: T) => string;
+  displayOnly?: boolean;
 };
 
 export function DesignGrid<T extends Row>({
@@ -33,6 +35,7 @@ export function DesignGrid<T extends Row>({
   editCell = false,
   highlightedId,
   onRowSelect,
+  detailsBelow = false,
 }: {
   rows: T[];
   onChange: (rows: T[]) => void;
@@ -48,6 +51,7 @@ export function DesignGrid<T extends Row>({
   editCell?: boolean;
   highlightedId?: string;
   onRowSelect?: (id: string) => void;
+  detailsBelow?: boolean;
 }) {
   const [selected, setSelected] = useState<string>();
   const [cellFocus, setCellFocus] = useState<string>();
@@ -75,7 +79,8 @@ export function DesignGrid<T extends Row>({
       ?.focus();
     return true;
   };
-  const active = rows.find((item) => item.id === selected);
+  const activeId = selected ?? highlightedId;
+  const active = rows.find((item) => item.id === activeId);
   const index = active ? rows.indexOf(active) : -1;
   const apply = (row: T, column: Column<T>, value: string): T => ({
     ...row,
@@ -102,8 +107,8 @@ export function DesignGrid<T extends Row>({
     try {
       const content = toTsv(
         entries.map((row) =>
-          shown.map(({ key }) => {
-            const value = String(row[key] ?? "");
+          shown.map(({ key, format }) => {
+            const value = format ? format(row) : String(row[key] ?? "");
             return { value: /^[=+@-]/.test(value) ? `'${value}` : value };
           }),
         ),
@@ -134,6 +139,7 @@ export function DesignGrid<T extends Row>({
           setMessage("貼り付け先の表示列を確認してください。");
           return;
         }
+        if (column.displayOnly) continue;
         const value = raw.replace(/^'(?=[=+@-])/, "");
         if (column.choices && !column.nullable && !value) continue;
         const option = column.choices?.find(
@@ -164,7 +170,12 @@ export function DesignGrid<T extends Row>({
   }
 
   return (
-    <section className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
+    <section
+      className={cn(
+        "grid min-w-0 items-start gap-3",
+        !detailsBelow && "xl:grid-cols-[minmax(0,1fr)_auto]",
+      )}
+    >
       <div className="min-w-0 overflow-auto rounded-md border">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/35 p-2">
           <h3 className="px-1 text-sm font-medium">{label}</h3>
@@ -271,7 +282,7 @@ export function DesignGrid<T extends Row>({
         <table
           className="w-full min-w-[27rem] table-fixed text-left text-sm"
           style={
-            bulkLimit
+            bulkLimit || detailsBelow
               ? { minWidth: Math.max(432, shown.length * 118 + 44) }
               : undefined
           }
@@ -303,10 +314,10 @@ export function DesignGrid<T extends Row>({
               >
                 <td className="p-1">
                   <Button
-                    variant={row.id === selected ? "secondary" : "ghost"}
+                    variant={row.id === activeId ? "secondary" : "ghost"}
                     size="icon-sm"
                     aria-label={`${row.name || at + 1}の詳細`}
-                    aria-pressed={row.id === selected}
+                    aria-pressed={row.id === activeId}
                     onClick={() => {
                       setSelected(row.id);
                       if (row.id) onRowSelect?.(row.id);
@@ -319,6 +330,7 @@ export function DesignGrid<T extends Row>({
                   const value = row[column.key];
                   const cellPath = `${path}/${row.id}/${column.key}`;
                   const cellLabel = `${at + 1}行目 ${column.label}`;
+                  const locked = readOnly || column.displayOnly;
                   const inEdit = editCell && editing?.path === cellPath;
                   const editorValue = inEdit
                     ? editing.text
@@ -357,7 +369,7 @@ export function DesignGrid<T extends Row>({
                         if (editCell && !readOnly) setCellFocus(cellPath);
                       }}
                       onDoubleClick={() => {
-                        if (editCell && !readOnly && !inEdit) begin();
+                        if (editCell && !locked && !inEdit) begin();
                       }}
                       onBlur={(event) => {
                         if (
@@ -380,6 +392,7 @@ export function DesignGrid<T extends Row>({
                           (event.shiftKey ? -1 : 1);
                         if (event.key === "Enter") {
                           event.preventDefault();
+                          if (locked) return;
                           if (inEdit) {
                             focusCell(at, offset);
                             finish();
@@ -438,6 +451,7 @@ export function DesignGrid<T extends Row>({
                               const target = shown[offset + colIndex];
                               if (
                                 !target ||
+                                target.displayOnly ||
                                 (target.choices &&
                                   !target.choices.some(
                                     ([key]) => key === entry,
@@ -451,20 +465,25 @@ export function DesignGrid<T extends Row>({
                         onChange(previous);
                       }}
                     >
-                      {readOnly || (editCell && !inEdit) ? (
-                        <span className="block min-w-0 break-words p-1">
-                          {column.type === "boolean"
-                            ? value
-                              ? "はい"
-                              : "いいえ"
-                            : (column.choices?.find(
-                                ([key]) => key === value,
-                              )?.[1] ??
-                              String(
-                                value == null || value === ""
-                                  ? (column.emptyLabel ?? "")
-                                  : value,
-                              ))}
+                      {locked || (editCell && !inEdit) ? (
+                        <span
+                          className="block min-w-0 break-words p-1"
+                          title={column.format?.(row)}
+                        >
+                          {column.format
+                            ? column.format(row)
+                            : column.type === "boolean"
+                              ? value
+                                ? "はい"
+                                : "いいえ"
+                              : (column.choices?.find(
+                                  ([key]) => key === value,
+                                )?.[1] ??
+                                String(
+                                  value == null || value === ""
+                                    ? (column.emptyLabel ?? "")
+                                    : value,
+                                ))}
                         </span>
                       ) : column.type === "boolean" ? (
                         <input
@@ -518,7 +537,12 @@ export function DesignGrid<T extends Row>({
         )}
       </div>
       {active && (
-        <aside className="w-full space-y-3 rounded-md border p-3 xl:w-64">
+        <aside
+          className={cn(
+            "w-full space-y-3 rounded-md border p-3",
+            !detailsBelow && "xl:w-64",
+          )}
+        >
           <div className="flex items-center justify-between gap-1">
             <h4 className="truncate text-sm font-semibold">
               {active.name || `${index + 1}行目`}

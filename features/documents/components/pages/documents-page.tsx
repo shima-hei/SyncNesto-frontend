@@ -1,9 +1,8 @@
 "use client";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
-import { useListNavigation } from "@/hooks/use-list-navigation";
-import { useState } from "react";
 import Link from "next/link";
+import { useListNavigation } from "@/hooks/use-list-navigation";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
@@ -12,6 +11,7 @@ import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { canCreateDocument } from "@/features/auth/utils/authorization";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { listDocumentsProjectsProjectIdDocumentsGet as listDocuments } from "@/lib/api/generated/documents/documents";
 import { formatDateTime } from "@/lib/format/date";
@@ -32,7 +33,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
   const { withReturn } = useListNavigation(documentsHref(projectId));
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
-  const [search, setSearch] = useState(q);
+  const [search, setSearch] = useListSearchInput(q);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const query = useQuery({
     queryKey: [...documentKeys.all(projectId), "list", page, q],
@@ -60,6 +61,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
         searchValue={search}
         searchLabel="ドキュメントを検索"
         searchPlaceholder="タイトル・本文で検索"
+        searchMaxLength={200}
         onSearchValueChange={setSearch}
         onSearch={() => {
           setPage(1);
@@ -77,11 +79,11 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           {query.isPending ? (
             <TableListSkeleton widths={["w-48", "w-16", "w-28"]} />
           ) : (
-            <Table className="min-w-[24rem] table-fixed">
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead>ドキュメント</TableHead>
-                  <TableHead className="w-16">版</TableHead>
+                  <TableHead className="w-12">版</TableHead>
                   <TableHead className="w-36">更新日時</TableHead>
                 </TableRow>
               </TableHeader>
@@ -90,15 +92,13 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                   items.map((document) => (
                     <TableRow key={document.id}>
                       <TableCell>
-                        <Link
-                          className="block truncate rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                          title={document.title}
+                        <TableDetailLink
                           href={withReturn(
                             documentsHref(projectId, document.id),
                           )}
-                        >
-                          {document.title}
-                        </Link>
+                          label={document.title}
+                          className="w-full max-w-none"
+                        />
                       </TableCell>
                       <TableCell className="tabular-nums">
                         {document.version}

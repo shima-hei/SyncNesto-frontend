@@ -33,6 +33,7 @@ export function useDesignEditor(initial: Design) {
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const savingRef = useRef(false);
   const [conflict, setConflict] = useState<Design | null>(null);
   const dirty = design !== saved;
@@ -159,6 +160,7 @@ export function useDesignEditor(initial: Design) {
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
+    setSaveFailed(false);
     try {
       const { id, project_id, updated_at: _updated, ...body } = design;
       void _updated;
@@ -177,12 +179,14 @@ export function useDesignEditor(initial: Design) {
     } catch (error) {
       if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
         setConflict((error.data as { current: Design }).current);
-      } else
+      } else {
+        setSaveFailed(true);
         toast.error(
           error instanceof Error
             ? error.message
             : "保存できませんでした。編集内容は保持されています",
         );
+      }
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -205,6 +209,7 @@ export function useDesignEditor(initial: Design) {
     setPast([]);
     setFuture([]);
     setConflict(null);
+    setSaveFailed(false);
     if (draftKey) void removeDraft(draftKey).catch(() => setDraftError(true));
   }
   function restoreDraft() {
@@ -222,6 +227,7 @@ export function useDesignEditor(initial: Design) {
     dirty,
     confirmDialogProps,
     saving,
+    saveFailed: dirty && saveFailed,
     conflict,
     recovery,
     draftError,

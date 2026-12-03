@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   Select,
   SelectContent,
@@ -27,13 +29,21 @@ export function UsersPage({
 }: {
   withoutActiveMembership?: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [q, setQ] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [membershipFilter, setMembershipFilter] = useState(
-    withoutActiveMembership ? "unassigned" : "all",
+  const [page, setPage] = useUrlFilterState("page", 1);
+  const [q, setQ] = useUrlFilterState("q", "");
+  const [searchInput, setSearchInput] = useListSearchInput(q);
+  const [rawActiveFilter, setActiveFilter] = useUrlFilterState("active", "all");
+  const activeFilter = ["active", "inactive"].includes(rawActiveFilter)
+    ? rawActiveFilter
+    : "all";
+  const defaultMembership = withoutActiveMembership ? "unassigned" : "all";
+  const [rawMembershipFilter, setMembershipFilter] = useUrlFilterState(
+    "membership",
+    defaultMembership,
   );
+  const membershipFilter = ["unassigned", "all"].includes(rawMembershipFilter)
+    ? rawMembershipFilter
+    : defaultMembership;
   const isActive = getIsActiveParam(activeFilter);
   const userListParams = useMemo(
     () => ({
@@ -50,7 +60,7 @@ export function UsersPage({
 
   const handleSearch = () => {
     setPage(1);
-    setQ(searchInput.trim());
+    setQ(searchInput.trim().slice(0, 200));
   };
 
   const handleActiveFilterChange = (value: string) => {
@@ -72,11 +82,12 @@ export function UsersPage({
       <SearchFilterBar
         searchValue={searchInput}
         searchPlaceholder="名前、メール、部署、役職で検索"
+        searchMaxLength={200}
         onSearchValueChange={setSearchInput}
         onSearch={handleSearch}
       >
         <Select value={activeFilter} onValueChange={handleActiveFilterChange}>
-          <SelectTrigger className="w-full sm:w-36">
+          <SelectTrigger aria-label="ユーザーの状態" className="w-full sm:w-36">
             <SelectValue placeholder="状態" />
           </SelectTrigger>
           <SelectContent>
@@ -106,9 +117,22 @@ export function UsersPage({
         </Select>
       </SearchFilterBar>
       {error ? (
-        <DataLoadError resourceName="ユーザー" onRetry={() => void refetch()} />
+        <DataLoadError
+          error={error}
+          resourceName="ユーザー"
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
+        />
       ) : (
-        <UsersTable users={users} isLoading={isLoading} />
+        <UsersTable
+          users={users}
+          isLoading={isLoading}
+          emptyMessage={
+            q || activeFilter !== "all" || membershipFilter !== "all"
+              ? "条件に一致するユーザーがありません。"
+              : "ユーザーはまだ登録されていません。"
+          }
+        />
       )}
       {!error ? (
         <DataPagination

@@ -12,9 +12,6 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import type { ContextSidebarHandle } from "@/components/shared/layout/context-sidebar";
-import { DesignContextSidebar } from "./design-context-sidebar";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRightIcon,
@@ -27,6 +24,7 @@ import {
   MessageSquareIcon,
   Minimize2Icon,
   MousePointer2Icon,
+  PanelLeftIcon,
   PlusIcon,
   Settings2Icon,
   WaypointsIcon,
@@ -127,6 +125,8 @@ export function ScreenDiagramEditor({
   projectId,
   view,
   renderAlternate,
+  rightPane,
+  onPaneDeparture,
   listGroup,
   listUnclassified,
   listGuard,
@@ -157,6 +157,8 @@ export function ScreenDiagramEditor({
   projectId: number;
   view: "diagram" | "list" | "layouts";
   renderAlternate: (diagramReturn: ReactNode) => ReactNode;
+  rightPane?: ReactNode;
+  onPaneDeparture?: () => boolean;
   listGroup: string;
   listUnclassified: boolean;
   listGuard: MutableRefObject<(() => boolean) | null>;
@@ -218,14 +220,10 @@ export function ScreenDiagramEditor({
     "diagram-trackpad",
     false,
   );
-  const router = useRouter();
-  const [treeChoice] = useScreenViewPreference<"default" | "open" | "closed">(
-    projectId,
-    "workspace-tree",
-    "default",
-  );
-  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 232);
-  const sidebarRef = useRef<ContextSidebarHandle>(null);
+  const [treeChoice, setTreeChoice] = useScreenViewPreference<
+    "default" | "open" | "closed"
+  >(projectId, "workspace-tree", "default");
+  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
   const inspectorSize = useScreenPaneWidth(
     projectId,
     "diagram-inspector-width",
@@ -256,12 +254,18 @@ export function ScreenDiagramEditor({
   const [diagramReview, setDiagramReview] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const workspace = useRef<HTMLElement>(null);
+  const treePane = useRef<HTMLElement>(null);
   const [treeScroll, saveTreeScroll] = useScreenViewPreference<number>(
     projectId,
     "tree-scroll",
     0,
   );
+  const treeScrollElement = useRef<HTMLDivElement>(null);
   const initialTreeScroll = useRef(treeScroll);
+  useLayoutEffect(() => {
+    if (treeScrollElement.current)
+      treeScrollElement.current.scrollTop = initialTreeScroll.current;
+  }, [treeChoice]);
   const inspectorPane = useRef<HTMLElement>(null);
   const inspectorBody = useRef<HTMLDivElement>(null);
   const lastInspectorFocus = useRef<HTMLElement>(null);
@@ -347,7 +351,8 @@ export function ScreenDiagramEditor({
   }, [interrupted]);
 
   const allowSwitch = useCallback(() => {
-    if (saving || (routeOpen && busy)) return false;
+    if (saving || (routeOpen && busy) || onPaneDeparture?.() === false)
+      return false;
     if (
       (connectionDirty || routeDirty || reviewDirty) &&
       !window.confirm("保存していない変更を取り消しますか？")
@@ -359,7 +364,15 @@ export function ScreenDiagramEditor({
     setRouteDirty(false);
     setReviewDirty(false);
     return true;
-  }, [busy, connectionDirty, reviewDirty, routeDirty, routeOpen, saving]);
+  }, [
+    busy,
+    connectionDirty,
+    reviewDirty,
+    routeDirty,
+    routeOpen,
+    saving,
+    onPaneDeparture,
+  ]);
 
   const allowWorkspaceDeparture = useCallback(
     () => listGuard.current?.() !== false && allowSwitch(),
@@ -610,6 +623,7 @@ export function ScreenDiagramEditor({
   const context = screenId
     ? screenName(catalog, screenId)
     : (activeGroup?.name ?? (expanded ? "全画面展開" : "全体構成"));
+  const showTree = treeChoice !== "closed";
   const scopeDescription = screenId
     ? "画面別遷移図"
     : groupId
@@ -660,6 +674,13 @@ export function ScreenDiagramEditor({
           ? "1"
           : "",
     });
+  }
+
+  function toggleTree() {
+    const open =
+      treeChoice === "open" ||
+      (treeChoice === "default" && window.innerWidth >= 1024);
+    setTreeChoice(open ? "closed" : "open");
   }
 
   function openScreenGraph(id: number, edge?: DesignEdge) {
@@ -719,23 +740,22 @@ export function ScreenDiagramEditor({
     forcedGroup?: string,
   ) {
     if (drawnIds.has(node.id) || currentNodes.get(node.id)?.placement?.hidden) {
-      const accepted = selectScreen(node.id, multiple);
-      if (accepted && multiple) focusScreen(node.id);
-      return accepted;
+      if (selectScreen(node.id, multiple) && multiple) focusScreen(node.id);
+      return;
     }
     const candidates = node.group_ids ?? [];
     if (!forcedGroup && !treeGroup && candidates.length > 1) {
       setChoice(node);
-      return false;
+      return;
     }
     const next =
       forcedGroup ??
       (candidates.includes(groupId) ? groupId : treeGroup || candidates[0]);
     if (!next) {
       openScreenGraph(node.id);
-      return false;
+      return;
     }
-    if (!allowSwitch()) return false;
+    if (!allowSwitch()) return;
     expectedContext.current = next;
     setDiagramReview(false);
     setInspectorTab("summary");
@@ -749,7 +769,6 @@ export function ScreenDiagramEditor({
       view: "diagram",
       unclassified: "",
     });
-    return true;
   }
 
   function selectEdge(
@@ -1071,6 +1090,16 @@ export function ScreenDiagramEditor({
     </Popover>
   );
 
+  const treeToggle = (
+    <DiagramAction
+      label="画面構成ツリー"
+      aria-pressed={treeChoice === "open"}
+      onClick={toggleTree}
+    >
+      <PanelLeftIcon />
+    </DiagramAction>
+  );
+
   const diagramReturn = (!collapsed || selection) && (
     <DiagramAction
       label="前の遷移図に戻る"
@@ -1103,88 +1132,77 @@ export function ScreenDiagramEditor({
           ref={workspace}
           aria-label="画面遷移図"
           className={cn(
-            "relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border min-[1024px]:flex-row",
-            maximized ? "flex-1" : "h-[max(320px,calc(100dvh-7rem))]",
+            "relative isolate flex min-h-0 min-w-0 overflow-hidden rounded-md border",
+            maximized ? "flex-1" : "h-[max(320px,calc(100dvh-17rem))]",
           )}
         >
-          <DesignContextSidebar
-            projectId={projectId}
-            kind="screen"
-            view={view}
-            screenTree
-            sidebarRef={sidebarRef}
-            previousMode={
-              treeChoice === "default"
-                ? undefined
-                : treeChoice === "open"
-                  ? "pinned"
-                  : "compact"
-            }
-            previousWidth={treeSize.width}
-            hoverDisabled={Boolean(
-              connection || routeOpen || groupChange || settingsOpen,
-            )}
-            locationKey={`${view}:${groupId}:${screenId ?? ""}:${listGroup}:${listUnclassified}`}
-            onNavigate={(event, href) => {
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.altKey ||
-                event.shiftKey
-              )
-                return;
-              event.preventDefault();
-              if (allowWorkspaceDeparture())
-                router.push(href, { scroll: false });
-            }}
-          >
-            <div
-              ref={(element) => {
-                if (element && element.scrollTop !== initialTreeScroll.current)
-                  element.scrollTop = initialTreeScroll.current;
-              }}
-              className="max-h-[65dvh] overflow-auto overscroll-contain p-1"
-              onScroll={(event) => {
-                if (!event.currentTarget.clientHeight) return;
-                initialTreeScroll.current = event.currentTarget.scrollTop;
-                saveTreeScroll(initialTreeScroll.current);
-              }}
+          {
+            <aside
+              ref={treePane}
+              aria-label="画面構成ペイン"
+              style={{ width: treeSize.width }}
+              className={cn(
+                "relative min-w-40 max-w-[min(45%,25rem)] shrink-0 overflow-hidden border-r bg-muted/25",
+                !showTree
+                  ? "hidden"
+                  : treeChoice === "default"
+                    ? "hidden lg:block"
+                    : "absolute inset-y-0 left-0 z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg lg:relative",
+              )}
             >
-              <DiagramTree
-                projectId={projectId}
-                groups={groups}
-                nodes={rawNodes}
-                group={
-                  view === "list"
-                    ? listGroup
-                    : view === "diagram"
-                      ? groupId
-                      : ""
-                }
-                overview={view === "diagram" && collapsed}
-                view={view}
-                unclassified={view === "list" && listUnclassified}
-                canCreate={canCreate}
-                canEdit={canEdit}
-                selected={view === "diagram" ? selected : emptySelection}
-                selectedGroup={view === "diagram" ? groupRow?.id : undefined}
-                change={groupChange}
-                onChange={setGroupChange}
-                onGroup={openGroup}
-                onView={openView}
-                onSelect={(node, group, multiple) => {
-                  if (view === "diagram") {
-                    const accepted = focusFromTree(node, group, multiple);
-                    if (accepted && !multiple) sidebarRef.current?.dismiss();
-                  } else openDetail(node.id);
-                }}
-                onOpen={(node) => openDetail(node.id)}
-                onSave={async () => {
-                  await onSave();
-                }}
+              <DiagramPaneResize
+                pane={treePane}
+                width={treeSize.width}
+                side="left"
+                label="画面構成の幅"
+                onChange={treeSize.setWidth}
               />
-            </div>
-          </DesignContextSidebar>
+              <div
+                ref={treeScrollElement}
+                className="h-full overflow-auto overscroll-contain p-2"
+                onScroll={(event) => {
+                  if (!event.currentTarget.clientHeight) return;
+                  initialTreeScroll.current = event.currentTarget.scrollTop;
+                  saveTreeScroll(initialTreeScroll.current);
+                }}
+              >
+                <DiagramTree
+                  projectId={projectId}
+                  groups={groups}
+                  nodes={rawNodes}
+                  group={
+                    view === "list"
+                      ? listGroup
+                      : view === "diagram"
+                        ? groupId
+                        : ""
+                  }
+                  overview={view === "diagram" && collapsed}
+                  view={view}
+                  unclassified={view === "list" && listUnclassified}
+                  canCreate={canCreate}
+                  canEdit={canEdit}
+                  selected={view === "diagram" ? selected : emptySelection}
+                  selectedGroup={view === "diagram" ? groupRow?.id : undefined}
+                  change={groupChange}
+                  onChange={setGroupChange}
+                  onGroup={openGroup}
+                  onView={openView}
+                  onSelect={(node, group, multiple) => {
+                    if (view === "diagram")
+                      focusFromTree(node, group, multiple);
+                    else openDetail(node.id);
+                    if (window.innerWidth < 1024) setTreeChoice("closed");
+                  }}
+                  onOpen={(node) => openDetail(node.id)}
+                  onSave={async () => {
+                    await onSave();
+                  }}
+                  onClose={() => setTreeChoice("closed")}
+                />
+              </div>
+            </aside>
+          }
           {
             <div
               className={cn(
@@ -1193,14 +1211,22 @@ export function ScreenDiagramEditor({
               )}
             >
               {view === "layouts" && (
-                <header className="flex min-h-11 shrink-0 items-center justify-between border-b px-3">
-                  <h1 className="text-sm font-semibold sm:text-lg">
+                <header className="flex min-h-11 shrink-0 items-center gap-2 border-b px-3">
+                  {treeToggle}
+                  <h1 className="flex-1 text-sm font-semibold sm:text-lg">
                     共通レイアウト
                   </h1>
                   {diagramReturn}
                 </header>
               )}
-              {renderAlternate(diagramReturn)}
+              {renderAlternate(
+                view === "list" ? (
+                  <>
+                    {treeToggle}
+                    {diagramReturn}
+                  </>
+                ) : null,
+              )}
             </div>
           }
           <div
@@ -1211,13 +1237,17 @@ export function ScreenDiagramEditor({
           >
             <header className="z-10 flex min-h-11 shrink-0 items-center justify-between gap-1 border-b bg-background px-2 py-1">
               <div className="flex min-w-0 items-center gap-1">
+                <DiagramAction
+                  label="画面構成ツリー"
+                  aria-pressed={treeChoice === "open"}
+                  onClick={toggleTree}
+                >
+                  <PanelLeftIcon />
+                </DiagramAction>
                 <div className="min-w-0 leading-tight">
-                  <h1
-                    className="truncate text-sm font-semibold lg:text-lg"
-                    title={context}
-                  >
+                  <p className="truncate text-xs font-semibold" title={context}>
                     {context}
-                  </h1>
+                  </p>
                   <p className="hidden truncate text-[11px] text-muted-foreground xl:block">
                     {scopeDescription}
                   </p>
@@ -1668,7 +1698,7 @@ export function ScreenDiagramEditor({
                           size="sm"
                           variant="ghost"
                           onClick={() => {
-                            sidebarRef.current?.reveal("screen");
+                            setTreeChoice("open");
                             setGroupChange({ kind: "rename", group: groupRow });
                           }}
                         >
@@ -1763,6 +1793,7 @@ export function ScreenDiagramEditor({
               </div>
             </aside>
           )}
+          {rightPane}
         </section>
         {dialogs}
         {confirmExpand && (

@@ -151,7 +151,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
         projectId={projectId}
         canEdit={canUpdateDocument(currentProjectRole)}
       />
-      <div className="grid gap-7 lg:grid-cols-[1fr_0.8fr]">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
         <section>
           <h2 className="border-b pb-2 text-base font-semibold">
             対応が必要な設計
@@ -282,7 +282,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                 <tr className="border-b" key={group.id}>
                   <th className="py-2 font-normal">
                     <Link
-                      className="hover:underline"
+                      className="wrap-anywhere hover:underline"
                       href={`${specificationHref(projectId)}?kind=screen&group=${group.id}`}
                     >
                       {group.name}

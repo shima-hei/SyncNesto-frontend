@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CopyIcon } from "lucide-react";
+import { CopyIcon, XIcon } from "lucide-react";
 import { AssigneeChoices } from "@/components/shared/forms/assignee-choices";
+import { Popover as RadixPopover } from "radix-ui";
+import { ApiError } from "@/lib/api/error";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,8 +40,15 @@ function RelatedApiUses({
     retry: false,
   });
   if (query.isPending) return <p role="status">利用箇所を読み込み中…</p>;
+  if (query.error instanceof ApiError && query.error.status === 403)
+    return <p role="status">利用箇所の閲覧権限がありません。</p>;
   if (query.isError || query.data.content.type !== "screen")
-    return <p role="alert">利用箇所を読み込めませんでした。</p>;
+    return (
+      <DataLoadError
+        resourceName="利用箇所"
+        onRetry={() => void query.refetch()}
+      />
+    );
   return (
     <ScreenApiSection
       projectId={projectId}
@@ -53,10 +63,12 @@ export function ScreenOwnerOptions({
   selected,
   status,
   onSelect,
+  identifySameNames,
 }: {
   options: ScreenListMember[];
   selected?: number | null;
   status?: string;
+  identifySameNames?: boolean;
   onSelect: (id: number | null) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -64,8 +76,25 @@ export function ScreenOwnerOptions({
   return (
     <AssigneeChoices
       users={options.filter(
-        (member) => !term || member.name.toLocaleLowerCase().includes(term),
+        (member) =>
+          !term ||
+          member.name.toLocaleLowerCase().includes(term) ||
+          (identifySameNames &&
+            String(member.id).includes(term.replace(/^#/, ""))),
       )}
+      identifySameNames={
+        identifySameNames
+          ? new Set(
+              options
+                .filter((item) =>
+                  options.some(
+                    (other) => other.id !== item.id && other.name === item.name,
+                  ),
+                )
+                .map((item) => item.id),
+            )
+          : undefined
+      }
       value={selected}
       clear
       search={search}
@@ -80,7 +109,9 @@ export function ScreenGroupOptions({
   groups,
   initial,
   onSave,
+  saveLabel = "所属を保存",
 }: {
+  saveLabel?: string;
   groups: CollectionRead[];
   initial: string[];
   onSave: (ids: string[]) => void;
@@ -128,7 +159,7 @@ export function ScreenGroupOptions({
         )}
       </fieldset>
       <Button size="sm" className="w-full" onClick={() => onSave(selected)}>
-        所属を保存
+        {saveLabel}
       </Button>
     </div>
   );
@@ -136,12 +167,14 @@ export function ScreenGroupOptions({
 
 export function ScreenReferencePopover({
   label,
+  triggerId,
   items,
   href,
   guard,
   screen,
 }: {
   label: string;
+  triggerId?: string;
   screen?: { projectId: number; screenId: number };
   items: ScreenListReference[];
   href: (item: ScreenListReference) => string;
@@ -171,7 +204,8 @@ export function ScreenReferencePopover({
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 px-1 text-primary"
+          className="h-8 px-1 text-(--status-info-fg) hover:underline"
+          id={triggerId}
           aria-label={`${label} ${items.length}件`}
         >
           {items.length}件
@@ -180,14 +214,25 @@ export function ScreenReferencePopover({
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="w-[min(22rem,85vw)] space-y-2 p-3"
+        className="max-h-[var(--radix-popover-content-available-height)] w-[min(22rem,85vw)] gap-2 overflow-auto p-3"
       >
-        <h3 className="text-sm font-semibold">
-          {label}{" "}
-          <span className="font-normal text-muted-foreground">
-            {items.length}件
-          </span>
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">
+            {label}{" "}
+            <span className="font-normal text-muted-foreground">
+              {items.length}件
+            </span>
+          </h3>
+          <RadixPopover.Close asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`${label}を閉じる`}
+            >
+              <XIcon />
+            </Button>
+          </RadixPopover.Close>
+        </div>
         <Input
           aria-label={`${label}を検索`}
           placeholder="名前・IDで検索"

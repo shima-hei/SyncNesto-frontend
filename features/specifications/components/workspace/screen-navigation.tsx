@@ -16,10 +16,12 @@ export function ScreenNavigation({
   projectId,
   activeId,
   onNavigate,
+  onClose,
 }: {
   projectId: number;
   activeId: number;
   onNavigate: (event: { preventDefault: () => void }) => void;
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const cache = useQueryClient();
@@ -41,7 +43,7 @@ export function ScreenNavigation({
     if (!cancelled) router.push(href, { scroll: false });
   };
   return (
-    <div className="min-w-0 p-1">
+    <aside className="max-h-[62dvh] min-w-0 overflow-auto rounded-md border bg-muted/25 p-2">
       <DiagramTree
         projectId={projectId}
         groups={groups}
@@ -71,7 +73,8 @@ export function ScreenNavigation({
             }),
           ]);
         }}
+        onClose={onClose}
       />
-    </div>
+    </aside>
   );
 }

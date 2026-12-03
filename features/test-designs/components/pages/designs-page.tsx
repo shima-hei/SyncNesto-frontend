@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { EmptyState } from "@/components/shared/feedback/empty-state";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -139,16 +141,17 @@ export function DesignsPage({
           </FieldGroup>
         </form>
       )}
-      {query.isPending && <p>読み込み中…</p>}
+      {query.isPending && <LoadingState message="テスト設計書を読み込み中…" />}
       {query.error && (
         <DataLoadError
+          error={query.error}
           resourceName="テスト設計書"
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
       )}
       {!query.isPending && !query.error && !query.data?.length && (
-        <p>テスト設計書はまだありません。</p>
+        <EmptyState message="テスト設計書はまだありません。" />
       )}
       {query.isPending || query.error ? null : cases ? (
         selected ? (

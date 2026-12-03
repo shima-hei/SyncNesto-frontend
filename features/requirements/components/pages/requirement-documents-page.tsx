@@ -2,7 +2,7 @@
 
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -11,6 +11,7 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
@@ -47,7 +48,7 @@ export function RequirementDocumentsPage({
   const entry = useRequirementEntry(projectId, smart);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
-  const [searchInput, setSearchInput] = useState(q);
+  const [searchInput, setSearchInput] = useListSearchInput(q);
   const [status, setStatus] = useUrlFilterState("status", ALL_STATUSES);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { documents, total, isLoading, isFetching, error, refetch } =
@@ -72,7 +73,7 @@ export function RequirementDocumentsPage({
 
   const handleSearch = () => {
     setPage(1);
-    setQ(searchInput.trim());
+    setQ(searchInput.trim().slice(0, 200));
   };
 
   const handleStatusChange = (value: string) => {
@@ -119,6 +120,7 @@ export function RequirementDocumentsPage({
             searchValue={searchInput}
             searchLabel="要件定義書を検索"
             searchPlaceholder="タイトル、コード、目的で検索"
+            searchMaxLength={200}
             onSearchValueChange={setSearchInput}
             onSearch={handleSearch}
           >
@@ -143,6 +145,7 @@ export function RequirementDocumentsPage({
           </SearchFilterBar>
           {error && !isLoading ? (
             <DataLoadError
+              error={error}
               resourceName="要件定義書"
               isRetrying={isFetching}
               onRetry={() => void refetch()}
@@ -153,6 +156,11 @@ export function RequirementDocumentsPage({
                 projectId={projectId}
                 documents={documents}
                 isLoading={isLoading}
+                emptyMessage={
+                  q || status !== ALL_STATUSES
+                    ? "条件に一致する要件定義書がありません。"
+                    : "要件定義書はまだありません。"
+                }
               />
               <DataPagination
                 page={page}

@@ -37,9 +37,9 @@ App Router の `page.tsx` と2026年12月2日のローカルビルドを照合�
 | `/projects/joined/[projectId]/requirements/new` | Document / Settings | 要件閲覧または変更権限 | 要件ナビ・本文タブでは章の目次を統合 |
 | `/projects/joined/[projectId]/requirements` | Collection | 要件閲覧または変更権限 | 要件ナビ・本文タブでは章の目次を統合 |
 | `/projects/joined/[projectId]/specifications/[specificationId]/edit` | Detail / Settings | 設計閲覧または変更権限 | 案件ヘッダー・設計編集 |
-| `/projects/joined/[projectId]/specifications/[specificationId]` | Detail / Document | 設計閲覧、変更操作は既存の権限 | 設計の左ナビ・仕様書・作図 |
+| `/projects/joined/[projectId]/specifications/[specificationId]` | Detail / Document | 設計閲覧、変更操作は既存の権限 | PR #98の仕様書・作図 |
 | `/projects/joined/[projectId]/specifications/new` | Detail / Settings | 設計閲覧または変更権限 | 案件ヘッダー・設計編集 |
-| `/projects/joined/[projectId]/specifications` | Dashboard / Workspace / Collection | 設計閲覧、変更操作は既存の権限 | 設計の左ナビと各ツリー |
+| `/projects/joined/[projectId]/specifications` | Dashboard / Workspace / Collection | 設計閲覧、変更操作は既存の権限 | PR #98の設計タブと各ツリー |
 | `/projects/joined/[projectId]/tasks/[taskId]` | Detail / Settings | タスク閲覧または変更権限 | 一覧／ボード・既存階層と属性 |
 | `/projects/joined/[projectId]/tasks/new` | Detail / Settings | タスク閲覧または変更権限 | 一覧／ボード・既存階層と属性 |
 | `/projects/joined/[projectId]/tasks` | Collection / Workspace | タスク閲覧または変更権限 | 一覧／ボード・既存階層と属性 |
@@ -96,7 +96,7 @@ App Router の `page.tsx` と2026年12月2日のローカルビルドを照合�
 
 ## 同一ルート内の表示切替
 
-- 設計の `kind` と `view` は設計左ナビで切り替える。画面構成、画面一覧、共通レイアウトでは同じ構成ツリーを使う。APIの分類とDBのモデル・スキーマは対象の枝から操作する。
+- 設計の `kind` と `view` はPR #98の作業領域で切り替える。画面構成、画面一覧、共通レイアウトでは同じ構成ツリーを使う。APIの分類とDBのモデル・スキーマは設計画面の既存操作を使う。
 - 計画の `planningView` は左のリンクで切り替える。旧 `planningView=effort` と `effortView` の読み込みも既存処理に従う。
 - タスクの一覧／ボード、テスト実行／進捗、文書内の本文や履歴はローカル表示切替として残す。
 - 組織管理のメンバーと設定は既存の `tab` を保つ。アカウントのカテゴリは権限や機能フラグに応じたアンカー。

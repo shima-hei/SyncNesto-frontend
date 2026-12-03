@@ -60,6 +60,7 @@ export function SearchFilterBar({
           ) : null}
           <Input
             id={searchInputId}
+            aria-label={searchLabel ? undefined : searchPlaceholder}
             className="w-full min-w-0 flex-1"
             value={searchValue}
             onChange={(event) => onSearchValueChange(event.target.value)}

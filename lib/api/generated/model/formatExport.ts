@@ -12,5 +12,7 @@ import type { FormatExportDocument } from "./formatExportDocument";
 export interface FormatExport {
   document?: FormatExportDocument;
   sql?: string;
+  table_count?: number | null;
+  prerequisites?: string[];
   warnings?: string[];
 }

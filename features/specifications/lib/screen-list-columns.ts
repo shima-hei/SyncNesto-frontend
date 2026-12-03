@@ -1,16 +1,16 @@
 export const screenColumns = {
-  id: { label: "画面ID", width: 100 },
+  id: { label: "画面ID", width: 110 },
   title: { label: "画面名", width: 230 },
-  screen_kind: { label: "画面種別", width: 106 },
-  groups: { label: "機能グループ", width: 156 },
-  related_apis: { label: "関連API", width: 92 },
+  screen_kind: { label: "画面種別", width: 130 },
+  route: { label: "URL・識別子", width: 205 },
+  groups: { label: "機能グループ", width: 160 },
+  related_apis: { label: "関連API", width: 90 },
   pending_count: { label: "未確定事項", width: 100 },
-  assignee: { label: "担当者", width: 142 },
+  assignee: { label: "担当者", width: 140 },
   status: { label: "レビュー・承認状態", width: 150 },
-  route: { label: "URL・識別子", width: 188 },
-  related_requirements: { label: "関連要件", width: 95 },
+  related_requirements: { label: "関連要件", width: 100 },
   field_count: { label: "項目数", width: 80 },
-  updated_at: { label: "更新日時", width: 150 },
+  updated_at: { label: "更新日時", width: 160 },
 } as const;
 
 export type ScreenColumn = keyof typeof screenColumns;
@@ -18,7 +18,6 @@ export const screenColumnIds = Object.keys(screenColumns) as ScreenColumn[];
 export const defaultScreenColumns = {
   order: screenColumnIds,
   hidden: [
-    "route",
     "related_requirements",
     "field_count",
     "updated_at",
@@ -70,4 +69,65 @@ export function readScreenColumnSettings(
   } catch {
     return defaultScreenColumns;
   }
+}
+
+export const screenListSelectionWidth = 36;
+
+const compactWidths = {
+  id: 96,
+  groups: 126,
+  related_apis: 76,
+  pending_count: 90,
+  assignee: 112,
+  status: 124,
+} satisfies Partial<Record<ScreenColumn, number>>;
+
+export function layoutScreenColumns(
+  visible: ScreenColumn[],
+  overrides: Partial<Record<ScreenColumn, number>>,
+  viewportWidth: number,
+) {
+  const widths = new Map(
+    visible.map((id) => [id, overrides[id] ?? screenColumns[id].width]),
+  );
+  const naturalWidth =
+    screenListSelectionWidth +
+    [...widths.values()].reduce((sum, width) => sum + width, 0);
+  const surplus = Math.max(0, viewportWidth - naturalWidth);
+  // 既定列だけを詰め、画面名と定型的な画面種別の幅を確保する。
+  if (viewportWidth > 0 && viewportWidth < naturalWidth) {
+    const compact = (
+      Object.entries(compactWidths) as [ScreenColumn, number][]
+    ).filter(([id]) => widths.has(id) && overrides[id] === undefined);
+    let capacity = compact.reduce(
+      (sum, [id, min]) => sum + screenColumns[id].width - min,
+      0,
+    );
+    let remaining = Math.min(capacity, naturalWidth - viewportWidth);
+    for (const [id, min] of compact) {
+      const room = screenColumns[id].width - min;
+      const shrink = Math.round((remaining * room) / capacity);
+      widths.set(id, screenColumns[id].width - shrink);
+      remaining -= shrink;
+      capacity -= room;
+    }
+  }
+  const flexible = (["title", "route"] as const).filter(
+    (id) => widths.has(id) && overrides[id] === undefined,
+  );
+  if (surplus && flexible.length === 2) {
+    const titleExtra = Math.round((surplus * 2) / 3);
+    widths.set("title", screenColumns.title.width + titleExtra);
+    widths.set("route", screenColumns.route.width + surplus - titleExtra);
+  } else if (surplus) {
+    const target =
+      flexible[0] ?? visible.find((id) => overrides[id] === undefined);
+    if (target) widths.set(target, widths.get(target)! + surplus);
+  }
+  return {
+    widths,
+    width:
+      screenListSelectionWidth +
+      [...widths.values()].reduce((sum, width) => sum + width, 0),
+  };
 }

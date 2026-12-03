@@ -19,6 +19,7 @@ export interface DesignImpactItem {
   target_id: string;
   container_id?: number | null;
   target_version?: number | null;
+  target_paths?: string[];
   detail: string;
   status?: DesignImpactItemStatus;
   change?: DesignImpactDifference | null;

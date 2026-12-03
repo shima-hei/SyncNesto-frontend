@@ -19,5 +19,6 @@ export function useProjects(params: ListProjectsProjectsGetParams) {
     isLoading: projectsQuery.isLoading,
     isFetching: projectsQuery.isFetching,
     error: projectsQuery.error,
+    refetch: projectsQuery.refetch,
   };
 }

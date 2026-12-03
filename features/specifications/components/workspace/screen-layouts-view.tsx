@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export function ScreenLayoutsView({
 }: {
   projectId: number;
   canCreate: boolean;
-  onCreate: () => void;
+  onCreate: MouseEventHandler<HTMLButtonElement>;
   createdId?: number;
 }) {
   const [page, setPage] = useState(1);

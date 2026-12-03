@@ -6,6 +6,7 @@ import {
 } from "@/components/shared/layout/workspace-frame";
 import { useTaskTypes } from "../../hooks/use-task-types";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 
 import { useRef, useState } from "react";
 import { PlusIcon } from "lucide-react";
@@ -109,9 +110,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
   const listSelectionResetRef = useRef<() => void>(() => {});
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
-  const [searchDraft, setSearchDraft] = useState({ query: q, text: q });
-  const searchInput = searchDraft.query === q ? searchDraft.text : q;
-  const setSearchInput = (text: string) => setSearchDraft({ query: q, text });
+  const [searchInput, setSearchInput] = useListSearchInput(q);
   const [status, setStatus] = useTaskStatusFilter();
   const [priority, setPriority] = useUrlFilterState("priority", ALL_PRIORITIES);
   const [taskType, setTaskType] = useUrlFilterState("taskType", ALL_TYPES);
@@ -276,7 +275,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
-    setSearchDraft({ query: "", text: "" });
+    setSearchInput("");
     listSelectionResetRef.current();
   };
   const handleRemoveFilter = (key: string) => {
@@ -287,7 +286,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
-    if (key === "q") setSearchDraft({ query: "", text: "" });
+    if (key === "q") setSearchInput("");
   };
   const appliedFilters = [
     { key: "q", label: q ? `検索:「${q}」` : "" },
@@ -639,6 +638,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
           />
           {error ? (
             <DataLoadError
+              error={error}
               resourceName="ボードのタスク"
               isRetrying={isFetching}
               onRetry={() => void refetch()}

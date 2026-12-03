@@ -1,4 +1,6 @@
 "use client";
+
+import { SaveStatus } from "@/components/shared/forms/save-status";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
@@ -323,16 +325,14 @@ function Editor({ initial }: { initial: Design }) {
         }
       />
       <div className="flex flex-wrap items-center gap-3 border-y py-2">
-        <span
-          className={`text-sm ${state.dirty ? "text-[var(--status-warning-fg)]" : "text-muted-foreground"}`}
-          role="status"
-        >
-          {state.saving
-            ? "保存中…"
-            : state.dirty
-              ? "未保存の変更あり"
-              : `保存済み v${design.version}`}
-        </span>
+        <SaveStatus
+          readOnly={!permissions.edit}
+          saving={state.saving}
+          conflict={Boolean(state.conflict)}
+          failed={state.saveFailed}
+          dirty={state.dirty}
+          version={design.version}
+        />
         {permissions.edit && (
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <Button

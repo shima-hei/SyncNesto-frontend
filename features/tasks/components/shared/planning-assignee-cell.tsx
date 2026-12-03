@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { UserRoundIcon } from "lucide-react";
-import { UserAvatar } from "@/components/shared/display/user-avatar";
+import {
+  UserAvatar,
+  UserDisplay,
+} from "@/components/shared/display/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -65,21 +67,30 @@ export function PlanningAssigneeCell({
   const [pending, setPending] = useState(false);
   const assigned =
     planning.rows[task.id]?.values.assigneeId ?? task.assignee_id;
-  const label = assigned ? name : "担当なし";
-  const content = (
-    <>
-      {assigned ? (
-        <UserAvatar size="sm" name={label} src={avatarUrl} />
-      ) : (
-        <UserRoundIcon className="size-4 shrink-0 text-muted-foreground" />
-      )}
-      {!compact && <span className="truncate">{label}</span>}
-    </>
+  const label = assigned ? name || "担当者情報なし" : "未割り当て";
+  const content = compact ? (
+    <UserAvatar
+      size="sm"
+      name={assigned ? name : undefined}
+      src={assigned ? avatarUrl : undefined}
+      decorative
+    />
+  ) : (
+    <UserDisplay
+      name={assigned ? name : undefined}
+      src={assigned ? avatarUrl : undefined}
+      emptyLabel={label}
+      truncate
+    />
   );
   if (!editable)
     return (
-      <span title={label} className="inline-flex min-w-0 items-center gap-1">
+      <span
+        title={compact ? label : undefined}
+        className="inline-flex min-w-0 items-center gap-1"
+      >
         {content}
+        {compact && <span className="sr-only">{label}</span>}
       </span>
     );
   return (

@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { DesignImpactDifference } from "./designImpactDifference";
 import type { DesignImpactItem } from "./designImpactItem";
 import type { ScreenDatabaseReference } from "./screenDatabaseReference";
 import type { ScreenDesignReference } from "./screenDesignReference";
@@ -15,6 +16,7 @@ export interface DesignImpactRead {
   source_version: number;
   base_version: number | null;
   items: DesignImpactItem[];
+  changes?: DesignImpactDifference[];
   database_uses?: ScreenDatabaseReference[];
   related_designs?: ScreenDesignReference[];
 }

@@ -1,13 +1,16 @@
 "use client";
 
 import { WorkspaceFrame } from "@/components/shared/layout/workspace-frame";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/layout/page-header";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   Select,
   SelectContent,
@@ -39,10 +42,13 @@ export function ProjectListPage({
   createHref,
   memberOnly = false,
 }: ProjectListPageProps) {
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState(ALL_STATUSES);
+  const [page, setPage] = useUrlFilterState("page", 1);
+  const [q, setQ] = useUrlFilterState("q", "");
+  const [searchInput, setSearchInput] = useListSearchInput(q);
+  const [rawStatus, setStatus] = useUrlFilterState("status", ALL_STATUSES);
+  const status = PROJECT_STATUS_OPTIONS.some(({ value }) => value === rawStatus)
+    ? rawStatus
+    : ALL_STATUSES;
   const projectListParams = useMemo(
     () => ({
       page,
@@ -53,12 +59,12 @@ export function ProjectListPage({
     }),
     [page, q, status, memberOnly],
   );
-  const { projects, total, isLoading, isFetching } =
+  const { projects, total, isLoading, isFetching, error, refetch } =
     useProjects(projectListParams);
 
   const handleSearch = () => {
     setPage(1);
-    setQ(searchInput.trim());
+    setQ(searchInput.trim().slice(0, 200));
   };
 
   const handleStatusChange = (value: string) => {
@@ -82,11 +88,15 @@ export function ProjectListPage({
       <SearchFilterBar
         searchValue={searchInput}
         searchPlaceholder="コード、名称、説明で検索"
+        searchMaxLength={200}
         onSearchValueChange={setSearchInput}
         onSearch={handleSearch}
       >
         <Select value={status} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-full sm:w-40">
+          <SelectTrigger
+            aria-label="プロジェクトのステータス"
+            className="w-full sm:w-40"
+          >
             <SelectValue placeholder="ステータス" />
           </SelectTrigger>
           <SelectContent>
@@ -101,20 +111,38 @@ export function ProjectListPage({
           </SelectContent>
         </Select>
       </SearchFilterBar>
-      <ProjectsTable
-        projects={projects}
-        isLoading={isLoading}
-        detailBasePath={detailBasePath}
-      />
-      <DataPagination
-        page={page}
-        pageSize={PAGE_SIZE}
-        total={total}
-        currentCount={projects.length}
-        isFetching={isFetching}
-        isLoading={isLoading}
-        onPageChange={setPage}
-      />
+      {error ? (
+        <DataLoadError
+          error={error}
+          resourceName="プロジェクト"
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <>
+          <ProjectsTable
+            projects={projects}
+            isLoading={isLoading}
+            detailBasePath={detailBasePath}
+            emptyMessage={
+              q || status !== ALL_STATUSES
+                ? "条件に一致するプロジェクトがありません。"
+                : memberOnly
+                  ? "参加しているプロジェクトはありません。"
+                  : "プロジェクトはまだありません。"
+            }
+          />
+          <DataPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            currentCount={projects.length}
+            isFetching={isFetching}
+            isLoading={isLoading}
+            onPageChange={setPage}
+          />
+        </>
+      )}
     </WorkspaceFrame>
   );
 }
