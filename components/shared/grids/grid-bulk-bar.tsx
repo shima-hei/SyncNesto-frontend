@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 export function GridBulkBar({
   count,
   children,
+  persistentAction,
   idle = "行のチェックで一括操作",
   label = "一括操作",
 }: {
   count: number;
   children?: ReactNode;
+  persistentAction?: ReactNode;
   idle?: string;
   label?: string;
 }) {
@@ -20,7 +22,6 @@ export function GridBulkBar({
         <>
           <strong role="status">{count}件選択中</strong>
           <span className="mr-1 text-muted-foreground">表示範囲のみ</span>
-          {children}
         </>
       ) : (
         <span
@@ -30,6 +31,8 @@ export function GridBulkBar({
           {idle}
         </span>
       )}
+      {persistentAction}
+      {!!count && children}
     </div>
   );
 }

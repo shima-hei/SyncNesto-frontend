@@ -310,23 +310,6 @@ export function ScreenDiagramEditor({
     });
     return () => cancelAnimationFrame(frame);
   }, [restoreTick]);
-  useLayoutEffect(() => {
-    const section = workspace.current;
-    if (!section || maximized) return;
-    const measure = () => {
-      const top = section.getBoundingClientRect().top + window.scrollY;
-      section.style.height = `${Math.max(320, Math.floor(window.innerHeight - top - 12))}px`;
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    const observer = new ResizeObserver(measure);
-    if (section.parentElement) observer.observe(section.parentElement);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-      section.style.removeProperty("height");
-    };
-  }, [maximized]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmExpand, setConfirmExpand] = useState(false);
   const [groupChange, setGroupChange] = useState<GroupChange | null>(null);

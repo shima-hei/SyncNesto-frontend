@@ -1,4 +1,6 @@
-import type { ReactNode, Ref } from "react";
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 
 export function DesignWorkspaceShell({
@@ -11,7 +13,6 @@ export function DesignWorkspaceShell({
   overlay,
   workspaceRef,
   expanded = false,
-  contentHeight = false,
 }: {
   label: string;
   explorer?: ReactNode;
@@ -20,20 +21,37 @@ export function DesignWorkspaceShell({
   footer?: ReactNode;
   inspector?: ReactNode;
   overlay?: ReactNode;
-  workspaceRef?: Ref<HTMLElement>;
+  workspaceRef?: RefObject<HTMLElement | null>;
   expanded?: boolean;
-  contentHeight?: boolean;
 }) {
+  const owned = useRef<HTMLElement>(null);
+  const ref = workspaceRef ?? owned;
+  useLayoutEffect(() => {
+    const section = ref.current;
+    if (!section || expanded) return;
+    function measure() {
+      if (!section) return;
+      const top = section.getBoundingClientRect().top + window.scrollY;
+      section.style.height = `${Math.max(320, Math.floor(window.innerHeight - top - 12))}px`;
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    if (section.parentElement) observer.observe(section.parentElement);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      section.style.removeProperty("height");
+    };
+  }, [expanded, ref]);
   return (
     <section
-      ref={workspaceRef}
+      ref={ref}
       aria-label={label}
       data-design-workspace=""
       className={cn(
         "relative isolate flex min-h-0 min-w-0 overflow-hidden rounded-md border bg-background",
-        expanded
-          ? "flex-1"
-          : !contentHeight && "h-[max(320px,calc(100dvh-17rem))]",
+        expanded ? "flex-1" : "h-[max(320px,calc(100dvh-17rem))]",
       )}
     >
       {explorer}

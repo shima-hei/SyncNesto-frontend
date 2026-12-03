@@ -25,6 +25,7 @@ export function useGridTitlePaste<
   save,
   reconcile,
   label,
+  titleLabel = "名称",
 }: {
   rows: readonly number[];
   columns: readonly Column[];
@@ -34,6 +35,7 @@ export function useGridTitlePaste<
   save: (change: TitleChange) => Promise<Saved>;
   reconcile: (saved: Saved[]) => Promise<unknown>;
   label: (id: number) => string;
+  titleLabel?: string;
 }) {
   const [preview, setPreview] = useState<{
     scope: string;
@@ -42,6 +44,7 @@ export function useGridTitlePaste<
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   const [unknown, setUnknown] = useState<number>();
+  const [protectedItem, setProtectedItem] = useState<number>();
   const inFlight = useRef(false);
   if (preview && preview.scope !== scope && !pending) {
     setPreview(undefined);
@@ -61,6 +64,7 @@ export function useGridTitlePaste<
       return;
     }
     setStatus("");
+    setProtectedItem(undefined);
     try {
       const changes = planGridPaste(
         text,
@@ -70,10 +74,12 @@ export function useGridTitlePaste<
         range,
       ).flatMap(({ address, value }) => {
         const item = getItem(address.id);
-        if (address.column !== "title" || !item)
+        if (address.column !== "title" || !item) {
+          if (item) setProtectedItem(item.id);
           throw new Error(
-            "この範囲に一括で編集できないセルがあります。名称の列を選択してください。",
+            "貼り付け更新は名称列が対象です。ID・詳細設定・状態は一覧から更新できません。",
           );
+        }
         const after = value.trim();
         if (after.length > maxLength)
           throw new Error(
@@ -156,9 +162,10 @@ export function useGridTitlePaste<
     pending,
     status,
     unknown,
+    protectedItem,
     rows: preview?.changes.map((change) => ({
       key: String(change.id),
-      label: label(change.id),
+      label: `${label(change.id)} · 版 ${change.version} · ${titleLabel}`,
       before: change.before,
       after: change.after,
     })),

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +21,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import type {
   ApiSpecification,
   DatabaseColumn,
@@ -58,7 +57,13 @@ import {
   readDesignDiagram,
   screenKinds,
 } from "../../lib/workspace";
-import { ApiOperationMetadata, TextField } from "../specification-fields";
+import {
+  ApiOperationMetadata,
+  DefinitionInput,
+  DefinitionSelect,
+  DefinitionTextarea,
+  TextField,
+} from "../specification-fields";
 import { DesignReferenceField } from "./design-reference-field";
 import { DesignGrid } from "./design-grid";
 import { DesignFormats } from "./design-formats";
@@ -300,10 +305,10 @@ export function DesignDetails({
           <>
             <label className="flex flex-col gap-2 text-sm font-medium">
               画面種別
-              <select
+              <DefinitionSelect
                 className={select}
                 value={content.screen_kind ?? "other"}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(event) =>
                   set({
                     ...content,
@@ -317,7 +322,7 @@ export function DesignDetails({
                     {label}
                   </option>
                 ))}
-              </select>
+              </DefinitionSelect>
             </label>
             <TextField
               path="content/route"
@@ -347,10 +352,10 @@ export function DesignDetails({
           <>
             <label className="flex flex-col gap-2 text-sm font-medium">
               HTTPメソッド
-              <select
+              <DefinitionSelect
                 className={select}
                 value={content.method ?? ""}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(event) =>
                   set({
                     ...content,
@@ -372,7 +377,7 @@ export function DesignDetails({
                 ].map((method) => (
                   <option key={method}>{method}</option>
                 ))}
-              </select>
+              </DefinitionSelect>
             </label>
             <TextField
               path="content/path"
@@ -389,22 +394,28 @@ export function DesignDetails({
                 readOnly={readOnly}
                 onReview={onReview}
               />
-              {content.operation && content.method && content.path && (
-                <label className="mt-3 flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    disabled={readOnly}
-                    checked={content.detail_confirmed ?? false}
-                    onChange={(event) =>
-                      set({
-                        ...content,
-                        detail_confirmed: event.target.checked,
-                      })
-                    }
-                  />
-                  詳細設計の確認済み
-                </label>
-              )}
+              {content.operation &&
+                content.method &&
+                content.path &&
+                (readOnly ? (
+                  <p className="mt-3 text-sm">
+                    詳細設計：{content.detail_confirmed ? "確認済み" : "確認前"}
+                  </p>
+                ) : (
+                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={content.detail_confirmed ?? false}
+                      onChange={(event) =>
+                        set({
+                          ...content,
+                          detail_confirmed: event.target.checked,
+                        })
+                      }
+                    />
+                    詳細設計の確認済み
+                  </label>
+                ))}
             </div>
           </>
         )}
@@ -433,10 +444,10 @@ export function DesignDetails({
         {content.type !== "screen" && !revision && (
           <label className="flex flex-col gap-2 text-sm font-medium">
             {content.type === "api" ? "API仕様セット" : "DBモデル"}
-            <select
+            <DefinitionSelect
               className={select}
               value={content.collection_id ?? ""}
-              disabled={readOnly}
+              readOnly={readOnly}
               onChange={(event) =>
                 set({ ...content, collection_id: event.target.value || null })
               }
@@ -453,7 +464,7 @@ export function DesignDetails({
                     {item.name}
                   </option>
                 ))}
-            </select>
+            </DefinitionSelect>
           </label>
         )}
         <div className="sm:col-span-2">{title("目的", "summary")}</div>
@@ -462,6 +473,7 @@ export function DesignDetails({
             path="content/notes"
             label="補足・未確定事項"
             value={content.notes}
+            collapsible={!revision && focusPath !== "content/notes"}
             readOnly={readOnly}
             multiline
             maxLength={20000}
@@ -822,10 +834,10 @@ export function DesignDetails({
                 <>
                   <label className="flex flex-col gap-1 text-xs">
                     対象項目
-                    <select
+                    <DefinitionSelect
                       className={select}
                       value={row.field_id ?? ""}
-                      disabled={readOnly}
+                      readOnly={readOnly}
                       onChange={(event) =>
                         update({ ...row, field_id: event.target.value || null })
                       }
@@ -836,7 +848,7 @@ export function DesignDetails({
                           {field.name}
                         </option>
                       ))}
-                    </select>
+                    </DefinitionSelect>
                   </label>
                   <Property
                     label="メッセージ"
@@ -1066,14 +1078,16 @@ function Property({
   readOnly: boolean;
   onChange: (value: string) => void;
 }) {
-  const Control = multiline ? Textarea : Input;
+  const Control = multiline ? DefinitionTextarea : DefinitionInput;
   return (
     <label className="flex flex-col gap-1 text-xs">
       {label}
       <Control
         value={value ?? ""}
         readOnly={readOnly}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(
+          event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+        ) => onChange(event.target.value)}
       />
     </label>
   );
@@ -1178,10 +1192,10 @@ function FieldGrid({
                 )}
               <label className="grid gap-1 text-xs">
                 親項目
-                <select
+                <DefinitionSelect
                   className={select}
                   value={row.parent_id ?? ""}
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   onChange={(event) =>
                     update({ ...row, parent_id: event.target.value || null })
                   }
@@ -1194,7 +1208,7 @@ function FieldGrid({
                         {item.name}
                       </option>
                     ))}
-                </select>
+                </DefinitionSelect>
               </label>
               {row.category === "select" && (
                 <ScreenElementField
@@ -1241,7 +1255,7 @@ function FieldGrid({
             ).map(([key, label]) => (
               <label key={key} className="flex flex-col gap-1 text-xs">
                 {label}
-                <Input
+                <DefinitionInput
                   type="number"
                   step={key.endsWith("_length") ? 1 : "any"}
                   min={key.endsWith("_length") ? 0 : undefined}
@@ -1261,7 +1275,7 @@ function FieldGrid({
           </div>
           <label className="flex flex-col gap-1 text-xs">
             選択肢（1行に1つ）
-            <Textarea
+            <DefinitionTextarea
               key={`${row.id}:${(row.choices ?? []).join("\n")}`}
               defaultValue={(row.choices ?? []).join("\n")}
               readOnly={readOnly}
@@ -1375,10 +1389,10 @@ function ProcessingGrid({
             {(["on_success", "on_failure"] as const).map((key) => (
               <label className="flex flex-col gap-1 text-xs" key={key}>
                 {key === "on_success" ? "成功時" : "失敗時"}
-                <select
+                <DefinitionSelect
                   className={select}
                   value={row[key] ?? ""}
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   onChange={(event) =>
                     update({ ...row, [key]: event.target.value || null })
                   }
@@ -1391,7 +1405,7 @@ function ProcessingGrid({
                         {step.name}
                       </option>
                     ))}
-                </select>
+                </DefinitionSelect>
               </label>
             ))}
           </>
@@ -1465,10 +1479,10 @@ export function ScreenElementField({
       />
       <label className="grid gap-1">
         分類
-        <select
+        <DefinitionSelect
           className={select}
           value={field.category ?? ""}
-          disabled={readOnly}
+          readOnly={readOnly}
           onChange={(event) =>
             update({
               ...field,
@@ -1483,7 +1497,7 @@ export function ScreenElementField({
               {label}
             </option>
           ))}
-        </select>
+        </DefinitionSelect>
       </label>
       {field.category === "input" && (
         <>
@@ -1777,10 +1791,10 @@ export function ScreenEventSteps({
               (steps.length > 1 || step[key]) && (
                 <label key={key} className="grid gap-1 text-xs">
                   {key === "on_success" ? "成功時の処理" : "失敗時の処理"}
-                  <select
+                  <DefinitionSelect
                     className={select}
                     value={step[key] ?? ""}
-                    disabled={readOnly}
+                    readOnly={readOnly}
                     onChange={(e) =>
                       updateStep({ ...step, [key]: e.target.value || null })
                     }
@@ -1793,7 +1807,7 @@ export function ScreenEventSteps({
                           {item.name}
                         </option>
                       ))}
-                  </select>
+                  </DefinitionSelect>
                 </label>
               ),
           )}
@@ -1968,10 +1982,10 @@ export function ScreenEventSteps({
           {step.kind === "transition" && (
             <label className="grid gap-1 text-xs">
               遷移図と共有する遷移
-              <select
+              <DefinitionSelect
                 className={select}
                 value={step.transition_id ?? ""}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(e) =>
                   updateStep({
                     ...step,
@@ -1994,7 +2008,7 @@ export function ScreenEventSteps({
                       {item.name || `画面 ${item.target_id}`}
                     </option>
                   ))}
-              </select>
+              </DefinitionSelect>
             </label>
           )}
           {onReview && (
@@ -2173,9 +2187,9 @@ function ScreenEvents({
         ))}
         <label className="grid gap-1 text-xs">
           遷移方式
-          <select
+          <DefinitionSelect
             className={select}
-            disabled={readOnly}
+            readOnly={readOnly}
             value={edge.mode ?? "page"}
             onChange={(event) =>
               changeTransition({
@@ -2189,7 +2203,7 @@ function ScreenEvents({
             <option value="drawer">ドロワー</option>
             <option value="new_tab">別タブ</option>
             <option value="other">その他</option>
-          </select>
+          </DefinitionSelect>
         </label>
         {!readOnly && (
           <>
@@ -2967,7 +2981,7 @@ function DatabaseDetails({
             {(["length", "precision", "scale"] as const).map((key, index) => (
               <label key={key} className="flex flex-col gap-1 text-xs">
                 {["長さ", "精度", "スケール"][index]}
-                <Input
+                <DefinitionInput
                   type="number"
                   min={0}
                   value={row[key] ?? ""}
@@ -2985,10 +2999,10 @@ function DatabaseDetails({
             ))}
             <label className="flex flex-col gap-1 text-xs">
               IDENTITY
-              <select
+              <DefinitionSelect
                 className={select}
                 value={row.identity ?? ""}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(event) =>
                   update({
                     ...row,
@@ -3000,7 +3014,7 @@ function DatabaseDetails({
                 <option value="">なし</option>
                 <option value="always">ALWAYS</option>
                 <option value="by_default">BY DEFAULT</option>
-              </select>
+              </DefinitionSelect>
             </label>
           </>
         )}
@@ -3295,9 +3309,9 @@ function DatabaseDetails({
             <>
               <label className="flex flex-col gap-1 text-xs">
                 対象テーブル
-                <select
+                <DefinitionSelect
                   className={select}
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   value={row.target_id}
                   onChange={(event) =>
                     update({ ...row, target_id: Number(event.target.value) })
@@ -3313,13 +3327,13 @@ function DatabaseDetails({
                       {node.title}
                     </option>
                   ))}
-                </select>
+                </DefinitionSelect>
               </label>
               <label className="flex flex-col gap-1 text-xs">
                 対応する外部キー
-                <select
+                <DefinitionSelect
                   className={select}
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   value={row.constraint_id ?? ""}
                   onChange={(event) =>
                     update({
@@ -3340,7 +3354,7 @@ function DatabaseDetails({
                         {item.name}
                       </option>
                     ))}
-                </select>
+                </DefinitionSelect>
               </label>
               <Property
                 label="論理仕様"
@@ -3405,7 +3419,7 @@ export function ConstraintDetails({
       {value.kind === "check" && (
         <label className="flex flex-col gap-1 text-xs">
           CHECK式
-          <Textarea
+          <DefinitionTextarea
             value={value.expression ?? ""}
             readOnly={readOnly}
             onChange={(event) =>
@@ -3464,9 +3478,9 @@ export function ConstraintDetails({
           {(["on_delete", "on_update"] as const).map((key) => (
             <label className="flex flex-col gap-1 text-xs" key={key}>
               {key === "on_delete" ? "ON DELETE" : "ON UPDATE"}
-              <select
+              <DefinitionSelect
                 className={select}
-                disabled={readOnly}
+                readOnly={readOnly}
                 value={value[key] ?? ""}
                 onChange={(event) =>
                   onChange({ ...value, [key]: event.target.value })
@@ -3476,7 +3490,7 @@ export function ConstraintDetails({
                 {actions.map((action) => (
                   <option key={action}>{action}</option>
                 ))}
-              </select>
+              </DefinitionSelect>
             </label>
           ))}
         </>

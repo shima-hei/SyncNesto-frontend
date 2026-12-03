@@ -1,10 +1,15 @@
 "use client";
 
+import {
+  DefinitionInput,
+  DefinitionSelect,
+  DefinitionTextarea,
+} from "../specification-fields";
+
 import { useId, useState, type ReactNode } from "react";
 import { MessageSquarePlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import type {
   ApiSpecification,
   ApiSpecificationOperation,
@@ -115,7 +120,7 @@ export function ApiOperationEditor({
                   key={asString(parameter["x-syncnesto-id"]) || index}
                   className="grid items-start gap-2 border-t pt-2 sm:grid-cols-[1fr_auto_1fr_auto]"
                 >
-                  <Input
+                  <DefinitionInput
                     aria-label={`パラメータ ${index + 1}の名前`}
                     readOnly={readOnly}
                     id={anchor ? reviewElementId(anchor) : undefined}
@@ -129,11 +134,11 @@ export function ApiOperationEditor({
                   />
                   {!parameter.$ref && (
                     <>
-                      <select
+                      <DefinitionSelect
                         className={selectClass}
                         aria-label="パラメータの配置"
                         value={asString(parameter.in) || "query"}
-                        disabled={readOnly}
+                        readOnly={readOnly}
                         onChange={(event) => {
                           const location = event.target
                             .value as keyof typeof parameterStyles;
@@ -156,7 +161,7 @@ export function ApiOperationEditor({
                         {["path", "query", "header", "cookie"].map((value) => (
                           <option key={value}>{value}</option>
                         ))}
-                      </select>
+                      </DefinitionSelect>
                       {!parameter.content && (
                         <PropertySchema
                           label="パラメータ型"
@@ -304,7 +309,7 @@ export function ApiOperationEditor({
           </div>
           <label className="flex flex-col gap-1 text-sm">
             レスポンスの説明
-            <Input
+            <DefinitionInput
               id={reviewElementId(
                 `content/operation/responses/${selectedResponse}/description`,
               )}
@@ -388,7 +393,7 @@ function ParameterSettings({
     <div className="mt-2 space-y-2 rounded-md bg-muted/30 p-2">
       <label className="flex flex-col gap-1 text-xs">
         説明
-        <Input
+        <DefinitionInput
           value={asString(parameter.description)}
           readOnly={readOnly}
           onChange={(event) =>
@@ -412,10 +417,10 @@ function ParameterSettings({
           <>
             <label className="flex flex-col gap-1 text-xs">
               シリアライズ方式
-              <select
+              <DefinitionSelect
                 className={selectClass}
                 value={style}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(event) => {
                   const next = { ...parameter };
                   if (event.target.value) next.style = event.target.value;
@@ -430,14 +435,14 @@ function ParameterSettings({
                 {styles.map((item) => (
                   <option key={item}>{item}</option>
                 ))}
-              </select>
+              </DefinitionSelect>
             </label>
             <label className="flex flex-col gap-1 text-xs">
               explode
-              <select
+              <DefinitionSelect
                 className={selectClass}
                 value={typeof explode === "boolean" ? String(explode) : ""}
-                disabled={readOnly}
+                readOnly={readOnly}
                 onChange={(event) => {
                   const next = { ...parameter };
                   if (event.target.value)
@@ -449,7 +454,7 @@ function ParameterSettings({
                 <option value="">既定値</option>
                 <option value="true">true</option>
                 <option value="false">false</option>
-              </select>
+              </DefinitionSelect>
             </label>
           </>
         )}
@@ -491,7 +496,7 @@ function ResponseHeaders({
             </summary>
             <label className="flex flex-col gap-1 text-xs">
               {header.$ref ? "共通ヘッダー参照" : "説明"}
-              <Input
+              <DefinitionInput
                 value={asString(header.$ref ?? header.description)}
                 readOnly={readOnly}
                 onChange={(event) =>
@@ -590,7 +595,7 @@ function RawOperation({
   const [error, setError] = useState(false);
   return (
     <div className="space-y-2">
-      <Textarea
+      <DefinitionTextarea
         aria-label="OpenAPI操作JSON"
         readOnly={readOnly}
         className="font-mono text-xs"
@@ -752,11 +757,11 @@ function PropertySchema({
       : (concrete[0] ?? (nullable ? "null" : ""));
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
+      <DefinitionSelect
         className={selectClass}
         aria-label={label}
         value={primary}
-        disabled={readOnly}
+        readOnly={readOnly}
         onChange={(event) => {
           const next = { ...value };
           if (event.target.value)
@@ -777,7 +782,7 @@ function PropertySchema({
         {schemaTypes.map((type) => (
           <option key={type}>{type}</option>
         ))}
-      </select>
+      </DefinitionSelect>
       {concrete.length > 0 && (
         <label className="flex items-center gap-1 text-xs">
           <input
@@ -896,7 +901,7 @@ export function SchemaTree({
           {!readOnly && (
             <label className="flex gap-2 text-xs" htmlFor={id}>
               共通スキーマ参照
-              <Input
+              <DefinitionInput
                 id={id}
                 className="h-7 max-w-80"
                 value={asString(value.$ref)}

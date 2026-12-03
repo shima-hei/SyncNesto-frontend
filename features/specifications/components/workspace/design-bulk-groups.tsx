@@ -39,6 +39,7 @@ export function DesignBulkGroups({
   refresh: () => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
+  const [targets, setTargets] = useState<Row[]>([]);
   const [group, setGroup] = useState("");
   const [mode, setMode] = useState<Mode>("add");
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
@@ -53,11 +54,9 @@ export function DesignBulkGroups({
     setPending(true);
     setDone(0);
     setTotal(input.length);
-    let position = 0;
 
-    async function worker() {
-      for (let index = position++; index < input.length; index = position++) {
-        const original = input[index];
+    try {
+      for (const original of input) {
         let row = original;
         let desired = [group];
         let writeStarted = false;
@@ -95,12 +94,6 @@ export function DesignBulkGroups({
         ]);
         setDone((current) => current + 1);
       }
-    }
-
-    try {
-      await Promise.all(
-        Array.from({ length: Math.min(4, input.length) }, () => worker()),
-      );
       await refresh();
     } finally {
       busy.current = false;
@@ -116,17 +109,22 @@ export function DesignBulkGroups({
       for (const item of outcomes.filter((item) => item.status === "unknown")) {
         try {
           const current = await readMemberships(projectId, item.row.id);
-          if (
+          const applied =
             current.version > item.row.version &&
-            same(current.group_ids, item.desired)
-          ) {
+            same(current.group_ids, item.desired);
+          const unchanged =
+            current.version === item.row.version &&
+            same(current.group_ids, item.row.group_ids ?? []);
+          if (applied || unchanged) {
             setOutcomes((previous) =>
               previous.map((outcome) =>
                 outcome.row.id === item.row.id
                   ? {
                       ...outcome,
-                      status: "saved",
-                      note: "現在の所属で確認済み",
+                      status: applied ? "saved" : "failed",
+                      note: applied
+                        ? "現在の所属で確認済み"
+                        : "保存前の所属を確認しました。再試行できます。",
                     }
                   : outcome,
               ),
@@ -154,6 +152,7 @@ export function DesignBulkGroups({
         if (busy.current) return;
         setOpen(next);
         if (next) {
+          setTargets(rows);
           setGroup("");
           setMode("add");
           setOutcomes([]);
@@ -165,7 +164,8 @@ export function DesignBulkGroups({
           type="button"
           variant="outline"
           size="sm"
-          disabled={!rows.length || !groups.length}
+          hidden={!open && !rows.length}
+          disabled={!open && (!rows.length || !groups.length)}
         >
           グループ変更
         </Button>
@@ -174,7 +174,7 @@ export function DesignBulkGroups({
         align="start"
         className="grid w-80 max-w-[calc(100vw-1.5rem)] gap-2"
       >
-        <PopoverTitle>{rows.length}件の所属を変更</PopoverTitle>
+        <PopoverTitle>{targets.length}件の所属を変更</PopoverTitle>
         <label className="grid gap-1 text-xs">
           グループ
           <select
@@ -233,7 +233,7 @@ export function DesignBulkGroups({
               type="button"
               size="sm"
               disabled={!group || pending}
-              onClick={() => void execute(rows, false)}
+              onClick={() => void execute(targets, false)}
             >
               適用
             </Button>

@@ -2516,8 +2516,8 @@ export function DesignCanvas({
             variant="ghost"
             size="sm"
             onClick={fit}
-            title={editor ? "図を画面に合わせる" : undefined}
-            aria-label={editor ? "図を画面に合わせる" : undefined}
+            title="図を画面に合わせる"
+            aria-label="図を画面に合わせる"
           >
             <MaximizeIcon />{" "}
             {editor ? (

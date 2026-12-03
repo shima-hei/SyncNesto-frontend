@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -71,6 +79,55 @@ function ReviewLabel({
     </div>
   );
 }
+export function DefinitionSelect({
+  readOnly,
+  ...props
+}: ComponentProps<"select"> & { readOnly: boolean }) {
+  if (!readOnly) return <select {...props} />;
+  const selection = String(props.value ?? "");
+  const option = Children.toArray(props.children).find(
+    (child) =>
+      isValidElement<ComponentProps<"option">>(child) &&
+      String(child.props.value ?? child.props.children) === selection,
+  );
+  return (
+    <span
+      aria-label={props["aria-label"]}
+      className="min-h-6 break-words text-sm font-normal"
+    >
+      {isValidElement<ComponentProps<"option">>(option)
+        ? option.props.children
+        : selection || "未記入"}
+    </span>
+  );
+}
+
+export function DefinitionInput(props: ComponentProps<typeof Input>) {
+  if (!props.readOnly) return <Input {...props} />;
+  return (
+    <span
+      id={props.id}
+      aria-label={props["aria-label"]}
+      className="min-h-6 break-words text-sm font-normal"
+    >
+      {String(props.value ?? props.defaultValue ?? "") || "未記入"}
+    </span>
+  );
+}
+
+export function DefinitionTextarea(props: ComponentProps<typeof Textarea>) {
+  if (!props.readOnly) return <Textarea {...props} />;
+  return (
+    <span
+      id={props.id}
+      aria-label={props["aria-label"]}
+      className="block whitespace-pre-wrap break-words text-sm font-normal"
+    >
+      {String(props.value ?? props.defaultValue ?? "") || "未記入"}
+    </span>
+  );
+}
+
 export function TextField({
   path,
   label,
@@ -85,6 +142,7 @@ export function TextField({
   images,
   bodyImageField,
   liveLinks,
+  collapsible,
   maxLength = 5000,
 }: {
   path: string;
@@ -100,6 +158,7 @@ export function TextField({
   images?: BodyImageScope;
   bodyImageField?: boolean;
   liveLinks?: boolean;
+  collapsible?: boolean;
   maxLength?: number;
 }) {
   const id = reviewElementId(path);
@@ -127,7 +186,20 @@ export function TextField({
           </Button>
         )}
       </div>
-      {readOnly ? (
+      {readOnly &&
+      collapsible &&
+      value &&
+      (value.length > 280 || value.split("\n").length > 5) &&
+      !readOnlyText ? (
+        <details className="min-w-0 text-sm">
+          <summary className="cursor-pointer break-words text-primary">
+            {value.trim().slice(0, 112)}… 全文を表示
+          </summary>
+          <div className="mt-2 whitespace-pre-wrap break-words">
+            <LinkedText text={value} />
+          </div>
+        </details>
+      ) : readOnly ? (
         <div className="min-h-8 whitespace-pre-wrap break-words text-sm">
           {readOnlyText ??
             (value && bodyImageField ? (
@@ -629,8 +701,8 @@ export function ApiOperationMetadata({
         maxLength={200}
       />
       <label className="space-y-1 text-sm font-medium">
-        タグ（1行につき1個）
-        <Textarea
+        {readOnly ? "タグ" : "タグ（1行につき1個）"}
+        <DefinitionTextarea
           value={editedTags ?? tags.join("\n")}
           readOnly={readOnly}
           rows={2}
@@ -650,14 +722,19 @@ export function ApiOperationMetadata({
           }}
         />
       </label>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={operation.deprecated === true}
-          disabled={readOnly}
-          onCheckedChange={(checked) => set("deprecated", checked === true)}
-        />
-        非推奨
-      </label>
+      {readOnly ? (
+        <p className="text-sm">
+          非推奨：{operation.deprecated === true ? "はい" : "いいえ"}
+        </p>
+      ) : (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={operation.deprecated === true}
+            onCheckedChange={(checked) => set("deprecated", checked === true)}
+          />
+          非推奨
+        </label>
+      )}
     </section>
   );
 }

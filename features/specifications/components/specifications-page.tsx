@@ -103,7 +103,6 @@ import {
   saveScreenListEdits,
   savePlacements,
   saveScreenEdgePlacement,
-  screenKinds,
   updateDesignCollection,
   updateMemberships,
 } from "../lib/workspace";
@@ -124,6 +123,8 @@ import {
 } from "./workspace/design-results";
 import { SpecificationPage } from "./specification-page";
 import { ApiSetSettings } from "./workspace/api-set-settings";
+import { toast } from "sonner";
+import { DiagramMemberships } from "./workspace/diagram-groups";
 import { DesignCanvas } from "./workspace/design-canvas";
 import { ScreenDiagramEditor } from "./workspace/screen-diagram-editor";
 import { ConstraintDetails } from "./workspace/design-details";
@@ -206,6 +207,36 @@ const apiListColumnDefinitions = {
   groups: { label: "機能グループ", width: 150 },
   status: { label: "状態", width: 98 },
 } as const;
+
+function DesignListCopyMenu({
+  count,
+  onCopy,
+  ref,
+}: {
+  count: number;
+  onCopy: () => void;
+  ref?: React.Ref<HTMLButtonElement>;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          ref={ref}
+          size="icon-sm"
+          variant="ghost"
+          aria-label="一覧のその他の操作"
+        >
+          <EllipsisIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={!count} onSelect={onCopy}>
+          表示中の{count}行をコピー
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function SpecificationsPage({
   projectId,
@@ -360,12 +391,17 @@ function DesignBrowser({
         expanded: "",
         unclassified: "",
       });
-    else setBrowser({ group, page: "", table: "" });
+    else setBrowser({ group, page: "", table: "" }, true);
   };
   const setId = browserParams.get("set") ?? "";
-  const setSetId = (set: string) => setBrowser({ set, page: "", table: "" });
+  const setSetId = (set: string) =>
+    setBrowser({ set, page: "", table: "" }, true);
   const q = browserParams.get("q") ?? "";
-  const setQ = (q: string) => setBrowser({ q, page: "", table: "" });
+  const searching = useRef(false);
+  const setQ = (q: string) => {
+    setBrowser({ q, page: "", table: "" }, !searching.current);
+    searching.current = true;
+  };
   const namespace = browserParams.get("namespace") ?? "";
   const setNamespace = (namespace: string) =>
     setBrowser({ namespace, page: "", table: "" });
@@ -379,7 +415,7 @@ function DesignBrowser({
     Math.max(1, Math.trunc(Number(browserParams.get("page")) || 1)),
   );
   const setPage = (value: number) =>
-    setBrowser({ page: value === 1 ? "" : String(value), table: "" });
+    setBrowser({ page: value === 1 ? "" : String(value), table: "" }, true);
   const [multiSelected, setSelected] = useState<Set<number>>(new Set());
   const selected = multiSelected.size
     ? multiSelected
@@ -459,6 +495,7 @@ function DesignBrowser({
   const [explorerView, setExplorerView] = useState<string>();
   const explorerId = useId();
   const compactExplorerToggle = useRef<HTMLButtonElement>(null);
+  const explorerInput = useRef<HTMLInputElement>(null);
   const [right, setRight] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const logical = browserParams.get("links") === "logical";
@@ -466,6 +503,7 @@ function DesignBrowser({
   const direction = browserParams.get("direction") ?? "both";
   const hops = browserParams.get("hops") === "2" ? 2 : 1;
   const [relationSearch, setRelationSearch] = useState("");
+  const [relationDirection, setRelationDirection] = useState("all");
 
   const [previewNodes] = useScreenViewPreference<boolean>(
     projectId,
@@ -731,19 +769,24 @@ function DesignBrowser({
     ]),
   );
   const relationTerm = relationSearch.trim().toLocaleLowerCase();
-  const inspectorEdges = (
-    useNearby
-      ? visibleEdges
-      : rootId
-        ? edgeList.filter(
-            (item) => item.source_id === rootId || item.target_id === rootId,
-          )
-        : edgeList
-  ).filter((item) =>
-    [item.name, names.get(item.source_id), names.get(item.target_id)].some(
-      (name) => name?.toLocaleLowerCase().includes(relationTerm),
-    ),
-  );
+  const edgesForInspector = useNearby
+    ? visibleEdges
+    : rootId
+      ? edgeList.filter(
+          (item) => item.source_id === rootId || item.target_id === rootId,
+        )
+      : edgeList;
+  const inspectorEdges = edgesForInspector.filter((item) => {
+    if (rootId && relationDirection === "incoming" && item.target_id !== rootId)
+      return false;
+    if (rootId && relationDirection === "outgoing" && item.source_id !== rootId)
+      return false;
+    return [
+      item.name,
+      names.get(item.source_id),
+      names.get(item.target_id),
+    ].some((name) => name?.toLocaleLowerCase().includes(relationTerm));
+  });
   const openEdge = (item: DesignEdge) => {
     if (
       !allowInspectorDeparture() ||
@@ -1250,6 +1293,7 @@ function DesignBrowser({
       saveDesignTitle(projectId, id, after, version),
     reconcile: reflectSavedTitles,
     label: (id) => specificationCode({ id, kind }),
+    titleLabel: kind === "api" ? "API名" : "論理名",
   });
   const listGrid = useTableGrid({
     rows: listIds,
@@ -1341,6 +1385,26 @@ function DesignBrowser({
       // Navigation remains available without session storage.
     }
   }
+  function resetListSelection() {
+    if (rowsSelected.selected.length) {
+      toast.info(`${rowsSelected.selected.length}件の行選択を解除しました。`);
+    }
+    rowsSelected.clear();
+    listGrid.clear();
+  }
+  const sortTitle = (label: string) => (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={`${label}で並べ替え`}
+      onClick={() => {
+        resetListSelection();
+        setOrder(order === "ascending" ? "descending" : "ascending");
+      }}
+    >
+      {label} {order === "ascending" ? "↑" : "↓"}
+    </Button>
+  );
   const columnLabels =
     kind === "api"
       ? apiListLayout.visible.map((key) => apiListColumnDefinitions[key].label)
@@ -1431,8 +1495,11 @@ function DesignBrowser({
       placeholder="コード・設計名・識別子を検索"
       value={q}
       maxLength={200}
+      onBlur={() => {
+        searching.current = false;
+      }}
       onChange={(event) => {
-        setPage(1);
+        resetListSelection();
         setQ(event.target.value);
       }}
     />
@@ -1573,7 +1640,7 @@ function DesignBrowser({
           router.push(
             screenView === "list"
               ? screenListDetailHref(projectId, id, listGroup, listUnclassified)
-              : specificationHref(projectId, id),
+              : designDetailHref(projectId, id, "diagram", browserParams),
           )
         }
         onAddScreen={newScreen}
@@ -1714,6 +1781,7 @@ function DesignBrowser({
               if (
                 (current && !detailId && !apiId) ||
                 connectionSaving ||
+                !allowInspectorDeparture() ||
                 inlineGuard.current?.() === false ||
                 batchGuard.current?.() === false ||
                 !allowCreateDeparture() ||
@@ -1809,16 +1877,21 @@ function DesignBrowser({
       {hasExplorer && !graph.error && (
         <Button
           ref={compactExplorerToggle}
-          size="sm"
-          variant="outline"
+          size="icon-sm"
+          variant="ghost"
           className="lg:hidden"
+          aria-label="設計を探す"
           aria-controls={explorerId}
           aria-expanded={compactExplorerOpen}
-          onClick={() =>
-            setExplorerView(compactExplorerOpen ? undefined : view)
-          }
+          onClick={() => {
+            setExplorerView(compactExplorerOpen ? undefined : view);
+            if (!compactExplorerOpen)
+              requestAnimationFrame(() =>
+                explorerInput.current?.focus({ preventScroll: true }),
+              );
+          }}
         >
-          <PanelLeftIcon /> 設計を探す
+          <PanelLeftIcon />
         </Button>
       )}
     </>
@@ -1888,6 +1961,7 @@ function DesignBrowser({
               <Button
                 ref={createTrigger}
                 size="sm"
+                aria-label={createLabel}
                 disabled={Boolean(creation || batchCreate || quickCreate)}
                 onClick={() => {
                   create.reset();
@@ -1895,7 +1969,8 @@ function DesignBrowser({
                 }}
               >
                 <PlusIcon />
-                {createLabel}
+                <span className="hidden sm:inline">{createLabel}</span>
+                <span className="sm:hidden">追加</span>
               </Button>
             </>
           )}
@@ -1919,7 +1994,15 @@ function DesignBrowser({
           : "max-lg:hidden",
       )}
     >
-      <div className="h-full overflow-auto overscroll-contain p-2">
+      <div
+        className="h-full overflow-auto overscroll-contain p-2"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !compactExplorerOpen) return;
+          event.stopPropagation();
+          setExplorerView(undefined);
+          compactExplorerToggle.current?.focus({ preventScroll: true });
+        }}
+      >
         <DesignExplorer
           title={kind === "api" ? "API構成" : "DB構成"}
           actions={
@@ -1958,6 +2041,7 @@ function DesignBrowser({
           }
           search={
             <Input
+              ref={explorerInput}
               aria-label="表示中の探索ツリーを検索"
               placeholder="設計名・IDを探す"
               maxLength={200}
@@ -2126,11 +2210,13 @@ function DesignBrowser({
         <DesignInspectorContent
           titleRef={inspectorTitle}
           title={
-            edge || newConnection
-              ? "関係仕様"
-              : active
-                ? "テーブルの情報"
-                : "関連一覧"
+            edge || newConnection ? (
+              "関係仕様"
+            ) : active ? (
+              <span title={active.title}>{active.title}</span>
+            ) : (
+              "関連一覧"
+            )
           }
           scrollRef={inspectorScroll}
           back={
@@ -2166,12 +2252,6 @@ function DesignBrowser({
                 <p className="text-xs text-muted-foreground">
                   {specificationCode(active)} · {statusLabels[active.status]}
                 </p>
-                <h3
-                  className="truncate text-sm font-semibold"
-                  title={active.title}
-                >
-                  {active.title}
-                </h3>
                 <p
                   className="truncate font-mono text-xs"
                   title={active.identifier}
@@ -2205,7 +2285,7 @@ function DesignBrowser({
                 <TabsList variant="line" aria-label="テーブル情報の表示">
                   <TabsTrigger value="overview">概要</TabsTrigger>
                   <TabsTrigger value="relations">
-                    関連 ({inspectorEdges.length})
+                    関連 ({edgesForInspector.length})
                   </TabsTrigger>
                   <TabsTrigger value="review">指摘</TabsTrigger>
                 </TabsList>
@@ -2221,6 +2301,18 @@ function DesignBrowser({
                 value={relationSearch}
                 onChange={(event) => setRelationSearch(event.target.value)}
               />
+              {active && (
+                <select
+                  className={selectClass}
+                  aria-label="関連の方向"
+                  value={relationDirection}
+                  onChange={(event) => setRelationDirection(event.target.value)}
+                >
+                  <option value="all">参照元・参照先</option>
+                  <option value="incoming">このテーブルを参照する</option>
+                  <option value="outgoing">このテーブルが参照する</option>
+                </select>
+              )}
               <ul className="max-h-48 divide-y overflow-auto">
                 {inspectorEdges.map((item) => (
                   <li key={edgeKey(item)}>
@@ -2263,6 +2355,7 @@ function DesignBrowser({
               detailHref={detailHref(active.id)}
               canEdit={canEdit}
               onDirty={setInspectorReviewDirty}
+              allowNavigate={allowInspectorDeparture}
             />
           )}
           {(edge ||
@@ -2275,6 +2368,9 @@ function DesignBrowser({
                   key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
                   projectId={projectId}
                   node={active}
+                  model={
+                    sets.find((item) => item.id === active.collection_id)?.name
+                  }
                   groups={groups}
                   nodes={nodes}
                   logical={logical}
@@ -2293,7 +2389,14 @@ function DesignBrowser({
                   onPlacement={
                     referenceIds.has(active.id) || verifyDiagramSave
                       ? undefined
-                      : () =>
+                      : () => {
+                          if (
+                            !active.placement?.hidden &&
+                            !window.confirm(
+                              "このテーブルを図の配置から解除しますか？",
+                            )
+                          )
+                            return;
                           place.mutate([
                             {
                               specification_id: active.id,
@@ -2302,7 +2405,8 @@ function DesignBrowser({
                               version: active.placement?.version ?? 0,
                               hidden: !active.placement?.hidden,
                             },
-                          ])
+                          ]);
+                        }
                   }
                   onReference={
                     referenceIds.has(active.id)
@@ -2498,6 +2602,24 @@ function DesignBrowser({
       )}
     </>
   );
+  const footer = view === "list" && !apiId && !detailId && (
+    <div className="px-3 pb-2">
+      {!!graph.data && graph.data.total > pageSize && (
+        <DataPagination
+          page={page}
+          total={graph.data.total}
+          pageSize={pageSize}
+          currentCount={matches.length}
+          onPageChange={(value) => {
+            resetListSelection();
+            setSelected(new Set());
+            setEdge(undefined);
+            setPage(value);
+          }}
+        />
+      )}
+    </div>
+  );
   const workspace = (
     <DesignWorkspaceShell
       label={kind === "api" ? "API設計ワークスペース" : "DB設計ワークスペース"}
@@ -2505,6 +2627,8 @@ function DesignBrowser({
       header={apiId || detailId ? undefined : header}
       inspector={inspector}
       overlay={overlay}
+      footer={footer}
+      expanded={maximized}
     >
       <div
         className={cn(
@@ -2668,8 +2792,7 @@ function DesignBrowser({
                       value={{ group, set: setId, namespace, state }}
                       initial={{ group: "", set: "", namespace: "", state: "" }}
                       onApply={(filter) => {
-                        rowsSelected.clear();
-                        listGrid.clear();
+                        resetListSelection();
                         setBrowser({ ...filter, page: "", table: "" }, true);
                       }}
                       render={(draft, update) => (
@@ -2753,8 +2876,7 @@ function DesignBrowser({
                       variant={groupedList ? "secondary" : "outline"}
                       aria-pressed={groupedList}
                       onClick={() => {
-                        rowsSelected.clear();
-                        listGrid.clear();
+                        resetListSelection();
                         setBrowser({ grouped: groupedList ? "" : "1" }, true);
                       }}
                     >
@@ -2768,28 +2890,7 @@ function DesignBrowser({
                     <TableCopyButton
                       count={listIds.length}
                       getRows={() => listCopyRows(listIds)}
-                      renderTrigger={(copy, focusRef) => (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              ref={focusRef}
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label="一覧のその他の操作"
-                            >
-                              <EllipsisIcon />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              disabled={!listIds.length}
-                              onSelect={copy}
-                            >
-                              表示中の{listIds.length}行をコピー
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      trigger={DesignListCopyMenu}
                     />
                   </GridToolbar>
                 )}
@@ -2806,8 +2907,7 @@ function DesignBrowser({
                           variant="secondary"
                           aria-label={`${label}を解除`}
                           onClick={() => {
-                            rowsSelected.clear();
-                            listGrid.clear();
+                            resetListSelection();
                             setBrowser(
                               { [key]: "", page: "", table: "" },
                               true,
@@ -3121,6 +3221,14 @@ function DesignBrowser({
                     {paste.status && (
                       <p role="status" className="text-sm wrap-anywhere">
                         {paste.status}
+                        {paste.protectedItem !== undefined && (
+                          <Link
+                            className="ms-2 text-primary underline"
+                            href={detailHref(paste.protectedItem)}
+                          >
+                            この設計の詳細を開く
+                          </Link>
+                        )}
                       </p>
                     )}
                     {paste.unknown !== undefined && (
@@ -3144,17 +3252,21 @@ function DesignBrowser({
                         <DesignColumnSettings {...apiListLayout} />
                       </div>
                     )}
-                    <GridBulkBar count={rowsSelected.selected.length}>
-                      {canEdit && (
-                        <DesignBulkGroups
-                          projectId={projectId}
-                          rows={rowsSelected.selected.flatMap(
-                            (id) => listNodes.get(id) ?? [],
-                          )}
-                          groups={groups}
-                          refresh={refresh}
-                        />
-                      )}
+                    <GridBulkBar
+                      count={rowsSelected.selected.length}
+                      persistentAction={
+                        canEdit ? (
+                          <DesignBulkGroups
+                            projectId={projectId}
+                            rows={rowsSelected.selected.flatMap(
+                              (id) => listNodes.get(id) ?? [],
+                            )}
+                            groups={groups}
+                            refresh={refresh}
+                          />
+                        ) : undefined
+                      }
+                    >
                       <TableCopyButton
                         count={rowsSelected.selected.length}
                         label="選択した行をコピー"
@@ -3329,29 +3441,17 @@ function DesignBrowser({
                           }
                         />,
                         ...(kind === "api"
-                          ? apiListLayout.visible.map(
-                              (key) => apiListColumnDefinitions[key].label,
+                          ? apiListLayout.visible.map((key) =>
+                              key === "title"
+                                ? sortTitle(
+                                    apiListColumnDefinitions.title.label,
+                                  )
+                                : apiListColumnDefinitions[key].label,
                             )
                           : visibleDbColumns.map((key) =>
-                              key === "title" ? (
-                                <Button
-                                  key={key}
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label="論理名で並べ替え"
-                                  onClick={() =>
-                                    setOrder(
-                                      order === "ascending"
-                                        ? "descending"
-                                        : "ascending",
-                                    )
-                                  }
-                                >
-                                  論理名 {order === "ascending" ? "↑" : "↓"}
-                                </Button>
-                              ) : (
-                                databaseListColumns[key].label
-                              ),
+                              key === "title"
+                                ? sortTitle(databaseListColumns.title.label)
+                                : databaseListColumns[key].label,
                             )),
                       ]}
                     >
@@ -3525,30 +3625,13 @@ function DesignBrowser({
           </>
         )}
       </div>
-      {view === "list" && !apiId && !detailId && (
-        <div className="px-3 pb-2">
-          {!!graph.data && graph.data.total > pageSize && (
-            <DataPagination
-              page={page}
-              total={graph.data.total}
-              pageSize={pageSize}
-              currentCount={matches.length}
-              onPageChange={(value) => {
-                setSelected(new Set());
-                setEdge(undefined);
-                setPage(value);
-              }}
-            />
-          )}
-        </div>
-      )}
     </DesignWorkspaceShell>
   );
   return maximized ? (
     <div
       role="dialog"
       aria-label="設計図の最大表示"
-      className="fixed inset-0 z-50 overflow-auto bg-background p-4"
+      className="fixed inset-0 z-50 flex min-h-0 flex-col overflow-auto bg-background p-4"
     >
       {workspace}
     </div>
@@ -3982,6 +4065,7 @@ function NodeInspector({
   detailHref,
   projectId,
   node,
+  model,
   groups,
   nodes,
   logical,
@@ -3997,6 +4081,7 @@ function NodeInspector({
   detailHref: string;
   projectId: number;
   node: DesignNode;
+  model?: string;
   groups: CollectionRead[];
   nodes: DesignNode[];
   logical: boolean;
@@ -4009,7 +4094,6 @@ function NodeInspector({
   newConnection?: { targetId?: number };
   onConnectionSaving: (saving: boolean) => void;
 }) {
-  const [groupChoice, setGroupChoice] = useState(node.group_ids ?? []);
   const [target, setTarget] = useState(
     (edge?.target_id ?? newConnection?.targetId)?.toString() ?? "",
   );
@@ -4112,14 +4196,6 @@ function NodeInspector({
       )
       .map((item) => [item.id, item]),
   );
-  const memberships = useMutation({
-    mutationFn: () =>
-      updateMemberships(projectId, node.id, {
-        version: node.version,
-        group_ids: groupChoice,
-      }),
-    onSuccess: onSave,
-  });
   const save = useMutation({
     onMutate: () => onConnectionSaving(true),
     mutationFn: async (remove: boolean) => {
@@ -4268,22 +4344,36 @@ function NodeInspector({
     onSuccess: onSave,
     onSettled: () => onConnectionSaving(false),
   });
+  function sectionHref(tab: string, review?: string) {
+    const [pathname, query] = detailHref.split("?", 2);
+    const params = new URLSearchParams(query);
+    params.set("tab", tab);
+    if (review) params.set("review", review);
+    return `${pathname}?${params}`;
+  }
   return (
     <div className="space-y-3">
-      <div>
-        <p className="font-mono text-xs text-muted-foreground">
-          {specificationCode(node)} · {statusLabels[node.status]}
+      {(edge || newConnection) && (
+        <p className="truncate font-mono text-xs" title={node.title}>
+          {specificationCode(node)} · {node.title}
         </p>
-        <p className="font-semibold">{node.title}</p>
-        <p className="font-mono text-xs text-muted-foreground">
-          {node.identifier || "識別子未設定"}
-        </p>
-        {node.kind === "screen" && node.subtype && (
-          <p className="text-xs">
-            {screenKinds[node.subtype as keyof typeof screenKinds]}
-          </p>
-        )}
-      </div>
+      )}
+      {node.kind === "database" && !edge && !newConnection && (
+        <dl className="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <dt className="text-muted-foreground">スキーマ</dt>
+            <dd className="truncate font-mono" title={node.subtype}>
+              {node.subtype || "未設定"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">DBモデル</dt>
+            <dd className="truncate" title={model}>
+              {model || "既定"}
+            </dd>
+          </div>
+        </dl>
+      )}
       {edge && node.kind === "database" && (
         <section
           className="space-y-1 rounded-md border p-2 text-xs"
@@ -4326,9 +4416,25 @@ function NodeInspector({
         </section>
       )}
       <div className="flex flex-wrap gap-1">
-        <Button asChild size="sm" variant="outline">
-          <Link href={detailHref}>個別設計を開く</Link>
-        </Button>
+        {edge && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={detailHref}>個別設計を開く</Link>
+          </Button>
+        )}
+        {!edge && node.kind === "database" && (
+          <>
+            <Button asChild size="sm" variant="ghost">
+              <Link href={sectionHref("columns")}>
+                カラム {node.column_count ?? 0}件
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="ghost">
+              <Link href={sectionHref("constraints")}>
+                外部キー {node.foreign_key_count ?? 0}件
+              </Link>
+            </Button>
+          </>
+        )}
         {canEdit && node.kind !== "api" && (
           <Button asChild size="sm" variant="ghost">
             <Link
@@ -4365,13 +4471,10 @@ function NodeInspector({
                   <li key={column.id}>
                     <Link
                       className="block rounded p-1 text-primary hover:bg-muted"
-                      href={{
-                        pathname: specificationHref(projectId, node.id),
-                        query: {
-                          tab: "review",
-                          review: `content/columns/${column.id}/name`,
-                        },
-                      }}
+                      href={sectionHref(
+                        "review",
+                        `content/columns/${column.id}/name`,
+                      )}
                     >
                       {column.name ||
                         column.physical_name ||
@@ -4406,42 +4509,14 @@ function NodeInspector({
           {node.group_ids?.length ? "所属グループへ移動" : "接続先の設計を表示"}
         </Button>
       )}
-      {canEdit && groups.length > 0 && !edge && (
-        <details className="rounded-md border p-2 text-sm">
-          <summary className="cursor-pointer">機能グループ</summary>
-          <fieldset className="space-y-1 pt-2">
-            {orderedGroups(groups).map(({ item, depth }) => (
-              <label
-                key={item.id}
-                className="flex items-center gap-2"
-                style={{ paddingInlineStart: depth * 10 }}
-              >
-                <input
-                  type="checkbox"
-                  checked={groupChoice.includes(item.id)}
-                  className="accent-primary"
-                  onChange={(event) =>
-                    setGroupChoice((value) =>
-                      event.target.checked
-                        ? [...value, item.id]
-                        : value.filter((groupId) => groupId !== item.id),
-                    )
-                  }
-                />
-                {item.name}
-              </label>
-            ))}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={memberships.isPending}
-              onClick={() => memberships.mutate()}
-            >
-              所属を保存
-            </Button>
-          </fieldset>
-          <FormApiError error={memberships.error} />
-        </details>
+      {!edge && !newConnection && (
+        <DiagramMemberships
+          node={node}
+          projectId={projectId}
+          groups={groups}
+          canEdit={canEdit}
+          onSaved={onSave}
+        />
       )}
       {canEdit && node.kind !== "api" && (
         <details

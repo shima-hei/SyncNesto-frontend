@@ -7,6 +7,8 @@ const views = {
 } satisfies Record<Kind, string[]>;
 const filters = [
   "group",
+  "screen",
+  "expanded",
   "set",
   "q",
   "namespace",
@@ -14,6 +16,7 @@ const filters = [
   "state",
   "table",
   "dictionary",
+  "columnQuery",
   "links",
   "scope",
   "direction",

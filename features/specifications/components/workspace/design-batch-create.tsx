@@ -10,6 +10,7 @@ import {
 } from "@/components/shared/forms/mutation-feedback";
 import {
   parseDelimitedText,
+  toSpreadsheetTsv,
   type TableDelimiter,
 } from "@/lib/tables/tabular-text";
 import { ScreenWorkPane } from "./screen-work-pane";
@@ -36,6 +37,11 @@ export function DesignBatchCreate({
   const [text, setText] = useState("名称\n");
   const [delimiter, setDelimiter] = useState<TableDelimiter>("\t");
   const [preview, setPreview] = useState<PreviewRow[]>([]);
+  const [mapping, setMapping] = useState<{
+    columns: string[];
+    name: number;
+    header: boolean;
+  }>();
   const [results, setResults] = useState<Record<number, RowResult>>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -72,17 +78,35 @@ export function DesignBatchCreate({
     setError("");
     try {
       const rows = parseDelimitedText(text, delimiter, limits);
-      const start = /^(名称|API名|論理名)$/i.test(
-        rows[0]?.values[0].trim() ?? "",
-      )
-        ? 1
-        : 0;
-      const next = rows.slice(start).map(({ line, values }) => {
-        const title = values[0].trim();
-        if (values.length !== 1 || !title || title.length > 200)
-          throw new Error(
-            `${line}行目に200文字以内の名称を1列だけ入力してください。`,
-          );
+      const first = rows[0]?.values ?? [];
+      const width = rows.reduce(
+        (max, row) => Math.max(max, row.values.length),
+        0,
+      );
+      const suggested = first.findIndex((value) =>
+        /^(名称|API名|論理名|名前|name|title)$/i.test(value.trim()),
+      );
+      const header = mapping?.header ?? suggested >= 0;
+      const name = mapping?.name ?? Math.max(0, suggested);
+      if (width > 1 && !mapping) {
+        setMapping({
+          columns: Array.from(
+            { length: width },
+            (_, index) => first[index] ?? "",
+          ),
+          name,
+          header,
+        });
+        return;
+      }
+      const seen = new Set<string>();
+      const next = rows.slice(header ? 1 : 0).map(({ line, values }) => {
+        const title = values[name]?.trim() ?? "";
+        if (!title || title.length > 200)
+          throw new Error(`${line}行目に200文字以内の名称を入力してください。`);
+        if (seen.has(title))
+          throw new Error(`${line}行目の名称が同じ入力内で重複しています。`);
+        seen.add(title);
         return { line, title };
       });
       if (!next.length || next.length > limits.rows)
@@ -140,11 +164,10 @@ export function DesignBatchCreate({
         results[row.line]?.state !== "unknown",
     );
     setText(
-      "名称\n" +
-        remaining
-          .map((row) => `"${row.title.replaceAll('"', '""')}"`)
-          .join("\n"),
+      toSpreadsheetTsv([["名称"], ...remaining.map((row) => [row.title])]),
     );
+    setDelimiter("\t");
+    setMapping(undefined);
     setResults({});
     setPreview([]);
     setError("");
@@ -169,6 +192,7 @@ export function DesignBatchCreate({
             value={delimiter}
             onChange={(event) => {
               setDelimiter(event.target.value as TableDelimiter);
+              setMapping(undefined);
               setPreview([]);
             }}
           >
@@ -186,6 +210,7 @@ export function DesignBatchCreate({
               const file = event.target.files?.[0];
               if (!file) return;
               const revision = ++sequence.current;
+              setMapping(undefined);
               setPreview([]);
               setError("");
               if (file.size > limits.bytes) {
@@ -222,11 +247,48 @@ export function DesignBatchCreate({
             onChange={(event) => {
               sequence.current++;
               setText(event.target.value);
+              setMapping(undefined);
               setPreview([]);
               setError("");
             }}
           />
         </label>
+        {mapping && !hasResults && (
+          <fieldset className="grid gap-2 rounded-md border p-2 text-sm">
+            <legend>列の対応</legend>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={mapping.header}
+                onChange={(event) => {
+                  setMapping({ ...mapping, header: event.target.checked });
+                  setPreview([]);
+                }}
+              />
+              1行目は見出し
+            </label>
+            <label className="grid gap-1">
+              名称に使用する列
+              <select
+                className="h-8 min-w-0 rounded border bg-background px-2"
+                value={mapping.name}
+                onChange={(event) => {
+                  setMapping({ ...mapping, name: Number(event.target.value) });
+                  setPreview([]);
+                }}
+              >
+                {mapping.columns.map((column, index) => (
+                  <option key={index} value={index}>
+                    {index + 1}列目{column ? ` · ${column.slice(0, 80)}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs text-muted-foreground">
+              名称以外の列は取り込みません。固有項目は各設計の詳細から編集できます。
+            </p>
+          </fieldset>
+        )}
         {error && (
           <p className="text-sm text-destructive" role="alert">
             {error}

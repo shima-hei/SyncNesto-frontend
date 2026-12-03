@@ -559,6 +559,7 @@ function DesignEditor({
       drafts.clearDraft();
       setDraft(null);
       setConflict(null);
+      setDefinitionEditing(false);
       await refresh(result);
     },
     onError: (error) =>

@@ -17,12 +17,14 @@ export function DatabaseInspectorReview({
   detailHref,
   canEdit,
   onDirty,
+  allowNavigate,
 }: {
   projectId: number;
   id: number;
   detailHref: string;
   canEdit: boolean;
   onDirty: (dirty: boolean) => void;
+  allowNavigate: () => boolean;
 }) {
   const router = useRouter();
   const [target, setTarget] = useState<DesignReviewTarget | null>({
@@ -45,6 +47,7 @@ export function DatabaseInspectorReview({
   if (!detail.data) return <p role="status">対象の版を読み込み中…</p>;
 
   function open(path: string, version?: number) {
+    if (!allowNavigate()) return;
     const url = new URL(detailHref, window.location.origin);
     url.searchParams.set("tab", version ? "history" : "content");
     url.searchParams.set("focus", path);
