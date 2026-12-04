@@ -97,6 +97,7 @@ export function PlanningPhaseActions({
   const [archiveTarget, setArchiveTarget] = useState<PhaseRead>();
   const [showArchived, setShowArchived] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
+  const [detailsLocked, setDetailsLocked] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [newPhaseId, setNewPhaseId] = useState<number>();
   const [result, setResult] = useState<{ message: string; task?: TaskRead }>();
@@ -523,7 +524,9 @@ export function PlanningPhaseActions({
                                     previous={visiblePhases[index - 1]?.id}
                                     next={visiblePhases[index + 1]?.id}
                                     disabled={
-                                      order.isPending || nameEditors.size > 0
+                                      order.isPending ||
+                                      nameEditors.size > 0 ||
+                                      detailsLocked
                                     }
                                     save={(move, label, trigger) =>
                                       order.mutate({
@@ -605,7 +608,9 @@ export function PlanningPhaseActions({
                                   variant="outline"
                                   size="icon-xs"
                                   aria-label={phase.name + "の設定"}
-                                  disabled={nameEditors.has(phase.id)}
+                                  disabled={
+                                    detailsLocked || nameEditors.has(phase.id)
+                                  }
                                   onClick={(e) => {
                                     detailsTrigger.current = e.currentTarget;
                                     setSelectedPhase({
@@ -639,6 +644,7 @@ export function PlanningPhaseActions({
                                       variant="ghost"
                                       disabled={
                                         nameEditors.has(phase.id) ||
+                                        selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
                                       aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
@@ -735,6 +741,8 @@ export function PlanningPhaseActions({
                 phases={allPhases}
                 canManage={canManage}
                 canUpdate={canUpdate && !planning.pendingDraft}
+                detailsLocked={detailsLocked}
+                onDetailsLock={setDetailsLocked}
                 onClose={closeDetails}
               />
             )}

@@ -2,8 +2,13 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
@@ -27,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
+import { ApiError } from "@/lib/api/error";
 import type {
   EffortMetric,
   EffortSummary,
@@ -45,6 +51,7 @@ import { formatEffortAmount, formatEffortMetric } from "../../lib/task-effort";
 import { getTaskStatusLabel } from "../../constants/task-options";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
 
 type PhaseValues = { name: string; sortOrder: string; archived: string };
 const phaseValues = (phase: PhaseRead | null): PhaseValues => ({
@@ -481,20 +488,46 @@ export function PhaseEditor({
   }));
   const [error, setError] = useState<Error | null>(null);
   const [pending, setPending] = useState(false);
+  const [baseline, setBaseline] = useState(phase);
+  const [attempt, setAttempt] = useState<{
+    baseline: PhaseRead | null;
+    next: PhaseValues;
+  }>();
   const [current, setCurrent] = useState<PhaseRead | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [retryReady, setRetryReady] = useState(false);
   const client = useQueryClient();
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const writeLock = useRef(false);
+  const result = usePhaseResultCheck(projectId);
+  const unknown = Boolean(error && mutationFailure(error) === "unknown");
+  const forbidden =
+    error instanceof ApiError && [401, 403].includes(error.status);
+  const busy = pending || result.checking;
+
+  async function finish(created?: PhaseRead) {
+    await invalidateTaskProjectSurfaces(client, projectId);
+    if (created) onCreated?.(created);
+    if (action === "archive") toast.success("工程のアーカイブを確認しました。");
+    if (action === "restore") toast.success("工程の復元を確認しました。");
+    onClose();
+  }
+
   const save = async (
     next: PhaseValues,
-    baseline: PhaseRead | null = phase,
+    previous: PhaseRead | null = baseline,
   ) => {
+    if (writeLock.current || result.checking || unknown || forbidden) return;
+    writeLock.current = true;
     setPending(true);
     setError(null);
+    setRetryReady(false);
+    setAttempt({ baseline: previous, next });
     try {
       let created: PhaseRead | undefined;
-      if (baseline) {
-        const original = phaseValues(baseline);
-        const data: PhaseUpdate = { version: baseline.version };
+      if (previous) {
+        const original = phaseValues(previous);
+        const data: PhaseUpdate = { version: previous.version };
         if (next.name !== original.name) data.name = next.name.trim();
         if (next.sortOrder !== original.sortOrder)
           data.sort_order = Number(next.sortOrder);
@@ -502,7 +535,7 @@ export function PhaseEditor({
           data.archived = next.archived === "true";
         await updatePhaseProjectsProjectIdPhasesPhaseIdPatch(
           projectId,
-          baseline.id,
+          previous.id,
           data,
         );
       } else
@@ -510,22 +543,68 @@ export function PhaseEditor({
           name: next.name.trim(),
           sort_order: Number(next.sortOrder),
         });
-      await invalidateTaskProjectSurfaces(client, projectId);
-      if (created) onCreated?.(created);
-      onClose();
+      await finish(created);
     } catch (error) {
       setError(error as Error);
-      setCurrent(getConflictCurrent<PhaseRead>(error));
+      const latest = getConflictCurrent<PhaseRead>(error);
+      setCurrent(latest);
+      setReviewOpen(Boolean(latest));
     } finally {
+      writeLock.current = false;
       setPending(false);
     }
   };
+
+  async function reconcile(phases: PhaseRead[]) {
+    if (!attempt) return;
+    const previous = attempt.baseline;
+    const requested = {
+      ...attempt.next,
+      name: attempt.next.name.trim(),
+      sortOrder: String(Number(attempt.next.sortOrder)),
+    };
+    if (!previous) {
+      const latest = phases.find(({ name }) => name === requested.name);
+      if (latest && phaseValues(latest).sortOrder === requested.sortOrder)
+        return finish(latest);
+      setError(null);
+      setRetryReady(true);
+      return;
+    }
+    const latest = phases.find(({ id }) => id === previous.id);
+    if (!latest || latest.version < previous.version)
+      throw new Error("工程を確認できませんでした。");
+    const original = phaseValues(previous);
+    const actual = phaseValues(latest);
+    const keys = (Object.keys(original) as (keyof PhaseValues)[]).filter(
+      (key) => original[key] !== requested[key],
+    );
+    if (keys.every((key) => actual[key] === requested[key])) return finish();
+    setError(null);
+    if (
+      getConflictFields({ original, local: requested, current: actual }).length
+    ) {
+      setCurrent(latest);
+      setReviewOpen(true);
+    } else {
+      setBaseline(latest);
+      setValues({
+        ...actual,
+        ...Object.fromEntries(keys.map((key) => [key, requested[key]])),
+      });
+      setRetryReady(true);
+    }
+  }
+
   const changed = { ...phaseValues(current) };
   for (const key of Object.keys(values) as (keyof PhaseValues)[])
-    if (values[key] !== phaseValues(phase)[key]) changed[key] = values[key];
+    if (values[key] !== phaseValues(baseline)[key]) changed[key] = values[key];
   return (
     <>
-      <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+      <Dialog
+        open
+        onOpenChange={(open) => !open && !busy && !unknown && onClose()}
+      >
         <DialogContent
           onOpenAutoFocus={(event) => {
             if (action === "edit") return;
@@ -553,7 +632,7 @@ export function PhaseEditor({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void save(values);
+              if (!current) void save(values);
             }}
           >
             <FieldGroup>
@@ -564,7 +643,13 @@ export function PhaseEditor({
                   value={values.name}
                   maxLength={100}
                   required
-                  disabled={action !== "edit"}
+                  disabled={
+                    action !== "edit" ||
+                    busy ||
+                    unknown ||
+                    forbidden ||
+                    Boolean(current)
+                  }
                   onChange={(event) =>
                     setValues((value) => ({
                       ...value,
@@ -582,7 +667,13 @@ export function PhaseEditor({
                   step={1}
                   required
                   value={values.sortOrder}
-                  disabled={action !== "edit"}
+                  disabled={
+                    action !== "edit" ||
+                    busy ||
+                    unknown ||
+                    forbidden ||
+                    Boolean(current)
+                  }
                   onChange={(event) =>
                     setValues((value) => ({
                       ...value,
@@ -591,21 +682,72 @@ export function PhaseEditor({
                   }
                 />
               </Field>
-              <FormApiError error={error} />
+              <MutationFeedback
+                state={
+                  busy
+                    ? "pending"
+                    : unknown
+                      ? "unknown"
+                      : current
+                        ? "conflict"
+                        : forbidden
+                          ? "readonly"
+                          : retryReady
+                            ? "dirty"
+                            : "idle"
+                }
+                label={
+                  result.checking
+                    ? "現在の状態を確認中…"
+                    : retryReady && !busy && !unknown
+                      ? "現在の状態を確認しました。内容を確認して再試行してください。"
+                      : undefined
+                }
+              />
+              {unknown && result.failed && (
+                <p role="alert" className="text-sm text-destructive">
+                  現在の状態を確認できませんでした。入力を保持しています。
+                </p>
+              )}
+              {!unknown && <FormApiError error={error} />}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   ref={cancelButton}
                   type="button"
                   variant="outline"
-                  disabled={pending}
+                  disabled={busy || unknown}
                   onClick={onClose}
                 >
                   キャンセル
                 </Button>
+                {unknown && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={result.checking}
+                    onClick={() => void result.checkAll(reconcile)}
+                  >
+                    保存結果を確認
+                  </Button>
+                )}
+                {current && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setReviewOpen(true)}
+                  >
+                    最新の内容と比較
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   disabled={
-                    pending || !values.name.trim() || values.sortOrder === ""
+                    busy ||
+                    unknown ||
+                    forbidden ||
+                    Boolean(current) ||
+                    !values.name.trim() ||
+                    values.sortOrder === ""
                   }
                 >
                   {pending
@@ -621,11 +763,11 @@ export function PhaseEditor({
           </form>
         </DialogContent>
       </Dialog>
-      {current ? (
+      {current && reviewOpen ? (
         <ConflictResolutionDialog
           open
           fields={getConflictFields({
-            original: phaseValues(phase),
+            original: phaseValues(baseline),
             local: values,
             current: phaseValues(current),
           })}
@@ -637,10 +779,16 @@ export function PhaseEditor({
             archived: "アーカイブ状態",
           }}
           isPending={pending}
-          onOpenChange={(open) => !open && setCurrent(null)}
+          submitLabel="入力に反映"
+          description="項目ごとに反映する内容を選び、保存前に確認します。"
+          onOpenChange={setReviewOpen}
           onResolve={(resolved) => {
+            setBaseline(current);
             setValues(resolved);
-            return save(resolved, current);
+            setCurrent(null);
+            setReviewOpen(false);
+            setError(null);
+            setRetryReady(true);
           }}
         />
       ) : null}
