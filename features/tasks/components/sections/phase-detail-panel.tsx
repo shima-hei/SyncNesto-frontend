@@ -48,6 +48,12 @@ import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { TaskStatusBadge } from "../shared/task-badges";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
+import type { PhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseDetailsRecovery,
+  PhaseDetailValues,
+  PhaseTransferRecovery,
+} from "../../lib/phase-action-recovery";
 import { toHourInput, parseEstimateHours } from "../../lib/task-estimate";
 import { formatEstimateHours } from "../../lib/task-effort";
 import styles from "./effort-workspace.module.css";
@@ -307,6 +313,8 @@ export function PhaseDetailPanel({
   canUpdate,
   detailsLocked,
   onDetailsLock,
+  journal,
+  restored,
   onClose,
 }: {
   projectId: number;
@@ -317,9 +325,11 @@ export function PhaseDetailPanel({
   canUpdate: boolean;
   detailsLocked: boolean;
   onDetailsLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery | PhaseTransferRecovery;
   onClose: () => void;
 }) {
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(restored?.kind === "transfer");
   const choices = destinations(phases, selection);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -358,6 +368,8 @@ export function PhaseDetailPanel({
             projectId={projectId}
             phase={phase}
             onLock={onDetailsLock}
+            journal={journal}
+            restored={restored?.kind === "details" ? restored : undefined}
           />
         ) : (
           <>
@@ -385,11 +397,13 @@ export function PhaseDetailPanel({
           所属を移して無効化
         </Button>
       )}
-      {archiveOpen && phase && (
+      {archiveOpen && canManage && canUpdate && phase && (
         <PhaseArchiveDialog
           projectId={projectId}
           phase={phase}
           choices={choices}
+          journal={journal}
+          restored={restored?.kind === "transfer" ? restored : undefined}
           onClose={() => setArchiveOpen(false)}
           onArchived={onClose}
         />
@@ -399,11 +413,6 @@ export function PhaseDetailPanel({
 }
 
 const detailFields = ["color", "description", "reserve_minutes"] as const;
-type PhaseDetailValues = {
-  description: string | null;
-  color: PhaseUpdateColor;
-  reserve_minutes: number | null;
-};
 type PhaseDetailDraft = Omit<
   PhaseDetailValues,
   "reserve_minutes" | "description"
@@ -432,21 +441,37 @@ function PhaseDetailsForm({
   projectId,
   phase,
   onLock,
+  journal,
+  restored,
 }: {
   projectId: number;
   phase: PhaseRead;
   onLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery;
 }) {
   const client = useQueryClient();
   const result = usePhaseResultCheck(projectId);
   const writeLock = useRef(false);
-  const [baseline, setBaseline] = useState<PhaseRead>();
-  const [draft, setDraft] = useState<PhaseDetailDraft>();
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [baseline, setBaseline] = useState<
+    { version: number; values: PhaseDetailValues } | undefined
+  >(() => restored && { version: restored.version, values: restored.original });
+  const [draft, setDraft] = useState<PhaseDetailDraft | undefined>(
+    () => restored && phaseDetailDraft(restored.requested),
+  );
   const [notice, setNotice] = useState<string>();
   const [reviewLatest, setReviewLatest] = useState<PhaseRead>();
   const [reviewOpen, setReviewOpen] = useState(false);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
   async function complete() {
     await invalidateTaskProjectSurfaces(client, projectId);
+    clearEntry();
+    setAwaitingCheck(false);
     setBaseline(undefined);
     setDraft(undefined);
     setNotice("工程の詳細を保存しました。");
@@ -455,6 +480,10 @@ function PhaseDetailsForm({
     mutationFn: (data: PhaseUpdate) =>
       updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, phase.id, data),
     onSuccess: complete,
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown" && !getConflictCurrent(error))
+        clearEntry();
+    },
     onSettled: () => {
       writeLock.current = false;
     },
@@ -462,7 +491,10 @@ function PhaseDetailsForm({
 
   const change = (change: Partial<PhaseDetailDraft>) => {
     setNotice(undefined);
-    setBaseline((value) => value ?? phase);
+    setBaseline(
+      (value) =>
+        value ?? { version: phase.version, values: phaseDetailValues(phase) },
+    );
     setDraft((current) => ({
       ...phaseDetailDraft(phaseDetailValues(phase)),
       ...current,
@@ -470,7 +502,9 @@ function PhaseDetailsForm({
     }));
   };
   const latest = reviewLatest ?? getConflictCurrent<PhaseRead>(save.error);
-  const unknown = save.isError && mutationFailure(save.error) === "unknown";
+  const unknown =
+    awaitingCheck ||
+    (save.isError && mutationFailure(save.error) === "unknown");
   const forbidden =
     save.error instanceof ApiError && [401, 403].includes(save.error.status);
   const pending = save.isPending || result.checking;
@@ -484,7 +518,7 @@ function PhaseDetailsForm({
     draft?.reserveHours ?? toHourInput(phase.reserve_minutes);
   const invalidReserve =
     reserveHours.trim() !== "" && parseEstimateHours(reserveHours) === null;
-  const original = phaseDetailValues(baseline ?? phase);
+  const original = baseline?.values ?? phaseDetailValues(phase);
   const local = draft
     ? {
         color: draft.color,
@@ -499,10 +533,11 @@ function PhaseDetailsForm({
     : [];
 
   function rebase(next: PhaseRead, values: PhaseDetailValues) {
-    setBaseline(next);
+    setBaseline({ version: next.version, values: phaseDetailValues(next) });
     setDraft(phaseDetailDraft(values));
     setReviewLatest(undefined);
     setReviewOpen(false);
+    setAwaitingCheck(false);
     save.reset();
     setNotice(
       "現在の値を確認しました。反映する内容を確認して保存してください。",
@@ -510,12 +545,15 @@ function PhaseDetailsForm({
   }
 
   function reconcile(next: PhaseRead) {
+    if (!baseline || next.version < baseline.version)
+      throw new Error("工程を確認できませんでした。");
     const current = phaseDetailValues(next);
     if (changed.every((key) => current[key] === local[key])) {
       return complete().then(() => save.reset());
     }
     if (getConflictFields({ original, local, current }).length) {
       setReviewLatest(next);
+      setAwaitingCheck(false);
       save.reset();
       return;
     }
@@ -535,6 +573,17 @@ function PhaseDetailsForm({
         )
           return;
         writeLock.current = true;
+        const id = crypto.randomUUID();
+        entryId.current = id;
+        journal.store({
+          kind: "details",
+          id,
+          phaseId: phase.id,
+          label: phase.name,
+          version: baseline.version,
+          original,
+          requested: local,
+        });
         setNotice(undefined);
         save.mutate({ version: baseline.version, ...patch });
       }}
@@ -686,19 +735,27 @@ function PhaseArchiveDialog({
   projectId,
   phase,
   choices,
+  journal,
+  restored,
   onClose,
   onArchived,
 }: {
   projectId: number;
   phase: PhaseRead;
   choices: ReturnType<typeof destinations>;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseTransferRecovery;
   onClose: () => void;
   onArchived: () => void;
 }) {
   const client = useQueryClient();
   const result = usePhaseResultCheck(projectId);
   const writeLock = useRef(false);
-  const [destinationKey, setDestinationKey] = useState("");
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [destinationKey, setDestinationKey] = useState(
+    restored?.destinationKey ?? "",
+  );
   const [checkedArchived, setCheckedArchived] = useState<PhaseRead>();
   const [reviewedPreview, setReviewedPreview] = useState(false);
   const preview =
@@ -709,13 +766,15 @@ function PhaseArchiveDialog({
         query: {
           retry: false,
           refetchOnMount: "always",
-          enabled: !checkedArchived,
+          enabled: !checkedArchived && !awaitingCheck,
         },
       },
     );
-  const destination = choices.find(
-    ({ key }) => key === destinationKey,
-  )?.assignment;
+  const destinationChoice = choices.find(({ key }) => key === destinationKey);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
   const archive = useMutation({
     mutationFn: ({
       target,
@@ -733,15 +792,20 @@ function PhaseArchiveDialog({
       await invalidateTaskProjectSurfaces(client, projectId, {
         includeBoard: true,
       });
+      clearEntry();
       toast.success(`「${phase.name}」を無効化しました。移動 ${moved_count}件`);
       onArchived();
+    },
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown") clearEntry();
     },
     onSettled: () => {
       writeLock.current = false;
     },
   });
   const unknown =
-    archive.isError && mutationFailure(archive.error) === "unknown";
+    awaitingCheck ||
+    (archive.isError && mutationFailure(archive.error) === "unknown");
   const forbidden =
     archive.error instanceof ApiError &&
     [401, 403].includes(archive.error.status);
@@ -754,11 +818,13 @@ function PhaseArchiveDialog({
         includeBoard: true,
       });
       setCheckedArchived(latest);
+      clearEntry();
     } else {
       const refreshed = await preview.refetch();
       if (refreshed.isError) throw refreshed.error;
       setReviewedPreview(true);
     }
+    setAwaitingCheck(false);
     archive.reset();
   }
   return (
@@ -788,6 +854,12 @@ function PhaseArchiveDialog({
             onRetry={() => void preview.refetch()}
           />
         )}
+        {unknown && restored && (
+          <p className="text-sm text-muted-foreground">
+            前回の移動対象 {restored.taskCount}件
+            {destinationChoice && ` · 移動先 ${destinationChoice.label}`}
+          </p>
+        )}
         {checkedArchived ? (
           <div className="space-y-2">
             <MutationFeedback
@@ -809,13 +881,29 @@ function PhaseArchiveDialog({
             className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!stable || busy || archive.isError || writeLock.current)
+              if (
+                !stable ||
+                busy ||
+                unknown ||
+                archive.isError ||
+                writeLock.current
+              )
                 return;
               const target = preview.data.task_count
-                ? destination
+                ? destinationChoice?.assignment
                 : { kind: "unclassified" as const };
               if (target) {
                 writeLock.current = true;
+                const id = crypto.randomUUID();
+                entryId.current = id;
+                journal.store({
+                  kind: "transfer",
+                  id,
+                  phaseId: phase.id,
+                  label: phase.name,
+                  destinationKey,
+                  taskCount: preview.data.task_count,
+                });
                 setReviewedPreview(false);
                 archive.mutate({ target, snapshot: preview.data.snapshot });
               }
@@ -903,8 +991,9 @@ function PhaseArchiveDialog({
                 variant="destructive"
                 disabled={
                   !stable ||
-                  (Boolean(preview.data?.task_count) && !destination) ||
+                  (Boolean(preview.data?.task_count) && !destinationChoice) ||
                   busy ||
+                  unknown ||
                   archive.isError
                 }
               >

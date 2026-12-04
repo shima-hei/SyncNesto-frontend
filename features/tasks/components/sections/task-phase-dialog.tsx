@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -52,12 +53,22 @@ import { getTaskStatusLabel } from "../../constants/task-options";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
+import {
+  usePhaseRecoveryJournal,
+  type PhaseRecoveryJournal,
+} from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseEditorRecovery,
+  PhaseEditorValues,
+  PhaseIdentity,
+} from "../../lib/phase-action-recovery";
+import { PhaseRecoveryList } from "./phase-recovery-list";
 
-type PhaseValues = { name: string; sortOrder: string; archived: string };
-const phaseValues = (phase: PhaseRead | null): PhaseValues => ({
+type PhaseValues = PhaseEditorValues;
+const phaseValues = (phase: PhaseIdentity | null): PhaseValues => ({
   name: phase?.name ?? "",
   sortOrder: String(phase?.sort_order ?? 0),
-  archived: String(Boolean(phase?.archived_at)),
+  archived: phase?.archived_at ? "true" : "false",
 });
 
 export function TaskPhaseDialog({ projectId }: { projectId: number }) {
@@ -90,8 +101,9 @@ export function TaskPhaseDialog({ projectId }: { projectId: number }) {
 function PhaseManagement({ projectId }: { projectId: number }) {
   const [page, setPage] = useState(1);
   const [editor, setEditor] = useState<{
-    phase: PhaseRead | null;
+    phase: (PhaseIdentity & { task_count?: number }) | null;
     action: "edit" | "archive" | "restore";
+    restored?: PhaseEditorRecovery;
   } | null>(null);
   const phases = useListPhasesProjectsProjectIdPhasesGet(
     projectId,
@@ -100,10 +112,35 @@ function PhaseManagement({ projectId }: { projectId: number }) {
   );
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canManage = currentProjectRole?.role?.key === "project_admin";
+  const journal = usePhaseRecoveryJournal(projectId, canManage);
+  const recoverable = journal.entries.filter(
+    (entry) =>
+      entry.phaseId !== (editor ? (editor.phase?.id ?? null) : undefined),
+  );
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <PhaseRecoveryList
+        entries={recoverable.filter((entry) => entry.kind === "editor")}
+        onResume={(entry, trigger) => {
+          if (entry.kind !== "editor") return;
+          editorTrigger.current = trigger;
+          setEditor({
+            phase: entry.previous,
+            action: entry.action,
+            restored: entry,
+          });
+        }}
+      />
+      {recoverable.some(({ kind }) => kind !== "editor") && (
+        <Link
+          className="text-sm underline"
+          href={`/projects/joined/${projectId}/planning?planningView=phases`}
+        >
+          工程管理で未確定の保存結果を確認
+        </Link>
+      )}
       {phases.error ? (
         <DataLoadError
           resourceName="工程"
@@ -119,6 +156,7 @@ function PhaseManagement({ projectId }: { projectId: number }) {
         {canManage ? (
           <Button
             type="button"
+            disabled={journal.entries.some(({ phaseId }) => phaseId === null)}
             onClick={(event) => {
               editorTrigger.current = event.currentTarget;
               setEditor({ phase: null, action: "edit" });
@@ -146,6 +184,9 @@ function PhaseManagement({ projectId }: { projectId: number }) {
                   variant="outline"
                   size="sm"
                   aria-label={`${phase.name}を編集`}
+                  disabled={journal.entries.some(
+                    ({ phaseId }) => phaseId === phase.id,
+                  )}
                   onClick={(event) => {
                     editorTrigger.current = event.currentTarget;
                     setEditor({ phase, action: "edit" });
@@ -158,6 +199,9 @@ function PhaseManagement({ projectId }: { projectId: number }) {
                   variant="outline"
                   size="sm"
                   aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
+                  disabled={journal.entries.some(
+                    ({ phaseId }) => phaseId === phase.id,
+                  )}
                   onClick={(event) => {
                     editorTrigger.current = event.currentTarget;
                     setEditor({
@@ -183,11 +227,17 @@ function PhaseManagement({ projectId }: { projectId: number }) {
           onPageChange={setPage}
         />
       ) : null}
-      {editor ? (
+      {editor && canManage ? (
         <PhaseEditor
+          key={
+            editor.restored?.id ??
+            `${editor.action}:${editor.phase?.id ?? "new"}`
+          }
           projectId={projectId}
           phase={editor.phase}
           action={editor.action}
+          journal={journal}
+          restored={editor.restored}
           onClose={() => setEditor(null)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -471,42 +521,68 @@ export function PhaseEditor({
   projectId,
   phase,
   action,
+  journal,
+  restored,
   onClose,
   onCreated,
   onCloseAutoFocus,
 }: {
   projectId: number;
-  phase: PhaseRead | null;
+  phase: (PhaseIdentity & { task_count?: number }) | null;
   action: "edit" | "archive" | "restore";
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseEditorRecovery;
   onClose: () => void;
   onCreated?: (phase: PhaseRead) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const [values, setValues] = useState<PhaseValues>(() => ({
-    ...phaseValues(phase),
-    ...(action !== "edit" ? { archived: String(action === "archive") } : {}),
-  }));
+  const [values, setValues] = useState<PhaseValues>(
+    () =>
+      restored?.requested ?? {
+        ...phaseValues(phase),
+        ...(action !== "edit"
+          ? { archived: action === "archive" ? "true" : "false" }
+          : {}),
+      },
+  );
   const [error, setError] = useState<Error | null>(null);
   const [pending, setPending] = useState(false);
-  const [baseline, setBaseline] = useState(phase);
-  const [attempt, setAttempt] = useState<{
-    baseline: PhaseRead | null;
-    next: PhaseValues;
-  }>();
+  const [baseline, setBaseline] = useState<PhaseIdentity | null>(
+    restored ? restored.previous : phase,
+  );
+  const [attempt, setAttempt] = useState<
+    | {
+        baseline: PhaseIdentity | null;
+        next: PhaseValues;
+      }
+    | undefined
+  >(
+    () => restored && { baseline: restored.previous, next: restored.requested },
+  );
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
   const [current, setCurrent] = useState<PhaseRead | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [retryReady, setRetryReady] = useState(false);
   const client = useQueryClient();
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const verifyButton = useRef<HTMLButtonElement>(null);
   const writeLock = useRef(false);
   const result = usePhaseResultCheck(projectId);
-  const unknown = Boolean(error && mutationFailure(error) === "unknown");
+  const unknown =
+    awaitingCheck || Boolean(error && mutationFailure(error) === "unknown");
   const forbidden =
     error instanceof ApiError && [401, 403].includes(error.status);
   const busy = pending || result.checking;
 
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
+
   async function finish(created?: PhaseRead) {
     await invalidateTaskProjectSurfaces(client, projectId);
+    clearEntry();
     if (created) onCreated?.(created);
     if (action === "archive") toast.success("工程のアーカイブを確認しました。");
     if (action === "restore") toast.success("工程の復元を確認しました。");
@@ -515,7 +591,7 @@ export function PhaseEditor({
 
   const save = async (
     next: PhaseValues,
-    previous: PhaseRead | null = baseline,
+    previous: PhaseIdentity | null = baseline,
   ) => {
     if (writeLock.current || result.checking || unknown || forbidden) return;
     writeLock.current = true;
@@ -524,6 +600,17 @@ export function PhaseEditor({
     setRetryReady(false);
     setAttempt({ baseline: previous, next });
     try {
+      const id = crypto.randomUUID();
+      entryId.current = id;
+      journal.store({
+        kind: "editor",
+        id,
+        phaseId: previous?.id ?? null,
+        label: previous?.name ?? next.name,
+        action,
+        previous,
+        requested: next,
+      });
       let created: PhaseRead | undefined;
       if (previous) {
         const original = phaseValues(previous);
@@ -547,6 +634,7 @@ export function PhaseEditor({
     } catch (error) {
       setError(error as Error);
       const latest = getConflictCurrent<PhaseRead>(error);
+      if (!latest && mutationFailure(error) !== "unknown") clearEntry();
       setCurrent(latest);
       setReviewOpen(Boolean(latest));
     } finally {
@@ -567,6 +655,7 @@ export function PhaseEditor({
       const latest = phases.find(({ name }) => name === requested.name);
       if (latest && phaseValues(latest).sortOrder === requested.sortOrder)
         return finish(latest);
+      setAwaitingCheck(false);
       setError(null);
       setRetryReady(true);
       return;
@@ -580,6 +669,7 @@ export function PhaseEditor({
       (key) => original[key] !== requested[key],
     );
     if (keys.every((key) => actual[key] === requested[key])) return finish();
+    setAwaitingCheck(false);
     setError(null);
     if (
       getConflictFields({ original, local: requested, current: actual }).length
@@ -596,9 +686,15 @@ export function PhaseEditor({
     }
   }
 
-  const changed = { ...phaseValues(current) };
-  for (const key of Object.keys(values) as (keyof PhaseValues)[])
-    if (values[key] !== phaseValues(baseline)[key]) changed[key] = values[key];
+  const baselineValues = phaseValues(baseline);
+  const changed = {
+    ...phaseValues(current),
+    ...Object.fromEntries(
+      (Object.keys(values) as (keyof PhaseValues)[])
+        .filter((key) => values[key] !== baselineValues[key])
+        .map((key) => [key, values[key]]),
+    ),
+  };
   return (
     <>
       <Dialog
@@ -607,6 +703,11 @@ export function PhaseEditor({
       >
         <DialogContent
           onOpenAutoFocus={(event) => {
+            if (unknown) {
+              event.preventDefault();
+              verifyButton.current?.focus();
+              return;
+            }
             if (action === "edit") return;
             event.preventDefault();
             cancelButton.current?.focus();
@@ -624,9 +725,11 @@ export function PhaseEditor({
                     : "工程を追加"}
             </DialogTitle>
             <DialogDescription>
-              {action === "archive"
-                ? `${phase?.task_count ?? 0}件のタスクの所属・工数・日程・履歴を保持します。新しい割当候補から外し、集計には含めます。`
-                : "工程の表示順はタスクの依存や日程を変更しません。同じ名称はアーカイブ済み工程も含めて重複できません。"}
+              {unknown
+                ? "前回の操作結果を確認してから、次の変更を行います。"
+                : action === "archive"
+                  ? `${phase?.task_count ?? 0}件のタスクの所属・工数・日程・履歴を保持します。新しい割当候補から外し、集計には含めます。`
+                  : "工程の表示順はタスクの依存や日程を変更しません。同じ名称はアーカイブ済み工程も含めて重複できません。"}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -722,6 +825,7 @@ export function PhaseEditor({
                 </Button>
                 {unknown && (
                   <Button
+                    ref={verifyButton}
                     type="button"
                     variant="outline"
                     disabled={result.checking}

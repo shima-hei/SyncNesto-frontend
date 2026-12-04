@@ -61,6 +61,15 @@ import { PlanningPlacementDialog } from "./planning-placement-dialog";
 import { PhaseEditor } from "./task-phase-dialog";
 import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
 import { PlanningPhaseNameInput } from "./planning-phase-name-input";
+import { usePhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseDetailsRecovery,
+  PhaseEditorRecovery,
+  PhaseIdentity,
+  PhaseRecovery,
+  PhaseTransferRecovery,
+} from "../../lib/phase-action-recovery";
+import { PhaseRecoveryList } from "./phase-recovery-list";
 
 type PhaseEditorKey = number | "new";
 type PhaseNameEditor = {
@@ -91,12 +100,20 @@ export function PlanningPhaseActions({
 }) {
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
+  const journal = usePhaseRecoveryJournal(projectId, canManage);
   const [nameEditors, setNameEditors] = useState<
     Map<PhaseEditorKey, PhaseNameEditor>
   >(() => new Map());
-  const [archiveTarget, setArchiveTarget] = useState<PhaseRead>();
+  const [archiveTarget, setArchiveTarget] = useState<{
+    phase: (PhaseIdentity & { task_count?: number }) | null;
+    action: "edit" | "archive" | "restore";
+    restored?: PhaseEditorRecovery;
+  }>();
   const [showArchived, setShowArchived] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
+  const [restoredDetail, setRestoredDetail] = useState<
+    PhaseDetailsRecovery | PhaseTransferRecovery
+  >();
   const [detailsLocked, setDetailsLocked] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [newPhaseId, setNewPhaseId] = useState<number>();
@@ -175,6 +192,7 @@ export function PlanningPhaseActions({
   );
   const closeDetails = () => {
     setSelectedPhase(undefined);
+    setRestoredDetail(undefined);
     requestAnimationFrame(() => {
       (detailsTrigger.current?.isConnected
         ? detailsTrigger.current
@@ -182,6 +200,32 @@ export function PlanningPhaseActions({
       )?.focus({ preventScroll: true });
     });
   };
+
+  const recoveryFor = (phaseId: number | null) =>
+    journal.entries.find((entry) => entry.phaseId === phaseId);
+  const recoverable = journal.entries.filter(
+    ({ phaseId }) =>
+      phaseId !== selectedPhase?.phase_id &&
+      phaseId !==
+        (archiveTarget ? (archiveTarget.phase?.id ?? null) : undefined),
+  );
+  function resumeRecovery(entry: PhaseRecovery, trigger: HTMLButtonElement) {
+    if (entry.kind === "editor") {
+      archiveTrigger.current = trigger;
+      setArchiveTarget({
+        phase: entry.previous,
+        action: entry.action,
+        restored: entry,
+      });
+      return;
+    }
+    if (entry.kind === "transfer" && (!canUpdate || planning.pendingDraft))
+      return;
+    if (!allPhases.some(({ id }) => id === entry.phaseId)) return;
+    detailsTrigger.current = trigger;
+    setRestoredDetail(entry);
+    setSelectedPhase({ kind: "phase", phase_id: entry.phaseId });
+  }
   const [expanded, setExpanded] = useState<string[]>([]);
   const groups = groupEffortTasks(tasks ?? [], phaseKey);
   const toggle = (key: string) =>
@@ -377,7 +421,10 @@ export function PlanningPhaseActions({
               type="button"
               size="sm"
               disabled={
-                !phases.isSuccess || nameEditors.has("new") || order.isPending
+                !phases.isSuccess ||
+                nameEditors.has("new") ||
+                order.isPending ||
+                Boolean(recoveryFor(null))
               }
               onClick={() => editName(null)}
             >
@@ -407,6 +454,17 @@ export function PlanningPhaseActions({
           ) : null}
         </div>
       </div>
+      <PhaseRecoveryList
+        entries={recoverable}
+        onResume={resumeRecovery}
+        isDisabled={(entry) =>
+          !phases.data ||
+          detailsLocked ||
+          Boolean(archiveTarget) ||
+          (entry.kind === "transfer" &&
+            (!canUpdate || Boolean(planning.pendingDraft)))
+        }
+      />
       {phases.isError ? (
         <DataLoadError
           resourceName="工程"
@@ -525,6 +583,7 @@ export function PlanningPhaseActions({
                                     next={visiblePhases[index + 1]?.id}
                                     disabled={
                                       order.isPending ||
+                                      journal.entries.length > 0 ||
                                       nameEditors.size > 0 ||
                                       detailsLocked
                                     }
@@ -609,10 +668,13 @@ export function PlanningPhaseActions({
                                   size="icon-xs"
                                   aria-label={phase.name + "の設定"}
                                   disabled={
-                                    detailsLocked || nameEditors.has(phase.id)
+                                    detailsLocked ||
+                                    nameEditors.has(phase.id) ||
+                                    Boolean(recoveryFor(phase.id))
                                   }
                                   onClick={(e) => {
                                     detailsTrigger.current = e.currentTarget;
+                                    setRestoredDetail(undefined);
                                     setSelectedPhase({
                                       kind: "phase",
                                       phase_id: phase.id,
@@ -629,6 +691,7 @@ export function PlanningPhaseActions({
                                       variant="ghost"
                                       disabled={
                                         nameEditors.has(phase.id) ||
+                                        Boolean(recoveryFor(phase.id)) ||
                                         selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
@@ -644,6 +707,7 @@ export function PlanningPhaseActions({
                                       variant="ghost"
                                       disabled={
                                         nameEditors.has(phase.id) ||
+                                        Boolean(recoveryFor(phase.id)) ||
                                         selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
@@ -651,7 +715,12 @@ export function PlanningPhaseActions({
                                       onClick={(event) => {
                                         archiveTrigger.current =
                                           event.currentTarget;
-                                        setArchiveTarget(phase);
+                                        setArchiveTarget({
+                                          phase,
+                                          action: phase.archived_at
+                                            ? "restore"
+                                            : "archive",
+                                        });
                                       }}
                                     >
                                       {phase.archived_at
@@ -734,7 +803,10 @@ export function PlanningPhaseActions({
             </div>
             {selectedPhase && (
               <PhaseDetailPanel
-                key={`${selectedPhase.kind}:${selectedPhase.phase_id ?? ""}`}
+                key={
+                  restoredDetail?.id ??
+                  `${selectedPhase.kind}:${selectedPhase.phase_id ?? ""}`
+                }
                 projectId={projectId}
                 selection={selectedPhase}
                 phase={selectedPhaseDetails}
@@ -743,6 +815,8 @@ export function PlanningPhaseActions({
                 canUpdate={canUpdate && !planning.pendingDraft}
                 detailsLocked={detailsLocked}
                 onDetailsLock={setDetailsLocked}
+                journal={journal}
+                restored={restoredDetail}
                 onClose={closeDetails}
               />
             )}
@@ -780,11 +854,17 @@ export function PlanningPhaseActions({
           </Button>
         ) : null}
       </div>
-      {archiveTarget ? (
+      {archiveTarget && canManage ? (
         <PhaseEditor
+          key={
+            archiveTarget.restored?.id ??
+            `${archiveTarget.action}:${archiveTarget.phase?.id ?? "new"}`
+          }
           projectId={projectId}
-          phase={archiveTarget}
-          action={archiveTarget.archived_at ? "restore" : "archive"}
+          phase={archiveTarget.phase}
+          action={archiveTarget.action}
+          journal={journal}
+          restored={archiveTarget.restored}
           onClose={() => setArchiveTarget(undefined)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
