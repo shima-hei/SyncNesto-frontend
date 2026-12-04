@@ -2,7 +2,6 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
-import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import {
   Popover,
   PopoverContent,
@@ -45,6 +44,7 @@ export function TaskBulkActions({
   onApply,
   onClearSelection,
   copyAction,
+  feedback,
 }: {
   projectId: number;
   selectedCount: number;
@@ -55,6 +55,7 @@ export function TaskBulkActions({
   onApply: (values: TaskBulkUpdateValues) => Promise<boolean>;
   onClearSelection: () => void;
   copyAction?: ReactNode;
+  feedback?: ReactNode;
 }) {
   const fieldId = useId();
   const [active, setActive] = useState<Action>();
@@ -81,6 +82,7 @@ export function TaskBulkActions({
           : undefined
       }
       label="選択したタスクの一括更新"
+      afterActions={feedback}
     >
       {actions.map(({ key, label }) => (
         <Popover
@@ -221,7 +223,6 @@ export function TaskBulkActions({
         </Popover>
       ))}
       {copyAction}
-      {isPending && <MutationFeedback state="pending" />}
       <Button
         type="button"
         variant="ghost"

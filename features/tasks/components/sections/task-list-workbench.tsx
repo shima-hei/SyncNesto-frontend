@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { TaskListDraftNotice } from "./task-list-quick-edit";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
@@ -302,41 +303,46 @@ export function TaskListWorkbench({
             onApply={(values) => bulkApply(values).catch(() => false)}
             onClearSelection={clearSelection}
             copyAction={copyAction}
+            feedback={
+              isPending ? (
+                <MutationFeedback state="pending" label="一括更新を保存中…" />
+              ) : (
+                bulkResult && (
+                  <>
+                    <MutationFeedback
+                      state={
+                        bulkResult.unknown.length
+                          ? "unknown"
+                          : bulkResult.failed.length
+                            ? "error"
+                            : "success"
+                      }
+                      label={`保存済み ${bulkResult.saved.length}件 · 失敗 ${bulkResult.failed.length}件 · 結果不明 ${bulkResult.unknown.length}件`}
+                    />
+                    {excludedUnconfirmed.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        title="結果不明のタスクを確認します"
+                        onClick={async () => {
+                          const verified = await refetch();
+                          if (
+                            !verified.isError &&
+                            window.confirm("更新結果を一覧で照合しましたか？")
+                          )
+                            setExcludedUnconfirmed([]);
+                        }}
+                      >
+                        一覧を再取得して照合
+                      </Button>
+                    )}
+                  </>
+                )
+              )
+            }
           />
         ) : null}
-        {bulkResult && (
-          <div
-            role="status"
-            className="flex min-w-0 flex-wrap items-center gap-2 text-sm"
-          >
-            保存済み {bulkResult.saved.length}件 · 失敗{" "}
-            {bulkResult.failed.length}件 · 結果不明 {bulkResult.unknown.length}
-            件
-            {excludedUnconfirmed.length > 0 && (
-              <>
-                <span>
-                  結果不明のタスクは一覧で照合するまで再実行できません。
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={isPending}
-                  onClick={async () => {
-                    const verified = await refetch();
-                    if (
-                      !verified.isError &&
-                      window.confirm("更新結果を一覧で照合しましたか？")
-                    )
-                      setExcludedUnconfirmed([]);
-                  }}
-                >
-                  一覧を再取得して照合
-                </Button>
-              </>
-            )}
-          </div>
-        )}
         {!error && outside > 0 ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             選択中の{outside}
