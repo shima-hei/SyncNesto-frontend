@@ -48,9 +48,10 @@ export function PlanningCellInput({
   const [currentValue, setCurrentValue] = useState<string>();
   const [message, setMessage] = useState<string>();
   useEffect(() => {
-    input.current?.focus({ preventScroll: true });
-    input.current?.select();
-  }, []);
+    const field = input.current;
+    field?.focus({ preventScroll: numeric });
+    field?.select();
+  }, [numeric]);
   async function finish(exit: CellExit) {
     if (
       locked.current ||
