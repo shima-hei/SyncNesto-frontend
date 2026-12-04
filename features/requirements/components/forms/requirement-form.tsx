@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -28,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictFields } from "@/lib/api/conflict";
 import { useFormDraft } from "@/hooks/use-form-draft";
@@ -532,11 +532,11 @@ export function RequirementForm({
           <FormApiError error={error} />
 
           <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
+            <MutationFeedback state={isPending ? "pending" : "idle"} />
             <Button asChild variant="outline">
               <Link href={listPath}>要件一覧へ戻る</Link>
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? <Spinner data-icon="inline-start" /> : null}
               {mode === "create" ? "要件を作成" : "変更を保存"}
             </Button>
             {mode === "create" && (
