@@ -20,9 +20,7 @@ import {
   HandIcon,
   HistoryIcon,
   ListIcon,
-  Maximize2Icon,
   MessageSquareIcon,
-  Minimize2Icon,
   MousePointer2Icon,
   PanelLeftIcon,
   PlusIcon,
@@ -82,7 +80,10 @@ import { ScreenDiagramReview } from "./screen-diagram-review";
 import { DiagramAction } from "./diagram-action";
 import { DiagramWorkspacePane } from "./diagram-workspace-pane";
 import { DesignWorkspaceShell } from "./design-workspace-shell";
-import { DesignDiagramToolbar } from "./design-diagram-toolbar";
+import {
+  DesignDiagramToolbar,
+  DiagramFocusAction,
+} from "./design-diagram-toolbar";
 import {
   DesignInspectorContent,
   DesignInspectorPane,
@@ -129,6 +130,7 @@ const emptyReferences = new Set<number>();
 
 export function ScreenDiagramEditor({
   projectId,
+  userId,
   view,
   renderAlternate,
   rightPane,
@@ -162,6 +164,7 @@ export function ScreenDiagramEditor({
   groupLoading,
 }: {
   projectId: number;
+  userId?: number;
   view: "diagram" | "list" | "layouts";
   renderAlternate: (diagramReturn: ReactNode) => ReactNode;
   rightPane?: ReactNode;
@@ -198,6 +201,9 @@ export function ScreenDiagramEditor({
   const contextKey = screenId
     ? `screen:${screenId}`
     : groupId || (collapsed ? "overview" : "all");
+  const selectionReturnKey = userId
+    ? `syncnesto:diagram-return:${userId}:${projectId}:${contextKey}`
+    : undefined;
   const [common, setCommon] = useScreenViewPreference<boolean>(
     projectId,
     "common",
@@ -525,6 +531,34 @@ export function ScreenDiagramEditor({
     focusSequence.current++;
     setFocus({ id: createdId, token: focusSequence.current });
   }, [createdId, collapsed, currentNodes, onNavigate]);
+
+  useEffect(() => {
+    if (view !== "diagram" || loading || !graph || !selectionReturnKey) return;
+    let saved: string | null;
+    try {
+      saved = window.sessionStorage.getItem(selectionReturnKey);
+    } catch {
+      return;
+    }
+    if (!saved) return;
+    const frame = requestAnimationFrame(() => {
+      try {
+        window.sessionStorage.removeItem(selectionReturnKey);
+        const value: unknown = JSON.parse(saved);
+        if (!Array.isArray(value)) return;
+        const ids = value.filter(
+          (id): id is number =>
+            typeof id === "number" &&
+            (drawnIds.has(id) ||
+              currentNodes.get(id)?.placement?.hidden === true),
+        );
+        if (ids.length) setSelection({ kind: "screens", ids: new Set(ids) });
+      } catch {
+        // The diagram remains available when session storage is blocked.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [currentNodes, drawnIds, graph, loading, selectionReturnKey, view]);
 
   useEffect(() => {
     if (loading || !graph || expectedContext.current) return;
@@ -931,7 +965,19 @@ export function ScreenDiagramEditor({
   }
 
   const openDetail = (id: number) => {
-    if (listGuard.current?.() !== false && allowSwitch()) onOpen(id);
+    if (listGuard.current?.() === false || !allowSwitch()) return;
+    if (view === "diagram" && selectionReturnKey) {
+      const ids =
+        selection?.kind === "screens" && selection.ids.has(id)
+          ? [...selection.ids]
+          : [id];
+      try {
+        window.sessionStorage.setItem(selectionReturnKey, JSON.stringify(ids));
+      } catch {
+        // Navigation remains available without session storage.
+      }
+    }
+    onOpen(id);
   };
   const launchAdd = () => {
     if (allowSwitch()) onAddScreen();
@@ -1612,13 +1658,10 @@ export function ScreenDiagramEditor({
                 >
                   <MessageSquareIcon />
                 </DiagramAction>
-                <DiagramAction
-                  label={maximized ? "集中表示を解除" : "集中表示"}
-                  aria-pressed={maximized}
-                  onClick={() => setMaximized(!maximized)}
-                >
-                  {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
-                </DiagramAction>
+                <DiagramFocusAction
+                  active={maximized}
+                  onToggle={() => setMaximized(!maximized)}
+                />
               </DesignDiagramToolbar>
             </header>
             {graphError ? (

@@ -46,7 +46,11 @@ import type {
 } from "@/lib/api/generated/model";
 import { specificationCode, specificationHref } from "../../lib/specification";
 import { screenKinds } from "../../lib/workspace";
-import { DesignDiagramToolbar } from "./design-diagram-toolbar";
+import {
+  DesignDiagramToolbar,
+  DiagramFocusAction,
+} from "./design-diagram-toolbar";
+import { DiagramAction } from "./diagram-action";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import {
   addBends,
@@ -165,6 +169,7 @@ export function DesignCanvas({
   previewNodes = false,
   databaseNeighborhood = false,
   databaseWorkspace = false,
+  focusMode,
   onCaptureWorkspaceViewport,
   getDatabaseDetailHref,
   onClearSelection,
@@ -203,6 +208,7 @@ export function DesignCanvas({
   viewScope?: string;
   databaseNeighborhood?: boolean;
   databaseWorkspace?: boolean;
+  focusMode?: { active: boolean; onToggle: () => void };
   onCaptureWorkspaceViewport?: (capture: (() => () => void) | null) => void;
   getDatabaseDetailHref?: (id: number) => string;
   onClearSelection?: () => void;
@@ -1467,48 +1473,42 @@ export function DesignCanvas({
     <div
       className={cn(
         "relative min-w-0 overflow-hidden bg-muted/25",
-        editor && "flex min-h-0 flex-1 flex-col",
+        (editor || focusMode?.active) && "flex min-h-0 flex-1 flex-col",
       )}
     >
       {databaseWorkspace && (
         <DesignDiagramToolbar className="border-b bg-background px-2 py-1">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="選択"
+          <DiagramAction
+            label="選択"
             aria-pressed={databaseMode === "select"}
             onClick={() => setDatabaseMode("select")}
           >
             <MousePointer2Icon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="パン"
+          </DiagramAction>
+          <DiagramAction
+            label="パン"
             aria-pressed={databaseMode === "pan"}
             onClick={() => setDatabaseMode("pan")}
           >
             <HandIcon />
-          </Button>
+          </DiagramAction>
           {onConnect && canEdit && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
+            <DiagramAction
+              label="接続"
               disabled={!selectedNode || busy}
-              aria-label="接続"
               onClick={() => selectedNode && onConnect(selectedNode.id)}
             >
-              <ArrowRightIcon /> 接続
-            </Button>
+              <ArrowRightIcon />
+            </DiagramAction>
           )}
           {arrange}
+          {focusMode && <DiagramFocusAction {...focusMode} />}
         </DesignDiagramToolbar>
       )}
       <div
         ref={viewport}
         className={cn(
-          editor
+          editor || focusMode?.active
             ? "relative min-h-0 flex-1 overflow-clip overscroll-contain bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"
             : databaseWorkspace
               ? "relative h-[min(64dvh,46rem)] min-h-80 overflow-clip overscroll-contain bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px]"

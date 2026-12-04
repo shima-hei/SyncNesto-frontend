@@ -26,7 +26,6 @@ import {
   PanelLeftIcon,
   PanelRightIcon,
   PlusIcon,
-  ScanIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -499,7 +498,6 @@ function DesignBrowser({
   const explorerId = useId();
   const compactExplorerToggle = useRef<HTMLButtonElement>(null);
   const explorerInput = useRef<HTMLInputElement>(null);
-  const [right, setRight] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const logical = browserParams.get("links") === "logical";
   const neighborhood = browserParams.get("scope") === "nearby";
@@ -549,6 +547,9 @@ function DesignBrowser({
     kind === "api" && (!initialView || initialView === "tree")
       ? "list"
       : initialView || "diagram";
+  const [right, setRight] = useState(
+    kind === "database" && view === "diagram" && !detailId && Boolean(tableId),
+  );
   const hasExplorer = [
     "tree",
     "diagram",
@@ -1538,6 +1539,7 @@ function DesignBrowser({
     return (
       <ScreenDiagramEditor
         projectId={projectId}
+        userId={user?.id}
         view={screenView}
         groupId={diagramGroup}
         screenId={screenId}
@@ -1910,6 +1912,7 @@ function DesignBrowser({
       )}
     </>
   );
+  const focusMode = maximized && view === "diagram" && !detailId;
   const header = (
     <DesignWorkspaceHeader
       title={title}
@@ -1939,14 +1942,6 @@ function DesignBrowser({
                 onClick={() => (right ? closeInspector() : setRight(true))}
               >
                 <PanelRightIcon />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={maximized ? "最大化を解除" : "最大化"}
-                onClick={() => setMaximized((value) => !value)}
-              >
-                <ScanIcon />
               </Button>
             </>
           )}
@@ -2650,7 +2645,7 @@ function DesignBrowser({
       inspector={inspector}
       overlay={graphAccessDenied ? undefined : overlay}
       footer={footer}
-      expanded={maximized}
+      expanded={focusMode}
     >
       <div
         className={cn(
@@ -3115,6 +3110,10 @@ function DesignBrowser({
                       edges={erSummary?.edges ?? visibleEdges}
                       databaseNeighborhood={useNearby}
                       databaseWorkspace
+                      focusMode={{
+                        active: focusMode,
+                        onToggle: () => setMaximized((value) => !value),
+                      }}
                       onCaptureWorkspaceViewport={registerErViewport}
                       getDatabaseDetailHref={detailHref}
                       viewScope={`er:${group}:${setId}:${namespace}:${page}${groupedEr ? ":groups" : ""}`}
@@ -3650,16 +3649,32 @@ function DesignBrowser({
       </div>
     </DesignWorkspaceShell>
   );
-  return maximized ? (
+  return (
     <div
-      role="dialog"
-      aria-label="設計図の最大表示"
-      className="fixed inset-0 z-50 flex min-h-0 flex-col overflow-auto bg-background p-4"
+      className={cn(
+        "min-w-0",
+        focusMode &&
+          "fixed inset-0 z-40 flex min-h-0 flex-col bg-background p-2",
+      )}
+      onKeyDown={(event) => {
+        if (
+          focusMode &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
+          event.key === "Escape" &&
+          !newConnection &&
+          event.target instanceof Element &&
+          !event.target.closest(
+            "input, textarea, select, [contenteditable], [role=dialog]",
+          )
+        ) {
+          event.preventDefault();
+          setMaximized(false);
+        }
+      }}
     >
       {workspace}
     </div>
-  ) : (
-    workspace
   );
 }
 

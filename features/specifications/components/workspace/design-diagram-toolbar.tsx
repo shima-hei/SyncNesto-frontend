@@ -1,7 +1,27 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DiagramAction } from "./diagram-action";
+
+export function DiagramFocusAction({
+  active,
+  onToggle,
+}: {
+  active: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <DiagramAction
+      label={active ? "集中表示を解除" : "集中表示"}
+      aria-pressed={active}
+      onClick={onToggle}
+    >
+      {active ? <Minimize2Icon /> : <Maximize2Icon />}
+    </DiagramAction>
+  );
+}
 
 export function DesignDiagramToolbar({
   children,
