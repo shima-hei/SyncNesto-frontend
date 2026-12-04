@@ -127,8 +127,16 @@ export function useUpdateTaskStatus(projectId: number) {
     }
     setTaskDetailCache(queryClient, saved.id, saved);
     options.onCommitted?.(saved);
+    // 工程一覧は所属件数・予定期間・完了件数を集計する。
+    const phaseSummaryChanged =
+      (task.phase_id != null || saved.phase_id != null) &&
+      (task.phase_id !== saved.phase_id ||
+        task.start_date !== saved.start_date ||
+        task.due_date !== saved.due_date ||
+        (task.status === "done") !== (saved.status === "done"));
     await invalidateTaskProjectSurfaces(queryClient, projectId, {
       includeBoard: !options.onCommitted,
+      includePhaseList: !options.onCommitted || phaseSummaryChanged,
     });
     if (!options.onCommitted)
       toast.success(TASK_MESSAGES.task.statusUpdateSuccess);

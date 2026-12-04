@@ -114,7 +114,7 @@ export const invalidateTaskDetail = (
 export const invalidateTaskProjectSurfaces = (
   queryClient: QueryClient,
   projectId: number,
-  options: { includeBoard?: boolean } = {},
+  options: { includeBoard?: boolean; includePhaseList?: boolean } = {},
 ) => {
   const invalidations = [
     queryClient.invalidateQueries({
@@ -136,9 +136,6 @@ export const invalidateTaskProjectSurfaces = (
         ),
     }),
     queryClient.invalidateQueries({
-      queryKey: getListPhasesProjectsProjectIdPhasesGetQueryKey(projectId),
-    }),
-    queryClient.invalidateQueries({
       predicate: (query) => {
         const key = query.queryKey[0];
         const data = query.state.data as TaskRead | TaskRead[] | undefined;
@@ -158,6 +155,14 @@ export const invalidateTaskProjectSurfaces = (
 
   if (options.includeBoard) {
     invalidations.push(invalidateBoardList(queryClient, projectId));
+  }
+
+  if (options.includePhaseList !== false) {
+    invalidations.push(
+      queryClient.invalidateQueries({
+        queryKey: getListPhasesProjectsProjectIdPhasesGetQueryKey(projectId),
+      }),
+    );
   }
 
   return Promise.all(invalidations);
