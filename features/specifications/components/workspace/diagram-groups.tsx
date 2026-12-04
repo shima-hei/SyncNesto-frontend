@@ -915,6 +915,7 @@ export function DiagramMemberships({
                 variant="ghost"
                 aria-label="所属グループを編集"
                 title="所属グループを編集"
+                data-inspector-relation="edit-membership"
               >
                 <PlusIcon />
               </Button>

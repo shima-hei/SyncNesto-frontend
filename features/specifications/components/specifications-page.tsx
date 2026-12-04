@@ -933,7 +933,7 @@ function DesignBrowser({
       )?.focus({ preventScroll: true });
     });
   }
-  function restoreInspector() {
+  function restoreInspector(fallbackFocusKey?: string) {
     const previous = relationReturn.current;
     relationReturn.current = undefined;
     setEdge(undefined);
@@ -944,11 +944,12 @@ function DesignBrowser({
         inspectorScroll.current.scrollTop = previous.scroll;
       if (previous?.listScroll !== undefined && relationList.current)
         relationList.current.scrollTop = previous.listScroll;
+      const focusKey = previous?.focusKey ?? fallbackFocusKey;
       const target = previous?.focus?.isConnected
         ? previous.focus
-        : previous?.focusKey
+        : focusKey
           ? inspectorScroll.current?.querySelector<HTMLElement>(
-              `[data-inspector-relation="${CSS.escape(previous.focusKey)}"]`,
+              `[data-inspector-relation="${CSS.escape(focusKey)}"]`,
             )
           : undefined;
       (target ?? inspectorTitle.current)?.focus({ preventScroll: true });
@@ -2686,6 +2687,10 @@ function DesignBrowser({
                     await refresh();
                     restoreInspector();
                   }}
+                  onMembershipSaved={async () => {
+                    await refresh();
+                    restoreInspector("edit-membership");
+                  }}
                   onConnectionSaving={setConnectionSaving}
                   onConnectionDirty={setConnectionDirty}
                   onStartConnection={beginDatabaseConnection}
@@ -4283,6 +4288,7 @@ function NodeInspector({
   logical,
   canEdit,
   onSave,
+  onMembershipSaved,
   onPlacement,
   onReference,
   onNewTarget,
@@ -4301,6 +4307,7 @@ function NodeInspector({
   logical: boolean;
   canEdit: boolean;
   onSave: () => Promise<void>;
+  onMembershipSaved: () => Promise<void>;
   onPlacement?: () => void;
   onReference?: () => void;
   onNewTarget?: () => void;
@@ -4704,7 +4711,7 @@ function NodeInspector({
           projectId={projectId}
           groups={groups}
           canEdit={canEdit}
-          onSaved={onSave}
+          onSaved={onMembershipSaved}
         />
       )}
       {canEdit &&
