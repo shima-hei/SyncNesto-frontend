@@ -584,7 +584,7 @@ export function useEstimateWorksheet(
       />
     );
   }
-  async function discard() {
+  async function discard(onConfirm: () => void) {
     if (
       lock.current ||
       (count &&
@@ -593,6 +593,7 @@ export function useEstimateWorksheet(
         ))
     )
       return;
+    onConfirm();
     setEditor(null);
     setDrafts({});
     setFeedback("");
@@ -636,7 +637,6 @@ export function useEstimateWorksheet(
             ? "保存する権限がありません。入力は表に残っています。"
             : "保存を確認できませんでした。入力を保持しています。接続を確認して再試行してください。";
       setFeedback(text);
-      toast.error(text);
     } finally {
       lock.current = false;
       setPending(false);

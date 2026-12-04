@@ -114,6 +114,7 @@ export function TaskEstimateWorkbench({
     field: EditableMinutes;
   } | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const saveWorksheet = useRef<HTMLButtonElement>(null);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
   const groups = groupEffortTasks(tasks, phaseKey);
   const phaseByKey = new Map(phases.map((p) => [String(p.id), p]));
@@ -412,15 +413,24 @@ export function TaskEstimateWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void sheet.discard()}
+                  onClick={({ currentTarget }) =>
+                    void sheet.discard(() => {
+                      if (currentTarget === document.activeElement) {
+                        saveWorksheet.current?.focus();
+                      }
+                    })
+                  }
                   disabled={sheet.pending}
                 >
                   変更を破棄
                 </Button>
               )}
               <Button
+                ref={saveWorksheet}
                 size="sm"
-                disabled={!sheet.count || sheet.pending}
+                aria-disabled={!sheet.count || sheet.pending || undefined}
+                tabIndex={sheet.count ? undefined : -1}
+                className="aria-disabled:opacity-50"
                 onClick={() => void sheet.save()}
               >
                 変更を保存{sheet.count ? " (" + sheet.count + ")" : ""}

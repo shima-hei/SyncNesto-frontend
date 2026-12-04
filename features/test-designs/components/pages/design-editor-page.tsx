@@ -283,7 +283,7 @@ function Editor({ initial }: { initial: Design }) {
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
-          if (!readOnly) void state.save();
+          if (!readOnly && state.dirty) void state.save();
         }
       }}
     >
@@ -315,8 +315,12 @@ function Editor({ initial }: { initial: Design }) {
             />
             {permissions.edit && (
               <Button
-                disabled={readOnly || !state.dirty}
-                onClick={() => void state.save()}
+                aria-disabled={readOnly || !state.dirty || undefined}
+                tabIndex={state.dirty ? undefined : -1}
+                className="aria-disabled:opacity-50"
+                onClick={() => {
+                  if (!readOnly && state.dirty) void state.save();
+                }}
               >
                 保存
               </Button>
@@ -417,7 +421,8 @@ function Editor({ initial }: { initial: Design }) {
               id="design-name"
               value={design.name}
               maxLength={200}
-              disabled={readOnly}
+              disabled={!permissions.edit}
+              readOnly={state.saving}
               onChange={(e) =>
                 change((d) => {
                   d.name = e.target.value;
@@ -427,7 +432,7 @@ function Editor({ initial }: { initial: Design }) {
           </Field>
           <Field>
             <FieldLabel htmlFor="design-description">説明</FieldLabel>
-            {readOnly ? (
+            {!permissions.edit ? (
               <div
                 id="design-description"
                 className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
@@ -440,6 +445,7 @@ function Editor({ initial }: { initial: Design }) {
                 images={{ projectId: design.project_id, kind: "test_design" }}
                 value={design.description ?? ""}
                 rows={2}
+                readOnly={state.saving}
                 onValueChange={(value) =>
                   change((d) => {
                     d.description = value;

@@ -16,10 +16,7 @@ import { ArtifactReleaseLink } from "@/features/artifact-releases/components/art
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import {
-  MutationFeedback,
-  mutationFailure,
-} from "@/components/shared/forms/mutation-feedback";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { SaveStatus } from "@/components/shared/forms/save-status";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
@@ -570,6 +567,8 @@ function DesignEditor({
     setDefinitionEditing(false);
   }
   const saveInFlight = useRef(false);
+  const primaryAction = useRef<HTMLButtonElement>(null);
+  const verifyAction = useRef<HTMLButtonElement>(null);
   const [checkingSave, setCheckingSave] = useState(false);
   const saved = useMutation({
     mutationFn: ({ values, version }: { values: Values; version: number }) =>
@@ -595,6 +594,9 @@ function DesignEditor({
     setCheckingSave(true);
     try {
       const latest = await readSpecification(projectId, row.id);
+      if (verifyAction.current === document.activeElement) {
+        primaryAction.current?.focus();
+      }
       if (latest.version === attempt.version) {
         saved.reset();
         return;
@@ -839,10 +841,18 @@ function DesignEditor({
     canEdit && canRegisterParts && current.title.trim() && !conflict
       ? relatedSave.mutateAsync
       : undefined;
+  const opensEditor = row.kind !== "screen" && !definitionEditing && !dirty;
+  const saveDisabled =
+    !dirty ||
+    !current.title.trim() ||
+    saved.isPending ||
+    groupSave.isPending ||
+    Boolean(conflict) ||
+    saveFailure === "conflict" ||
+    saveFailure === "unknown";
   const details = (
     section: string,
-    readOnly = !canEdit ||
-      (row.kind !== "screen" && !definitionEditing && !dirty),
+    readOnly = !canEdit || opensEditor,
     editingLayout = false,
   ) => (
     <DesignDetails
@@ -920,61 +930,47 @@ function DesignEditor({
           >
             版 {row.version} · {statusLabels[row.status]}
           </Badge>
-          {saveFailure === "unknown" ? (
-            <>
-              <MutationFeedback state="unknown" />
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={checkingSave}
-                onClick={() => void reconcileSave()}
-              >
-                {checkingSave ? "確認中…" : "保存結果を確認"}
-              </Button>
-            </>
-          ) : (
-            <SaveStatus
-              readOnly={!canEdit}
-              saving={saved.isPending}
-              conflict={Boolean(conflict) || saveFailure === "conflict"}
-              failed={Boolean(saved.error)}
-              dirty={dirty}
-            />
-          )}
-          {saveFailure === "conflict" && !conflict && (
+          <SaveStatus
+            readOnly={!canEdit}
+            saving={saved.isPending}
+            conflict={Boolean(conflict) || saveFailure === "conflict"}
+            unknown={saveFailure === "unknown"}
+            failed={Boolean(saved.error)}
+            dirty={dirty}
+          />
+          {(saveFailure === "unknown" ||
+            (saveFailure === "conflict" && !conflict)) && (
             <Button
+              ref={verifyAction}
               type="button"
               size="sm"
               variant="outline"
-              disabled={checkingSave}
+              aria-disabled={checkingSave || undefined}
+              className="aria-disabled:opacity-50"
               onClick={() => void reconcileSave()}
             >
-              {checkingSave ? "確認中…" : "最新版を取得"}
+              {checkingSave
+                ? "確認中…"
+                : saveFailure === "unknown"
+                  ? "保存結果を確認"
+                  : "最新版を取得"}
             </Button>
           )}
-          {canEdit && row.kind !== "screen" && !definitionEditing && !dirty && (
+          {canEdit && (
             <Button
+              ref={primaryAction}
+              type="button"
               size="sm"
-              variant="outline"
-              onClick={() => setDefinitionEditing(true)}
-            >
-              編集
-            </Button>
-          )}
-          {canEdit && (row.kind === "screen" || definitionEditing || dirty) && (
-            <Button
-              size="sm"
-              disabled={
-                !dirty ||
-                !current.title.trim() ||
-                saved.isPending ||
-                groupSave.isPending ||
-                Boolean(conflict) ||
-                saveFailure === "conflict" ||
-                saveFailure === "unknown"
-              }
+              variant={opensEditor ? "outline" : "default"}
+              aria-disabled={(!opensEditor && saveDisabled) || undefined}
+              tabIndex={!opensEditor && !dirty ? -1 : undefined}
+              className="aria-disabled:opacity-50"
               onClick={() => {
-                if (saveInFlight.current) return;
+                if (opensEditor) {
+                  setDefinitionEditing(true);
+                  return;
+                }
+                if (saveDisabled || saveInFlight.current) return;
                 saveInFlight.current = true;
                 saved.mutate({
                   values: current,
@@ -982,7 +978,7 @@ function DesignEditor({
                 });
               }}
             >
-              保存
+              {opensEditor ? "編集" : "保存"}
             </Button>
           )}
         </>

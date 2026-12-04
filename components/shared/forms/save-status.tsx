@@ -4,6 +4,7 @@ export function SaveStatus({
   readOnly = false,
   saving = false,
   conflict = false,
+  unknown = false,
   failed = false,
   dirty = false,
   version,
@@ -11,6 +12,7 @@ export function SaveStatus({
   readOnly?: boolean;
   saving?: boolean;
   conflict?: boolean;
+  unknown?: boolean;
   failed?: boolean;
   dirty?: boolean;
   version?: number;
@@ -19,6 +21,7 @@ export function SaveStatus({
   if (readOnly) state = "readonly";
   else if (saving) state = "pending";
   else if (conflict) state = "conflict";
+  else if (unknown) state = "unknown";
   else if (failed) state = "error";
   else if (dirty) state = "dirty";
 
