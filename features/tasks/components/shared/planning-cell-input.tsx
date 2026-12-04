@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { ApiError } from "@/lib/api/error";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 
 export type CellExit = "stay" | "blur" | "next" | "previous";
@@ -31,12 +33,13 @@ export function PlanningCellInput({
   const [value, setValue] = useState(initial);
   const [pending, setPending] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const [saveRejected, setSaveRejected] = useState(false);
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
     input.current?.select();
   }, []);
   async function finish(exit: CellExit) {
-    if (locked.current) return;
+    if (locked.current || (saveRejected && exit === "blur")) return;
     const next = value.trim();
     const el = input.current;
     if (!el) return;
@@ -52,12 +55,20 @@ export function PlanningCellInput({
     }
     locked.current = true;
     setPending(true);
+    setSaveRejected(false);
     try {
       await onSave(next);
       onExit(exit);
     } catch (error) {
-      toast.error(getApiErrorMessage(error), { description: label });
-      onExit(exit === "blur" ? "blur" : "stay");
+      locked.current = false;
+      setPending(false);
+      setSaveRejected(true);
+      const message =
+        (error instanceof ApiError || error instanceof TypeError) &&
+        mutationFailure(error) === "unknown"
+          ? "保存結果を確認してください。入力を保持しています。"
+          : getApiErrorMessage(error);
+      toast.error(message, { description: label });
     }
   }
   return (
