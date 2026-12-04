@@ -25,7 +25,19 @@ const methodColors: Record<string, string> = {
   OPTIONS: "text-muted-foreground",
 };
 type ListRow =
-  { key: string; label: string } | { key: string; node: DesignNode };
+  { key: string; label: string } | { key: string; node: DesignExplorerNode };
+
+export type DesignExplorerNode = Pick<
+  DesignNode,
+  | "id"
+  | "kind"
+  | "title"
+  | "identifier"
+  | "subtype"
+  | "collection_id"
+  | "group_ids"
+  | "tags"
+>;
 
 export function DesignNodeList({
   nodes,
@@ -35,7 +47,7 @@ export function DesignNodeList({
   groups,
   kind,
 }: {
-  nodes: DesignNode[];
+  nodes: DesignExplorerNode[];
   selected: Set<number>;
   onSelect: (id: number) => void;
   sort: string;
@@ -49,10 +61,10 @@ export function DesignNodeList({
   const [focus, setFocus] = useState<string>();
   const rows = useMemo(() => {
     const groupNames = new Map(groups.map((group) => [group.id, group.name]));
-    const grouped = new Map<string, DesignNode[]>();
+    const grouped = new Map<string, DesignExplorerNode[]>();
     for (const node of nodes) {
       const keys =
-        kind !== "api"
+        kind !== "api" || sort === "none"
           ? [""]
           : sort === "tag"
             ? node.tags?.length

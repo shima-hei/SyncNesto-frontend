@@ -507,6 +507,12 @@ function DesignBrowser({
   const explorerId = useId();
   const compactExplorerToggle = useRef<HTMLButtonElement>(null);
   const explorerInput = useRef<HTMLInputElement>(null);
+  const explorerScrollArea = useRef<HTMLDivElement>(null);
+  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
+    projectId,
+    `explorer-scroll:${kind}`,
+    0,
+  );
   const [maximized, setMaximized] = useState(false);
   const logical = browserParams.get("links") === "logical";
   const neighborhood = browserParams.get("scope") === "nearby";
@@ -522,9 +528,12 @@ function DesignBrowser({
   );
   const classification = browserParams.get("apiClassification");
   const apiSort =
-    classification === "tag" || classification === "path"
+    classification === "tag" ||
+    classification === "group" ||
+    classification === "set"
       ? classification
-      : "group";
+      : "path";
+  const showEmptyGroups = browserParams.get("emptyDesignGroups") === "1";
   const order =
     browserParams.get("designSort") === "descending"
       ? "descending"
@@ -571,7 +580,29 @@ function DesignBrowser({
     `explorer-width:${kind}`,
     222,
   );
-  const [explorerQuery, setExplorerQuery] = useState("");
+  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
+    projectId,
+    `explorer-query:${kind}`,
+    "",
+  );
+  useEffect(() => {
+    const panel = explorerScrollArea.current;
+    const navigation = panel?.firstElementChild;
+    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
+    const restore = () => {
+      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
+        return false;
+      panel.scrollTop = explorerScroll;
+      return true;
+    };
+    if (restore()) return;
+    const waitForContent = new ResizeObserver(() => {
+      if (restore()) waitForContent.disconnect();
+    });
+    waitForContent.observe(panel);
+    waitForContent.observe(navigation);
+    return () => waitForContent.disconnect();
+  }, [detailId, explorerScroll, kind]);
   const inspectorSize = useScreenPaneWidth(
     projectId,
     `inspector-width:${kind}`,
@@ -1545,8 +1576,12 @@ function DesignBrowser({
   ].filter((filter) => filter.label);
   const searchInput = (
     <Input
-      aria-label="設計を検索"
-      placeholder="コード・設計名・識別子を検索"
+      aria-label={kind === "api" ? "API一覧を検索" : "設計を検索"}
+      placeholder={
+        kind === "api"
+          ? "ID・API名・パスを検索"
+          : "コード・設計名・識別子を検索"
+      }
       value={q}
       maxLength={200}
       onBlur={() => {
@@ -2055,7 +2090,12 @@ function DesignBrowser({
       )}
     >
       <div
+        ref={explorerScrollArea}
         className="h-full overflow-auto overscroll-contain p-2"
+        onScroll={(event) => {
+          const top = event.currentTarget.scrollTop;
+          if (top !== explorerScroll) setExplorerScroll(top);
+        }}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !compactExplorerOpen) return;
           event.stopPropagation();
@@ -2102,8 +2142,12 @@ function DesignBrowser({
           search={
             <Input
               ref={explorerInput}
-              aria-label="表示中の探索ツリーを検索"
-              placeholder="設計名・IDを探す"
+              aria-label={
+                kind === "api" ? "API構成を検索" : "表示中の探索ツリーを検索"
+              }
+              placeholder={
+                kind === "api" ? "API名・ID・パスを探す" : "設計名・IDを探す"
+              }
               maxLength={200}
               value={explorerQuery}
               className="h-8"
@@ -2114,7 +2158,7 @@ function DesignBrowser({
         >
           {view !== "output" && (
             <>
-              {
+              {kind === "database" && (
                 <label className="flex flex-col gap-1 text-xs font-medium">
                   機能グループ
                   <select
@@ -2135,7 +2179,19 @@ function DesignBrowser({
                     ))}
                   </select>
                 </label>
-              }
+              )}
+              {kind === "api" && group && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setPage(1);
+                    setGroup("");
+                  }}
+                >
+                  機能グループの絞り込みを解除
+                </Button>
+              )}
               {kind === "database" && (
                 <label className="flex flex-col gap-1 text-xs font-medium">
                   スキーマで絞り込む
@@ -2195,7 +2251,7 @@ function DesignBrowser({
                       setBrowser(
                         {
                           apiClassification:
-                            event.target.value === "group"
+                            event.target.value === "path"
                               ? ""
                               : event.target.value,
                         },
@@ -2206,25 +2262,45 @@ function DesignBrowser({
                     <option value="path">パス</option>
                     <option value="tag">タグ</option>
                     <option value="group">機能グループ</option>
+                    <option value="set">仕様セット</option>
                   </select>
                 </label>
+              )}
+              {kind === "api" && apiSort === "group" && canEdit && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={showEmptyGroups}
+                  onClick={() =>
+                    setBrowser(
+                      { emptyDesignGroups: showEmptyGroups ? "" : "1" },
+                      true,
+                    )
+                  }
+                >
+                  空のグループを表示
+                </Button>
               )}
               <DesignCollectionTree
                 projectId={projectId}
                 kind={kind}
                 groups={groups}
+                collections={sets}
+                showEmptyGroups={showEmptyGroups}
                 scope={group}
                 set={setId}
                 schema={schema}
                 term={explorerQuery}
                 sort={kind === "api" ? apiSort : "group"}
                 selected={
-                  view === "dictionary" && dictionaryNode
-                    ? new Set([dictionaryNode.id])
-                    : selected
+                  detailId
+                    ? new Set([detailId])
+                    : view === "dictionary" && dictionaryNode
+                      ? new Set([dictionaryNode.id])
+                      : selected
                 }
                 onSelect={(value) => {
-                  if (detailId || (kind === "database" && view === "list")) {
+                  if (detailId || view === "list") {
                     if (
                       inlineGuard.current?.() === false ||
                       !allowCreateDeparture()

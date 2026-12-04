@@ -107,6 +107,7 @@ import { DesignImpactPanel, DesignMappings } from "./workspace/design-impact";
 import { DesignFormats } from "./workspace/design-formats";
 import { useScreenViewPreference } from "../lib/screen-view-preference";
 import { DesignDetailShell } from "./workspace/design-detail-shell";
+import { DesignDetailOutline } from "./workspace/design-detail-outline";
 import { ScreenNavigation } from "./workspace/screen-navigation";
 import { ApiUseSummary } from "./workspace/screen-api-use";
 import { ApiMergePanel } from "./workspace/api-merge-panel";
@@ -403,6 +404,9 @@ function DesignEditor({
           : "content";
   const selectedTab =
     supplementary === "links" && row.kind === "screen" ? "links" : tab;
+  const contractPart = candidateTab === "responses" ? "responses" : "request";
+  const retainedSection =
+    row.kind === "api" && tab === "contract" ? contractPart : tab;
   const tabList = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const list = tabList.current;
@@ -766,7 +770,7 @@ function DesignEditor({
     const next = new URLSearchParams(window.location.search);
     next.set("tab", value);
     if (["links", "impact", "review", "history"].includes(value))
-      next.set("section", tab);
+      next.set("section", retainedSection);
     else next.delete("section");
     if (focus) next.set("focus", focus);
     else next.delete("focus");
@@ -1219,21 +1223,50 @@ function DesignEditor({
           )}
         >
           <div className={cn("min-w-0", supplementary && "hidden @5xl:block")}>
-            {tab === "usage" && row.kind === "api" ? (
-              <div className="space-y-3">
-                <ApiUseSummary
-                  projectId={projectId}
-                  apiId={row.id}
-                  canEdit={canEdit}
-                  onContract={() => chooseTab("content")}
-                />
-                {canEdit &&
-                  !dirty &&
-                  row.content.type === "api" &&
-                  row.content.provisional &&
-                  !row.content.operation && (
-                    <ApiMergePanel projectId={projectId} sourceId={row.id} />
-                  )}
+            {row.kind === "api" ? (
+              <div className="@container">
+                <div className="grid min-w-0 items-start gap-3 @3xl:grid-cols-[9rem_minmax(0,1fr)]">
+                  <DesignDetailOutline
+                    kind="API"
+                    sections={[
+                      ["content", "基本情報"],
+                      ["request", "リクエスト"],
+                      ["responses", "レスポンス"],
+                      ["processing", "処理仕様"],
+                      ["security", "認証・認可"],
+                      ["output", "OpenAPI"],
+                      ["usage", "利用元・要件"],
+                    ]}
+                    active={retainedSection}
+                    onSelect={chooseTab}
+                  />
+                  <div className="min-w-0">
+                    {tab === "usage" ? (
+                      <div className="space-y-3">
+                        <ApiUseSummary
+                          projectId={projectId}
+                          apiId={row.id}
+                          canEdit={canEdit}
+                          onContract={() => chooseTab("content")}
+                        />
+                        {canEdit &&
+                          !dirty &&
+                          row.content.type === "api" &&
+                          row.content.provisional &&
+                          !row.content.operation && (
+                            <ApiMergePanel
+                              projectId={projectId}
+                              sourceId={row.id}
+                            />
+                          )}
+                      </div>
+                    ) : (
+                      details(
+                        retainedSection === "responses" ? "responses" : tab,
+                      )
+                    )}
+                  </div>
+                </div>
               </div>
             ) : tab === "spec" && current.content.type === "screen" ? (
               <div className="flex min-w-0 flex-col gap-4 xl:flex-row">
@@ -1676,11 +1709,7 @@ function DesignEditor({
                 )}
               </div>
             ) : (
-              details(
-                tab === "contract" && rawTab === "responses"
-                  ? "responses"
-                  : tab,
-              )
+              details(tab)
             )}
           </div>
           {supplementary && (
