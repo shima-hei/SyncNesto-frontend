@@ -8,6 +8,7 @@ import {
   MutationFeedback,
   mutationFailure,
 } from "@/components/shared/forms/mutation-feedback";
+import { ApiError } from "@/lib/api/error";
 import {
   parseDelimitedText,
   toSpreadsheetTsv,
@@ -145,7 +146,8 @@ export function DesignBatchCreate({
                   : (error as Error).message,
             },
           }));
-          break;
+          if (!(error instanceof ApiError && [409, 422].includes(error.status)))
+            break;
         }
       }
       await refresh();
