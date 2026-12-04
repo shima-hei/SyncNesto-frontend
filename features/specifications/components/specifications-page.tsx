@@ -3028,7 +3028,7 @@ function DesignBrowser({
             )}
             {kind === "api" && canEdit && selectedSet && (
               <OpenApiImportPanel
-                key={selectedSet.id}
+                key={`openapi-import:${selectedSet.id}`}
                 projectId={projectId}
                 collection={selectedSet}
                 onImported={() => void refresh()}
@@ -3036,7 +3036,7 @@ function DesignBrowser({
             )}
             {
               <DesignFormats
-                key={setId}
+                key={`format-output:${setId}`}
                 projectId={projectId}
                 kind={kind}
                 collectionId={setId || undefined}
