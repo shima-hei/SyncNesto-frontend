@@ -40,6 +40,11 @@ import {
   type ScreenListFailure,
 } from "../../lib/screen-list-bulk";
 import { specificationCode } from "../../lib/specification";
+import {
+  changedMembershipMessage,
+  hasUnconfirmedMembershipRemoval,
+} from "../../lib/design-memberships";
+import { DesignBulkTargets } from "./design-bulk-targets";
 import { createScreenListGroup, readScreenRows } from "../../lib/workspace";
 import { ScreenOwnerOptions } from "./screen-list-popovers";
 
@@ -272,20 +277,43 @@ function BulkFields({
     setBusy(true);
     setCheckError(undefined);
     try {
+      const rejected: ScreenListFailure[] = [];
       if (refreshConflicts) {
         const conflicts = retryable.filter((item) => item.status === 409);
         const latest = await readFailed(conflicts);
-        requests = requests.map((request) => {
+        const approvedMemberships = new Map(
+          rows.map((row) => [row.id, row.groups.map((item) => item.id)]),
+        );
+        requests = requests.flatMap((request) => {
           const original = request.edits[0];
           const current = original.id ? latest.get(original.id) : undefined;
+          if (
+            current &&
+            group &&
+            replace &&
+            chosen &&
+            hasUnconfirmedMembershipRemoval(
+              current.groups.map((item) => item.id),
+              approvedMemberships.get(current.id) ?? [],
+              chosen,
+            )
+          ) {
+            rejected.push({
+              request,
+              status: 409,
+              unknown: false,
+              message: changedMembershipMessage,
+            });
+            return [];
+          }
           const next = current && editFor(current);
           return next
-            ? { request_id: crypto.randomUUID(), edits: [next] }
-            : request;
+            ? [{ request_id: crypto.randomUUID(), edits: [next] }]
+            : [request];
         });
       }
       const result = await saveScreenListRows(projectId, requests);
-      const failures = [...unresolved, ...result.failed];
+      const failures = [...unresolved, ...rejected, ...result.failed];
       setFailed(failures);
       const confirmed = [...savedIds, ...result.savedIds];
       setSavedIds(confirmed);
@@ -358,16 +386,14 @@ function BulkFields({
           <XIcon />
         </Button>
       </div>
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">対象 {rows.length}画面</summary>
-        <ul className="mt-1 max-h-24 overflow-auto">
-          {rows.map((row) => (
-            <li key={row.id} className="wrap-anywhere">
-              {specificationCode({ id: row.id, kind: "screen" })} {row.title}
-            </li>
-          ))}
-        </ul>
-      </details>
+      <DesignBulkTargets
+        unit="画面"
+        rows={rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          kind: "screen",
+        }))}
+      />
       {!failed.length && (
         <fieldset disabled={pending} className="flex min-w-0 flex-col gap-2">
           {group ? (
