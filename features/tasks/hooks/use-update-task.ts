@@ -24,7 +24,7 @@ import type { TaskFormValues } from "../types/task-form";
 export function useUpdateTask(
   projectId: number,
   taskId: number,
-  { reconcileUnknown = false } = {},
+  { reconcileUnknown = false, notify = true } = {},
 ) {
   const queryClient = useQueryClient();
   const [conflictCurrent, setConflictCurrent] = useState<TaskRead | null>(null);
@@ -66,11 +66,11 @@ export function useUpdateTask(
         Number.isSafeInteger(current.version)
       ) {
         setConflictCurrent(current);
-        toast.error(TASK_MESSAGES.conflict);
+        if (notify) toast.error(TASK_MESSAGES.conflict);
       } else if (reconcileUnknown && failure !== "error") {
         setConflictCurrent(null);
         setUnconfirmed({ data, onSaved });
-      } else {
+      } else if (notify) {
         toast.error(TASK_MESSAGES.task.updateError);
       }
       setIsSaving(false);
@@ -78,11 +78,24 @@ export function useUpdateTask(
     }
     try {
       await completeSave(task, onSaved);
-      toast.success(TASK_MESSAGES.task.updateSuccess);
+      if (notify) toast.success(TASK_MESSAGES.task.updateSuccess);
       return task;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const readSaveResult = async (data: TaskUpdate) => {
+    const latest = await readTaskTasksTaskIdGet(taskId);
+    if (
+      latest.id !== taskId ||
+      latest.project_id !== projectId ||
+      !Number.isSafeInteger(latest.version) ||
+      latest.version < data.version
+    ) {
+      throw new Error("現在のタスクを確認できませんでした。");
+    }
+    return { latest, reflected: isTaskUpdateReflected(data, latest) };
   };
 
   const reconcileSave = async () => {
@@ -90,17 +103,10 @@ export function useUpdateTask(
     checking.current = true;
     setIsChecking(true);
     try {
-      const latest = await readTaskTasksTaskIdGet(taskId);
-      if (
-        latest.id !== taskId ||
-        latest.project_id !== projectId ||
-        latest.version < unconfirmed.data.version
-      ) {
-        throw new Error("現在のタスクを確認できませんでした。");
-      }
+      const { latest, reflected } = await readSaveResult(unconfirmed.data);
       setUnconfirmed(null);
       updateTaskMutation.reset();
-      if (isTaskUpdateReflected(unconfirmed.data, latest)) {
+      if (reflected) {
         await completeSave(latest, unconfirmed.onSaved);
         toast.info("現在のタスクに入力した値が反映されています。");
       } else if (latest.version > unconfirmed.data.version) {
@@ -128,6 +134,16 @@ export function useUpdateTask(
   const updateTaskDescription = (description: string, version: number) =>
     saveTask({ description, version });
 
+  const reconcileTaskDescription = async (
+    description: string,
+    version: number,
+  ) => {
+    const result = await readSaveResult({ description, version });
+    if (result.reflected) await completeSave(result.latest);
+    else setTaskDetailCache(queryClient, taskId, result.latest);
+    return result;
+  };
+
   const resetConflict = () => {
     setConflictCurrent(null);
   };
@@ -135,6 +151,7 @@ export function useUpdateTask(
   return {
     updateTask,
     updateTaskDescription,
+    reconcileTaskDescription,
     conflictCurrent,
     resetConflict,
     isConflict: Boolean(conflictCurrent),
