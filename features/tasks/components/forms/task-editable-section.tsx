@@ -40,7 +40,9 @@ export function TaskEditableSection({
   presentation?: "inline" | "popover";
 }) {
   const [baseline, setBaseline] = useState<TaskRead | null>(null);
-  const editor = useUpdateTask(task.project_id, task.id);
+  const editor = useUpdateTask(task.project_id, task.id, {
+    reconcileUnknown: true,
+  });
   const trigger = useRef<HTMLButtonElement>(null);
   const valueId = useId();
   const close = (restoreFocus = true) => {
@@ -73,6 +75,11 @@ export function TaskEditableSection({
           initialValues={getTaskFormValues(baseline)}
           isPending={editor.isPending}
           error={editor.error}
+          saveRecovery={
+            editor.needsSaveConfirmation
+              ? { checking: editor.isChecking, onCheck: editor.reconcileSave }
+              : undefined
+          }
           onCancel={close}
           onSuccess={close}
           conflictValues={current ? getTaskFormValues(current) : null}
@@ -108,7 +115,8 @@ export function TaskEditableSection({
         open={Boolean(baseline)}
         onOpenChange={(open) => {
           if (open) setBaseline(task);
-          else if (!editor.isPending) close(false);
+          else if (!editor.isPending && !editor.needsSaveConfirmation)
+            close(false);
         }}
       >
         <PopoverTrigger asChild>
