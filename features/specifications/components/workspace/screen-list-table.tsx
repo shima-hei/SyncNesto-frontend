@@ -2,6 +2,7 @@
 
 import { GridColumnResizeHandle } from "./grid-column-resize-handle";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -75,6 +76,7 @@ import { DesignQuickAddRow } from "./design-quick-add-row";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { DesignWorkspaceHeader } from "./design-workspace-shell";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
+import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
 import { cn } from "@/lib/utils";
 import {
   getAdjacentGridCell,
@@ -115,7 +117,11 @@ import {
 } from "../../lib/workspace";
 import { DesignReviewRequestDialog } from "./design-review-requests";
 import { ScreenColumnSettings } from "./screen-column-settings";
-import { ScreenListFilters } from "./screen-list-filters";
+import {
+  emptyScreenListFilters,
+  ScreenListFilters,
+  type ScreenListFilterValues,
+} from "./screen-list-filters";
 import { ScreenListPending } from "./screen-list-pending";
 import {
   ScreenListQuickOption,
@@ -195,6 +201,34 @@ function code(id: number) {
   return specificationCode({ id, kind: "screen" });
 }
 
+function encodeScreenListFilters(value: ScreenListFilterValues) {
+  const { screenKind, status, assignee, group } = value;
+  return new URLSearchParams({
+    screenKind,
+    status,
+    assignee,
+    group,
+  }).toString();
+}
+
+function readScreenListFilters(
+  raw: string,
+  unclassified: boolean,
+): ScreenListFilterValues {
+  const values = new URLSearchParams(raw);
+  const screenKind = values.get("screenKind") ?? "";
+  const status = values.get("status") ?? "";
+  const assignee = values.get("assignee") ?? "";
+  return {
+    screenKind: Object.hasOwn(screenKinds, screenKind) ? screenKind : "",
+    status: Object.hasOwn(statusLabels, status) ? status : "",
+    assignee:
+      /^\d+$/.test(assignee) && Number(assignee) <= 2147483647 ? assignee : "",
+    group: values.get("group") ?? "",
+    unclassified,
+  };
+}
+
 export function ScreenListTable({
   projectId,
   canEdit,
@@ -202,7 +236,6 @@ export function ScreenListTable({
   groups,
   groupId,
   unclassified,
-  onUnclassified,
   search,
   searchValue,
   onSearch,
@@ -222,7 +255,6 @@ export function ScreenListTable({
   groups: CollectionRead[];
   groupId: string;
   unclassified: boolean;
-  onUnclassified: (value: boolean) => void;
   search: string;
   searchValue: string;
   onSearch: (search: string) => void;
@@ -238,6 +270,7 @@ export function ScreenListTable({
 }) {
   const cache = useQueryClient();
   const { user } = useAuth();
+  const params = useSearchParams();
   const [sort, setSort] = useScreenViewPreference<Sort>(
     projectId,
     "list-sort",
@@ -253,26 +286,65 @@ export function ScreenListTable({
     "list-grouped",
     false,
   );
-  const [screenKind, setScreenKind] = useScreenViewPreference<string>(
+  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
     projectId,
     "list-kind",
     "",
   );
-  const [status, setStatus] = useScreenViewPreference<string>(
+  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
     projectId,
     "list-status",
     "",
   );
-  const [assignee, setAssignee] = useScreenViewPreference<string>(
+  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
     projectId,
     "list-assignee",
     "",
   );
-  const [filterGroup, setFilterGroup] = useScreenViewPreference<string>(
+  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
     projectId,
     "list-filter-group",
     "",
   );
+  const historyFilters = params.get("screenFilters");
+  const filterValue: ScreenListFilterValues =
+    historyFilters === null
+      ? {
+          screenKind: preferredKind,
+          status: preferredStatus,
+          assignee: preferredAssignee,
+          group: preferredGroup,
+          unclassified,
+        }
+      : readScreenListFilters(historyFilters, unclassified);
+  const { screenKind, status, assignee, group: filterGroup } = filterValue;
+  function applyFilters(next: ScreenListFilterValues) {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("screenFilters") || !url.searchParams.has("q")) {
+      url.searchParams.set(
+        "screenFilters",
+        encodeScreenListFilters(filterValue),
+      );
+      url.searchParams.set("q", searchValue);
+      window.history.replaceState(null, "", url);
+    }
+    const encoded = encodeScreenListFilters(next);
+    if (
+      encoded !== url.searchParams.get("screenFilters") ||
+      next.unclassified !== unclassified
+    ) {
+      url.searchParams.set("screenFilters", encoded);
+      if (next.unclassified) url.searchParams.set("unclassified", "1");
+      else url.searchParams.delete("unclassified");
+      window.history.pushState(null, "", url);
+    }
+    setScreenKind(next.screenKind);
+    setStatus(next.status);
+    setAssignee(next.assignee);
+    setFilterGroup(next.group);
+    onPage(1);
+  }
+  const clearFilters = () => applyFilters(emptyScreenListFilters);
   const [serialized, setSerialized] = useScreenViewPreference<string>(
     projectId,
     "list-columns",
@@ -951,7 +1023,7 @@ export function ScreenListTable({
   };
 
   const fromListHref = (id: number, tab?: string) =>
-    screenListDetailHref(projectId, id, groupId, unclassified, tab);
+    screenListDetailHref(projectId, id, groupId, unclassified, tab, params);
   const renderCell = (row: ScreenListRow, column: Column): ReactNode => {
     const detail = fromListHref(row.id);
     const label = `${screenColumns[column].label} ${code(row.id)}`;
@@ -1305,11 +1377,11 @@ export function ScreenListTable({
   const filterLabels = [
     screenKind && {
       label: screenKinds[screenKind as ScreenListRow["screen_kind"]],
-      clear: () => setScreenKind(""),
+      clear: () => applyFilters({ ...filterValue, screenKind: "" }),
     },
     status && {
       label: statusLabels[status as ScreenListRow["status"]],
-      clear: () => setStatus(""),
+      clear: () => applyFilters({ ...filterValue, status: "" }),
     },
     assignee && {
       label:
@@ -1319,25 +1391,20 @@ export function ScreenListTable({
             rows.find((row) => row.assignee?.id === Number(assignee))?.assignee
               ?.name ??
             "担当者指定"),
-      clear: () => setAssignee(""),
+      clear: () => applyFilters({ ...filterValue, assignee: "" }),
     },
     filters.filter_group_id && {
       label:
         groups.find((item) => item.id === filterGroup)?.name ?? "機能グループ",
-      clear: () => setFilterGroup(""),
+      clear: () => applyFilters({ ...filterValue, group: "" }),
     },
-    unclassified && { label: "未分類のみ", clear: () => onUnclassified(false) },
+    unclassified && {
+      label: "未分類のみ",
+      clear: () => applyFilters({ ...filterValue, unclassified: false }),
+    },
   ].filter((item): item is { label: string; clear: () => void } =>
     Boolean(item),
   );
-  const clearFilters = () => {
-    setScreenKind("");
-    setStatus("");
-    setAssignee("");
-    setFilterGroup("");
-    onPage(1);
-    if (unclassified) onUnclassified(false);
-  };
   const groupName = groups.find((item) => item.id === groupId)?.name;
   const current = getConflictCurrent<SpecificationRead>(cellError?.error);
   const latestValue =
@@ -1453,13 +1520,7 @@ export function ScreenListTable({
             }
           />
           <ScreenListFilters
-            value={{
-              screenKind,
-              status,
-              assignee,
-              group: filterGroup,
-              unclassified,
-            }}
+            value={filterValue}
             count={filterLabels.length}
             groups={groups}
             owners={
@@ -1478,13 +1539,7 @@ export function ScreenListTable({
             onApply={(filter) => {
               if (!allowDeparture()) return false;
               clearSelection(true);
-              setScreenKind(filter.screenKind);
-              setStatus(filter.status);
-              setAssignee(filter.assignee);
-              setFilterGroup(filter.group);
-              onPage(1);
-              if (filter.unclassified !== unclassified)
-                onUnclassified(filter.unclassified);
+              applyFilters(filter);
               return true;
             }}
           />
@@ -1530,6 +1585,38 @@ export function ScreenListTable({
         <GridBulkBar
           count={checked.length}
           idle={notice || "行のチェックで一括操作"}
+          afterActions={
+            <>
+              {groupName && (
+                <span
+                  className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
+                  title={groupName}
+                >
+                  機能グループ {groupName} の直接所属
+                </span>
+              )}
+              {groupName && filterLabels.length > 0 && <span>かつ</span>}
+              {filterLabels.map(({ label, clear }, index) => (
+                <GridFilterChip
+                  key={index}
+                  label={label}
+                  clearLabel={`${label}のフィルタを解除`}
+                  onClear={() => changeFilter(clear)}
+                />
+              ))}
+              {filterLabels.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => changeFilter(clearFilters)}
+                >
+                  フィルタをすべて解除
+                </Button>
+              )}
+            </>
+          }
         >
           {canEdit &&
             (["group", "owner"] as const).map((mode) => (
@@ -1629,46 +1716,6 @@ export function ScreenListTable({
             {notice}
           </span>
         )}
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          {groupName && (
-            <span
-              className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
-              title={groupName}
-            >
-              機能グループ {groupName} の直接所属
-            </span>
-          )}
-          {groupName && filterLabels.length > 0 && <span>かつ</span>}
-          {filterLabels.map(({ label, clear }, index) => (
-            <Button
-              key={index}
-              size="sm"
-              variant="secondary"
-              className="h-6 max-w-48 px-1.5 text-xs"
-              aria-label={`${label}のフィルタを解除`}
-              onClick={() =>
-                changeFilter(() => {
-                  clear();
-                  onPage(1);
-                })
-              }
-            >
-              <span className="truncate">{label}</span>
-              <XIcon />
-            </Button>
-          ))}
-          {filterLabels.length > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-xs"
-              onClick={() => changeFilter(clearFilters)}
-            >
-              フィルタをすべて解除
-            </Button>
-          )}
-        </div>
         {batch.edits.length > 0 && (
           <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
             <span>
@@ -1821,6 +1868,7 @@ export function ScreenListTable({
             label="画面一覧の表"
             table={{ className: "table-fixed", style: { width: totalWidth } }}
             viewport={{
+              className: "mt-2",
               ref: viewport,
               style: { scrollPaddingInlineStart: nextOffset },
               onScroll: (event) => {

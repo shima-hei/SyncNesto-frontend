@@ -26,6 +26,7 @@ const filters = [
   "erView",
   "grouped",
   "unclassified",
+  "screenFilters",
 ] as const;
 
 export function designListHref(
@@ -39,7 +40,8 @@ export function designListHref(
   if (view && views[kind].includes(view)) next.set("view", view);
   for (const key of filters) {
     const value = current.get(key);
-    if (value) next.set(key, value);
+    if (value || (key === "q" && kind === "screen" && value === ""))
+      next.set(key, value);
   }
   return `${specificationHref(projectId)}?${next}`;
 }

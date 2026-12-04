@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { SlidersHorizontalIcon } from "lucide-react";
+import { SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -16,6 +16,31 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+
+export function GridFilterChip({
+  label,
+  clearLabel = `${label}を解除`,
+  onClear,
+}: {
+  label: string;
+  clearLabel?: string;
+  onClear: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      className="h-6 max-w-48 px-1.5 text-xs"
+      aria-label={clearLabel}
+      title={label}
+      onClick={onClear}
+    >
+      <span className="truncate">{label}</span>
+      <XIcon data-icon="inline-end" />
+    </Button>
+  );
+}
 
 export function GridFilterPanel<Value>({
   value,

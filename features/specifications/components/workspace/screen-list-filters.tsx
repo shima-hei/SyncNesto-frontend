@@ -8,7 +8,7 @@ import type {
 import { statusLabels } from "../../lib/specification";
 import { screenKinds } from "../../lib/workspace";
 
-type FilterValues = {
+export type ScreenListFilterValues = {
   screenKind: string;
   status: string;
   assignee: string;
@@ -16,7 +16,7 @@ type FilterValues = {
   unclassified: boolean;
 };
 
-const initial: FilterValues = {
+export const emptyScreenListFilters: ScreenListFilterValues = {
   screenKind: "",
   status: "",
   assignee: "",
@@ -31,11 +31,11 @@ export function ScreenListFilters({
   owners,
   onApply,
 }: {
-  value: FilterValues;
+  value: ScreenListFilterValues;
   count: number;
   groups: CollectionRead[];
   owners: Pick<ScreenListMember, "id" | "name">[];
-  onApply: (value: FilterValues) => boolean;
+  onApply: (value: ScreenListFilterValues) => boolean;
 }) {
   const choices = [
     {
@@ -67,7 +67,7 @@ export function ScreenListFilters({
       value={value}
       count={count}
       onApply={onApply}
-      initial={initial}
+      initial={emptyScreenListFilters}
       render={(draft, setDraft) => (
         <>
           {choices.map(({ key, title, values }) => (

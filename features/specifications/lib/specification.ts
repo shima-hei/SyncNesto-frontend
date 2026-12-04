@@ -27,8 +27,13 @@ export function screenListDetailHref(
   groupId: string,
   unclassified: boolean,
   tab?: string,
+  current?: Pick<URLSearchParams, "get">,
 ) {
   const query = new URLSearchParams({ from: "list" });
+  for (const key of ["q", "screenFilters"]) {
+    const value = current?.get(key);
+    if (value != null) query.set(key, value);
+  }
   if (groupId) query.set("group", groupId);
   if (unclassified) query.set("unclassified", "1");
   if (tab) query.set("tab", tab);

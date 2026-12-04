@@ -4,12 +4,14 @@ export function GridBulkBar({
   count,
   children,
   persistentAction,
+  afterActions,
   idle = "行のチェックで一括操作",
   label = "一括操作",
 }: {
   count: number;
   children?: ReactNode;
   persistentAction?: ReactNode;
+  afterActions?: ReactNode;
   idle?: string;
   label?: string;
 }) {
@@ -33,6 +35,7 @@ export function GridBulkBar({
       )}
       {persistentAction}
       {!!count && children}
+      {afterActions}
     </div>
   );
 }

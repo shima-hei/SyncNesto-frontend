@@ -33,7 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { EllipsisIcon, XCircleIcon } from "lucide-react";
+import { EllipsisIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useGridTitlePaste } from "@/components/shared/grids/use-grid-title-paste";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
@@ -139,7 +139,10 @@ import {
   DesignWorkspaceShell,
 } from "./workspace/design-workspace-shell";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
-import { GridFilterPanel } from "@/components/shared/grids/grid-filter-panel";
+import {
+  GridFilterChip,
+  GridFilterPanel,
+} from "@/components/shared/grids/grid-filter-panel";
 import {
   DesignInspectorContent,
   DesignInspectorPane,
@@ -395,7 +398,7 @@ function DesignBrowser({
   const setId = browserParams.get("set") ?? "";
   const setSetId = (set: string) =>
     setBrowser({ set, page: "", table: "" }, true);
-  const q = browserParams.get("q") ?? "";
+  const q = kind === "screen" ? "" : (browserParams.get("q") ?? "");
   const searching = useRef(false);
   const setQ = (q: string) => {
     setBrowser({ q, page: "", table: "" }, !searching.current);
@@ -623,7 +626,9 @@ function DesignBrowser({
     "list-page",
     1,
   );
-  const screenSearch = useDeferredValue(searchPreference);
+  const screenSearchInput =
+    browserParams.get("q")?.slice(0, 200) ?? searchPreference;
+  const screenSearch = useDeferredValue(screenSearchInput);
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -1572,6 +1577,8 @@ function DesignBrowser({
                           row.id,
                           listGroup,
                           listUnclassified,
+                          undefined,
+                          browserParams,
                         )
                       : specificationHref(projectId, row.id),
                   );
@@ -1606,13 +1613,12 @@ function DesignBrowser({
                     groups={groups}
                     groupId={listGroup}
                     unclassified={listUnclassified}
-                    onUnclassified={(value) => {
-                      setListPage(1);
-                      onNavigate({ unclassified: value ? "1" : "" });
-                    }}
                     search={screenSearch}
-                    searchValue={searchPreference}
+                    searchValue={screenSearchInput}
                     onSearch={(value) => {
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("q", value);
+                      window.history.replaceState(null, "", url);
                       setListPage(1);
                       setScreenSearch(value);
                     }}
@@ -1655,7 +1661,14 @@ function DesignBrowser({
         onOpen={(id) =>
           router.push(
             screenView === "list"
-              ? screenListDetailHref(projectId, id, listGroup, listUnclassified)
+              ? screenListDetailHref(
+                  projectId,
+                  id,
+                  listGroup,
+                  listUnclassified,
+                  undefined,
+                  browserParams,
+                )
               : designDetailHref(projectId, id, "diagram", browserParams),
           )
         }
@@ -2913,30 +2926,6 @@ function DesignBrowser({
                   </GridToolbar>
                 )}
 
-                {view === "list" &&
-                  !apiId &&
-                  appliedCatalogFilters.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {appliedCatalogFilters.map(({ key, label }) => (
-                        <Button
-                          type="button"
-                          key={key}
-                          size="sm"
-                          variant="secondary"
-                          aria-label={`${label}を解除`}
-                          onClick={() => {
-                            resetListSelection();
-                            setBrowser(
-                              { [key]: "", page: "", table: "" },
-                              true,
-                            );
-                          }}
-                        >
-                          {label} <XCircleIcon data-icon="inline-end" />
-                        </Button>
-                      ))}
-                    </div>
-                  )}
                 {view === "dictionary" && (
                   <div
                     className="flex flex-wrap items-center gap-2 border-b p-2"
@@ -3276,6 +3265,22 @@ function DesignBrowser({
                     )}
                     <GridBulkBar
                       count={rowsSelected.selected.length}
+                      afterActions={
+                        view === "list" &&
+                        appliedCatalogFilters.map(({ key, label }) => (
+                          <GridFilterChip
+                            key={key}
+                            label={label}
+                            onClear={() => {
+                              resetListSelection();
+                              setBrowser(
+                                { [key]: "", page: "", table: "" },
+                                true,
+                              );
+                            }}
+                          />
+                        ))
+                      }
                       persistentAction={
                         canEdit ? (
                           <DesignBulkGroups

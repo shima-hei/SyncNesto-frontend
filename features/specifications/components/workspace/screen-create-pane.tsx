@@ -8,7 +8,7 @@ import {
   type MutableRefObject,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import type {
@@ -232,6 +232,7 @@ export function CompactScreenCreate({
   groups: CollectionRead[];
 }) {
   const router = useRouter();
+  const params = useSearchParams();
   const cache = useQueryClient();
   const query = new URLSearchParams({
     kind: "screen",
@@ -257,7 +258,14 @@ export function CompactScreenCreate({
           router.push(
             open
               ? fromList
-                ? screenListDetailHref(projectId, row.id, group, unclassified)
+                ? screenListDetailHref(
+                    projectId,
+                    row.id,
+                    group,
+                    unclassified,
+                    undefined,
+                    params,
+                  )
                 : specificationHref(projectId, row.id)
               : back,
           );
