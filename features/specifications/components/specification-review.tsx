@@ -53,6 +53,7 @@ export function SpecificationReview({
   onHistory,
   scope,
   onDirty,
+  showTargetHint = true,
 }: {
   projectId: number;
   row: SpecificationRead;
@@ -62,6 +63,7 @@ export function SpecificationReview({
   onNavigate: (path: string, quote?: DesignReviewQuote) => void;
   scope?: { path: string; label: string; includePaths?: string[] };
   onDirty?: (value: boolean) => void;
+  showTargetHint?: boolean;
   onHistory: (version: number, path: string, quote?: DesignReviewQuote) => void;
 }) {
   const cache = useQueryClient();
@@ -157,7 +159,9 @@ export function SpecificationReview({
           {query.isPending
             ? "指摘の状況を読み込み中。"
             : `${query.hasNextPage ? "読み込み済みの" : ""}未解決 ${unresolved.length}件。`}
-          {!scope && "内容の「指摘」から対象を選び、1件ずつ投稿します。"}
+          {!scope &&
+            showTargetHint &&
+            "内容の「指摘」から対象を選び、1件ずつ投稿します。"}
         </p>
       </div>
       {canEdit && target && (

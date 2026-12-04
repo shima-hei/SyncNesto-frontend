@@ -44,9 +44,7 @@ export function DatabaseInspectorReview({
   allowNavigate: () => boolean;
 }) {
   const router = useRouter();
-  const [target, setTarget] = useState<DesignReviewTarget | null>({
-    path: "content",
-  });
+  const [target, setTarget] = useState<DesignReviewTarget | null>(null);
   const [draftDirty, setDraftDirty] = useState(false);
   const trackDirty = useCallback(
     (dirty: boolean) => {
@@ -124,6 +122,7 @@ export function DatabaseInspectorReview({
         onNavigate={(path) => open(path)}
         onHistory={(version, path) => open(path, version)}
         onDirty={trackDirty}
+        showTargetHint={false}
       />
     </div>
   );
