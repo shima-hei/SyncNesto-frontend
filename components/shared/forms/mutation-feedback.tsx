@@ -35,15 +35,17 @@ const statusLabels: Record<MutationState, string> = {
 export function MutationFeedback({
   state,
   label,
+  announce = true,
 }: {
   state: MutationState;
   label?: string;
+  announce?: boolean;
 }) {
   const message = label ?? statusLabels[state];
   return (
     <span
-      role="status"
-      aria-atomic="true"
+      role={announce ? "status" : undefined}
+      aria-atomic={announce ? "true" : undefined}
       className={cn(
         "inline-flex min-h-5 min-w-0 shrink-0 items-center gap-1 truncate text-xs text-muted-foreground",
         state === "dirty" && "text-(--status-warning-fg)",

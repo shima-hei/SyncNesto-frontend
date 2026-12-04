@@ -39,6 +39,7 @@ export function TaskBoardCard({
   childCount,
   displayFields,
   canUpdate,
+  canMove,
   isPending,
   feedback,
   onReconcile,
@@ -54,6 +55,7 @@ export function TaskBoardCard({
   childCount?: number;
   displayFields: TaskBoardDisplayFields;
   canUpdate: boolean;
+  canMove: boolean;
   isPending: boolean;
   feedback?: MutationState;
   onReconcile: () => Promise<void>;
@@ -83,15 +85,19 @@ export function TaskBoardCard({
   };
 
   const needsReconciliation = feedback === "unknown" || feedback === "conflict";
-  const moveAllowed = canUpdate && !isPending && !needsReconciliation;
+  const moveAllowed =
+    canUpdate && canMove && !isPending && !needsReconciliation;
   const progress = displayFields.has("progress") ? task.progress_percent : null;
   const start = displayFields.has("start") ? task.start_date : null;
   return (
     <article
       data-board-rank-id={task.id}
+      data-saving={
+        feedback === "pending" || feedback === "unknown" ? "true" : undefined
+      }
       draggable={moveAllowed}
       data-draggable={moveAllowed ? "true" : undefined}
-      className="flex min-h-24 shrink-0 flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 text-card-foreground data-[draggable=true]:cursor-grab"
+      className="flex min-h-24 shrink-0 flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 text-card-foreground data-[draggable=true]:cursor-grab data-[saving=true]:border-ring data-[saving=true]:ring-1 data-[saving=true]:ring-inset data-[saving=true]:ring-ring"
       onClick={handleOpenDetail}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", String(task.id));
@@ -103,6 +109,19 @@ export function TaskBoardCard({
           {task.task_code ?? "未採番"}
         </span>
         <div className="flex items-center gap-1.5">
+          {feedback && feedback !== "idle" && (
+            <MutationFeedback
+              announce={false}
+              state={feedback}
+              label={
+                feedback === "pending"
+                  ? "更新中"
+                  : feedback === "unknown"
+                    ? "結果不明"
+                    : undefined
+              }
+            />
+          )}
           <TaskPriorityBadge priority={task.priority} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -214,6 +233,11 @@ export function TaskBoardCard({
                   </DropdownMenuGroup>
                 </>
               )}
+              {canUpdate && needsReconciliation && (
+                <DropdownMenuItem onSelect={() => void onReconcile()}>
+                  現在の状態を確認
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -261,20 +285,6 @@ export function TaskBoardCard({
         <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
           {progress != null && <span>進捗 {progress}%</span>}
           {start && <span>開始 {formatDate(start)}</span>}
-        </div>
-      )}
-      {feedback && feedback !== "idle" && (
-        <div className="flex flex-wrap items-center gap-1">
-          <MutationFeedback state={feedback} />
-          {needsReconciliation && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void onReconcile()}
-            >
-              現在の状態を確認
-            </Button>
-          )}
         </div>
       )}
     </article>

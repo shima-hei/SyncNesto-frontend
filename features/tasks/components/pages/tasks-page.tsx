@@ -667,6 +667,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
               : ""}
           </p>
           <TasksBoardSection
+            key={`${user?.id ?? "anonymous"}:${projectId}`}
             projectId={projectId}
             tasks={board.tasks}
             columns={board.columns}

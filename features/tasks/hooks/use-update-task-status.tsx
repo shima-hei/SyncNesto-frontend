@@ -23,6 +23,8 @@ type TaskStatusUpdateOptions = {
   sortOrder?: number;
   changeReason?: string;
   placement?: TaskBoardPlacement;
+  onBegin?: () => void;
+  onCommitted?: (task: TaskRead) => void;
 };
 
 export type TaskBoardPlacement = {
@@ -44,28 +46,8 @@ export function useUpdateTaskStatus(projectId: number) {
     [],
   );
   const queryClient = useQueryClient();
-  const handleSuccess = async (task: TaskRead) => {
-    setTaskDetailCache(queryClient, task.id, task);
-    await invalidateTaskProjectSurfaces(queryClient, projectId, {
-      includeBoard: true,
-    });
-    toast.success(TASK_MESSAGES.task.statusUpdateSuccess);
-  };
-  const handleError = () => {
-    toast.error(TASK_MESSAGES.task.statusUpdateError);
-  };
-  const updateTaskMutation = useUpdateTaskTasksTaskIdPatch({
-    mutation: {
-      onSuccess: handleSuccess,
-      onError: handleError,
-    },
-  });
-  const moveTaskMutation = useMoveTaskBoardsBoardIdTasksTaskIdMovePost({
-    mutation: {
-      onSuccess: handleSuccess,
-      onError: handleError,
-    },
-  });
+  const updateTaskMutation = useUpdateTaskTasksTaskIdPatch();
+  const moveTaskMutation = useMoveTaskBoardsBoardIdTasksTaskIdMovePost();
   const placeTaskMutation = useMutation({
     mutationFn: ({
       id,
@@ -87,8 +69,6 @@ export function useUpdateTaskStatus(projectId: number) {
           body: JSON.stringify(data),
         },
       ),
-    onSuccess: handleSuccess,
-    onError: handleError,
   });
 
   const updateTaskStatus = async (
@@ -106,44 +86,58 @@ export function useUpdateTaskStatus(projectId: number) {
       if (!reason) return task;
       changeReason = reason;
     }
-    if (options.placement) {
-      return placeTaskMutation.mutateAsync({
-        id: task.id,
-        data: {
-          version: task.version,
-          status,
-          change_reason: changeReason,
-          anchor_task_id: options.placement.anchorTaskId,
-          after_anchor: options.placement.afterAnchor,
-        },
-      });
-    }
-    if (options.boardId) {
-      return moveTaskMutation.mutateAsync({
-        boardId: options.boardId,
-        taskId: task.id,
-        data: {
-          status,
-          sort_order: options.sortOrder ?? task.sort_order ?? 0,
-          version: task.version,
-          ...(changeReason ? { change_reason: changeReason } : {}),
-        },
-      });
-    }
-
-    return updateTaskMutation.mutateAsync({
-      taskId: task.id,
-      data: {
+    options.onBegin?.();
+    let saved: TaskRead;
+    try {
+      const state = {
         version: task.version,
         status,
         ...(changeReason ? { change_reason: changeReason } : {}),
-        ...(status === "done" ? { progress_percent: 100 } : {}),
-      },
+      };
+      if (options.placement) {
+        saved = await placeTaskMutation.mutateAsync({
+          id: task.id,
+          data: {
+            ...state,
+            anchor_task_id: options.placement.anchorTaskId,
+            after_anchor: options.placement.afterAnchor,
+          },
+        });
+      } else if (options.boardId) {
+        saved = await moveTaskMutation.mutateAsync({
+          boardId: options.boardId,
+          taskId: task.id,
+          data: {
+            ...state,
+            sort_order: options.sortOrder ?? task.sort_order ?? 0,
+          },
+        });
+      } else {
+        saved = await updateTaskMutation.mutateAsync({
+          taskId: task.id,
+          data: {
+            ...state,
+            ...(status === "done" ? { progress_percent: 100 } : {}),
+          },
+        });
+      }
+    } catch (error) {
+      if (!options.onBegin) toast.error(TASK_MESSAGES.task.statusUpdateError);
+      throw error;
+    }
+    setTaskDetailCache(queryClient, saved.id, saved);
+    options.onCommitted?.(saved);
+    await invalidateTaskProjectSurfaces(queryClient, projectId, {
+      includeBoard: !options.onCommitted,
     });
+    if (!options.onCommitted)
+      toast.success(TASK_MESSAGES.task.statusUpdateSuccess);
+    return saved;
   };
 
   return {
     updateTaskStatus,
+    isAwaitingReason: Boolean(returnTask),
     returnDialog: returnTask ? (
       <TaskReturnReasonDialog
         title={returnTask.title}

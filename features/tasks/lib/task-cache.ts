@@ -168,7 +168,9 @@ export const setTaskDetailCache = (
   taskId: number,
   task: TaskRead,
 ) => {
-  queryClient.setQueryData(getTaskDetailKey(taskId), task);
+  queryClient.setQueryData<TaskRead>(getTaskDetailKey(taskId), (current) =>
+    current && current.version > task.version ? current : task,
+  );
 };
 
 export const removeTaskDetailCache = (

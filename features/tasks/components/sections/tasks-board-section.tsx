@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { TaskRead } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
@@ -8,9 +8,15 @@ import { PlusIcon } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   mutationFailure,
-  type MutationState,
+  MutationFeedback,
 } from "@/components/shared/forms/mutation-feedback";
-import { invalidateTaskProjectSurfaces } from "../../lib/task-cache";
+import { ApiError } from "@/lib/api/error";
+import { readTaskTasksTaskIdGet as readTask } from "@/lib/api/generated/tasks/tasks";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import {
+  invalidateTaskProjectSurfaces,
+  setTaskDetailCache,
+} from "../../lib/task-cache";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import type { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
@@ -28,6 +34,12 @@ import {
   getNextTaskBoardSortOrder,
   getTaskBoardSwimlanes,
 } from "../../lib/task-board";
+import {
+  projectBoardMoves,
+  readPendingBoardMoves,
+  storePendingBoardMoves,
+  type BoardMove,
+} from "../../lib/task-board-mutation";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskBoardCard } from "../board/task-board-card";
 import type { TaskBoardDisplayFields } from "../board/task-board-display-settings";
@@ -62,15 +74,17 @@ export function TasksBoardSection({
   onQuickCreate,
 }: TasksBoardSectionProps) {
   const queryClient = useQueryClient();
-  const [moving, setMoving] = useState<number>();
-  const [moveResults, setMoveResults] = useState<Record<number, MutationState>>(
-    {},
-  );
-  const movingTask = useRef<number | undefined>(undefined);
+  const { user } = useAuth();
+  const [moves, setMoves] = useState<Record<number, BoardMove>>({});
+  const [storageReady, setStorageReady] = useState<string>();
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const movingTasks = useRef(new Set<number>());
+  const moveOrder = useRef(0);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  const { updateTaskStatus, isPending, returnDialog } =
+  const { updateTaskStatus, isAwaitingReason, returnDialog } =
     useUpdateTaskStatus(projectId);
   const { getTaskUserLabel, usersById } = useTaskUserMap(projectId);
   const { defaultBoard } = useProjectBoards(projectId);
@@ -83,15 +97,160 @@ export function TasksBoardSection({
       !isCompletedCollapsed ||
       (status.value !== "done" && status.value !== "cancelled"),
   );
-  const swimlanes = useMemo(() => {
-    const lanes = getTaskBoardSwimlanes(
-      tasks,
-      swimlane,
-      getTaskUserLabel,
-      tasksById,
+  const sortedMoves = useMemo(
+    () => Object.values(moves).sort((left, right) => left.order - right.order),
+    [moves],
+  );
+  const pendingCount = sortedMoves.filter(
+    ({ state }) => state === "pending",
+  ).length;
+  const unfinished = sortedMoves.some(
+    ({ state }) => state === "pending" || state === "unknown",
+  );
+  const storageKey = user
+    ? `syncnesto:pending-board-moves:${user.id}:${projectId}`
+    : undefined;
+  useEffect(() => {
+    if (!storageKey) return;
+    let disposed = false;
+    const pending = readPendingBoardMoves(storageKey);
+    moveOrder.current = Math.max(
+      moveOrder.current,
+      ...pending.map(({ order }) => order),
     );
-    return lanes.length ? lanes : [{ key: "all", label: "すべて", tasks: [] }];
-  }, [getTaskUserLabel, swimlane, tasks, tasksById]);
+    void Promise.allSettled(
+      pending.map(async (move): Promise<BoardMove> => ({
+        ...move,
+        task: { ...(await readTask(move.task.id)), ...move.task },
+        state: "unknown",
+      })),
+    ).then((results) => {
+      if (disposed) return;
+      setMoves((current) => ({
+        ...Object.fromEntries(
+          results.flatMap((result) =>
+            result.status === "fulfilled" &&
+            result.value.task.project_id === projectId
+              ? [[result.value.task.id, result.value]]
+              : [],
+          ),
+        ),
+        ...current,
+      }));
+      const failed = results.some(({ status }) => status === "rejected");
+      setRestoreFailed(failed);
+      setStorageReady(failed ? undefined : storageKey);
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [projectId, storageKey, restoreAttempt]);
+  useEffect(() => {
+    if (storageKey && storageReady === storageKey) {
+      storePendingBoardMoves(storageKey, sortedMoves);
+    }
+  }, [sortedMoves, storageKey, storageReady]);
+  useEffect(() => {
+    if (!unfinished) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unfinished]);
+  const activeMove = sortedMoves.at(-1);
+  const { displayed, counts } = projectBoardMoves(
+    tasks,
+    sortedMoves,
+    new Set(
+      visibleStatuses
+        .filter(({ value }) => columns.some((column) => column.value === value))
+        .map(({ value }) => value),
+    ),
+  );
+  const lanes = getTaskBoardSwimlanes(
+    displayed,
+    swimlane,
+    getTaskUserLabel,
+    tasksById,
+  );
+  const swimlanes = lanes.length
+    ? lanes
+    : [{ key: "all", label: "すべて", tasks: [] }];
+
+  const updateMove = (id: number, order: number, patch: Partial<BoardMove>) => {
+    setMoves((current) =>
+      current[id]?.order === order
+        ? { ...current, [id]: { ...current[id], ...patch } }
+        : current,
+    );
+  };
+  const dismissMove = (id: number, order: number) => {
+    setMoves((current) => {
+      if (current[id]?.order !== order) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const reconcileMove = async (move: BoardMove) => {
+    if (movingTasks.current.has(move.task.id)) return;
+    movingTasks.current.add(move.task.id);
+    try {
+      const latest = await readTask(move.task.id);
+      setTaskDetailCache(queryClient, latest.id, latest);
+      await invalidateTaskProjectSurfaces(queryClient, projectId);
+      const anchor = move.placement?.anchorTaskId
+        ? await readTask(move.placement.anchorTaskId)
+        : undefined;
+      const orderedBefore =
+        anchor &&
+        ((latest.sort_order ?? 0) < (anchor.sort_order ?? 0) ||
+          (latest.sort_order === anchor.sort_order && latest.id < anchor.id));
+      const placementMatches =
+        !anchor ||
+        (anchor.status === latest.status &&
+          orderedBefore !== Boolean(move.placement?.afterAnchor));
+      const changed =
+        move.task.status !== move.destination ||
+        latest.sort_order !== move.task.sort_order;
+      if (
+        latest.version > move.task.version &&
+        latest.status === move.destination &&
+        changed &&
+        placementMatches
+      ) {
+        updateMove(latest.id, move.order, {
+          state: "success",
+          saved: latest,
+          message: "現在の状態を確認しました",
+        });
+        setTimeout(() => dismissMove(latest.id, move.order), 2000);
+      } else {
+        updateMove(latest.id, move.order, {
+          state: "error",
+          task: latest,
+          message: "最新状態を確認しました。移動を再実行できます",
+        });
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) {
+        updateMove(move.task.id, move.order, {
+          state: "error",
+          forbidden: true,
+          message: "このタスクを変更する権限がありません",
+        });
+      } else {
+        updateMove(move.task.id, move.order, {
+          message: "最新状態を取得できませんでした",
+        });
+      }
+    } finally {
+      movingTasks.current.delete(move.task.id);
+    }
+  };
 
   const moveTask = async (
     task: TaskRead,
@@ -101,14 +260,16 @@ export function TasksBoardSection({
   ) => {
     if (
       !canUpdate ||
-      movingTask.current !== undefined ||
+      movingTasks.current.has(task.id) ||
       (!placement && task.status === status) ||
-      moveResults[task.id] === "unknown" ||
-      moveResults[task.id] === "conflict"
+      moves[task.id]?.state === "unknown" ||
+      moves[task.id]?.state === "conflict" ||
+      moves[task.id]?.forbidden
     )
       return;
-    movingTask.current = task.id;
-    setMoving(task.id);
+    movingTasks.current.add(task.id);
+    const order = ++moveOrder.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     try {
       const destination = columns.find((entry) => entry.value === status);
@@ -120,38 +281,51 @@ export function TasksBoardSection({
         destination.total === destination.tasks.length &&
         !destination.stalePages &&
         !destination.error;
-      const saved = await updateTaskStatus(
-        task,
-        status,
-        placement
-          ? { placement }
-          : rankKnown
-            ? {
-                boardId: defaultBoard?.id,
-                sortOrder: getNextTaskBoardSortOrder(tasks, status),
-              }
-            : {},
-      );
-      if (saved.status === status) {
-        setMoveResults((current) => ({ ...current, [task.id]: "success" }));
-        setTimeout(
-          () =>
-            setMoveResults((current) =>
-              current[task.id] === "success"
-                ? { ...current, [task.id]: "idle" }
-                : current,
-            ),
-          1600,
-        );
-      }
+      await updateTaskStatus(task, status, {
+        placement,
+        ...(rankKnown && !placement
+          ? {
+              boardId: defaultBoard?.id,
+              sortOrder: getNextTaskBoardSortOrder(tasks, status),
+            }
+          : {}),
+        onBegin: () => {
+          setMoves((current) => ({
+            ...current,
+            [task.id]: {
+              task,
+              destination: status,
+              order,
+              placement,
+              state: "pending",
+            },
+          }));
+          timer = setTimeout(
+            () => updateMove(task.id, order, { overdue: true }),
+            2000,
+          );
+        },
+        onCommitted: (saved) => {
+          clearTimeout(timer);
+          updateMove(task.id, order, { state: "success", saved });
+        },
+      });
+      setTimeout(() => dismissMove(task.id, order), 1700);
     } catch (error) {
-      setMoveResults((current) => ({
-        ...current,
-        [task.id]: mutationFailure(error),
-      }));
+      const state = mutationFailure(error);
+      const forbidden = error instanceof ApiError && error.status === 403;
+      updateMove(task.id, order, {
+        state,
+        forbidden,
+        message: forbidden
+          ? "このタスクを変更する権限がありません"
+          : state === "error" && error instanceof ApiError
+            ? error.message
+            : undefined,
+      });
     } finally {
-      movingTask.current = undefined;
-      setMoving(undefined);
+      clearTimeout(timer);
+      movingTasks.current.delete(task.id);
       if (restoreFocus) {
         requestAnimationFrame(() => {
           const board = boardRef.current;
@@ -172,7 +346,7 @@ export function TasksBoardSection({
   ) => {
     event.preventDefault();
 
-    if (!canUpdate || isPending) {
+    if (!canUpdate || isAwaitingReason) {
       return;
     }
 
@@ -211,6 +385,78 @@ export function TasksBoardSection({
       className="flex flex-col gap-3"
     >
       {returnDialog}
+      {canUpdate && (
+        <div
+          className="flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md border border-transparent px-2 data-[active=true]:border-border data-[active=true]:bg-muted/50"
+          data-active={Boolean(activeMove) || restoreFailed}
+          data-board-save-status
+        >
+          <MutationFeedback
+            state={activeMove?.state ?? (restoreFailed ? "unknown" : "idle")}
+            label={
+              activeMove
+                ? [
+                    activeMove.task.task_code ?? activeMove.task.title,
+                    activeMove.message ??
+                      (activeMove.state === "pending"
+                        ? activeMove.overdue
+                          ? "更新に時間がかかっています"
+                          : "を更新中"
+                        : activeMove.state === "success"
+                          ? "を保存しました"
+                          : activeMove.state === "unknown"
+                            ? "の保存結果を確認してください"
+                            : activeMove.state === "conflict"
+                              ? "の最新版を確認してください"
+                              : "の更新に失敗しました"),
+                    pendingCount > 1 ? `（${pendingCount}件を更新中）` : "",
+                  ].join(" ")
+                : restoreFailed
+                  ? "未確定の更新を確認できませんでした"
+                  : undefined
+            }
+          />
+          {activeMove &&
+            (activeMove.state === "unknown" ||
+              activeMove.state === "conflict") && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-7 shrink-0"
+                onClick={() => void reconcileMove(activeMove)}
+              >
+                現在の状態を確認
+              </Button>
+            )}
+          {activeMove?.state === "error" && !activeMove.forbidden && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto h-7 shrink-0"
+              onClick={() =>
+                void moveTask(
+                  activeMove.task,
+                  activeMove.destination,
+                  false,
+                  activeMove.placement,
+                )
+              }
+            >
+              再試行
+            </Button>
+          )}
+          {restoreFailed && !activeMove && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto h-7 shrink-0"
+              onClick={() => setRestoreAttempt((current) => current + 1)}
+            >
+              現在の状態を確認
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-5">
         {swimlanes.map((lane) => (
           <section key={lane.key} className="flex flex-col gap-2">
@@ -255,7 +501,10 @@ export function TasksBoardSection({
                           {page?.total === undefined
                             ? "…"
                             : swimlane === "none"
-                              ? page.total
+                              ? Math.max(
+                                  0,
+                                  page.total + (counts.get(status.value) ?? 0),
+                                )
                               : columnTasks.length}
                         </span>
                         {onQuickCreate &&
@@ -278,7 +527,7 @@ export function TasksBoardSection({
                       <div
                         className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2"
                         onDragOver={(event) => {
-                          if (canUpdate && !isPending) {
+                          if (canUpdate && !isAwaitingReason) {
                             event.preventDefault();
                           }
                         }}
@@ -290,29 +539,21 @@ export function TasksBoardSection({
                               key={task.id}
                               projectId={projectId}
                               task={task}
-                              childCount={page?.childCounts[task.id]}
+                              childCount={
+                                page?.childCounts[task.id] ??
+                                columns.find(
+                                  ({ value }) =>
+                                    value === moves[task.id]?.task.status,
+                                )?.childCounts[task.id]
+                              }
                               displayFields={displayFields}
                               canUpdate={canUpdate}
-                              isPending={isPending || moving !== undefined}
-                              feedback={
-                                isPending && moving === task.id
-                                  ? "pending"
-                                  : moveResults[task.id]
-                              }
+                              isPending={moves[task.id]?.state === "pending"}
+                              canMove={!moves[task.id]?.forbidden}
+                              feedback={moves[task.id]?.state}
                               onReconcile={async () => {
-                                await invalidateTaskProjectSurfaces(
-                                  queryClient,
-                                  projectId,
-                                );
-                                if (
-                                  window.confirm(
-                                    "カードの現在の状態を確認しましたか？",
-                                  )
-                                )
-                                  setMoveResults((current) => ({
-                                    ...current,
-                                    [task.id]: "idle",
-                                  }));
+                                const move = moves[task.id];
+                                if (move) await reconcileMove(move);
                               }}
                               moveStatuses={TASK_STATUS_OPTIONS}
                               assignee={
