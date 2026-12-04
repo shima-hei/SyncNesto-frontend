@@ -270,6 +270,14 @@ export function TasksBoardSection({
     movingTasks.current.add(task.id);
     const order = ++moveOrder.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const restoreCardFocus = () => {
+      const board = boardRef.current;
+      if (!board || document.activeElement !== document.body) return;
+      const card = board.querySelector<HTMLButtonElement>(
+        `[data-board-task-id="${task.id}"]`,
+      );
+      (card ?? board).focus({ preventScroll: true });
+    };
 
     try {
       const destination = columns.find((entry) => entry.value === status);
@@ -300,6 +308,10 @@ export function TasksBoardSection({
               state: "pending",
             },
           }));
+          if (restoreFocus)
+            requestAnimationFrame(() =>
+              requestAnimationFrame(restoreCardFocus),
+            );
           timer = setTimeout(
             () => updateMove(task.id, order, { overdue: true }),
             2000,
@@ -326,18 +338,7 @@ export function TasksBoardSection({
     } finally {
       clearTimeout(timer);
       movingTasks.current.delete(task.id);
-      if (restoreFocus) {
-        requestAnimationFrame(() => {
-          const board = boardRef.current;
-          if (!board || document.activeElement !== document.body) return;
-
-          // 状態が変わるとカードは別の列に再マウントされる。
-          const trigger = board.querySelector<HTMLButtonElement>(
-            `[data-board-task-id="${task.id}"]`,
-          );
-          (trigger ?? board).focus();
-        });
-      }
+      if (restoreFocus) requestAnimationFrame(restoreCardFocus);
     }
   };
   const handleDrop = (

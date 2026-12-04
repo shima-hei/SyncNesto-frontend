@@ -73,6 +73,11 @@ export function TaskBoardCard({
   const nextStatus = getNextTaskBoardStatus(task.status);
   const detailTrigger = useRef<HTMLButtonElement>(null);
   const selectedMove = useRef<(() => Promise<unknown>) | null>(null);
+  const selectStatus = (status: string) => {
+    const move = () => onMove(status);
+    if (status === "returned") selectedMove.current = move;
+    else void move().catch(() => undefined);
+  };
   const otherStatuses = moveStatuses.filter(
     (status) => status.value !== task.status,
   );
@@ -193,9 +198,7 @@ export function TaskBoardCard({
                     {nextStatus && (
                       <DropdownMenuItem
                         disabled={!moveAllowed}
-                        onSelect={() => {
-                          selectedMove.current = () => onMove(nextStatus.value);
-                        }}
+                        onSelect={() => selectStatus(nextStatus.value)}
                       >
                         {nextStatus.label}へ
                       </DropdownMenuItem>
@@ -204,9 +207,7 @@ export function TaskBoardCard({
                       <DropdownMenuItem
                         key={status.value}
                         disabled={!moveAllowed}
-                        onSelect={() => {
-                          selectedMove.current = () => onMove(status.value);
-                        }}
+                        onSelect={() => selectStatus(status.value)}
                       >
                         {status.label}
                       </DropdownMenuItem>
@@ -223,9 +224,7 @@ export function TaskBoardCard({
                       <DropdownMenuItem
                         key={label}
                         disabled={!moveAllowed}
-                        onSelect={() => {
-                          selectedMove.current = move;
-                        }}
+                        onSelect={() => void move().catch(() => undefined)}
                       >
                         {label}
                       </DropdownMenuItem>
