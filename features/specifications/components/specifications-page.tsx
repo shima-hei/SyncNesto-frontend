@@ -626,9 +626,48 @@ function DesignBrowser({
     "list-page",
     1,
   );
+  const screenSearchLocation = browserParams.toString();
+  const [screenSearchEdit, setScreenSearchEdit] = useState<{
+    location: string;
+    value: string;
+  }>();
+  if (screenSearchEdit && screenSearchEdit.location !== screenSearchLocation)
+    setScreenSearchEdit(undefined);
+  const activeScreenSearch =
+    screenSearchEdit?.location === screenSearchLocation
+      ? screenSearchEdit.value
+      : undefined;
   const screenSearchInput =
-    browserParams.get("q")?.slice(0, 200) ?? searchPreference;
+    activeScreenSearch ??
+    browserParams.get("q")?.slice(0, 200) ??
+    searchPreference;
   const screenSearch = useDeferredValue(screenSearchInput);
+  useEffect(() => {
+    if (
+      !isScreen ||
+      detailId ||
+      screenView !== "list" ||
+      activeScreenSearch === undefined
+    )
+      return;
+    const timer = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      if (
+        url.searchParams.toString() !== screenSearchLocation ||
+        url.searchParams.get("q") === activeScreenSearch
+      )
+        return;
+      url.searchParams.set("q", activeScreenSearch);
+      window.history.replaceState(null, "", url);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeScreenSearch,
+    detailId,
+    isScreen,
+    screenSearchLocation,
+    screenView,
+  ]);
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -1525,6 +1564,8 @@ function DesignBrowser({
     />
   );
   if (isScreen) {
+    const screenListParams = new URLSearchParams(browserParams);
+    screenListParams.set("q", screenSearchInput);
     const newScreen = () => {
       screenAddingTrigger.current =
         document.activeElement as HTMLElement | null;
@@ -1578,7 +1619,7 @@ function DesignBrowser({
                           listGroup,
                           listUnclassified,
                           undefined,
-                          browserParams,
+                          screenListParams,
                         )
                       : specificationHref(projectId, row.id),
                   );
@@ -1616,9 +1657,10 @@ function DesignBrowser({
                     search={screenSearch}
                     searchValue={screenSearchInput}
                     onSearch={(value) => {
-                      const url = new URL(window.location.href);
-                      url.searchParams.set("q", value);
-                      window.history.replaceState(null, "", url);
+                      setScreenSearchEdit({
+                        location: screenSearchLocation,
+                        value,
+                      });
                       setListPage(1);
                       setScreenSearch(value);
                     }}
@@ -1667,7 +1709,7 @@ function DesignBrowser({
                   listGroup,
                   listUnclassified,
                   undefined,
-                  browserParams,
+                  screenListParams,
                 )
               : designDetailHref(projectId, id, "diagram", browserParams),
           )

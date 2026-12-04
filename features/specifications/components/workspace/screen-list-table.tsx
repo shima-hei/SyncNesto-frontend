@@ -320,7 +320,10 @@ export function ScreenListTable({
   const { screenKind, status, assignee, group: filterGroup } = filterValue;
   function applyFilters(next: ScreenListFilterValues) {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("screenFilters") || !url.searchParams.has("q")) {
+    if (
+      !url.searchParams.has("screenFilters") ||
+      url.searchParams.get("q") !== searchValue
+    ) {
       url.searchParams.set(
         "screenFilters",
         encodeScreenListFilters(filterValue),
@@ -1023,7 +1026,9 @@ export function ScreenListTable({
   };
 
   const fromListHref = (id: number, tab?: string) =>
-    screenListDetailHref(projectId, id, groupId, unclassified, tab, params);
+    screenListDetailHref(projectId, id, groupId, unclassified, tab, {
+      get: (key) => (key === "q" ? searchValue : params.get(key)),
+    });
   const renderCell = (row: ScreenListRow, column: Column): ReactNode => {
     const detail = fromListHref(row.id);
     const label = `${screenColumns[column].label} ${code(row.id)}`;
