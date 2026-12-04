@@ -21,5 +21,7 @@ export interface DesignEdge {
   mode?: DesignEdgeMode;
   common?: boolean;
   event_pending?: boolean;
+  source_columns?: string[];
+  target_columns?: string[];
   route_placement?: ScreenEdgePlacementRead | null;
 }

@@ -46,6 +46,7 @@ export function DesignNodeList({
   sort,
   groups,
   kind,
+  preferIdentifier = false,
 }: {
   nodes: DesignExplorerNode[];
   selected: Set<number>;
@@ -53,6 +54,7 @@ export function DesignNodeList({
   sort: string;
   groups: CollectionRead[];
   kind: Kind;
+  preferIdentifier?: boolean;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const pending = useRef<number | null>(null);
@@ -213,7 +215,7 @@ export function DesignNodeList({
                 {method}
               </span>
               <span className="min-w-0 truncate" title={node.title}>
-                {node.title}
+                {preferIdentifier ? node.identifier || node.title : node.title}
               </span>
             </button>
           );

@@ -1223,25 +1223,29 @@ function DesignEditor({
           )}
         >
           <div className={cn("min-w-0", supplementary && "hidden @5xl:block")}>
-            {row.kind === "api" ? (
+            {row.kind !== "screen" ? (
               <div className="@container">
                 <div className="grid min-w-0 items-start gap-3 @3xl:grid-cols-[9rem_minmax(0,1fr)]">
                   <DesignDetailOutline
-                    kind="API"
-                    sections={[
-                      ["content", "基本情報"],
-                      ["request", "リクエスト"],
-                      ["responses", "レスポンス"],
-                      ["processing", "処理仕様"],
-                      ["security", "認証・認可"],
-                      ["output", "OpenAPI"],
-                      ["usage", "利用元・要件"],
-                    ]}
+                    kind={row.kind === "api" ? "API" : "DB"}
+                    sections={
+                      row.kind === "database"
+                        ? designTabs.database
+                        : [
+                            ["content", "基本情報"],
+                            ["request", "リクエスト"],
+                            ["responses", "レスポンス"],
+                            ["processing", "処理仕様"],
+                            ["security", "認証・認可"],
+                            ["output", "OpenAPI"],
+                            ["usage", "利用元・要件"],
+                          ]
+                    }
                     active={retainedSection}
                     onSelect={chooseTab}
                   />
                   <div className="min-w-0">
-                    {tab === "usage" ? (
+                    {tab === "usage" && row.kind === "api" ? (
                       <div className="space-y-3">
                         <ApiUseSummary
                           projectId={projectId}

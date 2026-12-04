@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -30,6 +30,14 @@ export function DatabaseInspectorReview({
   const [target, setTarget] = useState<DesignReviewTarget | null>({
     path: "content",
   });
+  const [draftDirty, setDraftDirty] = useState(false);
+  const trackDirty = useCallback(
+    (dirty: boolean) => {
+      setDraftDirty(dirty);
+      onDirty(dirty);
+    },
+    [onDirty],
+  );
   const detail = useQuery({
     queryKey: specificationKeys.detail(projectId, id),
     queryFn: () => readSpecification(projectId, id),
@@ -45,6 +53,10 @@ export function DatabaseInspectorReview({
     );
   }
   if (!detail.data) return <p role="status">対象の版を読み込み中…</p>;
+  const columns =
+    detail.data.content.type === "database"
+      ? (detail.data.content.columns ?? [])
+      : [];
 
   function open(path: string, version?: number) {
     if (!allowNavigate()) return;
@@ -55,15 +67,40 @@ export function DatabaseInspectorReview({
     router.push(url.pathname + url.search);
   }
   return (
-    <SpecificationReview
-      projectId={projectId}
-      row={detail.data}
-      canEdit={canEdit}
-      target={target}
-      onTarget={setTarget}
-      onNavigate={(path) => open(path)}
-      onHistory={(version, path) => open(path, version)}
-      onDirty={onDirty}
-    />
+    <div className="space-y-2">
+      {canEdit && (
+        <label className="grid gap-1 text-xs">
+          指摘対象
+          <select
+            className="h-8 min-w-0 rounded-md border bg-background px-2"
+            value={target?.path ?? "content"}
+            disabled={draftDirty}
+            onChange={(event) => setTarget({ path: event.target.value })}
+          >
+            <option value="content">テーブル全体</option>
+            {columns
+              .filter(({ id }) => id)
+              .map((column) => (
+                <option
+                  key={column.id}
+                  value={`content/columns/${column.id}/name`}
+                >
+                  {column.name || column.physical_name || "名称未設定のカラム"}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      <SpecificationReview
+        projectId={projectId}
+        row={detail.data}
+        canEdit={canEdit}
+        target={target}
+        onTarget={setTarget}
+        onNavigate={(path) => open(path)}
+        onHistory={(version, path) => open(path, version)}
+        onDirty={trackDirty}
+      />
+    </div>
   );
 }

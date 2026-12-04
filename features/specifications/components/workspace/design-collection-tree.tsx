@@ -17,7 +17,7 @@ import {
 } from "./design-classified-tree";
 
 type Kind = "api" | "database";
-type Classification = "path" | "tag" | "group" | "set";
+type Classification = "path" | "tag" | "group" | "set" | "schema";
 
 type ExplorerProps = {
   projectId: number;
@@ -88,11 +88,18 @@ async function readExplorerIndex(
   return [...nodes.values()];
 }
 
-function apiPaths(
+function classificationPaths(
   node: DesignExplorerNode,
   sort: Classification,
   names: Map<string, string>,
 ) {
+  if (sort === "schema")
+    return [
+      [
+        (node.collection_id && names.get(node.collection_id)) || "モデル未分類",
+        node.subtype || "スキーマ未設定",
+      ],
+    ];
   if (sort === "tag")
     return [...new Set(node.tags?.length ? node.tags : ["タグなし"])].map(
       (tag) => [tag],
@@ -109,7 +116,6 @@ function apiPaths(
 export function DesignCollectionTree(props: ExplorerProps) {
   const { projectId, kind, groups, scope, onScope, onEdit, sort, term } = props;
   const query = useDeferredValue(term.trim());
-  const indexed = !query && kind === "api";
   const indexScope = sort === "group" ? "" : scope;
   const index = useQuery({
     queryKey: [
@@ -121,7 +127,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
       indexScope,
     ],
     queryFn: ({ signal }) => readExplorerIndex(props, indexScope, signal),
-    enabled: indexed,
+    enabled: !query,
     retry: false,
     staleTime: 30_000,
   });
@@ -158,7 +164,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
     ancestor = groups.find(({ id }) => id === ancestor)?.parent_id;
   }
   const grouped = Map.groupBy(
-    kind !== "api" || props.showEmptyGroups
+    props.showEmptyGroups
       ? groups
       : groups.filter(
           (group) =>
@@ -168,13 +174,13 @@ export function DesignCollectionTree(props: ExplorerProps) {
   );
 
   if (query) return <CollectionNodes {...props} query={query} group={scope} />;
-  if (indexed && index.isPending)
+  if (index.isPending)
     return (
       <p role="status" className="p-1 text-xs">
         探索を読み込み中…
       </p>
     );
-  if (indexed && index.isError) {
+  if (index.isError) {
     const rejected =
       index.error instanceof ApiError &&
       [401, 403].includes(index.error.status);
@@ -188,10 +194,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
       </Button>
     );
   }
-  if (indexed && sort !== "group") {
+  if (sort !== "group") {
     const names = new Map(props.collections?.map(({ id, name }) => [id, name]));
     const branches = buildClassification(index.data ?? [], (node) =>
-      apiPaths(node, sort, names),
+      classificationPaths(node, sort, names),
     );
     return branches.size ? (
       <DesignClassifiedTree
@@ -204,7 +210,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
       />
     ) : (
       <p className="p-1 text-xs text-muted-foreground">
-        該当するAPIはありません
+        該当する設計はありません
       </p>
     );
   }
@@ -223,11 +229,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
     const expanded = open.has(id);
     const name = group?.name ?? "未分類";
     const lineage = new Set([...ancestry, id]);
-    const direct = indexed
-      ? (index.data?.filter(({ group_ids }) =>
-          id === noGroup ? !group_ids?.length : group_ids?.includes(id),
-        ) ?? [])
-      : [];
+    const direct =
+      index.data?.filter(({ group_ids }) =>
+        id === noGroup ? !group_ids?.length : group_ids?.includes(id),
+      ) ?? [];
     return (
       <li key={id}>
         <div className="flex min-w-0 items-center gap-0.5">
@@ -255,11 +260,9 @@ export function DesignCollectionTree(props: ExplorerProps) {
             <span className="truncate" title={name}>
               {name}
             </span>
-            {indexed && (
-              <span className="ml-auto text-muted-foreground">
-                {groupContents.get(id)?.size ?? 0}
-              </span>
-            )}
+            <span className="ml-auto text-muted-foreground">
+              {groupContents.get(id)?.size ?? 0}
+            </span>
           </Button>
           {group && onEdit && (
             <Button
@@ -280,29 +283,21 @@ export function DesignCollectionTree(props: ExplorerProps) {
                 {children.map((child) => branch(child, lineage))}
               </ul>
             )}
-            {indexed ? (
-              direct.length > 0 ? (
-                <DesignNodeList
-                  nodes={direct}
-                  selected={props.selected}
-                  onSelect={props.onSelect}
-                  sort="none"
-                  groups={groups}
-                  kind={kind}
-                />
-              ) : children.length === 0 ? (
-                <p className="p-1 text-xs text-muted-foreground">
-                  該当する設計はありません
-                </p>
-              ) : null
-            ) : (
-              <CollectionNodes
-                {...props}
-                query=""
-                group={id}
-                filterUnclassified={id === noGroup}
+            {direct.length > 0 ? (
+              <DesignNodeList
+                nodes={direct}
+                selected={props.selected}
+                onSelect={props.onSelect}
+                sort="none"
+                groups={groups}
+                kind={kind}
+                preferIdentifier={kind === "database"}
               />
-            )}
+            ) : children.length === 0 ? (
+              <p className="p-1 text-xs text-muted-foreground">
+                該当する設計はありません
+              </p>
+            ) : null}
           </div>
         )}
       </li>
@@ -324,16 +319,13 @@ function CollectionNodes({
   groups,
   set,
   schema,
-  sort,
   selected,
   onSelect,
   query,
   group,
-  filterUnclassified = false,
 }: ExplorerProps & {
   query: string;
   group: string;
-  filterUnclassified?: boolean;
 }) {
   const lookup = useInfiniteQuery({
     queryKey: [
@@ -369,11 +361,9 @@ function CollectionNodes({
       lookup.data?.pages
         .flatMap((page) => page.nodes)
         .filter(
-          (node: DesignNode) =>
-            !(filterUnclassified || group === noGroup) ||
-            !node.group_ids?.length,
+          (node: DesignNode) => group !== noGroup || !node.group_ids?.length,
         ) ?? [],
-    [lookup.data, filterUnclassified, group],
+    [lookup.data, group],
   );
 
   if (lookup.isPending)
@@ -410,7 +400,7 @@ function CollectionNodes({
           nodes={nodes}
           selected={selected}
           onSelect={onSelect}
-          sort={query || sort === "group" ? "none" : sort}
+          sort="none"
           groups={groups}
           kind={kind}
         />

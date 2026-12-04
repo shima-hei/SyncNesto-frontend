@@ -23,6 +23,7 @@ const filters = [
   "hops",
   "designSort",
   "apiClassification",
+  "dbClassification",
   "emptyDesignGroups",
   "erView",
   "grouped",

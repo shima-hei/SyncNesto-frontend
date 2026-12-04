@@ -102,6 +102,7 @@ export function DesignClassifiedTree({
                       sort="none"
                       groups={[]}
                       kind={kind}
+                      preferIdentifier={kind === "database"}
                     />
                   )}
                   {children.size > 0 && tree(children, path)}

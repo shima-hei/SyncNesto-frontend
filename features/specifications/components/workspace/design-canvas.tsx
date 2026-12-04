@@ -12,6 +12,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import {
   AppWindowIcon,
@@ -169,6 +170,7 @@ export function DesignCanvas({
   previewNodes = false,
   databaseNeighborhood = false,
   databaseWorkspace = false,
+  databaseControls,
   focusMode,
   onCaptureWorkspaceViewport,
   getDatabaseDetailHref,
@@ -208,6 +210,11 @@ export function DesignCanvas({
   viewScope?: string;
   databaseNeighborhood?: boolean;
   databaseWorkspace?: boolean;
+  databaseControls?: {
+    context: ReactNode;
+    filters: ReactNode;
+    inspector?: ReactNode;
+  };
   focusMode?: { active: boolean; onToggle: () => void };
   onCaptureWorkspaceViewport?: (capture: (() => () => void) | null) => void;
   getDatabaseDetailHref?: (id: number) => string;
@@ -1517,33 +1524,43 @@ export function DesignCanvas({
       )}
     >
       {databaseWorkspace && (
-        <DesignDiagramToolbar className="border-b bg-background px-2 py-1">
-          <DiagramAction
-            label="選択"
-            aria-pressed={databaseMode === "select"}
-            onClick={() => setDatabaseMode("select")}
-          >
-            <MousePointer2Icon />
-          </DiagramAction>
-          <DiagramAction
-            label="パン"
-            aria-pressed={databaseMode === "pan"}
-            onClick={() => setDatabaseMode("pan")}
-          >
-            <HandIcon />
-          </DiagramAction>
-          {onConnect && canEdit && (
+        <header className="flex min-h-9 min-w-0 flex-wrap items-center justify-between gap-x-2 border-b bg-background px-2 py-1">
+          {databaseControls?.context}
+          <DesignDiagramToolbar className="ml-auto justify-end">
             <DiagramAction
-              label="接続"
-              disabled={!selectedNode || busy}
-              onClick={() => selectedNode && onConnect(selectedNode.id)}
+              label="選択"
+              aria-pressed={databaseMode === "select"}
+              onClick={() => setDatabaseMode("select")}
             >
-              <ArrowRightIcon />
+              <MousePointer2Icon />
             </DiagramAction>
-          )}
-          {arrange}
-          {focusMode && <DiagramFocusAction {...focusMode} />}
-        </DesignDiagramToolbar>
+            <DiagramAction
+              label="パン"
+              aria-pressed={databaseMode === "pan"}
+              onClick={() => setDatabaseMode("pan")}
+            >
+              <HandIcon />
+            </DiagramAction>
+            {onConnect && canEdit && (
+              <DiagramAction
+                label="接続"
+                disabled={!selectedNode || busy}
+                onClick={() => selectedNode && onConnect(selectedNode.id)}
+              >
+                <ArrowRightIcon />
+              </DiagramAction>
+            )}
+            {onAdd && (
+              <DiagramAction label="テーブルを追加" onClick={() => onAdd()}>
+                <PlusIcon />
+              </DiagramAction>
+            )}
+            {arrange}
+            {databaseControls?.filters}
+            {databaseControls?.inspector}
+            {focusMode && <DiagramFocusAction {...focusMode} />}
+          </DesignDiagramToolbar>
+        </header>
       )}
       <div
         ref={viewport}

@@ -25,6 +25,7 @@ import {
   XIcon,
   PanelLeftIcon,
   PanelRightIcon,
+  ListFilterIcon,
   PlusIcon,
 } from "lucide-react";
 import {
@@ -48,6 +49,11 @@ import {
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -534,6 +540,8 @@ function DesignBrowser({
       ? classification
       : "path";
   const showEmptyGroups = browserParams.get("emptyDesignGroups") === "1";
+  const databaseSort =
+    browserParams.get("dbClassification") === "group" ? "group" : "schema";
   const order =
     browserParams.get("designSort") === "descending"
       ? "descending"
@@ -862,6 +870,12 @@ function DesignBrowser({
     ]),
   );
   const relationTerm = relationSearch.trim().toLocaleLowerCase();
+  const relationEnd = (id: number, columns?: string[]) => {
+    const table = names.get(id) ?? `DB-${id}`;
+    return columns?.length ? `${table} (${columns.join(", ")})` : table;
+  };
+  const relationEnds = (item: DesignEdge) =>
+    `${relationEnd(item.source_id, item.source_columns)} → ${relationEnd(item.target_id, item.target_columns)}`;
   const edgesForInspector = useNearby
     ? visibleEdges
     : rootId
@@ -874,11 +888,9 @@ function DesignBrowser({
       return false;
     if (rootId && relationDirection === "outgoing" && item.source_id !== rootId)
       return false;
-    return [
-      item.name,
-      names.get(item.source_id),
-      names.get(item.target_id),
-    ].some((name) => name?.toLocaleLowerCase().includes(relationTerm));
+    return [item.name, relationEnds(item)].some((name) =>
+      name?.toLocaleLowerCase().includes(relationTerm),
+    );
   });
   const openEdge = (item: DesignEdge) => {
     if (
@@ -938,12 +950,30 @@ function DesignBrowser({
       const target = previous?.focus?.isConnected
         ? previous.focus
         : previous?.focusKey
-          ? relationList.current?.querySelector<HTMLElement>(
+          ? inspectorScroll.current?.querySelector<HTMLElement>(
               `[data-inspector-relation="${CSS.escape(previous.focusKey)}"]`,
             )
           : undefined;
       (target ?? inspectorTitle.current)?.focus({ preventScroll: true });
     });
+  }
+  function beginDatabaseConnection(targetId?: number) {
+    if (connectionSaving || !allowInspectorDeparture()) return;
+    const trigger =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    relationReturn.current = {
+      focus: trigger,
+      focusKey: trigger?.dataset.inspectorRelation,
+      restore: erViewportCapture.current?.(),
+      scroll: inspectorScroll.current?.scrollTop,
+      listScroll: relationList.current?.scrollTop,
+    };
+    setEdge(undefined);
+    setRight(true);
+    connectionRequest.current += 1;
+    setNewConnection({ targetId, request: connectionRequest.current });
   }
   function closeInspector() {
     if (
@@ -1576,7 +1606,13 @@ function DesignBrowser({
   ].filter((filter) => filter.label);
   const searchInput = (
     <Input
-      aria-label={kind === "api" ? "API一覧を検索" : "設計を検索"}
+      aria-label={
+        kind === "api"
+          ? "API一覧を検索"
+          : kind === "database"
+            ? "テーブル一覧を検索"
+            : "設計を検索"
+      }
       placeholder={
         kind === "api"
           ? "ID・API名・パスを検索"
@@ -2018,20 +2054,7 @@ function DesignBrowser({
             />
           )}
           {explorerActions}
-          {view === "diagram" && (
-            <>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="右ペイン"
-                aria-pressed={right}
-                onClick={() => (right ? closeInspector() : setRight(true))}
-              >
-                <PanelRightIcon />
-              </Button>
-            </>
-          )}
-          {canCreate && !apiId && !graphAccessDenied && (
+          {canCreate && !apiId && !graphAccessDenied && view !== "diagram" && (
             <>
               {view === "list" && (
                 <Button
@@ -2142,11 +2165,11 @@ function DesignBrowser({
           search={
             <Input
               ref={explorerInput}
-              aria-label={
-                kind === "api" ? "API構成を検索" : "表示中の探索ツリーを検索"
-              }
+              aria-label={kind === "api" ? "API構成を検索" : "DB構成を検索"}
               placeholder={
-                kind === "api" ? "API名・ID・パスを探す" : "設計名・IDを探す"
+                kind === "api"
+                  ? "API名・ID・パスを探す"
+                  : "DB名・物理名・IDを探す"
               }
               maxLength={200}
               value={explorerQuery}
@@ -2158,29 +2181,7 @@ function DesignBrowser({
         >
           {view !== "output" && (
             <>
-              {kind === "database" && (
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  機能グループ
-                  <select
-                    aria-label="機能グループ"
-                    className={selectClass}
-                    value={group}
-                    onChange={(event) => {
-                      setPage(1);
-                      setGroup(event.target.value);
-                    }}
-                  >
-                    <option value="">すべての機能</option>
-                    {orderedGroups(groups).map(({ item, depth }) => (
-                      <option
-                        key={item.id}
-                        value={item.id}
-                      >{`${"　".repeat(depth)}${item.name}`}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {kind === "api" && group && (
+              {group && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -2266,21 +2267,43 @@ function DesignBrowser({
                   </select>
                 </label>
               )}
-              {kind === "api" && apiSort === "group" && canEdit && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={showEmptyGroups}
-                  onClick={() =>
-                    setBrowser(
-                      { emptyDesignGroups: showEmptyGroups ? "" : "1" },
-                      true,
-                    )
-                  }
-                >
-                  空のグループを表示
-                </Button>
+              {kind === "database" && (
+                <label className="flex flex-col gap-1 text-xs font-medium">
+                  分類
+                  <select
+                    className={selectClass}
+                    value={databaseSort}
+                    onChange={(event) => {
+                      setBrowser(
+                        {
+                          dbClassification:
+                            event.target.value === "group" ? "group" : "",
+                        },
+                        true,
+                      );
+                    }}
+                  >
+                    <option value="schema">スキーマ</option>
+                    <option value="group">機能グループ</option>
+                  </select>
+                </label>
               )}
+              {(kind === "api" ? apiSort : databaseSort) === "group" &&
+                canEdit && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={showEmptyGroups}
+                    onClick={() =>
+                      setBrowser(
+                        { emptyDesignGroups: showEmptyGroups ? "" : "1" },
+                        true,
+                      )
+                    }
+                  >
+                    空のグループを表示
+                  </Button>
+                )}
               <DesignCollectionTree
                 projectId={projectId}
                 kind={kind}
@@ -2291,7 +2314,7 @@ function DesignBrowser({
                 set={setId}
                 schema={schema}
                 term={explorerQuery}
-                sort={kind === "api" ? apiSort : "group"}
+                sort={kind === "api" ? apiSort : databaseSort}
                 selected={
                   detailId
                     ? new Set([detailId])
@@ -2333,6 +2356,148 @@ function DesignBrowser({
       </div>
     </DiagramWorkspacePane>
   );
+  const visibleErNodes =
+    erSummary?.nodes ??
+    (useNearby ? diagram.filter((node) => relatedIds.has(node.id)) : diagram);
+  const erControls = {
+    context: (
+      <span role="status" className="min-w-0 text-xs text-muted-foreground">
+        {erSummary
+          ? `${erSummary.nodes.length}グループ · ${graph.data?.total ?? nodes.length}テーブル · ${erSummary.edges.length} グループ間関係`
+          : `${visibleErNodes.length}/${graph.data?.total ?? nodes.length}テーブル · ${visibleEdges.length}/${edgeList.length}接続`}
+        {groupedEr &&
+          summaryRelation &&
+          ` · 選択した関係 ${summaryRelation.name}`}
+      </span>
+    ),
+    filters: (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="ER図の表示条件"
+            title="ER図の表示条件"
+          >
+            <ListFilterIcon />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="grid w-60 gap-2">
+          <label className="grid gap-1 text-xs">
+            関係
+            <select
+              aria-label="関係"
+              className={selectClass}
+              value={logical ? "logical" : "foreign"}
+              disabled={connectionSaving}
+              onChange={(event) => {
+                if (!allowInspectorDeparture()) return;
+                setBrowser({
+                  links: event.target.value === "logical" ? "logical" : "",
+                });
+                setEdge(undefined);
+                setNewConnection(undefined);
+              }}
+            >
+              <option value="foreign">物理外部キー</option>
+              <option value="logical">論理関連</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs">
+            範囲
+            <select
+              aria-label="関係の表示範囲"
+              className={selectClass}
+              value={neighborhood ? "nearby" : "all"}
+              onChange={(event) => {
+                if (!allowInspectorDeparture()) return;
+                setBrowser({
+                  scope: event.target.value === "nearby" ? "nearby" : "",
+                });
+                setEdge(undefined);
+              }}
+            >
+              <option value="all">全体</option>
+              <option value="nearby">選択テーブル周辺</option>
+            </select>
+          </label>
+          {neighborhood && (
+            <>
+              <select
+                className={selectClass}
+                aria-label="参照方向"
+                value={direction}
+                onChange={(event) => {
+                  if (!allowInspectorDeparture()) return;
+                  setBrowser({
+                    direction:
+                      event.target.value === "both" ? "" : event.target.value,
+                  });
+                  setEdge(undefined);
+                }}
+              >
+                <option value="both">参照元と参照先</option>
+                <option value="incoming">参照元のみ</option>
+                <option value="outgoing">参照先のみ</option>
+              </select>
+              <select
+                className={selectClass}
+                aria-label="周辺の範囲"
+                value={hops}
+                onChange={(event) => {
+                  if (!allowInspectorDeparture()) return;
+                  setBrowser({
+                    hops: event.target.value === "2" ? "2" : "",
+                  });
+                  setEdge(undefined);
+                }}
+              >
+                <option value="1">1段の関係</option>
+                <option value="2">2段の関係</option>
+              </select>
+              {!rootId && (
+                <span>図または一覧でテーブルを選択してください。</span>
+              )}
+            </>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (!allowInspectorDeparture()) return;
+              setSummaryRelation(undefined);
+              setSelected(new Set());
+              setEdge(undefined);
+              setBrowser(
+                {
+                  group: "",
+                  table: "",
+                  scope: "",
+                  erView: groupedEr ? "tables" : "",
+                },
+                true,
+              );
+            }}
+          >
+            {groupedEr ? "全テーブル表示" : "全体構成に戻る"}
+          </Button>
+        </PopoverContent>
+      </Popover>
+    ),
+    inspector: !groupedEr && (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="右ペイン"
+        aria-pressed={right}
+        onClick={() => (right ? closeInspector() : setRight(true))}
+      >
+        <PanelRightIcon />
+      </Button>
+    ),
+  };
   const inspector = !graphAccessDenied &&
     view === "diagram" &&
     right &&
@@ -2347,13 +2512,11 @@ function DesignBrowser({
         <DesignInspectorContent
           titleRef={inspectorTitle}
           title={
-            edge || newConnection ? (
-              "関係仕様"
-            ) : active ? (
-              <span title={active.title}>{active.title}</span>
-            ) : (
-              "関連一覧"
-            )
+            edge || newConnection
+              ? "関係仕様"
+              : active
+                ? "テーブルの情報"
+                : "関連一覧"
           }
           scrollRef={inspectorScroll}
           back={
@@ -2387,8 +2550,15 @@ function DesignBrowser({
             <>
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">
-                  {specificationCode(active)} · {statusLabels[active.status]}
+                  {specificationCode(active)} · 第{active.version}版 ·{" "}
+                  {statusLabels[active.status]}
                 </p>
+                <h3
+                  className="truncate text-sm font-semibold"
+                  title={active.title}
+                >
+                  {active.title}
+                </h3>
                 <p
                   className="truncate font-mono text-xs"
                   title={active.identifier}
@@ -2434,7 +2604,7 @@ function DesignBrowser({
             <section className="space-y-2" aria-label="関連の一覧">
               <Input
                 aria-label="関連を検索"
-                placeholder="関連名・テーブル名"
+                placeholder="関連名・テーブル名・カラム名"
                 value={relationSearch}
                 onChange={(event) => setRelationSearch(event.target.value)}
               />
@@ -2466,15 +2636,14 @@ function DesignBrowser({
                     >
                       <span
                         className="min-w-0 truncate"
-                        title={`${item.name} ${names.get(item.source_id)} → ${names.get(item.target_id)}`}
+                        title={`${item.name} ${relationEnds(item)}`}
                       >
                         {item.name ||
                           (item.kind === "foreign_key"
                             ? "外部キー"
                             : "論理関連")}
                         <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {names.get(item.source_id)} →{" "}
-                          {names.get(item.target_id)}
+                          {relationEnds(item)}
                         </span>
                       </span>
                     </Button>
@@ -2525,6 +2694,7 @@ function DesignBrowser({
                     );
                   }}
                   onConnectionSaving={setConnectionSaving}
+                  onStartConnection={beginDatabaseConnection}
                   edge={edge}
                   newConnection={newConnection}
                   onPlacement={
@@ -3085,134 +3255,14 @@ function DesignBrowser({
                   </p>
                 ) : view === "diagram" && kind !== "api" ? (
                   <>
-                    {kind === "database" && (
-                      <div className="flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-                        <label className="flex items-center gap-1">
-                          関係
-                          <select
-                            aria-label="関係"
-                            className={selectClass}
-                            value={logical ? "logical" : "foreign"}
-                            disabled={connectionSaving}
-                            onChange={(event) => {
-                              setBrowser({
-                                links:
-                                  event.target.value === "logical"
-                                    ? "logical"
-                                    : "",
-                              });
-                              setEdge(undefined);
-                              setNewConnection(undefined);
-                            }}
-                          >
-                            <option value="foreign">物理外部キー</option>
-                            <option value="logical">論理関連</option>
-                          </select>
-                        </label>
-                        <label className="flex items-center gap-1">
-                          範囲
-                          <select
-                            aria-label="関係の表示範囲"
-                            className={selectClass}
-                            value={neighborhood ? "nearby" : "all"}
-                            onChange={(event) => {
-                              setBrowser({
-                                scope:
-                                  event.target.value === "nearby"
-                                    ? "nearby"
-                                    : "",
-                              });
-                              setEdge(undefined);
-                            }}
-                          >
-                            <option value="all">全体</option>
-                            <option value="nearby">選択テーブル周辺</option>
-                          </select>
-                        </label>
-                        {neighborhood && (
-                          <>
-                            <select
-                              className={selectClass}
-                              aria-label="参照方向"
-                              value={direction}
-                              onChange={(event) => {
-                                setBrowser({
-                                  direction:
-                                    event.target.value === "both"
-                                      ? ""
-                                      : event.target.value,
-                                });
-                                setEdge(undefined);
-                              }}
-                            >
-                              <option value="both">参照元と参照先</option>
-                              <option value="incoming">参照元のみ</option>
-                              <option value="outgoing">参照先のみ</option>
-                            </select>
-                            <select
-                              className={selectClass}
-                              aria-label="周辺の範囲"
-                              value={hops}
-                              onChange={(event) => {
-                                setBrowser({
-                                  hops: event.target.value === "2" ? "2" : "",
-                                });
-                                setEdge(undefined);
-                              }}
-                            >
-                              <option value="1">1段の関係</option>
-                              <option value="2">2段の関係</option>
-                            </select>
-                            {!rootId && (
-                              <span>
-                                図または一覧でテーブルを選択してください。
-                              </span>
-                            )}
-                          </>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSummaryRelation(undefined);
-                            setSelected(new Set());
-                            setEdge(undefined);
-                            setBrowser(
-                              {
-                                group: "",
-                                table: "",
-                                scope: "",
-                                erView: groupedEr ? "tables" : "",
-                              },
-                              true,
-                            );
-                          }}
-                        >
-                          {groupedEr ? "全テーブル表示" : "全体構成に戻る"}
-                        </Button>
-                        <span role="status" className="text-muted-foreground">
-                          {erSummary
-                            ? `${erSummary.nodes.length}グループ · 複数所属のテーブルは各グループに含めます`
-                            : `${visibleEdges.length}/${edgeList.length}件を表示`}
-                          {groupedEr &&
-                            summaryRelation &&
-                            ` · 選択したグループ間の${summaryRelation.name}`}
-                        </span>
-                      </div>
-                    )}
                     <DesignCanvas
                       key={`${group}:${setId}:${namespace}:${page}:${groupedEr ? "groups" : "tables"}`}
                       projectId={projectId}
-                      nodes={
-                        erSummary?.nodes ??
-                        (useNearby
-                          ? diagram.filter((node) => relatedIds.has(node.id))
-                          : diagram)
-                      }
+                      nodes={visibleErNodes}
                       edges={erSummary?.edges ?? visibleEdges}
                       databaseNeighborhood={useNearby}
                       databaseWorkspace
+                      databaseControls={erControls}
                       focusMode={{
                         active: focusMode,
                         onToggle: () => setMaximized((value) => !value),
@@ -3239,18 +3289,18 @@ function DesignBrowser({
                       onConnect={
                         canEdit && !groupedEr
                           ? (sourceId, targetId) => {
-                              select(sourceId);
-                              connectionRequest.current += 1;
-                              setNewConnection({
-                                targetId,
-                                request: connectionRequest.current,
-                              });
+                              if (select(sourceId))
+                                beginDatabaseConnection(targetId);
                             }
                           : undefined
                       }
                       onPlace={(positions) => place.mutateAsync(positions)}
                       saveNotice={diagramSaveNotice}
-                      onAdd={(position) => setCreation(position ?? {})}
+                      onAdd={
+                        canCreate
+                          ? (position) => setCreation(position ?? {})
+                          : undefined
+                      }
                       referenceIds={
                         groupedEr ? new Set<number>() : referenceIds
                       }
@@ -4242,6 +4292,7 @@ function NodeInspector({
   onPlacement,
   onReference,
   onNewTarget,
+  onStartConnection,
   edge,
   newConnection,
   onConnectionSaving,
@@ -4258,6 +4309,7 @@ function NodeInspector({
   onPlacement?: () => void;
   onReference?: () => void;
   onNewTarget?: () => void;
+  onStartConnection?: () => void;
   edge?: DesignEdge;
   newConnection?: { targetId?: number };
   onConnectionSaving: (saving: boolean) => void;
@@ -4286,7 +4338,6 @@ function NodeInspector({
     Boolean(edge || newConnection),
   );
   const [targetSearch, setTargetSearch] = useState("");
-  const [columnReviewOpen, setColumnReviewOpen] = useState(false);
   const [physical, setPhysical] = useState<DatabaseConstraint>();
   const [cardinality, setCardinality] =
     useState<DatabaseRelationship["cardinality"]>();
@@ -4298,7 +4349,7 @@ function NodeInspector({
     queryFn: () => readSpecification(projectId, node.id),
     enabled:
       node.kind === "database"
-        ? Boolean(edge || connectionOpen || columnReviewOpen)
+        ? Boolean(edge || connectionOpen)
         : canEdit && node.kind === "screen" && connectionOpen,
   });
   const screenContent =
@@ -4513,13 +4564,6 @@ function NodeInspector({
     onSuccess: onSave,
     onSettled: () => onConnectionSaving(false),
   });
-  function sectionHref(tab: string, review?: string) {
-    const [pathname, query] = detailHref.split("?", 2);
-    const params = new URLSearchParams(query);
-    params.set("tab", tab);
-    if (review) params.set("review", review);
-    return `${pathname}?${params}`;
-  }
   return (
     <div className="space-y-3">
       {(edge || newConnection) && (
@@ -4590,21 +4634,14 @@ function NodeInspector({
             <Link href={detailHref}>個別設計を開く</Link>
           </Button>
         )}
-        {!edge && node.kind === "database" && (
-          <>
-            <Button asChild size="sm" variant="ghost">
-              <Link href={sectionHref("columns")}>
-                カラム {node.column_count ?? 0}件
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="ghost">
-              <Link href={sectionHref("constraints")}>
-                外部キー {node.foreign_key_count ?? 0}件
-              </Link>
-            </Button>
-          </>
+        {!edge && !newConnection && node.kind === "database" && (
+          <p className="text-xs text-muted-foreground">
+            カラム {node.column_count ?? 0}件 · 外部キー{" "}
+            {node.foreign_key_count ?? 0}件 · 論理関連{" "}
+            {node.logical_relation_count ?? 0}件
+          </p>
         )}
-        {canEdit && node.kind !== "api" && (
+        {canEdit && node.kind !== "api" && (edge || node.kind === "screen") && (
           <Button asChild size="sm" variant="ghost">
             <Link
               href={{
@@ -4630,47 +4667,6 @@ function NodeInspector({
           </Button>
         )}
       </div>
-      {canEdit && node.kind === "database" && Boolean(node.column_count) && (
-        <details
-          className="space-y-1 rounded-md border p-2 text-xs"
-          onToggle={(event) => setColumnReviewOpen(event.currentTarget.open)}
-        >
-          <summary className="cursor-pointer">カラムに指摘</summary>
-          {columnReviewOpen && screen.isPending && (
-            <p role="status">カラムを読み込み中…</p>
-          )}
-          {columnReviewOpen && screen.error && (
-            <DataLoadError
-              resourceName="カラム"
-              error={screen.error}
-              onRetry={() => void screen.refetch()}
-              isRetrying={screen.isFetching}
-            />
-          )}
-          {columnReviewOpen && db && (
-            <ul className="max-h-48 space-y-1 overflow-auto">
-              {db.columns?.map(
-                (column) =>
-                  column.id && (
-                    <li key={column.id}>
-                      <Link
-                        className="block rounded p-1 text-primary hover:bg-muted"
-                        href={sectionHref(
-                          "review",
-                          `content/columns/${column.id}/name`,
-                        )}
-                      >
-                        {column.name ||
-                          column.physical_name ||
-                          "名称未設定のカラム"}
-                      </Link>
-                    </li>
-                  ),
-              )}
-            </ul>
-          )}
-        </details>
-      )}
       {node.summary && <p className="line-clamp-3 text-sm">{node.summary}</p>}
       {node.kind === "screen" && dependencies.length > 0 && (
         <section className="space-y-1 text-xs">
@@ -4703,201 +4699,222 @@ function NodeInspector({
           onSaved={onSave}
         />
       )}
-      {canEdit && node.kind !== "api" && (
-        <details
-          open={edge || newConnection ? true : undefined}
-          onToggle={(event) => setConnectionOpen(event.currentTarget.open)}
-          className="space-y-2 rounded-md border p-2 text-sm"
-        >
-          <summary className="cursor-pointer">
-            {edge
-              ? "接続を編集"
-              : node.kind === "screen"
-                ? "遷移先を接続"
-                : dbLogical
-                  ? "論理リレーションを追加"
-                  : "外部キーを追加"}
-          </summary>
-          <Input
-            ref={nameInput}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-label="接続名"
-            placeholder="接続名"
-            maxLength={200}
-          />
-          <Input
-            aria-label="接続先を名前で検索"
-            placeholder="接続先を名前で検索"
-            value={targetSearch}
-            onChange={(event) => setTargetSearch(event.target.value)}
-            maxLength={200}
-          />
-          <select
-            ref={targetInput}
-            className={cn(selectClass, "w-full")}
-            aria-label="既存の接続先"
-            value={target}
-            onChange={(event) => {
-              if (
-                node.kind === "database" &&
-                foreignKey.target_column_ids?.length &&
-                !window.confirm(
-                  "参照先を変更すると参照先カラムの選択を解除します。変更しますか？",
-                )
-              )
-                return;
-              setTarget(event.target.value);
-              if (node.kind === "database")
-                setPhysical({ ...foreignKey, target_column_ids: [] });
-            }}
+      {canEdit &&
+        node.kind === "database" &&
+        !edge &&
+        !newConnection &&
+        onStartConnection && (
+          <Button
+            size="sm"
+            variant="outline"
+            data-inspector-relation="add-connection"
+            onClick={onStartConnection}
           >
-            <option value="">接続先を選択</option>
-            {target && !targets.has(Number(target)) && (
-              <option value={target}>設計 {target}</option>
-            )}
-            {[...targets.values()].map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-          {db && !dbLogical && (
-            <ConstraintDetails
-              projectId={projectId}
-              id={node.id}
-              value={foreignKey}
-              columns={db.columns ?? []}
-              readOnly={false}
-              hideTarget
-              onChange={setPhysical}
-            />
-          )}
-          {dbLogical && (
-            <>
-              <select
-                className={cn(selectClass, "w-full")}
-                aria-label="多重度"
-                value={
-                  (cardinality === undefined
-                    ? existingRelation?.cardinality
-                    : cardinality) ?? ""
-                }
-                onChange={(event) =>
-                  setCardinality(
-                    (event.target.value ||
-                      null) as DatabaseRelationship["cardinality"],
-                  )
-                }
-              >
-                <option value="">未設定</option>
-                <option value="one_to_one">1 対 1</option>
-                <option value="one_to_many">1 対 多</option>
-                <option value="many_to_many">多 対 多</option>
-              </select>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={optional ?? existingRelation?.optional ?? false}
-                  onChange={(event) => setOptional(event.target.checked)}
-                />
-                関連先は任意
-              </label>
-              <Input
-                aria-label="論理仕様"
-                placeholder="論理仕様"
-                maxLength={5000}
-                value={
-                  logicalDescription ?? existingRelation?.description ?? ""
-                }
-                onChange={(event) => setLogicalDescription(event.target.value)}
-              />
-            </>
-          )}
-          {node.kind === "screen" && (
+            <PlusIcon />{" "}
+            {dbLogical ? "論理リレーションを追加" : "外部キーを追加"}
+          </Button>
+        )}
+      {canEdit &&
+        node.kind !== "api" &&
+        (node.kind === "screen" || edge || newConnection) && (
+          <details
+            open={edge || newConnection ? true : undefined}
+            onToggle={(event) => setConnectionOpen(event.currentTarget.open)}
+            className="space-y-2 rounded-md border p-2 text-sm"
+          >
+            <summary className="cursor-pointer">
+              {edge
+                ? "接続を編集"
+                : node.kind === "screen"
+                  ? "遷移先を接続"
+                  : dbLogical
+                    ? "論理リレーションを追加"
+                    : "外部キーを追加"}
+            </summary>
             <Input
-              value={condition}
-              onChange={(event) => setCondition(event.target.value)}
-              aria-label="遷移条件"
-              placeholder="遷移条件"
-              maxLength={3000}
+              ref={nameInput}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              aria-label="接続名"
+              placeholder="接続名"
+              maxLength={200}
             />
-          )}
-          {node.kind === "screen" && (
-            <>
-              <select
-                aria-label="発火イベント"
-                className={cn(selectClass, "w-full")}
-                value={eventId ?? transition?.event_id ?? ""}
-                onChange={(event) => setEventId(event.target.value)}
-              >
-                <option value="">イベント未指定</option>
-                <option value="new">遷移イベントを新規作成</option>
-                {screenContent?.actions?.map(
-                  (event) =>
-                    event.id && (
-                      <option key={event.id} value={event.id}>
-                        {event.name || "名称未設定"}
-                      </option>
-                    ),
-                )}
-              </select>
-              <Input
-                aria-label="発火条件"
-                placeholder="発火条件"
-                value={trigger ?? transition?.trigger ?? ""}
-                onChange={(event) => setTrigger(event.target.value)}
-                maxLength={200}
+            <Input
+              aria-label="接続先を名前で検索"
+              placeholder="接続先を名前で検索"
+              value={targetSearch}
+              onChange={(event) => setTargetSearch(event.target.value)}
+              maxLength={200}
+            />
+            <select
+              ref={targetInput}
+              className={cn(selectClass, "w-full")}
+              aria-label="既存の接続先"
+              value={target}
+              onChange={(event) => {
+                if (
+                  node.kind === "database" &&
+                  foreignKey.target_column_ids?.length &&
+                  !window.confirm(
+                    "参照先を変更すると参照先カラムの選択を解除します。変更しますか？",
+                  )
+                )
+                  return;
+                setTarget(event.target.value);
+                if (node.kind === "database")
+                  setPhysical({ ...foreignKey, target_column_ids: [] });
+              }}
+            >
+              <option value="">接続先を選択</option>
+              {target && !targets.has(Number(target)) && (
+                <option value={target}>設計 {target}</option>
+              )}
+              {[...targets.values()].map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+            {db && !dbLogical && (
+              <ConstraintDetails
+                projectId={projectId}
+                id={node.id}
+                value={foreignKey}
+                columns={db.columns ?? []}
+                readOnly={false}
+                hideTarget
+                onChange={setPhysical}
               />
-              <select
-                aria-label="遷移方式"
-                className={cn(selectClass, "w-full")}
-                value={mode ?? transition?.mode ?? "page"}
-                onChange={(event) => setMode(event.target.value as typeof mode)}
-              >
-                <option value="page">ページ遷移</option>
-                <option value="modal">モーダル</option>
-                <option value="drawer">ドロワー</option>
-                <option value="new_tab">別タブ</option>
-                <option value="other">その他</option>
-              </select>
+            )}
+            {dbLogical && (
+              <>
+                <select
+                  className={cn(selectClass, "w-full")}
+                  aria-label="多重度"
+                  value={
+                    (cardinality === undefined
+                      ? existingRelation?.cardinality
+                      : cardinality) ?? ""
+                  }
+                  onChange={(event) =>
+                    setCardinality(
+                      (event.target.value ||
+                        null) as DatabaseRelationship["cardinality"],
+                    )
+                  }
+                >
+                  <option value="">未設定</option>
+                  <option value="one_to_one">1 対 1</option>
+                  <option value="one_to_many">1 対 多</option>
+                  <option value="many_to_many">多 対 多</option>
+                </select>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={optional ?? existingRelation?.optional ?? false}
+                    onChange={(event) => setOptional(event.target.checked)}
+                  />
+                  関連先は任意
+                </label>
+                <Input
+                  aria-label="論理仕様"
+                  placeholder="論理仕様"
+                  maxLength={5000}
+                  value={
+                    logicalDescription ?? existingRelation?.description ?? ""
+                  }
+                  onChange={(event) =>
+                    setLogicalDescription(event.target.value)
+                  }
+                />
+              </>
+            )}
+            {node.kind === "screen" && (
               <Input
-                value={parameters ?? transition?.parameters ?? ""}
-                onChange={(event) => setParameters(event.target.value)}
-                aria-label="引き渡しパラメータ"
-                placeholder="パラメータ"
+                value={condition}
+                onChange={(event) => setCondition(event.target.value)}
+                aria-label="遷移条件"
+                placeholder="遷移条件"
                 maxLength={3000}
               />
-            </>
-          )}
-          <div className="flex flex-wrap gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!target || save.isPending}
-              onClick={() => save.mutate(false)}
-            >
-              接続を保存
-            </Button>
-            {edge && (
+            )}
+            {node.kind === "screen" && (
+              <>
+                <select
+                  aria-label="発火イベント"
+                  className={cn(selectClass, "w-full")}
+                  value={eventId ?? transition?.event_id ?? ""}
+                  onChange={(event) => setEventId(event.target.value)}
+                >
+                  <option value="">イベント未指定</option>
+                  <option value="new">遷移イベントを新規作成</option>
+                  {screenContent?.actions?.map(
+                    (event) =>
+                      event.id && (
+                        <option key={event.id} value={event.id}>
+                          {event.name || "名称未設定"}
+                        </option>
+                      ),
+                  )}
+                </select>
+                <Input
+                  aria-label="発火条件"
+                  placeholder="発火条件"
+                  value={trigger ?? transition?.trigger ?? ""}
+                  onChange={(event) => setTrigger(event.target.value)}
+                  maxLength={200}
+                />
+                <select
+                  aria-label="遷移方式"
+                  className={cn(selectClass, "w-full")}
+                  value={mode ?? transition?.mode ?? "page"}
+                  onChange={(event) =>
+                    setMode(event.target.value as typeof mode)
+                  }
+                >
+                  <option value="page">ページ遷移</option>
+                  <option value="modal">モーダル</option>
+                  <option value="drawer">ドロワー</option>
+                  <option value="new_tab">別タブ</option>
+                  <option value="other">その他</option>
+                </select>
+                <Input
+                  value={parameters ?? transition?.parameters ?? ""}
+                  onChange={(event) => setParameters(event.target.value)}
+                  aria-label="引き渡しパラメータ"
+                  placeholder="パラメータ"
+                  maxLength={3000}
+                />
+              </>
+            )}
+            <div className="flex flex-wrap gap-1">
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                disabled={save.isPending}
-                onClick={() => save.mutate(true)}
+                disabled={!target || save.isPending}
+                onClick={() => save.mutate(false)}
               >
-                接続を削除
+                接続を保存
               </Button>
-            )}
-            {onNewTarget && !edge && (
-              <Button variant="ghost" size="sm" onClick={onNewTarget}>
-                新規画面へ接続
-              </Button>
-            )}
-          </div>
-          <FormApiError error={save.error ?? relay.error ?? screen.error} />
-        </details>
-      )}
+              {edge && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={save.isPending}
+                  onClick={() => save.mutate(true)}
+                >
+                  接続を削除
+                </Button>
+              )}
+              {onNewTarget && !edge && (
+                <Button variant="ghost" size="sm" onClick={onNewTarget}>
+                  新規画面へ接続
+                </Button>
+              )}
+            </div>
+            <FormApiError error={save.error ?? relay.error ?? screen.error} />
+          </details>
+        )}
       {canEdit && onPlacement && (
         <Button variant="ghost" size="sm" onClick={onPlacement}>
           {node.placement?.hidden ? "図に再配置" : "図から配置解除"}
