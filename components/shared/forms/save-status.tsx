@@ -12,7 +12,7 @@ export function SaveStatus({
   readOnly?: boolean;
   saving?: boolean;
   conflict?: boolean;
-  unknown?: boolean;
+  unknown?: boolean | string;
   failed?: boolean;
   dirty?: boolean;
   version?: number;
@@ -25,14 +25,11 @@ export function SaveStatus({
   else if (failed) state = "error";
   else if (dirty) state = "dirty";
 
-  return (
-    <MutationFeedback
-      state={state}
-      label={
-        state === "success" && version !== undefined
-          ? `保存済み v${version}`
-          : undefined
-      }
-    />
-  );
+  const label =
+    state === "success" && version !== undefined
+      ? `保存済み v${version}`
+      : state === "unknown" && typeof unknown === "string"
+        ? unknown
+        : undefined;
+  return <MutationFeedback state={state} label={label} />;
 }
