@@ -124,6 +124,7 @@ export function ApiOperationEditor({
                     aria-label={`パラメータ ${index + 1}の名前`}
                     readOnly={readOnly}
                     id={anchor ? reviewElementId(anchor) : undefined}
+                    tabIndex={readOnly && anchor ? -1 : undefined}
                     value={asString(parameter.name ?? parameter.$ref)}
                     onChange={(event) =>
                       updateParameter(index, {
@@ -313,6 +314,7 @@ export function ApiOperationEditor({
               id={reviewElementId(
                 `content/operation/responses/${selectedResponse}/description`,
               )}
+              tabIndex={readOnly ? -1 : undefined}
               value={asString(response.description)}
               readOnly={readOnly}
               onChange={(event) =>

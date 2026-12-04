@@ -169,6 +169,14 @@ export function reviewPathLabel(values: Values, path: string): string {
     destination: "遷移先・応答例",
   };
   const parts = path.split("/");
+  if (
+    values.content.type === "api" &&
+    parts[1] === "operation" &&
+    parts[2] === "responses" &&
+    parts[4] === "description"
+  ) {
+    return `${parts[3]}のレスポンス説明`;
+  }
   if (parts[1] === "annotations" && values.content.type === "screen") {
     const content = values.content;
     const annotation = content.annotations?.find(

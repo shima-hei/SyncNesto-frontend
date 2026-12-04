@@ -108,6 +108,7 @@ export function DefinitionInput(props: ComponentProps<typeof Input>) {
     <span
       id={props.id}
       aria-label={props["aria-label"]}
+      tabIndex={props.tabIndex}
       className="min-h-6 break-words text-sm font-normal"
     >
       {String(props.value ?? props.defaultValue ?? "") || "未記入"}
