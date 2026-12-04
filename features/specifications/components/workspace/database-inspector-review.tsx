@@ -10,6 +10,7 @@ import {
   type DesignReviewTarget,
 } from "../../lib/specification";
 import { SpecificationReview } from "../specification-review";
+import { detailsTab } from "./design-details";
 
 export function DatabaseInspectorReview({
   projectId,
@@ -61,7 +62,10 @@ export function DatabaseInspectorReview({
   function open(path: string, version?: number) {
     if (!allowNavigate()) return;
     const url = new URL(detailHref, window.location.origin);
-    url.searchParams.set("tab", version ? "history" : "content");
+    url.searchParams.set(
+      "tab",
+      version ? "history" : detailsTab("database", path),
+    );
     url.searchParams.set("focus", path);
     if (version) url.searchParams.set("version", String(version));
     router.push(url.pathname + url.search);
@@ -73,10 +77,14 @@ export function DatabaseInspectorReview({
           指摘対象
           <select
             className="h-8 min-w-0 rounded-md border bg-background px-2"
-            value={target?.path ?? "content"}
+            value={target?.path ?? ""}
             disabled={draftDirty}
-            onChange={(event) => setTarget({ path: event.target.value })}
+            onChange={(event) => {
+              const path = event.target.value;
+              setTarget(path ? { path } : null);
+            }}
           >
+            <option value="">指摘先を選択</option>
             <option value="content">テーブル全体</option>
             {columns
               .filter(({ id }) => id)
