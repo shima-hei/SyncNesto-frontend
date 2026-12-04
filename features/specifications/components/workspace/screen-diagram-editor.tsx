@@ -4,6 +4,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -274,6 +275,9 @@ export function ScreenDiagramEditor({
     0,
   );
   const treeScrollElement = useRef<HTMLDivElement>(null);
+  const treePaneId = useId();
+  const treeToggleButton = useRef<HTMLButtonElement>(null);
+  const treeSearch = useRef<HTMLInputElement>(null);
   const initialTreeScroll = useRef(treeScroll);
   useLayoutEffect(() => {
     if (treeScrollElement.current)
@@ -701,10 +705,19 @@ export function ScreenDiagramEditor({
   }
 
   function toggleTree() {
+    const compact = window.innerWidth < 1024;
     const open =
-      treeChoice === "open" ||
-      (treeChoice === "default" && window.innerWidth >= 1024);
+      treeChoice === "open" || (treeChoice === "default" && !compact);
     setTreeChoice(open ? "closed" : "open");
+    if (compact && !open)
+      requestAnimationFrame(() =>
+        treeSearch.current?.focus({ preventScroll: true }),
+      );
+  }
+
+  function closeCompactTree() {
+    setTreeChoice("closed");
+    treeToggleButton.current?.focus({ preventScroll: true });
   }
 
   function openScreenGraph(id: number, edge?: DesignEdge) {
@@ -1127,13 +1140,19 @@ export function ScreenDiagramEditor({
   );
 
   const treeToggle = (
-    <DiagramAction
-      label="画面構成ツリー"
+    <Button
+      ref={treeToggleButton}
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label="画面構成ツリー"
+      title="画面構成ツリー"
+      aria-controls={treePaneId}
       aria-pressed={treeChoice === "open"}
       onClick={toggleTree}
     >
       <PanelLeftIcon />
-    </DiagramAction>
+    </Button>
   );
 
   const diagramReturn = (!collapsed || selection) && (
@@ -1170,6 +1189,7 @@ export function ScreenDiagramEditor({
           expanded={maximized}
           explorer={
             <DiagramWorkspacePane
+              id={treePaneId}
               side="left"
               resizeLabel="画面構成の幅"
               onWidthChange={treeSize.setWidth}
@@ -1187,6 +1207,20 @@ export function ScreenDiagramEditor({
               <div
                 ref={treeScrollElement}
                 className="h-full overflow-auto overscroll-contain p-2"
+                onKeyDown={(event) => {
+                  if (
+                    event.key !== "Escape" ||
+                    event.defaultPrevented ||
+                    event.nativeEvent.isComposing ||
+                    !(event.target instanceof Node) ||
+                    !event.currentTarget.contains(event.target) ||
+                    window.innerWidth >= 1024
+                  )
+                    return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  closeCompactTree();
+                }}
                 onScroll={(event) => {
                   if (!event.currentTarget.clientHeight) return;
                   initialTreeScroll.current = event.currentTarget.scrollTop;
@@ -1194,6 +1228,7 @@ export function ScreenDiagramEditor({
                 }}
               >
                 <DiagramTree
+                  searchRef={treeSearch}
                   projectId={projectId}
                   groups={groups}
                   nodes={rawNodes}
@@ -1225,7 +1260,7 @@ export function ScreenDiagramEditor({
                   onSave={async () => {
                     await onSave();
                   }}
-                  onClose={() => setTreeChoice("closed")}
+                  onClose={closeCompactTree}
                 />
               </div>
             </DiagramWorkspacePane>
@@ -1587,13 +1622,7 @@ export function ScreenDiagramEditor({
           >
             <header className="z-10 flex min-h-11 shrink-0 items-center justify-between gap-1 border-b bg-background px-2 py-1">
               <div className="flex min-w-0 items-center gap-1">
-                <DiagramAction
-                  label="画面構成ツリー"
-                  aria-pressed={treeChoice === "open"}
-                  onClick={toggleTree}
-                >
-                  <PanelLeftIcon />
-                </DiagramAction>
+                {view === "diagram" && treeToggle}
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-xs font-semibold" title={context}>
                     {context}

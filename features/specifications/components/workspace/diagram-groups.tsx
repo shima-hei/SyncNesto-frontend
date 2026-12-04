@@ -6,6 +6,7 @@ import {
   useMemo,
   type FormEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -77,6 +78,7 @@ function readTreeExpansion(value: string): Record<string, boolean> {
 }
 
 export function DiagramTree({
+  searchRef,
   projectId,
   groups,
   nodes,
@@ -97,6 +99,7 @@ export function DiagramTree({
   onSave,
   onClose,
 }: {
+  searchRef?: Ref<HTMLInputElement>;
   projectId: number;
   groups: CollectionRead[];
   nodes: DesignNode[];
@@ -368,6 +371,7 @@ export function DiagramTree({
       }
       search={
         <Input
+          ref={searchRef}
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={200}
