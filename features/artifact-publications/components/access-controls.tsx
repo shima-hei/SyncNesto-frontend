@@ -44,6 +44,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { displayDate } from "@/features/artifact-releases/lib/display";
@@ -67,6 +71,7 @@ import {
   withdrawPublication,
 } from "../lib/access-api";
 import { ParticipationDecisions } from "./participation-decisions";
+import { readPublication } from "../lib/api";
 
 export const publicationStateLabel = (state: string) =>
   ({ prepared: "未公開", published: "公開中", withdrawn: "公開停止" })[state] ??
@@ -270,6 +275,7 @@ export function PublicationAccessPanel({
     ]);
   };
   const mutation = useMutation({
+    retry: false,
     mutationFn: () => {
       if (!confirmation) throw new Error("公開内容を確認してください");
       return confirmation.expected_state === "published"
@@ -285,6 +291,34 @@ export function PublicationAccessPanel({
       setCommentAllowed(false);
     },
   });
+  const outcomeUnknown =
+    mutation.isError && mutationFailure(mutation.error) === "unknown";
+  const reconcilePublication = useMutation({
+    mutationFn: () => readPublication(projectId, identity),
+    onSuccess: async (latest) => {
+      const expectedVersion =
+        confirmation?.publication_version ?? publication.publication_version;
+      cache.setQueryData(["publication", projectId, identity], latest);
+      await refresh();
+      if (latest.publication_version !== expectedVersion) {
+        setSelected({});
+        setDownloadAllowed(false);
+        setCommentAllowed(false);
+      }
+      mutation.reset();
+      setConfirmation(null);
+      setAck(false);
+    },
+  });
+  const checkPublication = (
+    <Button
+      variant="outline"
+      disabled={reconcilePublication.isPending}
+      onClick={() => reconcilePublication.mutate()}
+    >
+      公開結果を確認
+    </Button>
+  );
   const values = Object.values(selected);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -327,7 +361,9 @@ export function PublicationAccessPanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-4">
-          <Badge variant="secondary">{publicationStateLabel(state)}</Badge>
+          <Badge variant="secondary" role="status" aria-atomic="true">
+            {publicationStateLabel(state)}
+          </Badge>
           {state === "withdrawn" ? (
             <Alert>
               <AlertTitle>この版の公開は停止しました</AlertTitle>
@@ -522,14 +558,21 @@ export function PublicationAccessPanel({
         <CardFooter className="flex flex-wrap gap-2">
           {state !== "withdrawn" ? (
             <>
-              <Button
-                disabled={!ack || !valid || !fullContentReady}
-                onClick={prepare}
-              >
-                {state === "published"
-                  ? "公開相手の追加を確認"
-                  : "公開する内容と相手を確認"}
-              </Button>
+              {outcomeUnknown ? (
+                <>
+                  {checkPublication}
+                  <FormApiError error={reconcilePublication.error} />
+                </>
+              ) : (
+                <Button
+                  disabled={!ack || !valid || !fullContentReady}
+                  onClick={prepare}
+                >
+                  {state === "published"
+                    ? "公開相手の追加を確認"
+                    : "公開する内容と相手を確認"}
+                </Button>
+              )}
               {state === "published" ? (
                 <Button
                   variant="outline"
@@ -568,7 +611,8 @@ export function PublicationAccessPanel({
       <Dialog
         open={!!confirmation}
         onOpenChange={(open) => {
-          if (!open && !mutation.isPending) setConfirmation(null);
+          if (!open && !mutation.isPending && !reconcilePublication.isPending)
+            setConfirmation(null);
         }}
       >
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -608,8 +652,30 @@ export function PublicationAccessPanel({
               </li>
             ))}
           </ul>
-          <FormApiError error={mutation.error} />
-          {mutation.error ? (
+          <MutationFeedback
+            state={
+              mutation.isPending || reconcilePublication.isPending
+                ? "pending"
+                : outcomeUnknown
+                  ? "unknown"
+                  : "idle"
+            }
+            label={
+              reconcilePublication.isPending
+                ? "公開結果を確認中…"
+                : mutation.isPending
+                  ? "公開処理中…"
+                  : outcomeUnknown
+                    ? "公開結果を確認してください。"
+                    : undefined
+            }
+          />
+          <FormApiError
+            error={outcomeUnknown ? reconcilePublication.error : mutation.error}
+          />
+          {outcomeUnknown ? (
+            checkPublication
+          ) : mutation.error ? (
             <Button
               variant="outline"
               onClick={async () => {
@@ -624,13 +690,15 @@ export function PublicationAccessPanel({
           <DialogFooter>
             <Button
               variant="outline"
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || reconcilePublication.isPending}
               onClick={() => setConfirmation(null)}
             >
               戻る
             </Button>
             <Button
-              disabled={mutation.isPending || !fullContentReady}
+              disabled={
+                mutation.isPending || outcomeUnknown || !fullContentReady
+              }
               onClick={() => mutation.mutate()}
             >
               {mutation.isPending ? "処理中…" : "確認した内容を公開する"}
