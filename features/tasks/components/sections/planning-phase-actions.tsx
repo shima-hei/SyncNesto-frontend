@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import {
   FolderPlusIcon,
   PlusIcon,
@@ -13,14 +13,11 @@ import {
   Clock3Icon,
   TimerIcon,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
-import {
-  PlanningCellInput,
-  type CellExit,
-} from "../shared/planning-cell-input";
+import type { CellExit } from "../shared/planning-cell-input";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -59,6 +56,9 @@ import { GANTT_ORDER_ROW, GanttOrderHandle } from "../gantt/gantt-order-handle";
 import { PlanningPlacementDialog } from "./planning-placement-dialog";
 import { PhaseEditor } from "./task-phase-dialog";
 import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
+import { PlanningPhaseNameInput } from "./planning-phase-name-input";
+
+type PhaseEditorKey = number | "new";
 
 export function PlanningPhaseActions({
   active,
@@ -81,7 +81,9 @@ export function PlanningPhaseActions({
 }) {
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
-  const [nameEditor, setNameEditor] = useState<PhaseRead | null | undefined>();
+  const [nameEditors, setNameEditors] = useState<
+    Map<PhaseEditorKey, PhaseRead | null>
+  >(() => new Map());
   const [archiveTarget, setArchiveTarget] = useState<PhaseRead>();
   const [showArchived, setShowArchived] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
@@ -93,10 +95,37 @@ export function PlanningPhaseActions({
   const heading = useRef<HTMLHeadingElement>(null);
   const archiveTrigger = useRef<HTMLButtonElement>(null);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
+  const nameFocus = useRef<{
+    editor: Element | null;
+    key: PhaseEditorKey;
+    next?: number;
+  } | null>(null);
+  const lastOperation = useRef(0);
+  useLayoutEffect(() => {
+    const request = nameFocus.current;
+    if (!request || nameEditors.has(request.key)) return;
+    nameFocus.current = null;
+    const active = document.activeElement;
+    if (active !== document.body && !request.editor?.contains(active)) return;
+    const target = request.next
+      ? document.querySelector<HTMLElement>(
+          `[data-phase-name-editor="${request.next}"] input`,
+        )
+      : request.key === "new"
+        ? createTrigger.current
+        : document.querySelector<HTMLElement>(
+            `[data-rename-phase="${request.key}"]`,
+          );
+    (target ?? heading.current)?.focus({ preventScroll: true });
+  }, [nameEditors]);
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
   const activePhases = allPhases.filter((phase) => !phase.archived_at);
-  const visiblePhases = showArchived ? allPhases : activePhases;
+  const visiblePhases = showArchived
+    ? allPhases
+    : allPhases.filter(
+        (phase) => !phase.archived_at || nameEditors.has(phase.id),
+      );
   const selectedPhaseDetails = allPhases.find(
     (phase) => phase.id === selectedPhase?.phase_id,
   );
@@ -145,30 +174,42 @@ export function PlanningPhaseActions({
         </TableCell>
       </TableRow>
     );
-  const saveName = useMutation({
-    mutationFn: ({ name, phase }: { name: string; phase: PhaseRead | null }) =>
-      phase
-        ? updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, phase.id, {
-            version: phase.version,
-            name,
-          })
-        : createPhaseProjectsProjectIdPhasesPost(projectId, {
-            name,
-            sort_order:
-              allPhases.reduce(
-                (last, row) => Math.max(last, row.sort_order),
-                -1,
-              ) + 1,
-          }),
-    onError: () => invalidateTaskProjectSurfaces(client, projectId),
-    onSuccess: async (phase, { phase: previous }) => {
-      await invalidateTaskProjectSurfaces(client, projectId);
-      if (!previous) setNewPhaseId(phase.id);
+  const announceName = async (
+    phase: PhaseRead,
+    creating: boolean,
+    operation: number,
+    reconciled = false,
+  ) => {
+    await invalidateTaskProjectSurfaces(client, projectId);
+    if (creating) setNewPhaseId(phase.id);
+    if (operation === lastOperation.current) {
       setResult({
-        message: `工程「${phase.name}」を${previous ? "更新" : "追加"}しました。`,
+        message: reconciled
+          ? creating
+            ? `同じ名前の工程「${phase.name}」を確認しました。`
+            : `工程「${phase.name}」の保存を確認しました。`
+          : `工程「${phase.name}」を${creating ? "追加" : "更新"}しました。`,
       });
-    },
-  });
+    }
+  };
+  const saveName = async (name: string, phase: PhaseRead | null) => {
+    const operation = ++lastOperation.current;
+    const saved = phase
+      ? await updatePhaseProjectsProjectIdPhasesPhaseIdPatch(
+          projectId,
+          phase.id,
+          { version: phase.version, name },
+        )
+      : await createPhaseProjectsProjectIdPhasesPost(projectId, {
+          name,
+          sort_order:
+            allPhases.reduce(
+              (last, row) => Math.max(last, row.sort_order),
+              -1,
+            ) + 1,
+        });
+    await announceName(saved, !phase, operation);
+  };
   const canPlace =
     canUpdate &&
     Boolean(phases.data) &&
@@ -176,10 +217,13 @@ export function PlanningPhaseActions({
     Boolean(tasks?.length);
 
   const editName = (phase: PhaseRead | null) => {
-    saveName.reset();
-    setNameEditor(phase);
+    const key = phase?.id ?? "new";
+    setNameEditors((current) =>
+      current.has(key) ? current : new Map(current).set(key, phase),
+    );
   };
   const nameForm = (phase: PhaseRead | null) => {
+    const key = phase?.id ?? "new";
     const adjacent = (backwards: boolean) =>
       phase
         ? visiblePhases[
@@ -188,34 +232,44 @@ export function PlanningPhaseActions({
           ]
         : undefined;
     function exit(how: CellExit) {
+      const editor = document.querySelector(
+        `[data-phase-name-editor="${key}"]`,
+      );
+      const hadFocus =
+        document.activeElement === document.body ||
+        Boolean(editor?.contains(document.activeElement));
       const next =
-        how === "next" || how === "previous"
+        hadFocus && (how === "next" || how === "previous")
           ? adjacent(how === "previous")
           : undefined;
-      setNameEditor(next);
-      if (next || how === "blur") return;
-      requestAnimationFrame(() => {
-        const trigger = phase
-          ? document.querySelector<HTMLElement>(
-              `[data-rename-phase="${phase.id}"]`,
-            )
-          : createTrigger.current;
-        (trigger ?? heading.current)?.focus({ preventScroll: true });
+      if (hadFocus && how !== "blur") {
+        nameFocus.current = { editor, key, next: next?.id };
+      }
+      setNameEditors((current) => {
+        if (current.get(key) !== phase) return current;
+        const remaining = new Map(current);
+        remaining.delete(key);
+        if (next && !remaining.has(next.id)) remaining.set(next.id, next);
+        return remaining;
       });
     }
     return (
-      <PlanningCellInput
-        key={phase?.id ?? "new"}
-        label="工程名"
-        initial={phase?.name ?? ""}
-        required
-        maxLength={100}
-        onTab={(backwards) => Boolean(adjacent(backwards))}
-        onExit={exit}
-        onSave={async (name) => {
-          await saveName.mutateAsync({ name, phase });
-        }}
-      />
+      <div key={key} data-phase-name-editor={key} className="min-w-0 flex-1">
+        <PlanningPhaseNameInput
+          projectId={projectId}
+          phase={phase}
+          existingIds={allPhases.map(({ id }) => id)}
+          onTab={(backwards) => {
+            const next = adjacent(backwards);
+            return Boolean(next && next.id !== selectedPhase?.phase_id);
+          }}
+          onExit={exit}
+          onSave={saveName}
+          onConfirmed={(saved, creating) =>
+            announceName(saved, creating, ++lastOperation.current, true)
+          }
+        />
+      </div>
     );
   };
   return (
@@ -275,7 +329,7 @@ export function PlanningPhaseActions({
               type="button"
               size="sm"
               disabled={
-                !phases.isSuccess || nameEditor !== undefined || order.isPending
+                !phases.isSuccess || nameEditors.has("new") || order.isPending
               }
               onClick={() => editName(null)}
             >
@@ -312,7 +366,7 @@ export function PlanningPhaseActions({
           onRetry={() => void phases.refetch()}
         />
       ) : null}
-      {phases.isSuccess && (
+      {phases.data && (
         <>
           <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
             {[
@@ -421,8 +475,7 @@ export function PlanningPhaseActions({
                                     previous={visiblePhases[index - 1]?.id}
                                     next={visiblePhases[index + 1]?.id}
                                     disabled={
-                                      order.isPending ||
-                                      nameEditor !== undefined
+                                      order.isPending || nameEditors.size > 0
                                     }
                                     save={(move, label, trigger) =>
                                       order.mutate({
@@ -440,8 +493,8 @@ export function PlanningPhaseActions({
                                     className={`size-2.5 shrink-0 rounded-full ${phaseColors[phase.color].className}`}
                                   />
                                 )}
-                                {nameEditor?.id === phase.id ? (
-                                  nameForm(nameEditor)
+                                {nameEditors.get(phase.id) ? (
+                                  nameForm(nameEditors.get(phase.id) ?? phase)
                                 ) : (
                                   <Button
                                     type="button"
@@ -504,6 +557,7 @@ export function PlanningPhaseActions({
                                   variant="outline"
                                   size="icon-xs"
                                   aria-label={phase.name + "の設定"}
+                                  disabled={nameEditors.has(phase.id)}
                                   onClick={(e) => {
                                     detailsTrigger.current = e.currentTarget;
                                     setSelectedPhase({
@@ -521,7 +575,8 @@ export function PlanningPhaseActions({
                                       size="sm"
                                       variant="ghost"
                                       disabled={
-                                        nameEditor !== undefined ||
+                                        nameEditors.has(phase.id) ||
+                                        selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
                                       data-rename-phase={phase.id}
@@ -535,7 +590,7 @@ export function PlanningPhaseActions({
                                       size="sm"
                                       variant="ghost"
                                       disabled={
-                                        nameEditor !== undefined ||
+                                        nameEditors.has(phase.id) ||
                                         order.isPending
                                       }
                                       aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
@@ -558,7 +613,7 @@ export function PlanningPhaseActions({
                         </Fragment>
                       );
                     })}
-                    {nameEditor === null && (
+                    {nameEditors.has("new") && (
                       <TableRow>
                         <TableCell colSpan={7}>{nameForm(null)}</TableCell>
                       </TableRow>
@@ -641,7 +696,7 @@ export function PlanningPhaseActions({
               size="sm"
               className="self-start"
               aria-pressed={showArchived}
-              disabled={Boolean(nameEditor) || order.isPending}
+              disabled={nameEditors.size > 0 || order.isPending}
               onClick={() => setShowArchived(!showArchived)}
             >
               アーカイブ済みも表示
@@ -696,6 +751,7 @@ export function PlanningPhaseActions({
             (canPlace ? placementTrigger : createTrigger).current?.focus();
           }}
           onSaved={(task, destination) => {
+            lastOperation.current++;
             setResult({
               message: `「${task.title}」の所属を「${destination.label}」に変更しました。`,
               task,
