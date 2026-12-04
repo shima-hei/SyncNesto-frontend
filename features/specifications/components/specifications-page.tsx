@@ -159,7 +159,10 @@ import {
   DesignInspectorContent,
   DesignInspectorPane,
 } from "./workspace/design-inspector-shell";
-import { DatabaseInspectorReview } from "./workspace/database-inspector-review";
+import {
+  DatabaseInspectorReview,
+  DatabaseInspectorReviewLabel,
+} from "./workspace/database-inspector-review";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DesignOverview } from "./workspace/design-overview";
 import { DesignReviewRequestDialog } from "./workspace/design-review-requests";
@@ -2583,7 +2586,12 @@ function DesignBrowser({
                   <TabsTrigger value="relations">
                     関連 ({edgesForInspector.length})
                   </TabsTrigger>
-                  <TabsTrigger value="review">指摘</TabsTrigger>
+                  <TabsTrigger value="review">
+                    <DatabaseInspectorReviewLabel
+                      projectId={projectId}
+                      id={active.id}
+                    />
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
             </>

@@ -4,13 +4,29 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { readSpecification } from "../../lib/api";
+import { readReviewThreadCount, readSpecification } from "../../lib/api";
 import {
   specificationKeys,
   type DesignReviewTarget,
 } from "../../lib/specification";
 import { SpecificationReview } from "../specification-review";
 import { detailsTab } from "./design-details";
+
+export function DatabaseInspectorReviewLabel({
+  projectId,
+  id,
+}: {
+  projectId: number;
+  id: number;
+}) {
+  const count = useQuery({
+    queryKey: [...specificationKeys.detail(projectId, id), "comments", "count"],
+    queryFn: ({ signal }) => readReviewThreadCount(projectId, id, signal),
+    retry: false,
+    staleTime: 30_000,
+  });
+  return count.data === undefined ? "指摘" : `指摘 (${count.data})`;
+}
 
 export function DatabaseInspectorReview({
   projectId,
