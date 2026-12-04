@@ -451,9 +451,13 @@ function DesignBrowser({
     "overview" | "relations" | "review"
   >("overview");
   const [inspectorReviewDirty, setInspectorReviewDirty] = useState(false);
+  const [connectionDirty, setConnectionDirty] = useState(false);
   function allowInspectorDeparture() {
     return (
-      !inspectorReviewDirty || window.confirm("入力中の指摘を破棄しますか？")
+      !connectionSaving &&
+      (!inspectorReviewDirty ||
+        window.confirm("入力中の指摘を破棄しますか？")) &&
+      (!connectionDirty || window.confirm("編集中の接続を破棄しますか？"))
     );
   }
   const relationReturn = useRef<{
@@ -893,12 +897,7 @@ function DesignBrowser({
     );
   });
   const openEdge = (item: DesignEdge) => {
-    if (
-      !allowInspectorDeparture() ||
-      connectionSaving ||
-      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
-    )
-      return;
+    if (!allowInspectorDeparture()) return;
     const focus =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -931,12 +930,7 @@ function DesignBrowser({
       )?.focus({ preventScroll: true });
     });
   }
-  function inspectorBack() {
-    if (
-      connectionSaving ||
-      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
-    )
-      return;
+  function restoreInspector() {
     const previous = relationReturn.current;
     relationReturn.current = undefined;
     setEdge(undefined);
@@ -958,7 +952,7 @@ function DesignBrowser({
     });
   }
   function beginDatabaseConnection(targetId?: number) {
-    if (connectionSaving || !allowInspectorDeparture()) return;
+    if (!allowInspectorDeparture()) return;
     const trigger =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -976,12 +970,7 @@ function DesignBrowser({
     setNewConnection({ targetId, request: connectionRequest.current });
   }
   function closeInspector() {
-    if (
-      !allowInspectorDeparture() ||
-      connectionSaving ||
-      (newConnection && !window.confirm("編集中の接続を破棄しますか？"))
-    )
-      return;
+    if (!allowInspectorDeparture()) return;
     setNewConnection(undefined);
     setRight(false);
     focusDiagramOrigin(inspectorEnter.current);
@@ -1918,13 +1907,10 @@ function DesignBrowser({
             onClick={() => {
               if (
                 (current && !detailId && !apiId) ||
-                connectionSaving ||
                 !allowInspectorDeparture() ||
                 inlineGuard.current?.() === false ||
                 batchGuard.current?.() === false ||
-                !allowCreateDeparture() ||
-                (newConnection &&
-                  !window.confirm("編集中の接続を破棄しますか？"))
+                !allowCreateDeparture()
               )
                 return;
               setBatchCreate(null);
@@ -2470,6 +2456,7 @@ function DesignBrowser({
               setSummaryRelation(undefined);
               setSelected(new Set());
               setEdge(undefined);
+              setNewConnection(undefined);
               setBrowser(
                 {
                   group: "",
@@ -2526,7 +2513,9 @@ function DesignBrowser({
                 size="icon-sm"
                 variant="ghost"
                 aria-label="設計プロパティに戻る"
-                onClick={inspectorBack}
+                onClick={() => {
+                  if (allowInspectorDeparture()) restoreInspector();
+                }}
                 disabled={connectionSaving}
               >
                 <ArrowLeftIcon />
@@ -2687,13 +2676,10 @@ function DesignBrowser({
                   canEdit={canEdit}
                   onSave={async () => {
                     await refresh();
-                    setNewConnection((current) =>
-                      current?.request === newConnection?.request
-                        ? undefined
-                        : current,
-                    );
+                    restoreInspector();
                   }}
                   onConnectionSaving={setConnectionSaving}
+                  onConnectionDirty={setConnectionDirty}
                   onStartConnection={beginDatabaseConnection}
                   edge={edge}
                   newConnection={newConnection}
@@ -3280,7 +3266,7 @@ function DesignBrowser({
                           : newConnection
                             ? undefined
                             : () => {
-                                if (connectionSaving) return;
+                                if (!allowInspectorDeparture()) return;
                                 setSelected(new Set());
                                 setEdge(undefined);
                                 setBrowser({ table: "", scope: "" });
@@ -4296,6 +4282,7 @@ function NodeInspector({
   edge,
   newConnection,
   onConnectionSaving,
+  onConnectionDirty,
 }: {
   detailHref: string;
   projectId: number;
@@ -4313,6 +4300,7 @@ function NodeInspector({
   edge?: DesignEdge;
   newConnection?: { targetId?: number };
   onConnectionSaving: (saving: boolean) => void;
+  onConnectionDirty: (dirty: boolean) => void;
 }) {
   const [target, setTarget] = useState(
     (edge?.target_id ?? newConnection?.targetId)?.toString() ?? "",
@@ -4343,6 +4331,18 @@ function NodeInspector({
     useState<DatabaseRelationship["cardinality"]>();
   const [optional, setOptional] = useState<boolean>();
   const [logicalDescription, setLogicalDescription] = useState<string>();
+  const connectionDirty =
+    target !==
+      ((edge?.target_id ?? newConnection?.targetId)?.toString() ?? "") ||
+    name !== (edge?.name ?? "") ||
+    physical !== undefined ||
+    cardinality !== undefined ||
+    optional !== undefined ||
+    logicalDescription !== undefined;
+  useEffect(() => {
+    onConnectionDirty(connectionDirty);
+    return () => onConnectionDirty(false);
+  }, [connectionDirty, onConnectionDirty]);
   const search = useDeferredValue(targetSearch.trim());
   const screen = useQuery({
     queryKey: specificationKeys.detail(projectId, node.id),

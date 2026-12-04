@@ -403,6 +403,7 @@ function CollectionNodes({
           sort="none"
           groups={groups}
           kind={kind}
+          preferIdentifier={kind === "database"}
         />
       ) : (
         <p className="p-1 text-xs text-muted-foreground">
