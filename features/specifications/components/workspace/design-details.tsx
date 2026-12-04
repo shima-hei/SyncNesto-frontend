@@ -291,8 +291,14 @@ export function DesignDetails({
     );
   }
   if (isBasic) {
+    const focusTable = content.type === "database" && focusPath === "content";
     return (
-      <section className="grid min-w-0 max-w-4xl gap-4 sm:grid-cols-2">
+      <section
+        className="grid min-w-0 max-w-4xl gap-4 sm:grid-cols-2"
+        id={focusTable ? reviewElementId("content") : undefined}
+        tabIndex={focusTable ? -1 : undefined}
+        aria-label={focusTable ? "テーブル全体" : undefined}
+      >
         {title(
           content.type === "screen"
             ? "画面名"

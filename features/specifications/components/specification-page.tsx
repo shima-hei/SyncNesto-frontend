@@ -858,7 +858,13 @@ function DesignEditor({
       tab={section}
       readOnly={readOnly}
       canRegisterParts={canRegisterParts}
-      focusPath={editingLayout ? layoutFocus : focused}
+      focusPath={
+        editingLayout
+          ? layoutFocus
+          : supplementary === "history"
+            ? undefined
+            : focused
+      }
       startLayout={editingLayout ? layoutMode?.kind : undefined}
       layoutOnly={editingLayout}
       selectedPreviewField={tab === "spec" ? selectedPreviewField : undefined}
@@ -2001,17 +2007,20 @@ function DesignHistory({
     retry: false,
   });
   const past = fixed.data?.snapshot as unknown as DesignSnapshot | undefined;
+  const history = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!past || !focusPath) return;
     const frame = requestAnimationFrame(() => {
-      const anchor = document.getElementById(reviewElementId(focusPath));
+      const anchor = history.current?.querySelector<HTMLElement>(
+        `#${CSS.escape(reviewElementId(focusPath))}`,
+      );
       anchor?.scrollIntoView({ block: "center" });
       anchor?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [focusPath, past, tab]);
   return (
-    <section className="space-y-3">
+    <section ref={history} className="space-y-3">
       {revisions.isPending && <p role="status">版履歴を読み込み中…</p>}
       <FormApiError error={revisions.error ?? fixed.error} />
       <div className="flex flex-wrap gap-2">
