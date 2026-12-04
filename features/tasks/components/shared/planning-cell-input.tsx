@@ -26,6 +26,7 @@ export function PlanningCellInput({
   onExit,
   onTab,
   onReconcile,
+  restoredValue,
 }: {
   initial: string;
   label: string;
@@ -36,22 +37,26 @@ export function PlanningCellInput({
   onExit: (exit: CellExit) => void;
   onTab?: (backwards: boolean) => boolean;
   onReconcile?: (attemptedValue: string) => Promise<CellSaveReconciliation>;
+  restoredValue?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
-  const [value, setValue] = useState(initial);
+  const [value, setValue] = useState(restoredValue ?? initial);
   const [pending, setPending] = useState(false);
   const [invalid, setInvalid] = useState(false);
-  const [saveRejected, setSaveRejected] = useState(false);
+  const [saveRejected, setSaveRejected] = useState(restoredValue !== undefined);
   const [readOnly, setReadOnly] = useState(false);
-  const [recovery, setRecovery] = useState<"unknown" | "conflict" | null>(null);
+  const [recovery, setRecovery] = useState<"unknown" | "conflict" | null>(
+    restoredValue === undefined ? null : "unknown",
+  );
   const [currentValue, setCurrentValue] = useState<string>();
   const [message, setMessage] = useState<string>();
   useEffect(() => {
+    if (restoredValue !== undefined) return;
     const field = input.current;
     field?.focus({ preventScroll: numeric });
     field?.select();
-  }, [numeric]);
+  }, [numeric, restoredValue]);
   async function finish(exit: CellExit) {
     if (
       locked.current ||

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   FolderPlusIcon,
   PlusIcon,
@@ -51,6 +51,10 @@ import {
 import { measureNote, measureValue } from "./effort-controls";
 import styles from "./effort-workspace.module.css";
 import { formatEstimateHours } from "../../lib/task-effort";
+import {
+  readPhaseNameSaves,
+  type PhaseNameSave,
+} from "../../lib/phase-name-save";
 import { phaseColors } from "../../lib/phase-colors";
 import { GANTT_ORDER_ROW, GanttOrderHandle } from "../gantt/gantt-order-handle";
 import { PlanningPlacementDialog } from "./planning-placement-dialog";
@@ -59,10 +63,15 @@ import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
 import { PlanningPhaseNameInput } from "./planning-phase-name-input";
 
 type PhaseEditorKey = number | "new";
+type PhaseNameEditor = {
+  phase: PhaseRead | null;
+  restoredSave?: PhaseNameSave;
+};
 
 export function PlanningPhaseActions({
   active,
   projectId,
+  userId,
   phases,
   tasks,
   canManage,
@@ -72,6 +81,7 @@ export function PlanningPhaseActions({
 }: {
   active: boolean;
   projectId: number;
+  userId?: number;
   phases: ReturnType<typeof usePlanningPhases>;
   tasks: TaskRead[] | undefined;
   canManage: boolean;
@@ -82,7 +92,7 @@ export function PlanningPhaseActions({
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
   const [nameEditors, setNameEditors] = useState<
-    Map<PhaseEditorKey, PhaseRead | null>
+    Map<PhaseEditorKey, PhaseNameEditor>
   >(() => new Map());
   const [archiveTarget, setArchiveTarget] = useState<PhaseRead>();
   const [showArchived, setShowArchived] = useState(false);
@@ -95,12 +105,44 @@ export function PlanningPhaseActions({
   const heading = useRef<HTMLHeadingElement>(null);
   const archiveTrigger = useRef<HTMLButtonElement>(null);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
+  const restoredKey = useRef<string | undefined>(undefined);
   const nameFocus = useRef<{
     editor: Element | null;
     key: PhaseEditorKey;
     next?: number;
   } | null>(null);
   const lastOperation = useRef(0);
+  const storageKey =
+    canManage && userId !== undefined
+      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
+      : undefined;
+  const loadedPhases = phases.data;
+  useEffect(() => {
+    if (
+      !active ||
+      !storageKey ||
+      !loadedPhases ||
+      restoredKey.current === storageKey
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      restoredKey.current = storageKey;
+      const saves = readPhaseNameSaves(storageKey);
+      if (!saves.length) return;
+      setNameEditors((current) => {
+        const editors = new Map(current);
+        for (const save of saves) {
+          const key = save.phaseId ?? "new";
+          const phase = loadedPhases.find((item) => item.id === save.phaseId);
+          if (!editors.has(key) && (phase || save.phaseId === null)) {
+            editors.set(key, { phase: phase ?? null, restoredSave: save });
+          }
+        }
+        return editors;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, loadedPhases, storageKey]);
   useLayoutEffect(() => {
     const request = nameFocus.current;
     if (!request || nameEditors.has(request.key)) return;
@@ -120,6 +162,7 @@ export function PlanningPhaseActions({
   }, [nameEditors]);
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
+  const newNameEditor = nameEditors.get("new");
   const activePhases = allPhases.filter((phase) => !phase.archived_at);
   const visiblePhases = showArchived
     ? allPhases
@@ -219,10 +262,11 @@ export function PlanningPhaseActions({
   const editName = (phase: PhaseRead | null) => {
     const key = phase?.id ?? "new";
     setNameEditors((current) =>
-      current.has(key) ? current : new Map(current).set(key, phase),
+      current.has(key) ? current : new Map(current).set(key, { phase }),
     );
   };
-  const nameForm = (phase: PhaseRead | null) => {
+  const nameForm = (edit: PhaseNameEditor) => {
+    const { phase, restoredSave } = edit;
     const key = phase?.id ?? "new";
     const adjacent = (backwards: boolean) =>
       phase
@@ -246,10 +290,11 @@ export function PlanningPhaseActions({
         nameFocus.current = { editor, key, next: next?.id };
       }
       setNameEditors((current) => {
-        if (current.get(key) !== phase) return current;
+        if (current.get(key) !== edit) return current;
         const remaining = new Map(current);
         remaining.delete(key);
-        if (next && !remaining.has(next.id)) remaining.set(next.id, next);
+        if (next && !remaining.has(next.id))
+          remaining.set(next.id, { phase: next });
         return remaining;
       });
     }
@@ -259,6 +304,8 @@ export function PlanningPhaseActions({
           projectId={projectId}
           phase={phase}
           existingIds={allPhases.map(({ id }) => id)}
+          storageKey={storageKey}
+          restoredSave={restoredSave}
           onTab={(backwards) => {
             const next = adjacent(backwards);
             return Boolean(next && next.id !== selectedPhase?.phase_id);
@@ -456,6 +503,7 @@ export function PlanningPhaseActions({
                   </TableHeader>
                   <TableBody>
                     {visiblePhases.map((phase, index) => {
+                      const nameEditor = nameEditors.get(phase.id);
                       const key = String(phase.id);
                       const members = groups.get(key) ?? [];
                       return (
@@ -493,8 +541,8 @@ export function PlanningPhaseActions({
                                     className={`size-2.5 shrink-0 rounded-full ${phaseColors[phase.color].className}`}
                                   />
                                 )}
-                                {nameEditors.get(phase.id) ? (
-                                  nameForm(nameEditors.get(phase.id) ?? phase)
+                                {nameEditor ? (
+                                  nameForm(nameEditor)
                                 ) : (
                                   <Button
                                     type="button"
@@ -613,9 +661,11 @@ export function PlanningPhaseActions({
                         </Fragment>
                       );
                     })}
-                    {nameEditors.has("new") && (
+                    {newNameEditor && (
                       <TableRow>
-                        <TableCell colSpan={7}>{nameForm(null)}</TableCell>
+                        <TableCell colSpan={7}>
+                          {nameForm(newNameEditor)}
+                        </TableCell>
                       </TableRow>
                     )}
                     {(
