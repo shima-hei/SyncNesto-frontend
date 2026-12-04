@@ -397,7 +397,7 @@ export function TaskEstimateWorkbench({
               ]),
             ]}
           />
-          {canUpdate && (
+          {(canUpdate || sheet.needsCheck) && (
             <>
               {sheet.canFill && (
                 <Button
@@ -409,7 +409,7 @@ export function TaskEstimateWorkbench({
                   先頭行を範囲に適用
                 </Button>
               )}
-              {!!sheet.count && (
+              {canUpdate && !!sheet.count && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -420,7 +420,7 @@ export function TaskEstimateWorkbench({
                       }
                     })
                   }
-                  disabled={sheet.pending}
+                  disabled={!sheet.canDiscard}
                 >
                   変更を破棄
                 </Button>
@@ -428,27 +428,47 @@ export function TaskEstimateWorkbench({
               <Button
                 ref={saveWorksheet}
                 size="sm"
-                aria-disabled={!sheet.count || sheet.pending || undefined}
+                aria-disabled={
+                  (sheet.needsCheck ? sheet.checking : !sheet.canSave) ||
+                  undefined
+                }
                 tabIndex={sheet.count ? undefined : -1}
                 className="aria-disabled:opacity-50"
-                onClick={() => void sheet.save()}
+                onClick={() =>
+                  void (sheet.needsCheck ? sheet.checkSave() : sheet.save())
+                }
+                onKeyDown={(event) => {
+                  if (
+                    event.repeat &&
+                    (event.key === "Enter" || event.key === " ")
+                  )
+                    event.preventDefault();
+                }}
               >
-                変更を保存{sheet.count ? " (" + sheet.count + ")" : ""}
+                {sheet.needsCheck
+                  ? sheet.checking
+                    ? "確認中…"
+                    : "保存結果を確認"
+                  : `変更を保存${sheet.count ? ` (${sheet.count})` : ""}`}
               </Button>
             </>
           )}
         </div>
       </GridToolbar>
-      <div className="text-xs text-muted-foreground">
+      <div className="text-xs text-muted-foreground [&>span]:max-w-full [&>span]:whitespace-normal">
         <MutationFeedback
-          state={sheet.pending ? "pending" : sheet.count ? "dirty" : "success"}
+          state={sheet.status}
           label={
-            sheet.pending
-              ? undefined
-              : sheet.feedback ||
-                (sheet.count
-                  ? `${sheet.count}件の変更を編集中`
-                  : "保存済みの見積を表示")
+            sheet.checking
+              ? "保存結果を確認中…"
+              : sheet.pending
+                ? undefined
+                : sheet.feedback ||
+                  (sheet.needsCheck
+                    ? "保存結果を確認してください。入力を保持しています。"
+                    : sheet.count
+                      ? `${sheet.count}件の変更を編集中`
+                      : "保存済みの見積を表示")
           }
         />
       </div>

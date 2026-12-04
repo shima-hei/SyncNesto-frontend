@@ -14,6 +14,7 @@ import { getAdjacentGridCell } from "@/lib/tables/grid-geometry";
 import type { Measure } from "../lib/effort-workspace";
 import { ApiError } from "@/lib/api/error";
 import {
+  getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet,
   getGetTaskEstimateTasksTaskIdEstimateGetQueryKey,
   updateEstimateWorksheetProjectsProjectIdEstimateWorksheetPatch,
 } from "@/lib/api/generated/task-estimates/task-estimates";
@@ -24,6 +25,11 @@ import {
   type CellAddress,
 } from "../lib/estimate-worksheet-range";
 import { invalidateTaskProjectSurfaces } from "../lib/task-cache";
+import {
+  mutationFailure,
+  type MutationState,
+} from "@/components/shared/forms/mutation-feedback";
+import { useWorksheetSaveAttempt } from "./use-worksheet-save-attempt";
 
 import {
   draftError,
@@ -32,7 +38,9 @@ import {
   sheetLabels,
   startingValues,
   worksheetChange,
+  worksheetSaveResult,
   type SheetDraft,
+  type SheetDrafts,
   type SheetField,
   type SheetMethod,
 } from "../lib/estimate-worksheet";
@@ -58,7 +66,9 @@ export function useEstimateWorksheet(
   measures: readonly Measure[],
 ) {
   const client = useQueryClient();
-  const [drafts, setDrafts] = useState<Record<number, SheetDraft>>({});
+  const [localDrafts, setDrafts] = useState<SheetDrafts>({});
+  const { attempt, remember, actorId } = useWorksheetSaveAttempt(projectId);
+  const drafts = attempt ?? localDrafts;
   const [selection, select] = useState<{
     anchor: GridCell;
     end: GridCell;
@@ -68,6 +78,10 @@ export function useEstimateWorksheet(
     initial: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [failure, setFailure] = useState<MutationState>();
+  const blocked = failure === "conflict" || failure === "readonly";
+  const canEdit = writable && !attempt && !blocked;
   const [pastePreview, setPastePreview] = useState<{
     scope: string;
     changes: WorksheetPreviewRow[];
@@ -121,7 +135,7 @@ export function useEstimateWorksheet(
     return { base, values: startingValues(base, method), title: task.title };
   }
   function update(changes: WorksheetChange[]) {
-    if (!writable || lock.current) return;
+    if (!canEdit || lock.current) return;
     if (
       changes.some(({ cell }) => cell.id === detailId) &&
       document.querySelector(
@@ -156,6 +170,7 @@ export function useEstimateWorksheet(
       );
     setDrafts(next);
     setFeedback("");
+    setFailure(undefined);
   }
   function selectCell(cell: GridCell, extend = false) {
     select((old) => ({
@@ -209,7 +224,7 @@ export function useEstimateWorksheet(
   }
   function begin(cell: CellAddress, initial = read(cell)) {
     selectCell(cell);
-    if (writable && !lock.current) setEditor({ cell, initial });
+    if (canEdit && !lock.current) setEditor({ cell, initial });
   }
   const [conversion, setConversion] = useState<SheetDraft | null>(null);
   function convert(task: TaskRead) {
@@ -217,7 +232,7 @@ export function useEstimateWorksheet(
     if (
       task.estimated_basis !== "own" ||
       !base?.current.method ||
-      !writable ||
+      !canEdit ||
       lock.current
     )
       return;
@@ -232,7 +247,7 @@ export function useEstimateWorksheet(
     });
   }
   function confirmConversion() {
-    if (!conversion || !writable || lock.current) return;
+    if (!conversion || !canEdit || lock.current) return;
     if (
       conversion.base.task_id === detailId &&
       document.querySelector(
@@ -313,7 +328,7 @@ export function useEstimateWorksheet(
       const { changes } = pastePreview;
       if (
         pastePreview.scope !== pasteScope ||
-        !writable ||
+        !canEdit ||
         changes.some(
           ({ cell, previous, version }) =>
             byId.get(cell.id)?.version !== version ||
@@ -361,6 +376,7 @@ export function useEstimateWorksheet(
     e.preventDefault();
   }
   const canFill =
+    canEdit &&
     !!range &&
     range.top !== range.bottom &&
     gridFields.slice(range.left, range.right + 1).every(isInputField);
@@ -511,7 +527,7 @@ export function useEstimateWorksheet(
     if (
       !editing &&
       (e.key.length === 1 || e.key === "Delete" || e.key === "Backspace") &&
-      writable &&
+      canEdit &&
       draftFor(cell.id)
     ) {
       e.preventDefault();
@@ -537,7 +553,7 @@ export function useEstimateWorksheet(
         value={draft?.values[field] ?? ""}
         placeholder="未入力"
         autoComplete="off"
-        readOnly={!editing || pending || !writable}
+        readOnly={!editing || pending || !canEdit}
         disabled={!draft || pending}
         onFocus={() => {
           if (!internalFocus.current) selectCell(cell);
@@ -551,7 +567,7 @@ export function useEstimateWorksheet(
           }
         }}
         onClick={(e) => {
-          if (!e.shiftKey && writable && !editing) {
+          if (!e.shiftKey && canEdit && !editing) {
             begin(cell);
             e.currentTarget.select();
           }
@@ -568,7 +584,7 @@ export function useEstimateWorksheet(
         onCopy={(e) => copy(e, cell)}
         onPaste={(e) => {
           if (
-            !writable ||
+            !canEdit ||
             pending ||
             editing ||
             !e.clipboardData.types.includes("text/plain")
@@ -587,6 +603,7 @@ export function useEstimateWorksheet(
   async function discard(onConfirm: () => void) {
     if (
       lock.current ||
+      attempt ||
       (count &&
         !window.confirm(
           "一覧の未保存の見積を破棄して、保存済みの値を読み直しますか？",
@@ -597,10 +614,66 @@ export function useEstimateWorksheet(
     setEditor(null);
     setDrafts({});
     setFeedback("");
+    setFailure(undefined);
     await invalidateTaskProjectSurfaces(client, projectId);
   }
+  async function refreshSavedRows(saved: SheetDraft[]) {
+    await Promise.all([
+      invalidateTaskProjectSurfaces(client, projectId),
+      ...saved.map(({ base }) =>
+        client.invalidateQueries({
+          queryKey: getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(
+            base.task_id,
+          ),
+        }),
+      ),
+    ]);
+    setFeedback(`${saved.length}件の見積を保存しました。`);
+  }
+
+  function showConflict() {
+    setFailure("conflict");
+    setFeedback(
+      "他の更新と競合しました。入力をコピーしてから「変更を破棄」で最新版を読み直してください。",
+    );
+  }
+
+  async function checkSave() {
+    if (!attempt || lock.current) return;
+    lock.current = true;
+    setChecking(true);
+    const submitted = Object.values(attempt);
+    try {
+      const latest =
+        await getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
+          projectId,
+          { task_ids: submitted.map(({ base }) => base.task_id) },
+          { cache: "no-store" },
+        );
+      const result = worksheetSaveResult(submitted, latest, actorId);
+      setDrafts(result === "saved" ? {} : attempt);
+      remember(null);
+      if (result === "saved") {
+        setFailure(undefined);
+        await refreshSavedRows(submitted);
+      } else if (result === "unchanged") {
+        setFailure(undefined);
+        setFeedback("見積はまだ反映されていません。入力を保持しています。");
+      } else {
+        showConflict();
+      }
+    } catch {
+      setFeedback(
+        "保存結果を読み取れませんでした。接続を確認して、もう一度照合してください。",
+      );
+    } finally {
+      lock.current = false;
+      setChecking(false);
+    }
+  }
+
   async function save() {
-    if (!writable || !count || lock.current) return;
+    if (!canEdit || !count || lock.current) return;
     for (const d of entries) {
       const reason = draftError(d.values);
       if (reason) {
@@ -611,32 +684,33 @@ export function useEstimateWorksheet(
     lock.current = true;
     setPending(true);
     setEditor(null);
+    setPastePreview(undefined);
+    setConversion(null);
     setFeedback("");
+    setFailure(undefined);
+    remember(drafts);
     try {
       await updateEstimateWorksheetProjectsProjectIdEstimateWorksheetPatch(
         projectId,
         { rows: entries.map(worksheetChange) },
       );
+      remember(null);
       setDrafts({});
-      await Promise.all([
-        invalidateTaskProjectSurfaces(client, projectId),
-        ...entries.map((d) =>
-          client.invalidateQueries({
-            queryKey: getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(
-              d.base.task_id,
-            ),
-          }),
-        ),
-      ]);
-      setFeedback(count + "件の見積を保存しました。");
+      await refreshSavedRows(entries);
     } catch (e) {
-      const text =
-        e instanceof ApiError && e.status === 409
-          ? "他の更新と競合しました。入力をコピーしてから「変更を破棄」で最新版を読み直してください。"
-          : e instanceof ApiError && e.status === 403
-            ? "保存する権限がありません。入力は表に残っています。"
-            : "保存を確認できませんでした。入力を保持しています。接続を確認して再試行してください。";
-      setFeedback(text);
+      const state = mutationFailure(e);
+      if (state !== "unknown") remember(null);
+      if (state === "conflict") {
+        showConflict();
+      } else if (e instanceof ApiError && e.status === 403) {
+        setFailure("readonly");
+        setFeedback("保存する権限がありません。入力は表に残っています。");
+      } else if (state === "error") {
+        setFailure("error");
+        setFeedback("見積を保存できませんでした。入力を見直してください。");
+      } else {
+        setFeedback("保存結果を確認してください。入力を保持しています。");
+      }
     } finally {
       lock.current = false;
       setPending(false);
@@ -657,9 +731,20 @@ export function useEstimateWorksheet(
     byId,
     fields,
     save,
+    checkSave,
     discard,
     count,
-    pending,
+    pending: pending || checking,
+    checking,
+    needsCheck: !pending && !!attempt,
+    canSave: canEdit && !pending && !!count,
+    canDiscard: !attempt && !pending,
+    status:
+      pending || checking
+        ? "pending"
+        : attempt
+          ? "unknown"
+          : (failure ?? (count ? "dirty" : "success")),
     feedback,
     fillDown,
     canFill,
