@@ -717,6 +717,46 @@ export function DesignCanvas({
     connections.length,
     obstacles,
   ]);
+  const databaseEdgeElements = useMemo(
+    () =>
+      databasePaths.map(({ edge, path }) => {
+        const active = selectedEdge && edgeKey(selectedEdge) === edgeKey(edge);
+        const related =
+          selected.has(edge.source_id) || selected.has(edge.target_id);
+        return (
+          <g
+            key={edgeKey(edge)}
+            className={cn(
+              active && "text-primary",
+              !active && selected.size > 0 && !related && "opacity-20",
+            )}
+          >
+            <title>{edge.name}</title>
+            <path
+              data-db-edge-id={edge.id}
+              d={path}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={active ? 3 : related ? 2 : 1.3}
+              strokeDasharray={edge.kind === "logical" ? "5 4" : undefined}
+              markerEnd={`url(#${markerId})`}
+            />
+            <path
+              d={path}
+              fill="none"
+              stroke="transparent"
+              strokeWidth={10}
+              className="pointer-events-auto cursor-pointer"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdge(edge);
+              }}
+            />
+          </g>
+        );
+      }),
+    [databasePaths, markerId, onEdge, selected, selectedEdge],
+  );
   const routes = useMemo(() => {
     if (!screenDiagram) return [];
     const occupied: RouteSegment[] = [];
@@ -1851,45 +1891,7 @@ export function DesignCanvas({
                   </g>
                 );
               })}
-              {databasePaths.map(({ edge, path }) => {
-                const active =
-                  selectedEdge && edgeKey(selectedEdge) === edgeKey(edge);
-                const related =
-                  selected.has(edge.source_id) || selected.has(edge.target_id);
-                return (
-                  <g
-                    key={edgeKey(edge)}
-                    className={cn(
-                      active && "text-primary",
-                      !active && selected.size > 0 && !related && "opacity-20",
-                    )}
-                  >
-                    <title>{edge.name}</title>
-                    <path
-                      data-db-edge-id={edge.id}
-                      d={path}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={active ? 3 : related ? 2 : 1.3}
-                      strokeDasharray={
-                        edge.kind === "logical" ? "5 4" : undefined
-                      }
-                      markerEnd={`url(#${markerId})`}
-                    />
-                    <path
-                      d={path}
-                      fill="none"
-                      stroke="transparent"
-                      strokeWidth={10}
-                      className="pointer-events-auto cursor-pointer"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onEdge(edge);
-                      }}
-                    />
-                  </g>
-                );
-              })}
+              {databaseEdgeElements}
               {previewPath && (
                 <path
                   d={polylinePath(previewPath)}
