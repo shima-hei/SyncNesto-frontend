@@ -18,7 +18,10 @@ import type { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
 import { TASK_STATUS_OPTIONS } from "../../constants/task-options";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useProjectBoards } from "../../hooks/use-project-boards";
-import { useUpdateTaskStatus } from "../../hooks/use-update-task-status";
+import {
+  useUpdateTaskStatus,
+  type TaskBoardPlacement,
+} from "../../hooks/use-update-task-status";
 import {
   type BoardSwimlane,
   getBoardStatusClassName,
@@ -38,6 +41,7 @@ type TasksBoardSectionProps = {
   displayFields: TaskBoardDisplayFields;
   canUpdate: boolean;
   canAppendToColumn: boolean;
+  canPlaceCards: boolean;
   swimlane: BoardSwimlane;
   isCompletedCollapsed: boolean;
   onBrowseChildren: (taskId: number) => void;
@@ -51,6 +55,7 @@ export function TasksBoardSection({
   displayFields,
   canUpdate,
   canAppendToColumn,
+  canPlaceCards,
   swimlane,
   isCompletedCollapsed,
   onBrowseChildren,
@@ -92,11 +97,12 @@ export function TasksBoardSection({
     task: TaskRead,
     status: string,
     restoreFocus = false,
+    placement?: TaskBoardPlacement,
   ) => {
     if (
       !canUpdate ||
       movingTask.current !== undefined ||
-      task.status === status ||
+      (!placement && task.status === status) ||
       moveResults[task.id] === "unknown" ||
       moveResults[task.id] === "conflict"
     )
@@ -117,12 +123,14 @@ export function TasksBoardSection({
       const saved = await updateTaskStatus(
         task,
         status,
-        rankKnown
-          ? {
-              boardId: defaultBoard?.id,
-              sortOrder: getNextTaskBoardSortOrder(tasks, status),
-            }
-          : {},
+        placement
+          ? { placement }
+          : rankKnown
+            ? {
+                boardId: defaultBoard?.id,
+                sortOrder: getNextTaskBoardSortOrder(tasks, status),
+              }
+            : {},
       );
       if (saved.status === status) {
         setMoveResults((current) => ({ ...current, [task.id]: "success" }));
@@ -172,7 +180,26 @@ export function TasksBoardSection({
       Number(event.dataTransfer.getData("text/plain")),
     );
 
-    if (task) void moveTask(task, status).catch(() => undefined);
+    if (!task) return;
+    let placement: TaskBoardPlacement | undefined;
+    if (canPlaceCards && swimlane === "none") {
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>("[data-board-rank-id]")
+          : null;
+      if (target) {
+        const anchorTaskId = Number(target.dataset.boardRankId);
+        if (task.id === anchorTaskId) return;
+        const bounds = target.getBoundingClientRect();
+        placement = {
+          anchorTaskId,
+          afterAnchor: event.clientY > bounds.top + bounds.height / 2,
+        };
+      } else if (canAppendToColumn) {
+        placement = {};
+      }
+    }
+    void moveTask(task, status, false, placement).catch(() => undefined);
   };
 
   return (
@@ -258,7 +285,7 @@ export function TasksBoardSection({
                         onDrop={(event) => handleDrop(event, status.value)}
                       >
                         {columnTasks.length ? (
-                          columnTasks.map((task) => (
+                          columnTasks.map((task, index) => (
                             <TaskBoardCard
                               key={task.id}
                               projectId={projectId}
@@ -300,6 +327,41 @@ export function TasksBoardSection({
                               }
                               onMove={(targetStatus) =>
                                 moveTask(task, targetStatus, true)
+                              }
+                              reorder={
+                                canPlaceCards && swimlane === "none"
+                                  ? [
+                                      {
+                                        anchor: columnTasks[index - 1],
+                                        label: "1つ上へ",
+                                        afterAnchor: false,
+                                      },
+                                      {
+                                        anchor: columnTasks[index + 1],
+                                        label: "1つ下へ",
+                                        afterAnchor: true,
+                                      },
+                                    ].flatMap(
+                                      ({ anchor, label, afterAnchor }) =>
+                                        anchor
+                                          ? [
+                                              {
+                                                label,
+                                                move: () =>
+                                                  moveTask(
+                                                    task,
+                                                    status.value,
+                                                    true,
+                                                    {
+                                                      anchorTaskId: anchor.id,
+                                                      afterAnchor,
+                                                    },
+                                                  ),
+                                              },
+                                            ]
+                                          : [],
+                                    )
+                                  : []
                               }
                               onOpenDetail={(taskId, trigger) => {
                                 detailTrigger.current = trigger;

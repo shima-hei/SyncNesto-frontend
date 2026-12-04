@@ -43,6 +43,7 @@ import {
   SORT_OPTIONS,
   TaskFilters,
 } from "./parts/task-page-controls";
+import { BOARD_ORDER_OPTION } from "../../constants/task-view-options";
 import { useCreateTask } from "../../hooks/use-create-task";
 import { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
 import {
@@ -145,6 +146,11 @@ export function TasksPage({ projectId }: TasksPageProps) {
   const [sort, setSort] = useUrlFilterState<
     (typeof SORT_OPTIONS)[number]["value"]
   >("sort", "updated_desc");
+  const [boardSort, setBoardSort] = useUrlFilterState<
+    typeof sort | typeof BOARD_ORDER_OPTION.value | ""
+  >("boardSort", "");
+  const appliedBoardSort =
+    boardSort || (searchParams.has("sort") ? sort : BOARD_ORDER_OPTION.value);
   const [boardSwimlane, setBoardSwimlane] = useUrlFilterState<BoardSwimlane>(
     "boardSwimlane",
     "none",
@@ -187,7 +193,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
   };
   const board = useTaskBoardColumns(
     projectId,
-    taskQuery,
+    { ...taskQuery, sort: appliedBoardSort },
     isBoardCompletedCollapsed,
     activeTab === "board" &&
       (searchParams.get("assignee") !== "me" || Boolean(user)),
@@ -560,7 +566,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
           tag={tag}
           startDateFrom={startDateFrom}
           dueDateTo={dueDateTo}
-          sort={sort}
+          sort={activeTab === "board" ? appliedBoardSort : sort}
+          board={activeTab === "board"}
           onSearchInputChange={setSearchInput}
           onSearch={handleSearch}
           onStatusChange={(value) => {
@@ -596,7 +603,10 @@ export function TasksPage({ projectId }: TasksPageProps) {
             setPage(1);
             setOverdue(value);
           }}
-          onSortChange={(value) => setSort(value as typeof sort)}
+          onSortChange={(value) => {
+            if (activeTab === "board") setBoardSort(value as typeof boardSort);
+            else setSort(value as typeof sort);
+          }}
         />
         <TaskAppliedFilters
           filters={appliedFilters}
@@ -666,6 +676,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
               !taskQuery.parent_task_id &&
               !taskQueryHasFilters(taskQuery)
             }
+            canPlaceCards={appliedBoardSort === BOARD_ORDER_OPTION.value}
             canUpdate={canUpdate}
             swimlane={boardSwimlane}
             isCompletedCollapsed={isBoardCompletedCollapsed}

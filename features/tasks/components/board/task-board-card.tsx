@@ -45,6 +45,7 @@ export function TaskBoardCard({
   moveStatuses,
   assignee,
   onMove,
+  reorder,
   onOpenDetail,
   onBrowseChildren,
 }: {
@@ -59,6 +60,7 @@ export function TaskBoardCard({
   moveStatuses: readonly { value: string; label: string }[];
   assignee: ReactNode;
   onMove: (status: string) => Promise<unknown>;
+  reorder: { label: string; move: () => Promise<unknown> }[];
   onOpenDetail: (taskId: number, trigger: HTMLButtonElement | null) => void;
   onBrowseChildren: (taskId: number) => void;
 }) {
@@ -68,7 +70,7 @@ export function TaskBoardCard({
   const parent = getTaskParentSummary(task);
   const nextStatus = getNextTaskBoardStatus(task.status);
   const detailTrigger = useRef<HTMLButtonElement>(null);
-  const selectedStatus = useRef<string | null>(null);
+  const selectedMove = useRef<(() => Promise<unknown>) | null>(null);
   const otherStatuses = moveStatuses.filter(
     (status) => status.value !== task.status,
   );
@@ -86,6 +88,7 @@ export function TaskBoardCard({
   const start = displayFields.has("start") ? task.start_date : null;
   return (
     <article
+      data-board-rank-id={task.id}
       draggable={moveAllowed}
       data-draggable={moveAllowed ? "true" : undefined}
       className="flex min-h-24 shrink-0 flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 text-card-foreground data-[draggable=true]:cursor-grab"
@@ -115,11 +118,11 @@ export function TaskBoardCard({
             <DropdownMenuContent
               align="end"
               onCloseAutoFocus={() => {
-                const status = selectedStatus.current;
-                selectedStatus.current = null;
-                if (status)
+                const move = selectedMove.current;
+                selectedMove.current = null;
+                if (move)
                   requestAnimationFrame(
-                    () => void onMove(status).catch(() => undefined),
+                    () => void move().catch(() => undefined),
                   );
               }}
             >
@@ -172,7 +175,7 @@ export function TaskBoardCard({
                       <DropdownMenuItem
                         disabled={!moveAllowed}
                         onSelect={() => {
-                          selectedStatus.current = nextStatus.value;
+                          selectedMove.current = () => onMove(nextStatus.value);
                         }}
                       >
                         {nextStatus.label}へ
@@ -183,10 +186,29 @@ export function TaskBoardCard({
                         key={status.value}
                         disabled={!moveAllowed}
                         onSelect={() => {
-                          selectedStatus.current = status.value;
+                          selectedMove.current = () => onMove(status.value);
                         }}
                       >
                         {status.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </>
+              )}
+              {canUpdate && reorder.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>列内の並び順</DropdownMenuLabel>
+                    {reorder.map(({ label, move }) => (
+                      <DropdownMenuItem
+                        key={label}
+                        disabled={!moveAllowed}
+                        onSelect={() => {
+                          selectedMove.current = move;
+                        }}
+                      >
+                        {label}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>

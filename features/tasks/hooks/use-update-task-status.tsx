@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TaskReturnReasonDialog } from "../components/shared/task-return-reason-dialog";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type { TaskRead } from "@/lib/api/generated/model";
+import { apiClient } from "@/lib/api/client";
 import {
   useMoveTaskBoardsBoardIdTasksTaskIdMovePost,
   useUpdateTaskTasksTaskIdPatch,
@@ -21,6 +22,12 @@ type TaskStatusUpdateOptions = {
   boardId?: number | null;
   sortOrder?: number;
   changeReason?: string;
+  placement?: TaskBoardPlacement;
+};
+
+export type TaskBoardPlacement = {
+  anchorTaskId?: number;
+  afterAnchor?: boolean;
 };
 
 export function useUpdateTaskStatus(projectId: number) {
@@ -59,6 +66,30 @@ export function useUpdateTaskStatus(projectId: number) {
       onError: handleError,
     },
   });
+  const placeTaskMutation = useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: number;
+      data: {
+        version: number;
+        status: string;
+        change_reason?: string;
+        anchor_task_id?: number;
+        after_anchor?: boolean;
+      };
+    }) =>
+      apiClient<TaskRead>(
+        `/projects/${projectId}/tasks/${id}/board-placement`,
+        {
+          method: "POST",
+          body: JSON.stringify(data),
+        },
+      ),
+    onSuccess: handleSuccess,
+    onError: handleError,
+  });
 
   const updateTaskStatus = async (
     task: TaskRead,
@@ -74,6 +105,18 @@ export function useUpdateTaskStatus(projectId: number) {
       });
       if (!reason) return task;
       changeReason = reason;
+    }
+    if (options.placement) {
+      return placeTaskMutation.mutateAsync({
+        id: task.id,
+        data: {
+          version: task.version,
+          status,
+          change_reason: changeReason,
+          anchor_task_id: options.placement.anchorTaskId,
+          after_anchor: options.placement.afterAnchor,
+        },
+      });
     }
     if (options.boardId) {
       return moveTaskMutation.mutateAsync({
@@ -119,6 +162,7 @@ export function useUpdateTaskStatus(projectId: number) {
     isPending:
       Boolean(returnTask) ||
       updateTaskMutation.isPending ||
-      moveTaskMutation.isPending,
+      moveTaskMutation.isPending ||
+      placeTaskMutation.isPending,
   };
 }

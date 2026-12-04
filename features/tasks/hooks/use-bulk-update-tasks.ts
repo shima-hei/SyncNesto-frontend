@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TaskRead } from "@/lib/api/generated/model";
 import { updateTaskTasksTaskIdPatch as updateTask } from "@/lib/api/generated/tasks/tasks";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { apiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 import {
   invalidateTaskProjectSurfaces,
   setTaskDetailCache,
@@ -23,6 +25,12 @@ export type TaskBulkResult = {
   unknown: number[];
 };
 const concurrentUpdates = 4;
+const maxBulkTasks = 100;
+
+type BulkResponse = {
+  saved: TaskRead[];
+  failed: { id: number }[];
+};
 
 export function useBulkUpdateTasks(projectId: number) {
   const queryClient = useQueryClient();
@@ -44,34 +52,86 @@ export function useBulkUpdateTasks(projectId: number) {
         assignee_id: values.assigneeId ? Number(values.assigneeId) : undefined,
         due_date: values.dueDate || undefined,
       };
-      let next = 0;
-      async function worker() {
-        for (let task = rows[next++]; task; task = rows[next++]) {
-          try {
-            const saved = await updateTask(task.id, {
-              ...fields,
-              change_reason:
-                fields.status === "returned" && task.status !== "returned"
-                  ? values.changeReason?.trim()
-                  : undefined,
-              version: task.version,
-            });
-            setTaskDetailCache(queryClient, saved.id, saved);
-            result.saved.push(task.id);
-          } catch (error) {
-            (mutationFailure(error) === "unknown"
-              ? result.unknown
-              : result.failed
-            ).push(task.id);
+      const changeReason = values.changeReason?.trim();
+      const acceptTask = (task: TaskRead) => {
+        setTaskDetailCache(queryClient, task.id, task);
+        result.saved.push(task.id);
+      };
+      const recordFailure = (error: unknown, ids: number[]) => {
+        (mutationFailure(error) === "unknown"
+          ? result.unknown
+          : result.failed
+        ).push(...ids);
+      };
+      async function updateIndividually(batch: TaskRead[]) {
+        let next = 0;
+        async function worker() {
+          for (let task = batch[next++]; task; task = batch[next++]) {
+            try {
+              acceptTask(
+                await updateTask(task.id, {
+                  ...fields,
+                  change_reason:
+                    fields.status === "returned" && task.status !== "returned"
+                      ? changeReason
+                      : undefined,
+                  version: task.version,
+                }),
+              );
+            } catch (error) {
+              recordFailure(error, [task.id]);
+            }
+          }
+        }
+        await Promise.all(
+          Array.from(
+            { length: Math.min(concurrentUpdates, batch.length) },
+            worker,
+          ),
+        );
+      }
+      for (let offset = 0; offset < rows.length; offset += maxBulkTasks) {
+        const batch = rows.slice(offset, offset + maxBulkTasks);
+        try {
+          const response = await apiClient<BulkResponse>(
+            `/projects/${projectId}/tasks/bulk`,
+            {
+              method: "PATCH",
+              body: JSON.stringify({
+                tasks: batch.map(({ id, version }) => ({ id, version })),
+                changes: {
+                  ...fields,
+                  change_reason:
+                    fields.status === "returned" ? changeReason : undefined,
+                },
+              }),
+            },
+          );
+          const savedById = new Map(
+            response.saved.map((task) => [task.id, task]),
+          );
+          const failedIds = new Set(response.failed.map(({ id }) => id));
+          for (const task of batch) {
+            const saved = savedById.get(task.id);
+            if (saved) acceptTask(saved);
+            else if (failedIds.has(task.id)) result.failed.push(task.id);
+            else result.unknown.push(task.id);
+          }
+        } catch (error) {
+          if (
+            error instanceof ApiError &&
+            error.status === 404 &&
+            !error.code
+          ) {
+            await updateIndividually(batch);
+          } else {
+            recordFailure(
+              error,
+              batch.map(({ id }) => id),
+            );
           }
         }
       }
-      await Promise.all(
-        Array.from(
-          { length: Math.min(concurrentUpdates, rows.length) },
-          worker,
-        ),
-      );
       await invalidateTaskProjectSurfaces(queryClient, projectId);
       return result;
     } finally {

@@ -20,6 +20,7 @@ import {
   ALL_OVERDUE,
   ALL_PRIORITIES,
   ALL_TYPES,
+  BOARD_ORDER_OPTION,
   SORT_OPTIONS,
 } from "../../../constants/task-view-options";
 import { TaskFilterSelect } from "./task-filter-select";
@@ -37,6 +38,7 @@ export function TaskFilters({
   startDateFrom,
   dueDateTo,
   sort,
+  board = false,
   onSearchInputChange,
   onSearch,
   onStatusChange,
@@ -59,6 +61,7 @@ export function TaskFilters({
   startDateFrom: string;
   dueDateTo: string;
   sort: string;
+  board?: boolean;
   onSearchInputChange: (value: string) => void;
   onSearch: () => void;
   onStatusChange: (value: TaskStatusFilter) => void;
@@ -210,7 +213,9 @@ export function TaskFilters({
             label="並び順"
             value={sort}
             placeholder="並び順を選択"
-            options={SORT_OPTIONS}
+            options={
+              board ? [BOARD_ORDER_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS
+            }
             onValueChange={onSortChange}
           />
         </PopoverContent>
