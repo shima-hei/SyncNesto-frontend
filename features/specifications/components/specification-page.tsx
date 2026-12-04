@@ -162,9 +162,12 @@ export function SpecificationPage({
     [403, 404].includes(query.error.status)
   ) {
     const denied = query.error.status === 403;
+    const origin = createParams.get("kind");
     const href = inline
       ? designListHref(projectId, "api", createParams, false)
-      : specificationHref(projectId);
+      : origin === "screen" || origin === "api" || origin === "database"
+        ? designListHref(projectId, origin, createParams, true)
+        : specificationHref(projectId);
     return (
       <section className="space-y-2 rounded-md border p-3" role="alert">
         <p>

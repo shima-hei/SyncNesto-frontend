@@ -667,7 +667,7 @@ export function ScreenDiagramEditor({
     if (view === "list" && listGuard.current?.() === false) return;
     if (id && view === "list") {
       onListScopeChange();
-      onNavigate({ group: id, unclassified: "" });
+      onNavigate({ group: id, unclassified: "", page: "1" });
       return;
     }
     navigate({
@@ -683,9 +683,11 @@ export function ScreenDiagramEditor({
     if (!allowWorkspaceDeparture()) return;
     setReturnTo(undefined);
     setReturnNotice("");
-    if (next === "unclassified" || (next === "list" && view === "list"))
-      onListScopeChange();
+    const changesListScope =
+      next === "unclassified" || (next === "list" && view === "list");
+    if (changesListScope) onListScopeChange();
     onNavigate({
+      ...(changesListScope && { page: "1" }),
       group: next === "list" && view !== "list" ? listGroup : "",
       screen: "",
       expanded: "",

@@ -4,6 +4,15 @@ import { GridColumnResizeHandle } from "./grid-column-resize-handle";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  readScreenListSort,
+  writeScreenListHistory,
+} from "../../lib/screen-list-location";
+import {
+  designListReturnKey,
+  rememberDesignList,
+  takeDesignListReturn,
+} from "../../lib/design-list-return";
+import {
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -271,21 +280,28 @@ export function ScreenListTable({
   const cache = useQueryClient();
   const { user } = useAuth();
   const params = useSearchParams();
-  const [sort, setSort] = useScreenViewPreference<Sort>(
+  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
     projectId,
     "list-sort",
     "id",
   );
-  const [direction, setDirection] = useScreenViewPreference<"asc" | "desc">(
-    projectId,
-    "list-direction",
-    "asc",
-  );
-  const [grouped, setGrouped] = useScreenViewPreference<boolean>(
+  const [preferredDirection, setDirection] = useScreenViewPreference<
+    "asc" | "desc"
+  >(projectId, "list-direction", "asc");
+  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
     projectId,
     "list-grouped",
     false,
   );
+  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
+  const direction = params.has("screenDirection")
+    ? params.get("screenDirection") === "desc"
+      ? "desc"
+      : "asc"
+    : preferredDirection;
+  const grouped = params.has("grouped")
+    ? params.get("grouped") === "1"
+    : preferredGrouping;
   const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
     projectId,
     "list-kind",
@@ -318,29 +334,20 @@ export function ScreenListTable({
         }
       : readScreenListFilters(historyFilters, unclassified);
   const { screenKind, status, assignee, group: filterGroup } = filterValue;
+  const currentLocation: Record<string, string> = {
+    q: searchValue,
+    page: String(page),
+    screenSort: sort,
+    screenDirection: direction,
+    grouped: grouped ? "1" : "0",
+    screenFilters: encodeScreenListFilters(filterValue),
+  };
   function applyFilters(next: ScreenListFilterValues) {
-    const url = new URL(window.location.href);
-    if (
-      !url.searchParams.has("screenFilters") ||
-      url.searchParams.get("q") !== searchValue
-    ) {
-      url.searchParams.set(
-        "screenFilters",
-        encodeScreenListFilters(filterValue),
-      );
-      url.searchParams.set("q", searchValue);
-      window.history.replaceState(null, "", url);
-    }
-    const encoded = encodeScreenListFilters(next);
-    if (
-      encoded !== url.searchParams.get("screenFilters") ||
-      next.unclassified !== unclassified
-    ) {
-      url.searchParams.set("screenFilters", encoded);
-      if (next.unclassified) url.searchParams.set("unclassified", "1");
-      else url.searchParams.delete("unclassified");
-      window.history.pushState(null, "", url);
-    }
+    writeScreenListHistory(currentLocation, {
+      page: "1",
+      screenFilters: encodeScreenListFilters(next),
+      unclassified: next.unclassified ? "1" : null,
+    });
     setScreenKind(next.screenKind);
     setStatus(next.status);
     setAssignee(next.assignee);
@@ -404,12 +411,8 @@ export function ScreenListTable({
     "",
   );
   const scrollPosition = useRef(scroll);
-  const [returnFocus, storeReturnFocus] = useScreenViewPreference<string>(
-    projectId,
-    "list-return-focus",
-    "",
-  );
-  const departedFrom = useRef("");
+  const returnStateKey = designListReturnKey(user?.id, projectId, "screen");
+  const leavingList = useRef(false);
   const [resize, setResize] = useState<{ column: Column; width: number }>();
   const drafts = useFormDraft({
     userId: canEdit ? user?.id : undefined,
@@ -506,9 +509,15 @@ export function ScreenListTable({
   ) => {
     if (!allowDeparture() || guardCreateDeparture?.() === false)
       event.preventDefault();
-    else if (restoreTarget) {
-      departedFrom.current = restoreTarget;
-      storeReturnFocus(restoreTarget);
+    else if (restoreTarget && returnStateKey && viewport.current) {
+      leavingList.current = true;
+      rememberDesignList(returnStateKey, {
+        scope: selectionKey,
+        left: viewport.current.scrollLeft,
+        top: viewport.current.scrollTop,
+        selected: checked.map((row) => row.id),
+        anchor: restoreTarget,
+      });
     }
   };
   const changeFilter = (action: () => void) => {
@@ -546,8 +555,13 @@ export function ScreenListTable({
       page > 1 &&
       !listing.data.items.length &&
       listing.data.total <= (page - 1) * 50
-    )
-      onPage(Math.max(1, Math.ceil(listing.data.total / 50)));
+    ) {
+      const next = Math.max(1, Math.ceil(listing.data.total / 50));
+      const url = new URL(window.location.href);
+      url.searchParams.set("page", String(next));
+      window.history.replaceState(null, "", url);
+      onPage(next);
+    }
   }, [active, listing.data, onPage, page]);
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -555,27 +569,49 @@ export function ScreenListTable({
     const [left, top] = scrollPosition.current.split(",").map(Number);
     if (Number.isFinite(left)) element.scrollLeft = left;
     if (Number.isFinite(top)) element.scrollTop = top;
-    if (
-      !listing.isPending &&
-      returnFocus &&
-      returnFocus !== departedFrom.current
-    ) {
-      const target = document.getElementById(returnFocus);
-      if (target && element.contains(target))
-        target.focus({ preventScroll: true });
-      storeReturnFocus("");
-    }
     const measure = () => setViewportWidth(element.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
+  }, [active, listing.isPending, listing.isError]);
+  useEffect(() => {
+    const element = viewport.current;
+    if (
+      !active ||
+      !listing.data ||
+      listing.isFetching ||
+      listing.isError ||
+      !returnStateKey ||
+      leavingList.current ||
+      !element
+    )
+      return;
+    const list = listing.data.items;
+    const frame = requestAnimationFrame(() => {
+      if (leavingList.current) return;
+      const previous = takeDesignListReturn(returnStateKey, selectionKey);
+      if (!previous) return;
+      const ids = new Set(previous.selected);
+      setSelected(
+        new Set(list.filter((row) => ids.has(row.id)).map((row) => row.id)),
+      );
+      scrollPosition.current = `${previous.left},${previous.top}`;
+      element.scrollTo(previous.left, previous.top);
+      const target = previous.anchor
+        ? document.getElementById(previous.anchor)
+        : null;
+      if (target && element.contains(target))
+        target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [
     active,
-    listing.isPending,
+    listing.data,
     listing.isError,
-    returnFocus,
-    storeReturnFocus,
+    listing.isFetching,
+    returnStateKey,
+    selectionKey,
   ]);
 
   const visibleSettings = settings.order.filter(
@@ -1027,7 +1063,7 @@ export function ScreenListTable({
 
   const fromListHref = (id: number, tab?: string) =>
     screenListDetailHref(projectId, id, groupId, unclassified, tab, {
-      get: (key) => (key === "q" ? searchValue : params.get(key)),
+      get: (key) => currentLocation[key] ?? params.get(key),
     });
   const renderCell = (row: ScreenListRow, column: Column): ReactNode => {
     const detail = fromListHref(row.id);
@@ -1552,7 +1588,14 @@ export function ScreenListTable({
             size="sm"
             variant={grouped ? "secondary" : "outline"}
             aria-pressed={grouped}
-            onClick={() => changeFilter(() => setGrouped(!grouped))}
+            onClick={() =>
+              changeFilter(() => {
+                writeScreenListHistory(currentLocation, {
+                  grouped: grouped ? "0" : "1",
+                });
+                setGrouped(!grouped);
+              })
+            }
           >
             {grouped && <CheckIcon />} グループ化
           </Button>
@@ -2009,11 +2052,16 @@ export function ScreenListTable({
                         title={screenColumns[id].label}
                         onClick={() =>
                           changeFilter(() => {
-                            setDirection(
+                            const next =
                               sort === id && direction === "asc"
                                 ? "desc"
-                                : "asc",
-                            );
+                                : "asc";
+                            writeScreenListHistory(currentLocation, {
+                              screenSort: id,
+                              screenDirection: next,
+                              page: "1",
+                            });
+                            setDirection(next);
                             setSort(id as Sort);
                             onPage(1);
                           })
@@ -2333,6 +2381,7 @@ export function ScreenListTable({
             onPageChange={(next) =>
               changeFilter(() => {
                 if (viewport.current) viewport.current.scrollTop = 0;
+                writeScreenListHistory(currentLocation, { page: String(next) });
                 onPage(next);
               })
             }

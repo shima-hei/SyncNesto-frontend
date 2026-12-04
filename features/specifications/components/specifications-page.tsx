@@ -132,6 +132,12 @@ import {
   useScreenPaneWidth,
   useScreenViewPreference,
 } from "../lib/screen-view-preference";
+import { readScreenListPage } from "../lib/screen-list-location";
+import {
+  designListReturnKey,
+  rememberDesignList,
+  takeDesignListReturn,
+} from "../lib/design-list-return";
 import { DiagramWorkspacePane } from "./workspace/diagram-workspace-pane";
 import {
   DesignExplorer,
@@ -621,7 +627,7 @@ function DesignBrowser({
     "list-search",
     "",
   );
-  const [listPage, setListPage] = useScreenViewPreference<number>(
+  const [listPagePreference, setListPage] = useScreenViewPreference<number>(
     projectId,
     "list-page",
     1,
@@ -641,6 +647,10 @@ function DesignBrowser({
     activeScreenSearch ??
     browserParams.get("q")?.slice(0, 200) ??
     searchPreference;
+  const listPage =
+    activeScreenSearch === undefined
+      ? readScreenListPage(browserParams.get("page"), listPagePreference)
+      : 1;
   const screenSearch = useDeferredValue(screenSearchInput);
   useEffect(() => {
     if (
@@ -654,10 +664,12 @@ function DesignBrowser({
       const url = new URL(window.location.href);
       if (
         url.searchParams.toString() !== screenSearchLocation ||
-        url.searchParams.get("q") === activeScreenSearch
+        (url.searchParams.get("q") === activeScreenSearch &&
+          url.searchParams.get("page") === "1")
       )
         return;
       url.searchParams.set("q", activeScreenSearch);
+      url.searchParams.set("page", "1");
       window.history.replaceState(null, "", url);
     }, 200);
     return () => window.clearTimeout(timer);
@@ -1328,7 +1340,7 @@ function DesignBrowser({
       updated: formatDateTime(node.updated_at),
     };
   };
-  const listSelectionKey = JSON.stringify([
+  const listScope = [
     groupedList,
     kind,
     view,
@@ -1339,9 +1351,9 @@ function DesignBrowser({
     page,
     search,
     order,
-    listIds,
-    listColumns,
-  ]);
+  ];
+  const listReturnScope = JSON.stringify(listScope);
+  const listSelectionKey = JSON.stringify([...listScope, listIds, listColumns]);
   const paste = useGridTitlePaste({
     rows: listIds,
     columns: listColumns,
@@ -1372,9 +1384,7 @@ function DesignBrowser({
     scope: listSelectionKey,
     onSelectRows: listGrid.clear,
   });
-  const returnStateKey = user
-    ? `syncnesto:design-return:${user.id}:${projectId}:${kind}`
-    : undefined;
+  const returnStateKey = designListReturnKey(user?.id, projectId, kind);
   const restoringGrid = useRef(false);
   useEffect(() => {
     const viewport = listGrid.viewport.ref.current;
@@ -1383,41 +1393,33 @@ function DesignBrowser({
       apiId ||
       !graph.data ||
       !graph.isFetched ||
+      graph.isFetching ||
+      graph.isError ||
       !viewport ||
       !returnStateKey ||
       restoringGrid.current
     )
       return;
     restoringGrid.current = true;
-    try {
-      const saved = window.sessionStorage.getItem(returnStateKey);
-      if (!saved) return;
-      window.sessionStorage.removeItem(returnStateKey);
-      const previous = JSON.parse(saved) as {
-        scope: string;
-        top: number;
-        left: number;
-        selected: number[];
-        id: number;
-      };
-      if (previous.scope !== listSelectionKey) return;
-      rowsSelected.restore(previous.selected);
-      viewport.scrollTo(previous.left, previous.top);
+    const previous = takeDesignListReturn(returnStateKey, listReturnScope);
+    if (!previous) return;
+    rowsSelected.restore(previous.selected);
+    viewport.scrollTo(previous.left, previous.top);
+    if (Number.isSafeInteger(previous.id))
       viewport
         .querySelector<HTMLElement>(
           `[data-grid-row="${previous.id}"][data-grid-column="id"] a`,
         )
         ?.focus({ preventScroll: true });
-    } catch {
-      // The grid can be used when session storage is blocked or unavailable.
-    }
   }, [
     apiId,
     detailId,
     graph.data,
+    graph.isError,
     graph.isFetched,
+    graph.isFetching,
     listGrid.viewport.ref,
-    listSelectionKey,
+    listReturnScope,
     returnStateKey,
     rowsSelected,
   ]);
@@ -1428,21 +1430,14 @@ function DesignBrowser({
     }
     const viewport = listGrid.viewport.ref.current;
     if (!viewport || !returnStateKey) return;
-    try {
-      window.sessionStorage.setItem(
-        returnStateKey,
-        JSON.stringify({
-          scope: listSelectionKey,
-          top: viewport.scrollTop,
-          left: viewport.scrollLeft,
-          selected: rowsSelected.selected,
-          id,
-        }),
-      );
-      restoringGrid.current = false;
-    } catch {
-      // Navigation remains available without session storage.
-    }
+    rememberDesignList(returnStateKey, {
+      scope: listReturnScope,
+      top: viewport.scrollTop,
+      left: viewport.scrollLeft,
+      selected: rowsSelected.selected,
+      id,
+    });
+    restoringGrid.current = true;
   }
   function resetListSelection() {
     if (rowsSelected.selected.length) {
@@ -1566,6 +1561,7 @@ function DesignBrowser({
   if (isScreen) {
     const screenListParams = new URLSearchParams(browserParams);
     screenListParams.set("q", screenSearchInput);
+    screenListParams.set("page", String(listPage));
     const newScreen = () => {
       screenAddingTrigger.current =
         document.activeElement as HTMLElement | null;

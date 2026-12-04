@@ -27,6 +27,8 @@ const filters = [
   "grouped",
   "unclassified",
   "screenFilters",
+  "screenSort",
+  "screenDirection",
 ] as const;
 
 export function designListHref(
@@ -54,6 +56,9 @@ export function designDetailHref(
   anchor?: { tab: string; focus?: string },
 ) {
   const next = new URLSearchParams({ from: view });
+  const kind = current.get("kind");
+  if (kind === "screen" || kind === "api" || kind === "database")
+    next.set("kind", kind);
   for (const key of filters) {
     const value = current.get(key);
     if (value) next.set(key, value);

@@ -7,6 +7,7 @@ import type {
   SpecificationCreate,
   SpecificationListItem,
 } from "@/lib/api/generated/model";
+import { screenListLocationKeys } from "./screen-list-location";
 
 export type Kind = "api" | "screen" | "database";
 export type Content =
@@ -29,8 +30,8 @@ export function screenListDetailHref(
   tab?: string,
   current?: Pick<URLSearchParams, "get">,
 ) {
-  const query = new URLSearchParams({ from: "list" });
-  for (const key of ["q", "screenFilters"]) {
+  const query = new URLSearchParams({ from: "list", kind: "screen" });
+  for (const key of screenListLocationKeys) {
     const value = current?.get(key);
     if (value != null) query.set(key, value);
   }
