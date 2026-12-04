@@ -3367,16 +3367,27 @@ function DesignBrowser({
                             onKeyDown={(event) => {
                               if (
                                 event.key !== "Escape" ||
+                                event.defaultPrevented ||
+                                creating.current ||
                                 create.isPending ||
                                 event.nativeEvent.isComposing
                               )
                                 return;
                               event.preventDefault();
+                              if (
+                                name.trim() &&
+                                !window.confirm(
+                                  "クイック登録の入力を破棄しますか？",
+                                )
+                              )
+                                return;
                               setQuickCreate(false);
                               setName("");
-                              quickTrigger.current?.focus({
-                                preventScroll: true,
-                              });
+                              requestAnimationFrame(() =>
+                                quickTrigger.current?.focus({
+                                  preventScroll: true,
+                                }),
+                              );
                             }}
                           >
                             <tr className="h-11">
