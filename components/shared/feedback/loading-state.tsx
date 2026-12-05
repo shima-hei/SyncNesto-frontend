@@ -9,7 +9,10 @@ type LoadingStateProps = {
 export function LoadingState({ message, className }: LoadingStateProps) {
   if (message) {
     return (
-      <p className={cn("text-sm text-muted-foreground", className)}>
+      <p
+        role="status"
+        className={cn("text-sm text-muted-foreground", className)}
+      >
         {message}
       </p>
     );
@@ -17,8 +20,11 @@ export function LoadingState({ message, className }: LoadingStateProps) {
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <Skeleton className="h-20 w-full" />
-      <Skeleton className="h-20 w-full" />
+      <span role="status" className="sr-only">
+        読み込み中…
+      </span>
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
     </div>
   );
 }

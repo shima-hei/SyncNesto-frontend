@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   FolderPlusIcon,
   PlusIcon,
@@ -13,13 +13,11 @@ import {
   Clock3Icon,
   TimerIcon,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import {
-  PlanningCellInput,
-  type CellExit,
-} from "../shared/planning-cell-input";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
+import type { CellExit } from "../shared/planning-cell-input";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -53,15 +51,36 @@ import {
 import { measureNote, measureValue } from "./effort-controls";
 import styles from "./effort-workspace.module.css";
 import { formatEstimateHours } from "../../lib/task-effort";
+import {
+  readPhaseNameSaves,
+  type PhaseNameSave,
+} from "../../lib/phase-name-save";
 import { phaseColors } from "../../lib/phase-colors";
 import { GANTT_ORDER_ROW, GanttOrderHandle } from "../gantt/gantt-order-handle";
 import { PlanningPlacementDialog } from "./planning-placement-dialog";
 import { PhaseEditor } from "./task-phase-dialog";
 import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
+import { PlanningPhaseNameInput } from "./planning-phase-name-input";
+import { usePhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseDetailsRecovery,
+  PhaseEditorRecovery,
+  PhaseIdentity,
+  PhaseRecovery,
+  PhaseTransferRecovery,
+} from "../../lib/phase-action-recovery";
+import { PhaseRecoveryList } from "./phase-recovery-list";
+
+type PhaseEditorKey = number | "new";
+type PhaseNameEditor = {
+  phase: PhaseRead | null;
+  restoredSave?: PhaseNameSave;
+};
 
 export function PlanningPhaseActions({
   active,
   projectId,
+  userId,
   phases,
   tasks,
   canManage,
@@ -71,6 +90,7 @@ export function PlanningPhaseActions({
 }: {
   active: boolean;
   projectId: number;
+  userId?: number;
   phases: ReturnType<typeof usePlanningPhases>;
   tasks: TaskRead[] | undefined;
   canManage: boolean;
@@ -80,10 +100,21 @@ export function PlanningPhaseActions({
 }) {
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
-  const [nameEditor, setNameEditor] = useState<PhaseRead | null | undefined>();
-  const [archiveTarget, setArchiveTarget] = useState<PhaseRead>();
+  const journal = usePhaseRecoveryJournal(projectId, canManage);
+  const [nameEditors, setNameEditors] = useState<
+    Map<PhaseEditorKey, PhaseNameEditor>
+  >(() => new Map());
+  const [archiveTarget, setArchiveTarget] = useState<{
+    phase: (PhaseIdentity & { task_count?: number }) | null;
+    action: "edit" | "archive" | "restore";
+    restored?: PhaseEditorRecovery;
+  }>();
   const [showArchived, setShowArchived] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
+  const [restoredDetail, setRestoredDetail] = useState<
+    PhaseDetailsRecovery | PhaseTransferRecovery
+  >();
+  const [detailsLocked, setDetailsLocked] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [newPhaseId, setNewPhaseId] = useState<number>();
   const [result, setResult] = useState<{ message: string; task?: TaskRead }>();
@@ -92,15 +123,76 @@ export function PlanningPhaseActions({
   const heading = useRef<HTMLHeadingElement>(null);
   const archiveTrigger = useRef<HTMLButtonElement>(null);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
+  const restoredKey = useRef<string | undefined>(undefined);
+  const nameFocus = useRef<{
+    editor: Element | null;
+    key: PhaseEditorKey;
+    next?: number;
+  } | null>(null);
+  const lastOperation = useRef(0);
+  const storageKey =
+    canManage && userId !== undefined
+      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
+      : undefined;
+  const loadedPhases = phases.data;
+  useEffect(() => {
+    if (
+      !active ||
+      !storageKey ||
+      !loadedPhases ||
+      restoredKey.current === storageKey
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      restoredKey.current = storageKey;
+      const saves = readPhaseNameSaves(storageKey);
+      if (!saves.length) return;
+      setNameEditors((current) => {
+        const editors = new Map(current);
+        for (const save of saves) {
+          const key = save.phaseId ?? "new";
+          const phase = loadedPhases.find((item) => item.id === save.phaseId);
+          if (!editors.has(key) && (phase || save.phaseId === null)) {
+            editors.set(key, { phase: phase ?? null, restoredSave: save });
+          }
+        }
+        return editors;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, loadedPhases, storageKey]);
+  useLayoutEffect(() => {
+    const request = nameFocus.current;
+    if (!request || nameEditors.has(request.key)) return;
+    nameFocus.current = null;
+    const active = document.activeElement;
+    if (active !== document.body && !request.editor?.contains(active)) return;
+    const target = request.next
+      ? document.querySelector<HTMLElement>(
+          `[data-phase-name-editor="${request.next}"] input`,
+        )
+      : request.key === "new"
+        ? createTrigger.current
+        : document.querySelector<HTMLElement>(
+            `[data-rename-phase="${request.key}"]`,
+          );
+    (target ?? heading.current)?.focus({ preventScroll: true });
+  }, [nameEditors]);
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
+  const newNameEditor = nameEditors.get("new");
   const activePhases = allPhases.filter((phase) => !phase.archived_at);
-  const visiblePhases = showArchived ? allPhases : activePhases;
+  const visiblePhases = showArchived
+    ? allPhases
+    : allPhases.filter(
+        (phase) => !phase.archived_at || nameEditors.has(phase.id),
+      );
   const selectedPhaseDetails = allPhases.find(
     (phase) => phase.id === selectedPhase?.phase_id,
   );
   const closeDetails = () => {
     setSelectedPhase(undefined);
+    setRestoredDetail(undefined);
     requestAnimationFrame(() => {
       (detailsTrigger.current?.isConnected
         ? detailsTrigger.current
@@ -108,6 +200,32 @@ export function PlanningPhaseActions({
       )?.focus({ preventScroll: true });
     });
   };
+
+  const recoveryFor = (phaseId: number | null) =>
+    journal.entries.find((entry) => entry.phaseId === phaseId);
+  const recoverable = journal.entries.filter(
+    ({ phaseId }) =>
+      phaseId !== selectedPhase?.phase_id &&
+      phaseId !==
+        (archiveTarget ? (archiveTarget.phase?.id ?? null) : undefined),
+  );
+  function resumeRecovery(entry: PhaseRecovery, trigger: HTMLButtonElement) {
+    if (entry.kind === "editor") {
+      archiveTrigger.current = trigger;
+      setArchiveTarget({
+        phase: entry.previous,
+        action: entry.action,
+        restored: entry,
+      });
+      return;
+    }
+    if (entry.kind === "transfer" && (!canUpdate || planning.pendingDraft))
+      return;
+    if (!allPhases.some(({ id }) => id === entry.phaseId)) return;
+    detailsTrigger.current = trigger;
+    setRestoredDetail(entry);
+    setSelectedPhase({ kind: "phase", phase_id: entry.phaseId });
+  }
   const [expanded, setExpanded] = useState<string[]>([]);
   const groups = groupEffortTasks(tasks ?? [], phaseKey);
   const toggle = (key: string) =>
@@ -144,30 +262,42 @@ export function PlanningPhaseActions({
         </TableCell>
       </TableRow>
     );
-  const saveName = useMutation({
-    mutationFn: ({ name, phase }: { name: string; phase: PhaseRead | null }) =>
-      phase
-        ? updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, phase.id, {
-            version: phase.version,
-            name,
-          })
-        : createPhaseProjectsProjectIdPhasesPost(projectId, {
-            name,
-            sort_order:
-              allPhases.reduce(
-                (last, row) => Math.max(last, row.sort_order),
-                -1,
-              ) + 1,
-          }),
-    onError: () => invalidateTaskProjectSurfaces(client, projectId),
-    onSuccess: async (phase, { phase: previous }) => {
-      await invalidateTaskProjectSurfaces(client, projectId);
-      if (!previous) setNewPhaseId(phase.id);
+  const announceName = async (
+    phase: PhaseRead,
+    creating: boolean,
+    operation: number,
+    reconciled = false,
+  ) => {
+    await invalidateTaskProjectSurfaces(client, projectId);
+    if (creating) setNewPhaseId(phase.id);
+    if (operation === lastOperation.current) {
       setResult({
-        message: `工程「${phase.name}」を${previous ? "更新" : "追加"}しました。`,
+        message: reconciled
+          ? creating
+            ? `同じ名前の工程「${phase.name}」を確認しました。`
+            : `工程「${phase.name}」の保存を確認しました。`
+          : `工程「${phase.name}」を${creating ? "追加" : "更新"}しました。`,
       });
-    },
-  });
+    }
+  };
+  const saveName = async (name: string, phase: PhaseRead | null) => {
+    const operation = ++lastOperation.current;
+    const saved = phase
+      ? await updatePhaseProjectsProjectIdPhasesPhaseIdPatch(
+          projectId,
+          phase.id,
+          { version: phase.version, name },
+        )
+      : await createPhaseProjectsProjectIdPhasesPost(projectId, {
+          name,
+          sort_order:
+            allPhases.reduce(
+              (last, row) => Math.max(last, row.sort_order),
+              -1,
+            ) + 1,
+        });
+    await announceName(saved, !phase, operation);
+  };
   const canPlace =
     canUpdate &&
     Boolean(phases.data) &&
@@ -175,10 +305,14 @@ export function PlanningPhaseActions({
     Boolean(tasks?.length);
 
   const editName = (phase: PhaseRead | null) => {
-    saveName.reset();
-    setNameEditor(phase);
+    const key = phase?.id ?? "new";
+    setNameEditors((current) =>
+      current.has(key) ? current : new Map(current).set(key, { phase }),
+    );
   };
-  const nameForm = (phase: PhaseRead | null) => {
+  const nameForm = (edit: PhaseNameEditor) => {
+    const { phase, restoredSave } = edit;
+    const key = phase?.id ?? "new";
     const adjacent = (backwards: boolean) =>
       phase
         ? visiblePhases[
@@ -187,34 +321,47 @@ export function PlanningPhaseActions({
           ]
         : undefined;
     function exit(how: CellExit) {
+      const editor = document.querySelector(
+        `[data-phase-name-editor="${key}"]`,
+      );
+      const hadFocus =
+        document.activeElement === document.body ||
+        Boolean(editor?.contains(document.activeElement));
       const next =
-        how === "next" || how === "previous"
+        hadFocus && (how === "next" || how === "previous")
           ? adjacent(how === "previous")
           : undefined;
-      setNameEditor(next);
-      if (next || how === "blur") return;
-      requestAnimationFrame(() => {
-        const trigger = phase
-          ? document.querySelector<HTMLElement>(
-              `[data-rename-phase="${phase.id}"]`,
-            )
-          : createTrigger.current;
-        (trigger ?? heading.current)?.focus({ preventScroll: true });
+      if (hadFocus && how !== "blur") {
+        nameFocus.current = { editor, key, next: next?.id };
+      }
+      setNameEditors((current) => {
+        if (current.get(key) !== edit) return current;
+        const remaining = new Map(current);
+        remaining.delete(key);
+        if (next && !remaining.has(next.id))
+          remaining.set(next.id, { phase: next });
+        return remaining;
       });
     }
     return (
-      <PlanningCellInput
-        key={phase?.id ?? "new"}
-        label="工程名"
-        initial={phase?.name ?? ""}
-        required
-        maxLength={100}
-        onTab={(backwards) => Boolean(adjacent(backwards))}
-        onExit={exit}
-        onSave={async (name) => {
-          await saveName.mutateAsync({ name, phase });
-        }}
-      />
+      <div key={key} data-phase-name-editor={key} className="min-w-0 flex-1">
+        <PlanningPhaseNameInput
+          projectId={projectId}
+          phase={phase}
+          existingIds={allPhases.map(({ id }) => id)}
+          storageKey={storageKey}
+          restoredSave={restoredSave}
+          onTab={(backwards) => {
+            const next = adjacent(backwards);
+            return Boolean(next && next.id !== selectedPhase?.phase_id);
+          }}
+          onExit={exit}
+          onSave={saveName}
+          onConfirmed={(saved, creating) =>
+            announceName(saved, creating, ++lastOperation.current, true)
+          }
+        />
+      </div>
     );
   };
   return (
@@ -239,13 +386,45 @@ export function PlanningPhaseActions({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {phases.isSuccess && (
+            <TableCopyButton
+              count={visiblePhases.length}
+              label="表示中の工程をコピー"
+              getRows={() => [
+                [
+                  "工程名",
+                  "状態",
+                  "説明",
+                  "タスク件数",
+                  "見積工数（分）",
+                  "実績工数（分）",
+                ],
+                ...visiblePhases.map((phase) => {
+                  const members = groups.get(String(phase.id)) ?? [];
+                  const estimated = sumMeasure(members, "estimated");
+                  const actual = sumMeasure(members, "actual");
+                  return [
+                    phase.name,
+                    phase.archived_at ? "アーカイブ済み" : "有効",
+                    phase.description,
+                    tasks ? members.length : phase.task_count,
+                    estimated.entered ? estimated.minutes : null,
+                    actual.entered ? actual.minutes : null,
+                  ];
+                }),
+              ]}
+            />
+          )}
           {canManage ? (
             <Button
               ref={createTrigger}
               type="button"
               size="sm"
               disabled={
-                !phases.isSuccess || nameEditor !== undefined || order.isPending
+                !phases.isSuccess ||
+                nameEditors.has("new") ||
+                order.isPending ||
+                Boolean(recoveryFor(null))
               }
               onClick={() => editName(null)}
             >
@@ -275,6 +454,17 @@ export function PlanningPhaseActions({
           ) : null}
         </div>
       </div>
+      <PhaseRecoveryList
+        entries={recoverable}
+        onResume={resumeRecovery}
+        isDisabled={(entry) =>
+          !phases.data ||
+          detailsLocked ||
+          Boolean(archiveTarget) ||
+          (entry.kind === "transfer" &&
+            (!canUpdate || Boolean(planning.pendingDraft)))
+        }
+      />
       {phases.isError ? (
         <DataLoadError
           resourceName="工程"
@@ -282,7 +472,7 @@ export function PlanningPhaseActions({
           onRetry={() => void phases.refetch()}
         />
       ) : null}
-      {phases.isSuccess && (
+      {phases.data && (
         <>
           <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
             {[
@@ -372,6 +562,7 @@ export function PlanningPhaseActions({
                   </TableHeader>
                   <TableBody>
                     {visiblePhases.map((phase, index) => {
+                      const nameEditor = nameEditors.get(phase.id);
                       const key = String(phase.id);
                       const members = groups.get(key) ?? [];
                       return (
@@ -392,7 +583,9 @@ export function PlanningPhaseActions({
                                     next={visiblePhases[index + 1]?.id}
                                     disabled={
                                       order.isPending ||
-                                      nameEditor !== undefined
+                                      journal.entries.length > 0 ||
+                                      nameEditors.size > 0 ||
+                                      detailsLocked
                                     }
                                     save={(move, label, trigger) =>
                                       order.mutate({
@@ -410,7 +603,7 @@ export function PlanningPhaseActions({
                                     className={`size-2.5 shrink-0 rounded-full ${phaseColors[phase.color].className}`}
                                   />
                                 )}
-                                {nameEditor?.id === phase.id ? (
+                                {nameEditor ? (
                                   nameForm(nameEditor)
                                 ) : (
                                   <Button
@@ -474,8 +667,14 @@ export function PlanningPhaseActions({
                                   variant="outline"
                                   size="icon-xs"
                                   aria-label={phase.name + "の設定"}
+                                  disabled={
+                                    detailsLocked ||
+                                    nameEditors.has(phase.id) ||
+                                    Boolean(recoveryFor(phase.id))
+                                  }
                                   onClick={(e) => {
                                     detailsTrigger.current = e.currentTarget;
+                                    setRestoredDetail(undefined);
                                     setSelectedPhase({
                                       kind: "phase",
                                       phase_id: phase.id,
@@ -491,7 +690,9 @@ export function PlanningPhaseActions({
                                       size="sm"
                                       variant="ghost"
                                       disabled={
-                                        nameEditor !== undefined ||
+                                        nameEditors.has(phase.id) ||
+                                        Boolean(recoveryFor(phase.id)) ||
+                                        selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
                                       data-rename-phase={phase.id}
@@ -505,14 +706,21 @@ export function PlanningPhaseActions({
                                       size="sm"
                                       variant="ghost"
                                       disabled={
-                                        nameEditor !== undefined ||
+                                        nameEditors.has(phase.id) ||
+                                        Boolean(recoveryFor(phase.id)) ||
+                                        selectedPhase?.phase_id === phase.id ||
                                         order.isPending
                                       }
                                       aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
                                       onClick={(event) => {
                                         archiveTrigger.current =
                                           event.currentTarget;
-                                        setArchiveTarget(phase);
+                                        setArchiveTarget({
+                                          phase,
+                                          action: phase.archived_at
+                                            ? "restore"
+                                            : "archive",
+                                        });
                                       }}
                                     >
                                       {phase.archived_at
@@ -528,9 +736,11 @@ export function PlanningPhaseActions({
                         </Fragment>
                       );
                     })}
-                    {nameEditor === null && (
+                    {newNameEditor && (
                       <TableRow>
-                        <TableCell colSpan={7}>{nameForm(null)}</TableCell>
+                        <TableCell colSpan={7}>
+                          {nameForm(newNameEditor)}
+                        </TableCell>
                       </TableRow>
                     )}
                     {(
@@ -593,13 +803,20 @@ export function PlanningPhaseActions({
             </div>
             {selectedPhase && (
               <PhaseDetailPanel
-                key={`${selectedPhase.kind}:${selectedPhase.phase_id ?? ""}`}
+                key={
+                  restoredDetail?.id ??
+                  `${selectedPhase.kind}:${selectedPhase.phase_id ?? ""}`
+                }
                 projectId={projectId}
                 selection={selectedPhase}
                 phase={selectedPhaseDetails}
                 phases={allPhases}
                 canManage={canManage}
                 canUpdate={canUpdate && !planning.pendingDraft}
+                detailsLocked={detailsLocked}
+                onDetailsLock={setDetailsLocked}
+                journal={journal}
+                restored={restoredDetail}
                 onClose={closeDetails}
               />
             )}
@@ -611,7 +828,7 @@ export function PlanningPhaseActions({
               size="sm"
               className="self-start"
               aria-pressed={showArchived}
-              disabled={Boolean(nameEditor) || order.isPending}
+              disabled={nameEditors.size > 0 || order.isPending}
               onClick={() => setShowArchived(!showArchived)}
             >
               アーカイブ済みも表示
@@ -637,11 +854,17 @@ export function PlanningPhaseActions({
           </Button>
         ) : null}
       </div>
-      {archiveTarget ? (
+      {archiveTarget && canManage ? (
         <PhaseEditor
+          key={
+            archiveTarget.restored?.id ??
+            `${archiveTarget.action}:${archiveTarget.phase?.id ?? "new"}`
+          }
           projectId={projectId}
-          phase={archiveTarget}
-          action={archiveTarget.archived_at ? "restore" : "archive"}
+          phase={archiveTarget.phase}
+          action={archiveTarget.action}
+          journal={journal}
+          restored={archiveTarget.restored}
           onClose={() => setArchiveTarget(undefined)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -666,6 +889,7 @@ export function PlanningPhaseActions({
             (canPlace ? placementTrigger : createTrigger).current?.focus();
           }}
           onSaved={(task, destination) => {
+            lastOperation.current++;
             setResult({
               message: `「${task.title}」の所属を「${destination.label}」に変更しました。`,
               task,

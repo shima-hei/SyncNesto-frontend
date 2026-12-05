@@ -134,9 +134,6 @@
 .methodColumn {
   width: 13%;
 }
-.hoursColumn {
-  width: 9%;
-}
 .statusColumn {
   width: 10%;
 }
@@ -179,6 +176,17 @@
 .entryCell input[data-field="referenceWork"] {
   text-align: start;
 }
+.entryCell input[readonly]:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+}
+.entryCell input[readonly]:not(:disabled):hover {
+  background: var(--accent);
+}
+.entryCell input[readonly]:not(:disabled)[data-range] {
+  border-color: var(--status-info-chart);
+  background: var(--status-info-bg);
+}
 .entryCell input[data-range] {
   border-color: var(--status-info-chart);
   background: var(--status-info-bg);
@@ -186,6 +194,13 @@
 .entryCell input::placeholder {
   color: var(--muted-foreground);
   font-size: 0.6875rem;
+}
+.estimateSheet td[data-sheet-value][data-range] {
+  background: var(--status-info-bg);
+}
+.estimateSheet td[data-sheet-value]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .resultCell {
   background: color-mix(in srgb, var(--status-info-bg) 35%, transparent);

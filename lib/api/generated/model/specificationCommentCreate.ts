@@ -15,9 +15,12 @@ export interface SpecificationCommentCreate {
    * @maxLength 300
    */
   field_path: string;
+  parent_id?: number | null;
   /**
    * @minLength 1
    * @maxLength 5000
    */
   body: string;
+  quote?: string | null;
+  quote_start?: number | null;
 }

@@ -30,7 +30,13 @@ import {
 } from "../../lib/estimate-worksheet";
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
+import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { PhaseRead, TaskRead } from "@/lib/api/generated/model";
 import {
   useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet,
@@ -56,6 +62,12 @@ import { EstimatePanel } from "./task-estimate-panel";
 import styles from "./effort-workspace.module.css";
 
 const PAGE = 30;
+const resultColumns = {
+  estimated: { label: "見積工数", width: 96, required: true },
+  planned: { label: "計画工数", width: 96 },
+  actual: { label: "実績工数", width: 96 },
+  remaining: { label: "残工数", width: 96 },
+};
 export function mayLeaveEffortEditor() {
   if (document.querySelector('[data-effort-pending="true"]')) return false;
   return (
@@ -102,6 +114,7 @@ export function TaskEstimateWorkbench({
     field: EditableMinutes;
   } | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const saveWorksheet = useRef<HTMLButtonElement>(null);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
   const groups = groupEffortTasks(tasks, phaseKey);
   const phaseByKey = new Map(phases.map((p) => [String(p.id), p]));
@@ -137,6 +150,7 @@ export function TaskEstimateWorkbench({
   );
   const visible = ordered.slice((page - 1) * PAGE, page * PAGE);
   const pageGroups = groupEffortTasks(visible, phaseKey);
+  const copied = visible.filter((task) => !collapsed.includes(phaseKey(task)));
   const ids = visible.map((t) => t.id);
   const worksheet =
     useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
@@ -170,6 +184,14 @@ export function TaskEstimateWorkbench({
       title.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }, [active, hasLinkedRow, linkedId]);
+  const resultLayout = useGridColumnPreferences(
+    projectId,
+    "effort-worksheet-results",
+    resultColumns,
+  );
+  const visibleMeasures = effortMeasures.filter(({ key }) =>
+    resultLayout.visible.includes(key),
+  );
   const sheet = useEstimateWorksheet(
     table,
     projectId,
@@ -178,6 +200,7 @@ export function TaskEstimateWorkbench({
     worksheet.data ?? [],
     canUpdate && active && !!standard.data && worksheet.isSuccess,
     currentId,
+    visibleMeasures.map(({ key }) => key),
   );
   const method = sheet.method;
   const current = allTasks.find((t) => t.id === currentId);
@@ -329,8 +352,22 @@ export function TaskEstimateWorkbench({
           </DialogContent>
         )}
       </Dialog>
+      <GridPastePreview
+        title="見積の貼り付けを確認"
+        description="一覧の未保存の入力に反映します。「変更を保存」で確定します。"
+        rows={sheet.pastePreview?.changes.map(
+          ({ cell, title, previous, value }) => ({
+            key: `${cell.id}:${cell.field}`,
+            label: `${title} · ${sheetLabels[cell.field]}`,
+            before: previous,
+            after: value,
+          }),
+        )}
+        applyLabel="未保存の入力に反映"
+        onClose={sheet.cancelPaste}
+        onApply={sheet.confirmPaste}
+      />
       <EstimateTotals tasks={tasks} />
-      {filters}
       {worksheet.isError && (
         <DataLoadError
           resourceName="見積の入力値"
@@ -338,46 +375,102 @@ export function TaskEstimateWorkbench({
           onRetry={() => void worksheet.refetch()}
         />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span role="status">
-          {sheet.pending
-            ? "保存中…"
-            : sheet.feedback ||
-              (sheet.count
-                ? sheet.count + "件の変更を編集中"
-                : "保存済みの見積を表示")}
-        </span>
-        {canUpdate && (
-          <div className="flex flex-wrap gap-1">
-            {sheet.canFill && (
+      <GridToolbar>
+        {filters}
+        <div className="flex flex-wrap items-center gap-1">
+          <GridColumnSettings {...resultLayout} />
+          <TableCopyButton
+            count={copied.length}
+            label="表示中の保存済み工数をコピー"
+            getRows={() => [
+              [
+                "コード",
+                "タスク名",
+                "工程",
+                ...visibleMeasures.map((measure) => `${measure.label}（分）`),
+              ],
+              ...copied.map((task) => [
+                task.task_code,
+                task.title,
+                taskPhaseLabel(task),
+                ...visibleMeasures.map(({ key }) => task[`${key}_minutes`]),
+              ]),
+            ]}
+          />
+          {(canUpdate || sheet.needsCheck) && (
+            <>
+              {sheet.canFill && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={sheet.fillDown}
+                  disabled={sheet.pending}
+                >
+                  先頭行を範囲に適用
+                </Button>
+              )}
+              {canUpdate && !!sheet.count && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={({ currentTarget }) =>
+                    void sheet.discard(() => {
+                      if (currentTarget === document.activeElement) {
+                        saveWorksheet.current?.focus();
+                      }
+                    })
+                  }
+                  disabled={!sheet.canDiscard}
+                >
+                  変更を破棄
+                </Button>
+              )}
               <Button
+                ref={saveWorksheet}
                 size="sm"
-                variant="outline"
-                onClick={sheet.fillDown}
-                disabled={sheet.pending}
+                aria-disabled={
+                  (sheet.needsCheck ? sheet.checking : !sheet.canSave) ||
+                  undefined
+                }
+                tabIndex={sheet.count ? undefined : -1}
+                className="aria-disabled:opacity-50"
+                onClick={() =>
+                  void (sheet.needsCheck ? sheet.checkSave() : sheet.save())
+                }
+                onKeyDown={(event) => {
+                  if (
+                    event.repeat &&
+                    (event.key === "Enter" || event.key === " ")
+                  )
+                    event.preventDefault();
+                }}
               >
-                先頭行を範囲に適用
+                {sheet.needsCheck
+                  ? sheet.checking
+                    ? "確認中…"
+                    : "保存結果を確認"
+                  : `変更を保存${sheet.count ? ` (${sheet.count})` : ""}`}
               </Button>
-            )}
-            {!!sheet.count && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void sheet.discard()}
-                disabled={sheet.pending}
-              >
-                変更を破棄
-              </Button>
-            )}
-            <Button
-              size="sm"
-              disabled={!sheet.count || sheet.pending}
-              onClick={() => void sheet.save()}
-            >
-              変更を保存{sheet.count ? " (" + sheet.count + ")" : ""}
-            </Button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
+      </GridToolbar>
+      <div className="text-xs text-muted-foreground [&>span]:max-w-full [&>span]:whitespace-normal">
+        <MutationFeedback
+          state={sheet.status}
+          label={
+            sheet.checking
+              ? "保存結果を確認中…"
+              : sheet.pending
+                ? undefined
+                : sheet.feedback ||
+                  (sheet.needsCheck
+                    ? "保存結果を確認してください。入力を保持しています。"
+                    : sheet.count
+                      ? `${sheet.count}件の変更を編集中`
+                      : "保存済みの見積を表示")
+          }
+        />
       </div>
       <div className={styles.split}>
         <div className={styles.gridArea + " min-w-0"}>
@@ -459,8 +552,8 @@ export function TaskEstimateWorkbench({
                       }}
                     />
                   ))}
-                {effortMeasures.map(({ key }) => (
-                  <col key={key} className={styles.hoursColumn} />
+                {visibleMeasures.map(({ key }) => (
+                  <col key={key} style={{ width: resultLayout.widths[key] }} />
                 ))}
                 <col className={styles.statusColumn} />
               </colgroup>
@@ -482,7 +575,7 @@ export function TaskEstimateWorkbench({
                         {sheetLabels[field]}
                       </th>
                     ))}
-                  {effortMeasures.map((m) => (
+                  {visibleMeasures.map((m) => (
                     <th scope="col" key={m.key} data-number>
                       {m.key === "estimated" && method !== "simple"
                         ? "算出見積"
@@ -533,7 +626,7 @@ export function TaskEstimateWorkbench({
                         >
                           工程小計
                         </td>
-                        {effortMeasures.map((m) => {
+                        {visibleMeasures.map((m) => {
                           const t = sumMeasure(all, m.key);
                           return (
                             <td key={m.key} data-number title={measureNote(t)}>
@@ -670,7 +763,7 @@ export function TaskEstimateWorkbench({
                                           : "—"}
                                   </td>
                                 ))}
-                              {effortMeasures.map((m) => {
+                              {visibleMeasures.map((m) => {
                                 const field = `${m.key}_minutes` as const;
                                 const value = task[field],
                                   excluded =
@@ -706,6 +799,17 @@ export function TaskEstimateWorkbench({
                                   return (
                                     <td
                                       key={field}
+                                      {...sheet.result(
+                                        task.id,
+                                        method === "simple"
+                                          ? "hours"
+                                          : "estimated",
+                                        draft
+                                          ? error
+                                            ? "入力を確認"
+                                            : formatEstimateHours(trial)
+                                          : displayValue,
+                                      )}
                                       data-number
                                       className={styles.resultCell}
                                       title={error ?? undefined}
@@ -738,7 +842,15 @@ export function TaskEstimateWorkbench({
                                   (field === "planned_minutes" ||
                                     field === "remaining_minutes");
                                 return (
-                                  <td key={field} data-number>
+                                  <td
+                                    key={field}
+                                    {...sheet.result(
+                                      task.id,
+                                      m.key,
+                                      displayValue,
+                                    )}
+                                    data-number
+                                  >
                                     {editing?.task.id === task.id &&
                                     editing.field === field ? (
                                       editCell(

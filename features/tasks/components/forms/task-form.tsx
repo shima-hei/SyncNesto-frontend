@@ -1,11 +1,12 @@
 "use client";
 
+import { TaskPriorityBadge } from "../shared/task-badges";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
-import { TaskFormActions } from "./task-form-actions";
+import { TaskFormActions, type TaskSaveRecovery } from "./task-form-actions";
 import { MarkdownTextarea } from "@/components/shared/forms/markdown-textarea";
 import {
   Field,
@@ -64,6 +65,7 @@ type TaskFormProps = {
   initialValues: TaskFormValues;
   isPending: boolean;
   error?: Error | null;
+  saveRecovery?: TaskSaveRecovery;
   conflictValues?: TaskFormValues | null;
   onCloseConflict?: () => void;
   onResolveConflict?: TaskFormSubmit;
@@ -85,6 +87,7 @@ export function TaskForm({
   initialValues,
   isPending,
   error,
+  saveRecovery,
   conflictValues,
   onCloseConflict,
   onResolveConflict,
@@ -107,6 +110,20 @@ export function TaskForm({
   const errorStatus = useRef<HTMLDivElement>(null);
 
   const formRef = useRef<HTMLFormElement>(null);
+  const needsSaveConfirmation = Boolean(saveRecovery);
+  const hasConflict = Boolean(conflictValues);
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (
+      !form ||
+      form.ownerDocument.activeElement !== form.ownerDocument.body ||
+      hasConflict
+    )
+      return;
+    if (needsSaveConfirmation) {
+      form.querySelector<HTMLElement>("[data-task-save-recovery]")?.focus();
+    }
+  }, [hasConflict, needsSaveConfirmation]);
   useLayoutEffect(() => {
     if (section)
       formRef.current
@@ -171,7 +188,7 @@ export function TaskForm({
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
-    if (isPending || (mode === "update" && !dirty)) return;
+    if (isPending || saveRecovery || (mode === "update" && !dirty)) return;
     if (errorStatus.current) errorStatus.current.textContent = "";
 
     const result = taskSchema.safeParse(values);
@@ -262,6 +279,7 @@ export function TaskForm({
       label="優先度"
       value={values.priority}
       options={TASK_PRIORITY_OPTIONS}
+      renderOption={(priority) => <TaskPriorityBadge priority={priority} />}
       error={errors.priority}
       onChange={(value) => updateValue("priority", value)}
     />
@@ -399,7 +417,10 @@ export function TaskForm({
         onSubmit={handleSubmit}
       >
         <div ref={errorStatus} role="status" className="sr-only" />
-        <fieldset disabled={isPending} className="min-w-0">
+        <fieldset
+          disabled={isPending || Boolean(saveRecovery)}
+          className="min-w-0"
+        >
           <legend className="sr-only">タスク入力</legend>
           <FieldGroup>
             {(!section || section === "title") && (
@@ -618,26 +639,29 @@ export function TaskForm({
                 </FieldDescription>
               </>
             )}
-            <FormApiError error={error} />
+            {!saveRecovery && <FormApiError error={error} />}
             {draft.storageError ? (
               <p role="alert" className="text-sm text-destructive">
                 下書きを保存できません。画面を閉じる前に入力内容を控えてください。
               </p>
             ) : null}
-            <TaskFormActions
-              submitLabel={mode === "create" ? "タスクを作成" : "変更を保存"}
-              isPending={isPending}
-              disabled={mode === "update" && !dirty}
-              onCancel={
-                onCancel &&
-                (() => {
-                  draft.clearDraft();
-                  onCancel();
-                })
-              }
-            />
           </FieldGroup>
         </fieldset>
+        <div className="mt-5">
+          <TaskFormActions
+            submitLabel={mode === "create" ? "タスクを作成" : "変更を保存"}
+            isPending={isPending}
+            disabled={mode === "update" && !dirty}
+            recovery={saveRecovery}
+            onCancel={
+              onCancel &&
+              (() => {
+                draft.clearDraft();
+                onCancel();
+              })
+            }
+          />
+        </div>
       </form>
 
       <DraftRestoreDialog

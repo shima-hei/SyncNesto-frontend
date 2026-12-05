@@ -199,6 +199,11 @@ export function SharedRequirementApprovalWorkspace({
                   ? ` ・ 回答期限 ${formatDate(request.due_on)}`
                   : ""}
               </p>
+              {request.can_decide ? (
+                <p className="text-sm leading-6">
+                  承認者はあなたです。この版の要件定義書を読み、承認するか、修正が必要なら理由を添えて差し戻してください。
+                </p>
+              ) : null}
               {request.note ? (
                 <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {request.note}

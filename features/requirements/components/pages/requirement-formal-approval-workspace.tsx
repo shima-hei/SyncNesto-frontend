@@ -223,6 +223,15 @@ export function RequirementFormalApprovalWorkspace({
             </p>
           ) : null}
         </div>
+        {canDecide ? (
+          <p className="text-sm leading-6">
+            承認者はあなたです。この固定版の本文と根拠を確認し、正式承認するか、理由を添えて差し戻してください。
+          </p>
+        ) : request.status === "requested" ? (
+          <p className="text-sm text-muted-foreground">
+            この固定版は承認待ちです。承認者と各自の回答は、下の承認状況で確認できます。
+          </p>
+        ) : null}
         {request.note ? (
           <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
             {request.note}

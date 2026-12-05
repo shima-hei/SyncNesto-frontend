@@ -1,37 +1,24 @@
+import { getGridRectangle } from "../../../lib/tables/grid-geometry";
+import { toTsv as serializeTsv } from "../../../lib/tables/tabular-text";
 import type { SheetField } from "./estimate-worksheet";
 
 export type CellAddress = { id: number; field: SheetField };
-export function bounds(
+export function bounds<Field extends string>(
   rows: number[],
-  fields: readonly SheetField[],
-  anchor: CellAddress,
-  end: CellAddress,
+  fields: readonly Field[],
+  anchor: { id: number; field: Field },
+  end: { id: number; field: Field },
 ) {
-  const a = rows.indexOf(anchor.id),
-    b = rows.indexOf(end.id),
-    c = fields.indexOf(anchor.field),
-    d = fields.indexOf(end.field);
-  return Math.min(a, b, c, d) < 0
-    ? null
-    : {
-        top: Math.min(a, b),
-        bottom: Math.max(a, b),
-        left: Math.min(c, d),
-        right: Math.max(c, d),
-      };
+  return getGridRectangle(rows, fields, {
+    anchor: { id: anchor.id, column: anchor.field },
+    end: { id: end.id, column: end.field },
+  });
 }
-// Reference names may contain tabs, quotes and line breaks when copied from a spreadsheet.
+
 export function toTsv(rows: string[][]) {
-  return rows
-    .map((row) =>
-      row
-        .map((v) =>
-          /["\r\n\t]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v,
-        )
-        .join("\t"),
-    )
-    .join("\n");
+  return serializeTsv(rows.map((row) => row.map((value) => ({ value }))));
 }
+
 export function fromTsv(source: string): string[][] {
   const text = source.replace(/\r\n?/g, "\n");
   const rows: string[][] = [];

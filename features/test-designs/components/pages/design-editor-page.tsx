@@ -1,4 +1,6 @@
 "use client";
+
+import { SaveStatus } from "@/components/shared/forms/save-status";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
@@ -6,7 +8,7 @@ import { VerificationReturn } from "@/features/requirement-verifications/compone
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
-import { Activity, useMemo, useState } from "react";
+import { Activity, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -83,16 +85,22 @@ export function DesignEditorPage({
 
 function Editor({ initial }: { initial: Design }) {
   const params = useSearchParams();
-  const state = useDesignEditor(initial);
+  const permissions = useDesignPermissions(initial.project_id);
+  const state = useDesignEditor(initial, permissions.edit);
   const { confirm, confirmDialogProps } = useConfirmAction();
   const { design, change } = state;
-  const permissions = useDesignPermissions(design.project_id);
   const [sheet, setSheet] = useUrlTabState({
     values: sheets,
     defaultValue: "items",
   });
   const grid = useMemo(() => gridData(design, "items"), [design]);
-  const readOnly = !permissions.edit || state.saving;
+  const readOnly =
+    !permissions.edit ||
+    state.loadingDraft ||
+    state.saving ||
+    state.pendingSave;
+  const canSave = !readOnly && state.dirty && !state.saveForbidden;
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [selectedItem, setSelectedItem] = useState(
     params.get("item") ?? initial.items[0]?.id ?? "",
   );
@@ -281,7 +289,7 @@ function Editor({ initial }: { initial: Design }) {
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
-          if (!readOnly) void state.save();
+          if (canSave) void state.save();
         }
       }}
     >
@@ -313,8 +321,14 @@ function Editor({ initial }: { initial: Design }) {
             />
             {permissions.edit && (
               <Button
-                disabled={readOnly || !state.dirty}
-                onClick={() => void state.save()}
+                ref={saveButton}
+                type="button"
+                aria-disabled={!canSave || undefined}
+                tabIndex={state.dirty ? undefined : -1}
+                className="aria-disabled:opacity-50"
+                onClick={() => {
+                  if (canSave) void state.save();
+                }}
               >
                 保存
               </Button>
@@ -323,16 +337,36 @@ function Editor({ initial }: { initial: Design }) {
         }
       />
       <div className="flex flex-wrap items-center gap-3 border-y py-2">
-        <span
-          className={`text-sm ${state.dirty ? "text-[var(--status-warning-fg)]" : "text-muted-foreground"}`}
-          role="status"
-        >
-          {state.saving
-            ? "保存中…"
-            : state.dirty
-              ? "未保存の変更あり"
-              : `保存済み v${design.version}`}
-        </span>
+        <SaveStatus
+          readOnly={!permissions.edit}
+          saving={state.saving}
+          conflict={Boolean(state.conflict)}
+          unknown={
+            state.checkFailed
+              ? "保存結果を取得できませんでした。入力を保持しています。"
+              : state.pendingSave
+          }
+          failed={state.saveFailed}
+          dirty={state.dirty}
+          version={design.version}
+        />
+        {permissions.edit && state.pendingSave && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-disabled={state.checkingSave || undefined}
+            className="aria-disabled:opacity-50"
+            onClick={({ currentTarget }) =>
+              void state.reconcileSave(() => {
+                if (document.activeElement === currentTarget)
+                  saveButton.current?.focus();
+              })
+            }
+          >
+            {state.checkingSave ? "確認中…" : "保存結果を確認"}
+          </Button>
+        )}
         {permissions.edit && (
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <Button
@@ -417,7 +451,8 @@ function Editor({ initial }: { initial: Design }) {
               id="design-name"
               value={design.name}
               maxLength={200}
-              disabled={readOnly}
+              disabled={!permissions.edit}
+              readOnly={readOnly}
               onChange={(e) =>
                 change((d) => {
                   d.name = e.target.value;
@@ -427,7 +462,7 @@ function Editor({ initial }: { initial: Design }) {
           </Field>
           <Field>
             <FieldLabel htmlFor="design-description">説明</FieldLabel>
-            {readOnly ? (
+            {!permissions.edit ? (
               <div
                 id="design-description"
                 className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
@@ -440,6 +475,7 @@ function Editor({ initial }: { initial: Design }) {
                 images={{ projectId: design.project_id, kind: "test_design" }}
                 value={design.description ?? ""}
                 rows={2}
+                readOnly={readOnly}
                 onValueChange={(value) =>
                   change((d) => {
                     d.description = value;

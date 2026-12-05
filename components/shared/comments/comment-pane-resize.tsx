@@ -3,14 +3,10 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
-const initialWidth = 400;
-const minWidth = 320;
-const maxWidth = 560;
-const widthEvent = "syncnesto-comment-pane-width";
+const commentWidths = { initial: 400, min: 320, max: 560 };
+const widthEvent = "syncnesto-pane-width";
 
-function clampWidth(width: number) {
-  return Math.min(maxWidth, Math.max(minWidth, Math.round(width)));
-}
+type PaneWidths = typeof commentWidths;
 
 function subscribeWidth(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -22,7 +18,15 @@ function subscribeWidth(notify: () => void) {
 }
 
 export function useCommentPaneWidth(userId: number | undefined) {
-  const key = `syncnesto:comment-pane-width:${userId ?? "default"}`;
+  return useResizablePaneWidth(
+    `syncnesto:comment-pane-width:${userId ?? "default"}`,
+    commentWidths,
+  );
+}
+
+export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
+  const clampWidth = (width: number) =>
+    Math.min(bounds.max, Math.max(bounds.min, Math.round(width)));
   const [temporaryWidth, setTemporaryWidth] = useState<number>();
   const savedWidth = useSyncExternalStore(
     subscribeWidth,
@@ -31,12 +35,12 @@ export function useCommentPaneWidth(userId: number | undefined) {
         const value = Number(localStorage.getItem(key));
         return value > 0 && Number.isFinite(value)
           ? clampWidth(value)
-          : initialWidth;
+          : bounds.initial;
       } catch {
-        return initialWidth;
+        return bounds.initial;
       }
     },
-    () => initialWidth,
+    () => bounds.initial,
   );
 
   const width = temporaryWidth ?? savedWidth;
@@ -63,9 +67,13 @@ export function CommentPaneResizeHandle({
   setTemporaryWidth,
   saveWidth,
   className,
+  label = "コメントペインの幅",
+  bounds = commentWidths,
 }: ReturnType<typeof useCommentPaneWidth> & {
   pane: string;
   className?: string;
+  label?: string;
+  bounds?: PaneWidths;
 }) {
   const drag = useRef<{ pointer: number; start: number; width: number } | null>(
     null,
@@ -74,11 +82,11 @@ export function CommentPaneResizeHandle({
   return (
     <div
       role="separator"
-      aria-label="コメントペインの幅"
+      aria-label={label}
       aria-orientation="vertical"
       aria-controls={pane}
-      aria-valuemin={minWidth}
-      aria-valuemax={maxWidth}
+      aria-valuemin={bounds.min}
+      aria-valuemax={bounds.max}
       aria-valuenow={width}
       aria-valuetext={`${width}px`}
       tabIndex={0}
@@ -119,9 +127,9 @@ export function CommentPaneResizeHandle({
         const widthByKey: Record<string, number> = {
           ArrowLeft: width + 16,
           ArrowRight: width - 16,
-          Home: minWidth,
-          End: maxWidth,
-          Enter: initialWidth,
+          Home: bounds.min,
+          End: bounds.max,
+          Enter: bounds.initial,
         };
         const next = widthByKey[event.key];
         if (typeof next === "number") {

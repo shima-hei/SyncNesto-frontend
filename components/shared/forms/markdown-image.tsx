@@ -32,10 +32,12 @@ export function MarkdownImage({
   src,
   alt = "",
   inert,
+  thumbnail = false,
 }: {
   src?: string;
   alt?: string;
   inert?: boolean;
+  thumbnail?: boolean;
 }) {
   const publication = useContext(PublicationImageScope);
   const tenant = useSyncExternalStore(
@@ -67,6 +69,7 @@ export function MarkdownImage({
         path={path}
         label={label}
         alt={alt}
+        thumbnail={thumbnail}
       />
     );
   }
@@ -124,10 +127,12 @@ function AuthorizedImage({
   path,
   label,
   alt,
+  thumbnail,
 }: {
   path: string;
   label: string;
   alt: string;
+  thumbnail: boolean;
 }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [result, setResult] = useState<string | false | null>(null);
@@ -160,7 +165,7 @@ function AuthorizedImage({
               observer?.disconnect();
               load();
             },
-            { rootMargin: "240px" },
+            { rootMargin: thumbnail ? "0px" : "240px" },
           );
     if (observer) observer.observe(element);
     else load();
@@ -169,7 +174,28 @@ function AuthorizedImage({
       abort.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [path]);
+  }, [path, thumbnail]);
+
+  if (thumbnail)
+    return (
+      <span
+        ref={anchor}
+        className="block h-6 w-full overflow-hidden rounded-sm border bg-muted/35"
+        data-anchor-ignore=""
+        data-anchor-image=""
+      >
+        {result && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={result}
+            alt={alt}
+            decoding="async"
+            className="size-full object-contain"
+            onError={() => setResult(false)}
+          />
+        )}
+      </span>
+    );
 
   return (
     <span

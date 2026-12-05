@@ -8,6 +8,8 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -30,7 +32,18 @@ export function GuestHome() {
   return (
     <>
       <PageHeader title="ホーム" />
-      <section className="grid gap-3">
+      <SectionLinks
+        sections={[
+          { id: "guest-home-decisions", name: "確認・承認" },
+          { id: "guest-home-activity", name: "未読のコメント" },
+          { id: "guest-home-projects", name: "参加案件" },
+        ]}
+      />
+      <section
+        id="guest-home-decisions"
+        tabIndex={-1}
+        className="grid scroll-mt-20 gap-3"
+      >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">対応が必要な確認・承認</h2>
           <Button asChild size="sm" variant="ghost">
@@ -41,8 +54,19 @@ export function GuestHome() {
         </div>
         <SharedDecisionLists compact returnTo="/shared" />
       </section>
-      <GuestActivity unreadComments />
-      <section className="grid gap-3 border-t pt-4">
+      <section
+        id="guest-home-activity"
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-20"
+        aria-label="未読のコメント"
+      >
+        <GuestActivity unreadComments />
+      </section>
+      <section
+        id="guest-home-projects"
+        tabIndex={-1}
+        className="grid scroll-mt-20 gap-3 border-t pt-4"
+      >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">参加案件</h2>
           <Button asChild size="sm" variant="ghost">
@@ -108,11 +132,12 @@ export function GuestProjects({ preview = false }: { preview?: boolean }) {
       <div ref={root} className="min-w-0">
         {error ? (
           <DataLoadError
+            error={error}
             resourceName="参加案件"
             onRetry={() => void refresh()}
           />
         ) : !value ? (
-          <Skeleton className="h-16" />
+          <LoadingState message="参加案件を読み込んでいます…" />
         ) : !value.items.length ? (
           <EmptyState message="表示できる参加案件はありません" />
         ) : (

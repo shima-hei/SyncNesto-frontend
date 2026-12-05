@@ -66,11 +66,22 @@ type Context = {
   quote?: PublicationQuote;
   onQuoteChange?: (quote: PublicationQuote | undefined) => void;
   onCanPostChange?: (canPost: boolean) => void;
+  onDirty?: (dirty: boolean) => void;
+  onDraftChange?: (id: string, dirty: boolean) => void;
 };
 
 export function PublicationComments(props: Context) {
   const section = useRef<HTMLElement>(null);
-  const { projectId, publicationId, threadId } = props;
+  const { projectId, publicationId, threadId, onDirty } = props;
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const onDraftChange = useCallback((id: string, value: boolean) => {
+    setDirty((previous) => ({ ...previous, [id]: value }));
+  }, []);
+  const anyDraft = Object.values(dirty).some(Boolean);
+  useEffect(() => {
+    onDirty?.(anyDraft);
+    return () => onDirty?.(false);
+  }, [anyDraft, onDirty]);
   useEffect(() => {
     if (threadId && window.location.hash === "#shared-comments") {
       section.current?.focus({ preventScroll: true });
@@ -99,7 +110,11 @@ export function PublicationComments(props: Context) {
           すべての共有コメント
         </Link>
       )}
-      <CommentPage key={props.threadId ?? "all"} {...props} />
+      <CommentPage
+        key={props.threadId ?? "all"}
+        {...props}
+        onDraftChange={props.onDirty ? onDraftChange : undefined}
+      />
     </section>
   );
 }
@@ -111,6 +126,7 @@ function CommentPage({
   quote,
   onQuoteChange,
   onCanPostChange,
+  onDraftChange,
   parentId,
   threadId,
 }: Context & { parentId?: string }) {
@@ -236,6 +252,7 @@ function CommentPage({
                           publicationId={publicationId}
                           projectId={projectId}
                           parentId={comment.id}
+                          onDraftChange={onDraftChange}
                         />
                       )}
                     </div>
@@ -269,6 +286,7 @@ function CommentPage({
               onQuoteChange={onQuoteChange}
               signal={operationSignal}
               onSaved={refresh}
+              onDraftChange={onDraftChange}
             />
           )}
         </>
@@ -286,6 +304,7 @@ function SharedCommentForm({
   onQuoteChange,
   signal,
   onSaved,
+  onDraftChange,
 }: Context & {
   parentId?: string;
   signal?: AbortSignal;
@@ -312,6 +331,11 @@ function SharedCommentForm({
     () => setConfirmed(false),
   );
   const pending = media.sending;
+  const dirty = Boolean(body.trim() || media.images.length || pending);
+  useEffect(() => {
+    onDraftChange?.(id, dirty);
+    return () => onDraftChange?.(id, false);
+  }, [id, dirty, onDraftChange]);
   function edit(value: string, nextMentions: SharedCommentMentionOccurrence[]) {
     setBody(value);
     setMentions(nextMentions);

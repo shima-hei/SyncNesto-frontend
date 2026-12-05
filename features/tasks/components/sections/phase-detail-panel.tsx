@@ -8,7 +8,12 @@ import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type {
   PhaseAssignment,
   PhaseRead,
+  PhaseUpdate,
   PhaseUpdateColor,
 } from "@/lib/api/generated/model";
 import {
@@ -33,13 +39,21 @@ import {
   updatePhaseProjectsProjectIdPhasesPhaseIdPatch,
   useListTasksProjectsProjectIdTasksGet,
 } from "@/lib/api/generated/tasks/tasks";
-import { getConflictCurrent } from "@/lib/api/conflict";
+import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
+import { ApiError } from "@/lib/api/error";
 import { invalidateTaskProjectSurfaces } from "../../lib/task-cache";
 import { phaseColors } from "../../lib/phase-colors";
 
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { TaskStatusBadge } from "../shared/task-badges";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
+import type { PhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseDetailsRecovery,
+  PhaseDetailValues,
+  PhaseTransferRecovery,
+} from "../../lib/phase-action-recovery";
 import { toHourInput, parseEstimateHours } from "../../lib/task-estimate";
 import { formatEstimateHours } from "../../lib/task-effort";
 import styles from "./effort-workspace.module.css";
@@ -297,6 +311,10 @@ export function PhaseDetailPanel({
   phases,
   canManage,
   canUpdate,
+  detailsLocked,
+  onDetailsLock,
+  journal,
+  restored,
   onClose,
 }: {
   projectId: number;
@@ -305,9 +323,13 @@ export function PhaseDetailPanel({
   phases: PhaseRead[];
   canManage: boolean;
   canUpdate: boolean;
+  detailsLocked: boolean;
+  onDetailsLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery | PhaseTransferRecovery;
   onClose: () => void;
 }) {
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(restored?.kind === "transfer");
   const choices = destinations(phases, selection);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -334,6 +356,7 @@ export function PhaseDetailPanel({
           size="icon-sm"
           variant="ghost"
           aria-label="工程の詳細を閉じる"
+          disabled={detailsLocked}
           onClick={onClose}
         >
           <XIcon />
@@ -341,7 +364,13 @@ export function PhaseDetailPanel({
       </div>
       {phase &&
         (canManage ? (
-          <PhaseDetailsForm projectId={projectId} phase={phase} />
+          <PhaseDetailsForm
+            projectId={projectId}
+            phase={phase}
+            onLock={onDetailsLock}
+            journal={journal}
+            restored={restored?.kind === "details" ? restored : undefined}
+          />
         ) : (
           <>
             <p className="text-sm">
@@ -362,16 +391,19 @@ export function PhaseDetailPanel({
           type="button"
           variant="outline"
           size="sm"
+          disabled={detailsLocked}
           onClick={() => setArchiveOpen(true)}
         >
           所属を移して無効化
         </Button>
       )}
-      {archiveOpen && phase && (
+      {archiveOpen && canManage && canUpdate && phase && (
         <PhaseArchiveDialog
           projectId={projectId}
           phase={phase}
           choices={choices}
+          journal={journal}
+          restored={restored?.kind === "transfer" ? restored : undefined}
           onClose={() => setArchiveOpen(false)}
           onArchived={onClose}
         />
@@ -380,72 +412,183 @@ export function PhaseDetailPanel({
   );
 }
 
+const detailFields = ["color", "description", "reserve_minutes"] as const;
+type PhaseDetailDraft = Omit<
+  PhaseDetailValues,
+  "reserve_minutes" | "description"
+> & {
+  description: string;
+  reserveHours: string;
+};
+
+function phaseDetailValues(phase: PhaseRead): PhaseDetailValues {
+  return {
+    color: phase.color ?? null,
+    description: phase.description ?? null,
+    reserve_minutes: phase.reserve_minutes ?? null,
+  };
+}
+
+function phaseDetailDraft(values: PhaseDetailValues): PhaseDetailDraft {
+  return {
+    color: values.color,
+    description: values.description ?? "",
+    reserveHours: toHourInput(values.reserve_minutes),
+  };
+}
+
 function PhaseDetailsForm({
   projectId,
   phase,
+  onLock,
+  journal,
+  restored,
 }: {
   projectId: number;
   phase: PhaseRead;
+  onLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery;
 }) {
   const client = useQueryClient();
-  const [baseline, setBaseline] = useState<PhaseRead>();
-  const [draft, setDraft] = useState<{
-    color: PhaseUpdateColor;
-    description: string;
-    reserveHours: string;
-  }>();
+  const result = usePhaseResultCheck(projectId);
+  const writeLock = useRef(false);
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [baseline, setBaseline] = useState<
+    { version: number; values: PhaseDetailValues } | undefined
+  >(() => restored && { version: restored.version, values: restored.original });
+  const [draft, setDraft] = useState<PhaseDetailDraft | undefined>(
+    () => restored && phaseDetailDraft(restored.requested),
+  );
+  const [notice, setNotice] = useState<string>();
+  const [reviewLatest, setReviewLatest] = useState<PhaseRead>();
+  const [reviewOpen, setReviewOpen] = useState(false);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
+  async function complete() {
+    await invalidateTaskProjectSurfaces(client, projectId);
+    clearEntry();
+    setAwaitingCheck(false);
+    setBaseline(undefined);
+    setDraft(undefined);
+    setNotice("工程の詳細を保存しました。");
+  }
   const save = useMutation({
-    mutationFn: ({
-      previous,
-      values,
-    }: {
-      previous: PhaseRead;
-      values: NonNullable<typeof draft>;
-    }) =>
-      updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, previous.id, {
-        version: previous.version,
-        color: values.color,
-        description: values.description.trim() || null,
-        reserve_minutes: parseEstimateHours(values.reserveHours),
-      }),
-    onSuccess: async () => {
-      await invalidateTaskProjectSurfaces(client, projectId);
-      setBaseline(undefined);
-      setDraft(undefined);
-      toast.success("工程の詳細を保存しました。");
+    mutationFn: (data: PhaseUpdate) =>
+      updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, phase.id, data),
+    onSuccess: complete,
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown" && !getConflictCurrent(error))
+        clearEntry();
+    },
+    onSettled: () => {
+      writeLock.current = false;
     },
   });
-  const change = (change: Partial<NonNullable<typeof draft>>) => {
-    setBaseline((value) => value ?? phase);
-    setDraft({
-      color: phase.color ?? null,
-      description: phase.description ?? "",
-      reserveHours: toHourInput(phase.reserve_minutes),
-      ...draft,
+
+  const change = (change: Partial<PhaseDetailDraft>) => {
+    setNotice(undefined);
+    setBaseline(
+      (value) =>
+        value ?? { version: phase.version, values: phaseDetailValues(phase) },
+    );
+    setDraft((current) => ({
+      ...phaseDetailDraft(phaseDetailValues(phase)),
+      ...current,
       ...change,
-    });
+    }));
   };
-  const conflict = getConflictCurrent<PhaseRead>(save.error);
+  const latest = reviewLatest ?? getConflictCurrent<PhaseRead>(save.error);
+  const unknown =
+    awaitingCheck ||
+    (save.isError && mutationFailure(save.error) === "unknown");
+  const forbidden =
+    save.error instanceof ApiError && [401, 403].includes(save.error.status);
+  const pending = save.isPending || result.checking;
+  const locked = pending || unknown;
+  const readOnly = locked || forbidden || Boolean(latest);
+  useEffect(() => {
+    onLock(locked);
+    return () => onLock(false);
+  }, [locked, onLock]);
   const reserveHours =
     draft?.reserveHours ?? toHourInput(phase.reserve_minutes);
   const invalidReserve =
     reserveHours.trim() !== "" && parseEstimateHours(reserveHours) === null;
+  const original = baseline?.values ?? phaseDetailValues(phase);
+  const local = draft
+    ? {
+        color: draft.color,
+        description: draft.description.trim() || null,
+        reserve_minutes: parseEstimateHours(draft.reserveHours),
+      }
+    : original;
+  const changed = detailFields.filter((key) => original[key] !== local[key]);
+  const patch = Object.fromEntries(changed.map((key) => [key, local[key]]));
+  const conflictFields = latest
+    ? getConflictFields({ original, local, current: phaseDetailValues(latest) })
+    : [];
+
+  function rebase(next: PhaseRead, values: PhaseDetailValues) {
+    setBaseline({ version: next.version, values: phaseDetailValues(next) });
+    setDraft(phaseDetailDraft(values));
+    setReviewLatest(undefined);
+    setReviewOpen(false);
+    setAwaitingCheck(false);
+    save.reset();
+    setNotice(
+      "現在の値を確認しました。反映する内容を確認して保存してください。",
+    );
+  }
+
+  function reconcile(next: PhaseRead) {
+    if (!baseline || next.version < baseline.version)
+      throw new Error("工程を確認できませんでした。");
+    const current = phaseDetailValues(next);
+    if (changed.every((key) => current[key] === local[key])) {
+      return complete().then(() => save.reset());
+    }
+    if (getConflictFields({ original, local, current }).length) {
+      setReviewLatest(next);
+      setAwaitingCheck(false);
+      save.reset();
+      return;
+    }
+    rebase(next, { ...current, ...patch });
+  }
   return (
     <form
       className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (
-          baseline &&
-          draft &&
-          !invalidReserve &&
-          !conflict &&
-          !save.isPending
+          !baseline ||
+          !changed.length ||
+          invalidReserve ||
+          readOnly ||
+          writeLock.current
         )
-          save.mutate({ previous: baseline, values: draft });
+          return;
+        writeLock.current = true;
+        const id = crypto.randomUUID();
+        entryId.current = id;
+        journal.store({
+          kind: "details",
+          id,
+          phaseId: phase.id,
+          label: phase.name,
+          version: baseline.version,
+          original,
+          requested: local,
+        });
+        setNotice(undefined);
+        save.mutate({ version: baseline.version, ...patch });
       }}
     >
-      <fieldset disabled={save.isPending}>
+      <fieldset disabled={readOnly}>
         <legend className="mb-2 text-sm">識別色</legend>
         <div className="flex flex-wrap gap-2">
           {[
@@ -491,7 +634,7 @@ function PhaseDetailsForm({
           placeholder="未入力"
           value={reserveHours}
           aria-invalid={invalidReserve}
-          disabled={save.isPending}
+          disabled={readOnly}
           onChange={(event) => change({ reserveHours: event.target.value })}
         />
         <span className="text-xs text-muted-foreground">
@@ -504,37 +647,86 @@ function PhaseDetailsForm({
           value={draft?.description ?? phase.description ?? ""}
           maxLength={2000}
           onChange={(event) => change({ description: event.target.value })}
-          disabled={save.isPending}
+          disabled={readOnly}
         />
       </label>
       {draft && (
         <Button
           type="submit"
           size="sm"
-          disabled={save.isPending || invalidReserve || Boolean(conflict)}
+          disabled={readOnly || invalidReserve || !changed.length}
         >
           工程の詳細を保存
         </Button>
       )}
-      {conflict && (
+      <MutationFeedback
+        state={
+          pending
+            ? "pending"
+            : unknown
+              ? "unknown"
+              : latest
+                ? "conflict"
+                : forbidden
+                  ? "readonly"
+                  : changed.length
+                    ? "dirty"
+                    : notice
+                      ? "success"
+                      : "idle"
+        }
+        label={
+          result.checking
+            ? "現在の値を確認中…"
+            : pending || unknown || latest || forbidden
+              ? undefined
+              : notice
+        }
+      />
+      {unknown && (
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => {
-            setBaseline(conflict);
-            setDraft({
-              color: conflict.color ?? null,
-              description: conflict.description ?? "",
-              reserveHours: toHourInput(conflict.reserve_minutes),
-            });
-            save.reset();
-          }}
+          disabled={result.checking}
+          onClick={() => void result.check(phase.id, reconcile)}
         >
-          最新の内容を読み込む
+          保存結果を確認
         </Button>
       )}
-      <FormApiError error={save.error} />
+      {latest && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setReviewOpen(true)}
+        >
+          最新の内容と比較
+        </Button>
+      )}
+      {reviewOpen && latest && (
+        <ConflictResolutionDialog
+          open
+          fields={conflictFields}
+          localValues={{ ...phaseDetailValues(latest), ...patch }}
+          currentValues={phaseDetailValues(latest)}
+          fieldLabels={{
+            color: "識別色",
+            description: "工程の説明",
+            reserve_minutes: "工程予備工数（分）",
+          }}
+          submitLabel="入力に反映"
+          description="項目ごとに反映する内容を選び、保存前に確認します。"
+          onOpenChange={setReviewOpen}
+          onResolve={(values) => rebase(latest, values)}
+        />
+      )}
+      {result.failed && unknown && (
+        <p role="alert" className="text-sm text-destructive">
+          現在の値を確認できませんでした。入力を保持しています。
+        </p>
+      )}
+      {!unknown && !latest && <FormApiError error={save.error} />}
     </form>
   );
 }
@@ -543,26 +735,46 @@ function PhaseArchiveDialog({
   projectId,
   phase,
   choices,
+  journal,
+  restored,
   onClose,
   onArchived,
 }: {
   projectId: number;
   phase: PhaseRead;
   choices: ReturnType<typeof destinations>;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseTransferRecovery;
   onClose: () => void;
   onArchived: () => void;
 }) {
   const client = useQueryClient();
-  const [destinationKey, setDestinationKey] = useState("");
+  const result = usePhaseResultCheck(projectId);
+  const writeLock = useRef(false);
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [destinationKey, setDestinationKey] = useState(
+    restored?.destinationKey ?? "",
+  );
+  const [checkedArchived, setCheckedArchived] = useState<PhaseRead>();
+  const [reviewedPreview, setReviewedPreview] = useState(false);
   const preview =
     usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet(
       projectId,
       phase.id,
-      { query: { retry: false, refetchOnMount: "always" } },
+      {
+        query: {
+          retry: false,
+          refetchOnMount: "always",
+          enabled: !checkedArchived && !awaitingCheck,
+        },
+      },
     );
-  const destination = choices.find(
-    ({ key }) => key === destinationKey,
-  )?.assignment;
+  const destinationChoice = choices.find(({ key }) => key === destinationKey);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
   const archive = useMutation({
     mutationFn: ({
       target,
@@ -580,101 +792,217 @@ function PhaseArchiveDialog({
       await invalidateTaskProjectSurfaces(client, projectId, {
         includeBoard: true,
       });
+      clearEntry();
       toast.success(`「${phase.name}」を無効化しました。移動 ${moved_count}件`);
       onArchived();
     },
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown") clearEntry();
+    },
+    onSettled: () => {
+      writeLock.current = false;
+    },
   });
+  const unknown =
+    awaitingCheck ||
+    (archive.isError && mutationFailure(archive.error) === "unknown");
+  const forbidden =
+    archive.error instanceof ApiError &&
+    [401, 403].includes(archive.error.status);
+  const busy = archive.isPending || result.checking;
+  const cannotClose = busy || unknown;
   const stable = preview.isSuccess && !preview.isFetching;
+  async function reconcile(latest: PhaseRead) {
+    if (latest.archived_at) {
+      await invalidateTaskProjectSurfaces(client, projectId, {
+        includeBoard: true,
+      });
+      setCheckedArchived(latest);
+      clearEntry();
+    } else {
+      const refreshed = await preview.refetch();
+      if (refreshed.isError) throw refreshed.error;
+      setReviewedPreview(true);
+    }
+    setAwaitingCheck(false);
+    archive.reset();
+  }
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !archive.isPending) onClose();
+        if (!open && !cannotClose) (checkedArchived ? onArchived : onClose)();
       }}
     >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>工程「{phase.name}」を無効化</DialogTitle>
           <DialogDescription>
-            {stable
-              ? `移動対象 ${preview.data.task_count}件`
-              : "所属タスクを確認しています。"}
+            {checkedArchived
+              ? "現在の工程と所属を確認しました。"
+              : unknown
+                ? "応答を受け取れなかったため、現在の状態を確認してください。"
+                : stable
+                  ? `移動対象 ${preview.data.task_count}件`
+                  : "所属タスクを確認しています。"}
           </DialogDescription>
         </DialogHeader>
-        {preview.isError && (
+        {preview.isError && !checkedArchived && !unknown && (
           <DataLoadError
             resourceName="移動対象"
             isRetrying={preview.isFetching}
             onRetry={() => void preview.refetch()}
           />
         )}
-        <form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!stable || archive.isPending || archive.isError) return;
-            const target = preview.data.task_count
-              ? destination
-              : { kind: "unclassified" as const };
-            if (target)
-              archive.mutate({ target, snapshot: preview.data.snapshot });
-          }}
-        >
-          {stable && preview.data.task_count > 0 && (
-            <label className="grid gap-1 text-sm">
-              タスクの移動先
-              <select
-                className={selectClass}
-                value={destinationKey}
-                onChange={(event) => setDestinationKey(event.target.value)}
-                required
-                disabled={archive.isPending}
-              >
-                <option value="">移動先を選択</option>
-                {choices.map(({ key, label }) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={archive.isPending}
-              onClick={onClose}
-            >
-              キャンセル
+        {unknown && restored && (
+          <p className="text-sm text-muted-foreground">
+            前回の移動対象 {restored.taskCount}件
+            {destinationChoice && ` · 移動先 ${destinationChoice.label}`}
+          </p>
+        )}
+        {checkedArchived ? (
+          <div className="space-y-2">
+            <MutationFeedback
+              state="success"
+              label="工程の無効化を確認しました。"
+            />
+            <p className="text-sm text-muted-foreground">
+              {checkedArchived.task_count
+                ? `この工程に所属するタスクが${checkedArchived.task_count}件あります。`
+                : "この工程に所属するタスクはありません。"}
+              {destinationKey ? "移動先で対象タスクの所属を確認できます。" : ""}
+            </p>
+            <Button type="button" size="sm" onClick={onArchived}>
+              閉じる
             </Button>
-            {archive.isError && (
+          </div>
+        ) : (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (
+                !stable ||
+                busy ||
+                unknown ||
+                archive.isError ||
+                writeLock.current
+              )
+                return;
+              const target = preview.data.task_count
+                ? destinationChoice?.assignment
+                : { kind: "unclassified" as const };
+              if (target) {
+                writeLock.current = true;
+                const id = crypto.randomUUID();
+                entryId.current = id;
+                journal.store({
+                  kind: "transfer",
+                  id,
+                  phaseId: phase.id,
+                  label: phase.name,
+                  destinationKey,
+                  taskCount: preview.data.task_count,
+                });
+                setReviewedPreview(false);
+                archive.mutate({ target, snapshot: preview.data.snapshot });
+              }
+            }}
+          >
+            {stable && preview.data.task_count > 0 && (
+              <label className="grid gap-1 text-sm">
+                タスクの移動先
+                <select
+                  className={selectClass}
+                  value={destinationKey}
+                  onChange={(event) => setDestinationKey(event.target.value)}
+                  required
+                  disabled={busy || unknown || forbidden}
+                >
+                  <option value="">移動先を選択</option>
+                  {choices.map(({ key, label }) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <MutationFeedback
+              state={
+                busy
+                  ? "pending"
+                  : unknown
+                    ? "unknown"
+                    : forbidden
+                      ? "readonly"
+                      : reviewedPreview
+                        ? "dirty"
+                        : "idle"
+              }
+              label={
+                result.checking
+                  ? "現在の状態を確認中…"
+                  : reviewedPreview && !busy && !unknown
+                    ? "現在の移動対象を確認してください。"
+                    : undefined
+              }
+            />
+            {result.failed && unknown && (
+              <p role="alert" className="text-sm text-destructive">
+                現在の状態を確認できませんでした。もう一度確認してください。
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  archive.reset();
-                  void preview.refetch();
-                }}
+                disabled={cannotClose}
+                onClick={onClose}
               >
-                移動対象を再確認
+                キャンセル
               </Button>
-            )}
-            <Button
-              type="submit"
-              variant="destructive"
-              disabled={
-                !stable ||
-                (Boolean(preview.data?.task_count) && !destination) ||
-                archive.isPending ||
-                archive.isError
-              }
-            >
-              無効化する
-            </Button>
-          </div>
-          <FormApiError error={archive.error} />
-        </form>
+              {unknown ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={result.checking}
+                  onClick={() => void result.check(phase.id, reconcile)}
+                >
+                  保存結果を確認
+                </Button>
+              ) : (
+                archive.isError &&
+                !forbidden && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      archive.reset();
+                      void preview.refetch();
+                    }}
+                  >
+                    移動対象を再確認
+                  </Button>
+                )
+              )}
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={
+                  !stable ||
+                  (Boolean(preview.data?.task_count) && !destinationChoice) ||
+                  busy ||
+                  unknown ||
+                  archive.isError
+                }
+              >
+                無効化する
+              </Button>
+            </div>
+            {!unknown && <FormApiError error={archive.error} />}
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

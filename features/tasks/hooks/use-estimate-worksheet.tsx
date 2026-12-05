@@ -9,8 +9,12 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { EstimateWorksheetRow, TaskRead } from "@/lib/api/generated/model";
+import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
+import { getAdjacentGridCell } from "@/lib/tables/grid-geometry";
+import type { Measure } from "../lib/effort-workspace";
 import { ApiError } from "@/lib/api/error";
 import {
+  getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet,
   getGetTaskEstimateTasksTaskIdEstimateGetQueryKey,
   updateEstimateWorksheetProjectsProjectIdEstimateWorksheetPatch,
 } from "@/lib/api/generated/task-estimates/task-estimates";
@@ -21,6 +25,11 @@ import {
   type CellAddress,
 } from "../lib/estimate-worksheet-range";
 import { invalidateTaskProjectSurfaces } from "../lib/task-cache";
+import {
+  mutationFailure,
+  type MutationState,
+} from "@/components/shared/forms/mutation-feedback";
+import { useWorksheetSaveAttempt } from "./use-worksheet-save-attempt";
 
 import {
   draftError,
@@ -29,10 +38,22 @@ import {
   sheetLabels,
   startingValues,
   worksheetChange,
+  worksheetSaveResult,
   type SheetDraft,
+  type SheetDrafts,
   type SheetField,
   type SheetMethod,
 } from "../lib/estimate-worksheet";
+
+type GridField = SheetField | Measure;
+type GridCell = { id: number; field: GridField };
+
+type WorksheetChange = { cell: CellAddress; value: string };
+type WorksheetPreviewRow = WorksheetChange & {
+  previous: string;
+  title: string;
+  version: number;
+};
 
 export function useEstimateWorksheet(
   grid: React.RefObject<HTMLTableElement | null>,
@@ -42,30 +63,52 @@ export function useEstimateWorksheet(
   rows: EstimateWorksheetRow[],
   writable: boolean,
   detailId: number | null,
+  measures: readonly Measure[],
 ) {
   const client = useQueryClient();
-  const [drafts, setDrafts] = useState<Record<number, SheetDraft>>({});
+  const [localDrafts, setDrafts] = useState<SheetDrafts>({});
+  const { attempt, remember, actorId } = useWorksheetSaveAttempt(projectId);
+  const drafts = attempt ?? localDrafts;
   const [selection, select] = useState<{
-    anchor: CellAddress;
-    end: CellAddress;
+    anchor: GridCell;
+    end: GridCell;
   } | null>(null);
   const [editor, setEditor] = useState<{
     cell: CellAddress;
     initial: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [failure, setFailure] = useState<MutationState>();
+  const blocked = failure === "conflict" || failure === "readonly";
+  const canEdit = writable && !attempt && !blocked;
+  const [pastePreview, setPastePreview] = useState<{
+    scope: string;
+    changes: WorksheetPreviewRow[];
+  }>();
   const lock = useRef(false);
   const [feedback, setFeedback] = useState("");
   const method = Object.values(drafts)[0]?.values.method ?? requestedMethod;
   const internalFocus = useRef(false);
   const fields: readonly SheetField[] = sheetFields[method];
+  const gridFields: readonly GridField[] = [
+    ...fields,
+    ...measures.filter((field) => method !== "simple" || field !== "estimated"),
+  ];
   const ids = tasks.map((t) => t.id);
+  const pasteScope = JSON.stringify([
+    projectId,
+    method,
+    ids,
+    detailId,
+    measures,
+  ]);
   const byId = new Map(rows.map((r) => [r.task_id, r]));
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const entries = Object.values(drafts);
   const count = entries.length;
   const range =
-    selection && bounds(ids, fields, selection.anchor, selection.end);
+    selection && bounds(ids, gridFields, selection.anchor, selection.end);
   const rangeSize = range
     ? (range.bottom - range.top + 1) * (range.right - range.left + 1)
     : 0;
@@ -91,8 +134,8 @@ export function useEstimateWorksheet(
       return;
     return { base, values: startingValues(base, method), title: task.title };
   }
-  function update(changes: { cell: CellAddress; value: string }[]) {
-    if (!writable || lock.current) return;
+  function update(changes: WorksheetChange[]) {
+    if (!canEdit || lock.current) return;
     if (
       changes.some(({ cell }) => cell.id === detailId) &&
       document.querySelector(
@@ -127,35 +170,61 @@ export function useEstimateWorksheet(
       );
     setDrafts(next);
     setFeedback("");
+    setFailure(undefined);
   }
-  function selectCell(cell: CellAddress, extend = false) {
+  function selectCell(cell: GridCell, extend = false) {
     select((old) => ({
       anchor:
         extend &&
         old &&
         ids.includes(old.anchor.id) &&
-        fields.includes(old.anchor.field)
+        gridFields.includes(old.anchor.field)
           ? old.anchor
           : cell,
       end: cell,
     }));
   }
-  function focus(cell: CellAddress) {
-    const target = grid.current?.querySelector<HTMLInputElement>(
-      'input[data-sheet-id="' + cell.id + '"][data-field="' + cell.field + '"]',
+  function cellElement({ id, field }: GridCell) {
+    return grid.current?.querySelector<HTMLElement>(
+      `[data-sheet-id="${id}"][data-field="${field}"]`,
     );
-    if (!target || target.disabled) return;
+  }
+  function focus(cell: GridCell) {
+    const target = cellElement(cell);
+    if (!target || target.matches(":disabled")) return false;
     internalFocus.current = true;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
     internalFocus.current = false;
+    return true;
   }
   function read(cell: CellAddress) {
     return draftFor(cell.id)?.values[cell.field] ?? "";
   }
+  function isInputField(field: GridField): field is SheetField {
+    return fields.some((candidate) => candidate === field);
+  }
+  function readGridCell(cell: GridCell) {
+    const shown = cellElement(cell)?.dataset.sheetValue;
+    if (shown !== undefined) return shown;
+    return isInputField(cell.field)
+      ? read({ id: cell.id, field: cell.field })
+      : "";
+  }
+  function inSelection(cell: GridCell) {
+    const row = ids.indexOf(cell.id);
+    const column = gridFields.indexOf(cell.field);
+    return (
+      !!range &&
+      row >= range.top &&
+      row <= range.bottom &&
+      column >= range.left &&
+      column <= range.right
+    );
+  }
   function begin(cell: CellAddress, initial = read(cell)) {
     selectCell(cell);
-    if (writable && !lock.current) setEditor({ cell, initial });
+    if (canEdit && !lock.current) setEditor({ cell, initial });
   }
   const [conversion, setConversion] = useState<SheetDraft | null>(null);
   function convert(task: TaskRead) {
@@ -163,7 +232,7 @@ export function useEstimateWorksheet(
     if (
       task.estimated_basis !== "own" ||
       !base?.current.method ||
-      !writable ||
+      !canEdit ||
       lock.current
     )
       return;
@@ -178,7 +247,7 @@ export function useEstimateWorksheet(
     });
   }
   function confirmConversion() {
-    if (!conversion || !writable || lock.current) return;
+    if (!conversion || !canEdit || lock.current) return;
     if (
       conversion.base.task_id === detailId &&
       document.querySelector(
@@ -193,17 +262,17 @@ export function useEstimateWorksheet(
     setConversion(null);
     setFeedback("");
   }
-  function applyText(text: string, cell: CellAddress, fill = false) {
+  function preparePaste(text: string, cell: CellAddress, fill = false) {
     const parsed = fromTsv(text);
     const selected =
       range &&
       selection &&
       ids.indexOf(cell.id) >= range.top &&
       ids.indexOf(cell.id) <= range.bottom &&
-      fields.indexOf(cell.field) >= range.left &&
-      fields.indexOf(cell.field) <= range.right
+      gridFields.indexOf(cell.field) >= range.left &&
+      gridFields.indexOf(cell.field) <= range.right
         ? range
-        : bounds(ids, fields, cell, cell);
+        : bounds(ids, gridFields, cell, cell);
     if (!selected) return;
     const scalar = parsed.length === 1 && parsed[0].length === 1;
     const height =
@@ -212,7 +281,7 @@ export function useEstimateWorksheet(
       scalar || fill ? selected.right - selected.left + 1 : parsed[0].length;
     if (
       selected.top + height > ids.length ||
-      selected.left + width > fields.length
+      selected.left + width > gridFields.length
     )
       throw new Error("貼り付け範囲が表示中の入力セルを超えています。");
     if (
@@ -222,55 +291,192 @@ export function useEstimateWorksheet(
         width !== selected.right - selected.left + 1)
     )
       throw new Error("コピー元と選択範囲の行数・列数を合わせてください。");
-    const changes = [];
+    const changes: WorksheetPreviewRow[] = [];
     for (let r = 0; r < height; r++)
       for (let c = 0; c < width; c++) {
-        const field = fields[selected.left + c],
-          value = (scalar ? parsed[0][0] : parsed[fill ? 0 : r][c]).trim();
-        const error = fieldError(field, value);
+        const field = gridFields[selected.left + c];
+        if (!isInputField(field))
+          throw new Error("選択範囲に貼り付けできない工数が含まれています。");
+        const pasted = (scalar ? parsed[0][0] : parsed[fill ? 0 : r][c]).trim();
+        const id = ids[selected.top + r];
+        const target = draftFor(id);
+        if (!target)
+          throw new Error("選択範囲に入力できない行が含まれています。");
+        const previous = target.values[field];
+        // A blank spreadsheet value leaves the draft untouched. Delete explicitly at the cell.
+        if (pasted === "" || pasted === previous) continue;
+        const error = fieldError(field, pasted);
         if (error) throw new Error(error);
-        changes.push({ cell: { id: ids[selected.top + r], field }, value });
+        changes.push({
+          cell: { id, field },
+          value: pasted,
+          previous,
+          title: target.title,
+          version: target.base.version,
+        });
       }
-    update(changes);
+    if (!changes.length) {
+      setFeedback("貼り付けで変わる入力値はありません。");
+      return;
+    }
     setEditor(null);
-    select({ anchor: changes[0].cell, end: changes[changes.length - 1].cell });
+    setPastePreview({ scope: pasteScope, changes });
   }
-  function copy(e: ClipboardEvent<HTMLInputElement>, cell: CellAddress) {
+  function confirmPaste() {
+    if (!pastePreview) return;
+    try {
+      const { changes } = pastePreview;
+      if (
+        pastePreview.scope !== pasteScope ||
+        !canEdit ||
+        changes.some(
+          ({ cell, previous, version }) =>
+            byId.get(cell.id)?.version !== version ||
+            draftFor(cell.id)?.values[cell.field] !== previous,
+        )
+      )
+        throw new Error(
+          "表または保存済みの版が変更されました。貼り付けをやり直してください。",
+        );
+      update(changes);
+      select({
+        anchor: changes[0].cell,
+        end: changes[changes.length - 1].cell,
+      });
+    } catch (error) {
+      setFeedback((error as Error).message);
+    } finally {
+      setPastePreview(undefined);
+    }
+  }
+  function copy(e: ClipboardEvent<HTMLElement>, cell: GridCell) {
     if (
       editor &&
+      e.currentTarget instanceof HTMLInputElement &&
       e.currentTarget.selectionStart !== e.currentTarget.selectionEnd &&
       rangeSize <= 1
     )
       return;
-    const rect = range ?? bounds(ids, fields, cell, cell);
+    const rect = range ?? bounds(ids, gridFields, cell, cell);
     if (!rect) return;
-    const matrix = ids
-      .slice(rect.top, rect.bottom + 1)
-      .map((id) =>
-        fields
-          .slice(rect.left, rect.right + 1)
-          .map((field) => read({ id, field })),
-      );
-    e.clipboardData.setData("text/plain", toTsv(matrix));
+    const matrix = ids.slice(rect.top, rect.bottom + 1).map((id) =>
+      gridFields.slice(rect.left, rect.right + 1).map((field) => {
+        const value = readGridCell({ id, field });
+        const numeric = value.endsWith(" h")
+          ? value.slice(0, -2).replaceAll(",", "")
+          : value;
+        return field !== "referenceWork" &&
+          numeric.trim() !== "" &&
+          Number.isFinite(Number(numeric))
+          ? Number(numeric)
+          : value;
+      }),
+    );
+    e.clipboardData.setData("text/plain", toSpreadsheetTsv(matrix));
     e.preventDefault();
   }
+  const canFill =
+    canEdit &&
+    !!range &&
+    range.top !== range.bottom &&
+    gridFields.slice(range.left, range.right + 1).every(isInputField);
   function fillDown() {
-    if (!range || !selection || range.bottom === range.top) return;
-    const first = fields
+    if (!range || !selection || !canFill || !isInputField(selection.end.field))
+      return;
+    const first = gridFields
       .slice(range.left, range.right + 1)
-      .map((field) => read({ id: ids[range.top], field }));
+      .map((field) => readGridCell({ id: ids[range.top], field }));
     try {
-      applyText(toTsv([first]), selection.end, true);
+      preparePaste(
+        toTsv([first]),
+        { id: selection.end.id, field: selection.end.field },
+        true,
+      );
     } catch (e) {
       toast.error((e as Error).message);
     }
+  }
+  function moveCell(e: KeyboardEvent<HTMLElement>, cell: GridCell) {
+    const next = getAdjacentGridCell(
+      ids,
+      gridFields,
+      { id: cell.id, column: cell.field },
+      e.key,
+    );
+    if (next && focus({ id: next.id, field: next.column })) {
+      e.preventDefault();
+      selectCell({ id: next.id, field: next.column }, e.shiftKey);
+    }
+  }
+  function result(id: number, field: GridField, value: string) {
+    const cell = { id, field };
+    return {
+      tabIndex: 0,
+      "data-sheet-id": id,
+      "data-field": field,
+      "data-sheet-value": value,
+      "data-range": inSelection(cell) || undefined,
+      onFocus: (event: React.FocusEvent<HTMLTableCellElement>) => {
+        if (event.target === event.currentTarget && !internalFocus.current)
+          selectCell(cell);
+      },
+      onMouseDown: (event: React.MouseEvent<HTMLTableCellElement>) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("button,a,input,select")
+        )
+          return;
+        if (event.shiftKey) {
+          event.preventDefault();
+          focus(cell);
+          selectCell(cell, true);
+        }
+      },
+      onCopy: (event: ClipboardEvent<HTMLTableCellElement>) => {
+        if (event.target === event.currentTarget) copy(event, cell);
+      },
+      onPaste: (event: ClipboardEvent<HTMLTableCellElement>) => {
+        if (
+          event.target !== event.currentTarget ||
+          !event.clipboardData.types.includes("text/plain")
+        )
+          return;
+        event.preventDefault();
+        setFeedback(
+          "この工数には貼り付けできません。見積の入力セルを選択してください。",
+        );
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLTableCellElement>) => {
+        if (
+          event.target !== event.currentTarget ||
+          event.nativeEvent.isComposing
+        )
+          return;
+        if (event.key === "Escape") {
+          selectCell(cell);
+          return;
+        }
+        if (event.key === "Enter" || event.key === "F2") {
+          const button = event.currentTarget.querySelector<HTMLButtonElement>(
+            "button[data-cell]:not(:disabled)",
+          );
+          if (button) {
+            event.preventDefault();
+            button.click();
+          }
+          return;
+        }
+        if (!event.altKey && !event.ctrlKey && !event.metaKey)
+          moveCell(event, cell);
+      },
+    };
   }
   function key(
     e: KeyboardEvent<HTMLInputElement>,
     cell: CellAddress,
     editing: boolean,
   ) {
-    if (e.nativeEvent.isComposing) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (
       (e.ctrlKey || e.metaKey) &&
       e.key.toLowerCase() === "d" &&
@@ -315,24 +521,13 @@ export function useEstimateWorksheet(
       return;
     }
     if (!editing && e.key.startsWith("Arrow")) {
-      const r =
-        ids.indexOf(cell.id) +
-        (e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0);
-      const c =
-        fields.indexOf(cell.field) +
-        (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0);
-      if (ids[r] != null && fields[c] && draftFor(ids[r])) {
-        e.preventDefault();
-        const next = { id: ids[r], field: fields[c] };
-        focus(next);
-        selectCell(next, e.shiftKey);
-      }
+      moveCell(e, cell);
       return;
     }
     if (
       !editing &&
       (e.key.length === 1 || e.key === "Delete" || e.key === "Backspace") &&
-      writable &&
+      canEdit &&
       draftFor(cell.id)
     ) {
       e.preventDefault();
@@ -348,25 +543,17 @@ export function useEstimateWorksheet(
     const cell = { id: task.id, field },
       draft = draftFor(task.id);
     const editing = editor?.cell.id === task.id && editor.cell.field === field;
-    const r = ids.indexOf(cell.id),
-      c = fields.indexOf(field);
-    const selected =
-      !!range &&
-      r >= range.top &&
-      r <= range.bottom &&
-      c >= range.left &&
-      c <= range.right;
     return (
       <input
         data-sheet-id={task.id}
         data-field={field}
-        data-range={selected || undefined}
+        data-range={inSelection(cell) || undefined}
         aria-label={task.title + "の" + sheetLabels[field]}
         inputMode={field === "referenceWork" ? "text" : "decimal"}
         value={draft?.values[field] ?? ""}
         placeholder="未入力"
         autoComplete="off"
-        readOnly={!editing || pending || !writable}
+        readOnly={!editing || pending || !canEdit}
         disabled={!draft || pending}
         onFocus={() => {
           if (!internalFocus.current) selectCell(cell);
@@ -380,7 +567,7 @@ export function useEstimateWorksheet(
           }
         }}
         onClick={(e) => {
-          if (!e.shiftKey && writable && !editing) {
+          if (!e.shiftKey && canEdit && !editing) {
             begin(cell);
             e.currentTarget.select();
           }
@@ -396,10 +583,16 @@ export function useEstimateWorksheet(
         }}
         onCopy={(e) => copy(e, cell)}
         onPaste={(e) => {
-          if (!writable || pending) return;
+          if (
+            !canEdit ||
+            pending ||
+            editing ||
+            !e.clipboardData.types.includes("text/plain")
+          )
+            return;
           e.preventDefault();
           try {
-            applyText(e.clipboardData.getData("text/plain"), cell);
+            preparePaste(e.clipboardData.getData("text/plain"), cell);
           } catch (err) {
             toast.error((err as Error).message);
           }
@@ -407,22 +600,80 @@ export function useEstimateWorksheet(
       />
     );
   }
-  async function discard() {
+  async function discard(onConfirm: () => void) {
     if (
       lock.current ||
+      attempt ||
       (count &&
         !window.confirm(
           "一覧の未保存の見積を破棄して、保存済みの値を読み直しますか？",
         ))
     )
       return;
+    onConfirm();
     setEditor(null);
     setDrafts({});
     setFeedback("");
+    setFailure(undefined);
     await invalidateTaskProjectSurfaces(client, projectId);
   }
+  async function refreshSavedRows(saved: SheetDraft[]) {
+    await Promise.all([
+      invalidateTaskProjectSurfaces(client, projectId),
+      ...saved.map(({ base }) =>
+        client.invalidateQueries({
+          queryKey: getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(
+            base.task_id,
+          ),
+        }),
+      ),
+    ]);
+    setFeedback(`${saved.length}件の見積を保存しました。`);
+  }
+
+  function showConflict() {
+    setFailure("conflict");
+    setFeedback(
+      "他の更新と競合しました。入力をコピーしてから「変更を破棄」で最新版を読み直してください。",
+    );
+  }
+
+  async function checkSave() {
+    if (!attempt || lock.current) return;
+    lock.current = true;
+    setChecking(true);
+    const submitted = Object.values(attempt);
+    try {
+      const latest =
+        await getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
+          projectId,
+          { task_ids: submitted.map(({ base }) => base.task_id) },
+          { cache: "no-store" },
+        );
+      const result = worksheetSaveResult(submitted, latest, actorId);
+      setDrafts(result === "saved" ? {} : attempt);
+      remember(null);
+      if (result === "saved") {
+        setFailure(undefined);
+        await refreshSavedRows(submitted);
+      } else if (result === "unchanged") {
+        setFailure(undefined);
+        setFeedback("見積はまだ反映されていません。入力を保持しています。");
+      } else {
+        showConflict();
+      }
+    } catch {
+      setFeedback(
+        "保存結果を読み取れませんでした。接続を確認して、もう一度照合してください。",
+      );
+    } finally {
+      lock.current = false;
+      setChecking(false);
+    }
+  }
+
   async function save() {
-    if (!writable || !count || lock.current) return;
+    if (!canEdit || !count || lock.current) return;
     for (const d of entries) {
       const reason = draftError(d.values);
       if (reason) {
@@ -433,33 +684,33 @@ export function useEstimateWorksheet(
     lock.current = true;
     setPending(true);
     setEditor(null);
+    setPastePreview(undefined);
+    setConversion(null);
     setFeedback("");
+    setFailure(undefined);
+    remember(drafts);
     try {
       await updateEstimateWorksheetProjectsProjectIdEstimateWorksheetPatch(
         projectId,
         { rows: entries.map(worksheetChange) },
       );
+      remember(null);
       setDrafts({});
-      await Promise.all([
-        invalidateTaskProjectSurfaces(client, projectId),
-        ...entries.map((d) =>
-          client.invalidateQueries({
-            queryKey: getGetTaskEstimateTasksTaskIdEstimateGetQueryKey(
-              d.base.task_id,
-            ),
-          }),
-        ),
-      ]);
-      setFeedback(count + "件の見積を保存しました。");
+      await refreshSavedRows(entries);
     } catch (e) {
-      const text =
-        e instanceof ApiError && e.status === 409
-          ? "他の更新と競合しました。入力をコピーしてから「変更を破棄」で最新版を読み直してください。"
-          : e instanceof ApiError && e.status === 403
-            ? "保存する権限がありません。入力は表に残っています。"
-            : "保存を確認できませんでした。入力を保持しています。接続を確認して再試行してください。";
-      setFeedback(text);
-      toast.error(text);
+      const state = mutationFailure(e);
+      if (state !== "unknown") remember(null);
+      if (state === "conflict") {
+        showConflict();
+      } else if (e instanceof ApiError && e.status === 403) {
+        setFailure("readonly");
+        setFeedback("保存する権限がありません。入力は表に残っています。");
+      } else if (state === "error") {
+        setFailure("error");
+        setFeedback("見積を保存できませんでした。入力を見直してください。");
+      } else {
+        setFeedback("保存結果を確認してください。入力を保持しています。");
+      }
     } finally {
       lock.current = false;
       setPending(false);
@@ -468,19 +719,34 @@ export function useEstimateWorksheet(
   return {
     method,
     input,
+    result,
     convert,
     conversion,
+    pastePreview,
+    cancelPaste: () => setPastePreview(undefined),
+    confirmPaste,
     cancelConversion: () => setConversion(null),
     confirmConversion,
     drafts,
     byId,
     fields,
     save,
+    checkSave,
     discard,
     count,
-    pending,
+    pending: pending || checking,
+    checking,
+    needsCheck: !pending && !!attempt,
+    canSave: canEdit && !pending && !!count,
+    canDiscard: !attempt && !pending,
+    status:
+      pending || checking
+        ? "pending"
+        : attempt
+          ? "unknown"
+          : (failure ?? (count ? "dirty" : "success")),
     feedback,
     fillDown,
-    canFill: !!range && range.bottom > range.top,
+    canFill,
   };
 }

@@ -88,7 +88,7 @@ export async function apiClient<T>(
         url,
       )
         ? "no-store"
-        : undefined,
+        : options.cache,
   });
 
   const data =

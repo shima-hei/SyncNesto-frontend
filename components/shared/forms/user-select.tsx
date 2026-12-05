@@ -111,6 +111,7 @@ export function UserSelect({
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
         <Command shouldFilter={false}>
           <CommandInput
+            aria-label={searchPlaceholder}
             value={search}
             onValueChange={onSearchChange}
             placeholder={searchPlaceholder}
@@ -126,7 +127,7 @@ export function UserSelect({
                 return (
                   <CommandItem
                     key={user.id}
-                    value={`${user.name} ${user.email}`}
+                    value={String(user.id)}
                     data-checked={isSelected}
                     onSelect={() => onSelect(user)}
                   >

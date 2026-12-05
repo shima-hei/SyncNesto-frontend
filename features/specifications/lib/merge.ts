@@ -41,6 +41,10 @@ function rows(value: Json): value is (Record<string, Json> & { id: string })[] {
   );
 }
 
+export function sameSpecificationValues(left: Values, right: Values): boolean {
+  return equal(left as unknown as Json, right as unknown as Json);
+}
+
 export function mergeSpecifications(
   original: Values,
   local: Values,

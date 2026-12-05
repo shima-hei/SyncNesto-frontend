@@ -101,3 +101,59 @@ export function worksheetChange({
     ...calculateEstimate(values).inputs,
   };
 }
+
+export type SheetDrafts = Record<number, SheetDraft>;
+
+export function worksheetSaveResult(
+  drafts: SheetDraft[],
+  rows: EstimateWorksheetRow[],
+  actorId: number | undefined,
+): "saved" | "unchanged" | "conflict" {
+  const byId = new Map(rows.map((row) => [row.task_id, row]));
+  if (
+    drafts.every(({ base }) => byId.get(base.task_id)?.version === base.version)
+  )
+    return "unchanged";
+
+  const saved = drafts.every((draft) => {
+    const change = worksheetChange(draft);
+    const row = byId.get(change.task_id);
+    const revision = row?.current;
+    if (
+      !revision ||
+      revision.task_version !== change.version + 1 ||
+      revision.actor_id !== actorId ||
+      revision.method !== change.method ||
+      revision.minutes !== calculateEstimate(draft.values).minutes ||
+      (revision.assumptions ?? "") !== (change.assumptions ?? "")
+    )
+      return false;
+
+    switch (change.method) {
+      case "simple":
+        return true;
+      case "pert":
+      case "triangular":
+        return (
+          revision.optimistic_minutes === change.optimistic_minutes &&
+          revision.likely_minutes === change.likely_minutes &&
+          revision.pessimistic_minutes === change.pessimistic_minutes
+        );
+      case "parametric":
+        return (
+          revision.quantity != null &&
+          Number(revision.quantity) === Number(change.quantity) &&
+          revision.unit_hours != null &&
+          Number(revision.unit_hours) === Number(change.unit_hours)
+        );
+      case "analogous":
+        return (
+          revision.reference_work === change.reference_work &&
+          revision.reference_minutes === change.reference_minutes &&
+          revision.factor != null &&
+          Number(revision.factor) === Number(change.factor)
+        );
+    }
+  });
+  return saved ? "saved" : "conflict";
+}

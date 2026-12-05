@@ -41,8 +41,8 @@ export const attentionKindLabel: Record<string, string> = {
   task_blocked: "ブロック",
   test_failed_no_issue: "Issue未登録NG",
   test_failed: "NGテスト",
-  issue_open: "Issue",
-  requirement_uncovered: "要件",
+  issue_open: "未解決の Issue",
+  requirement_uncovered: "テスト項目が未紐付け",
 };
 
 export function activityDescription(item: ProjectActivity) {

@@ -3,11 +3,11 @@
 import { useRef } from "react";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Sheet,
-  SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -112,22 +112,22 @@ export function TaskPlanningWorkspace({
           if (!open) planning.closeEditor();
         }}
       >
-        <SheetContent
-          className="overflow-y-auto sm:max-w-xl"
+        <InspectorSheetContent
+          preference="task-planning"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (!planning.restoreEditorFocus())
               focusFallback.current?.focus({ preventScroll: true });
           }}
         >
-          <SheetHeader>
+          <SheetHeader className="border-b pe-14">
             <SheetTitle>{selectedTask?.title ?? "計画を編集"}</SheetTitle>
             <SheetDescription>
               担当・進捗・予定日・見積を行単位で保存します。
             </SheetDescription>
           </SheetHeader>
           {selectedTask ? (
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
               {query.isError ? (
                 <p className="text-sm text-destructive">
                   最新情報を取得できません。保存には取得済みの版を使い、競合時は比較します。
@@ -152,7 +152,7 @@ export function TaskPlanningWorkspace({
               )}
             </div>
           ) : null}
-        </SheetContent>
+        </InspectorSheetContent>
       </Sheet>
       {comparison ? (
         <ConflictResolutionDialog

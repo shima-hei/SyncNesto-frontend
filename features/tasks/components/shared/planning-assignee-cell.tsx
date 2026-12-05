@@ -1,22 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { UserRoundIcon } from "lucide-react";
-import { UserAvatar } from "@/components/shared/display/user-avatar";
+import {
+  UserAvatar,
+  UserDisplay,
+} from "@/components/shared/display/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { AssigneeChoices } from "@/components/shared/forms/assignee-choices";
 import { useProjectMemberUsers } from "@/features/projects";
 import type { TaskRead } from "@/lib/api/generated/model";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
@@ -36,40 +31,20 @@ function Choices({
     limit: 30,
   });
   return (
-    <Command shouldFilter={false}>
-      <CommandInput
-        aria-label="担当者を検索"
-        placeholder="担当者を検索"
-        value={search}
-        onValueChange={setSearch}
-      />
-      <CommandList>
-        <CommandEmpty>
-          {error
-            ? "担当者を取得できませんでした。"
-            : isLoading
-              ? "取得中…"
-              : "候補がありません。"}
-        </CommandEmpty>
-        <CommandGroup>
-          {clear && (
-            <CommandItem value="clear" onSelect={() => choose("")}>
-              担当を解除
-            </CommandItem>
-          )}
-          {users.map((user) => (
-            <CommandItem
-              key={user.id}
-              value={String(user.id)}
-              onSelect={() => choose(String(user.id))}
-            >
-              <UserAvatar size="sm" name={user.name} src={user.avatar_url} />
-              {user.name}
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </CommandList>
-    </Command>
+    <AssigneeChoices
+      users={users}
+      clear={clear}
+      search={search}
+      onSearch={setSearch}
+      status={
+        error
+          ? "担当者を取得できませんでした。"
+          : isLoading
+            ? "取得中…"
+            : undefined
+      }
+      onSelect={(value) => choose(value === null ? "" : String(value))}
+    />
   );
 }
 
@@ -92,21 +67,30 @@ export function PlanningAssigneeCell({
   const [pending, setPending] = useState(false);
   const assigned =
     planning.rows[task.id]?.values.assigneeId ?? task.assignee_id;
-  const label = assigned ? name : "担当なし";
-  const content = (
-    <>
-      {assigned ? (
-        <UserAvatar size="sm" name={label} src={avatarUrl} />
-      ) : (
-        <UserRoundIcon className="size-4 shrink-0 text-muted-foreground" />
-      )}
-      {!compact && <span className="truncate">{label}</span>}
-    </>
+  const label = assigned ? name || "担当者情報なし" : "未割り当て";
+  const content = compact ? (
+    <UserAvatar
+      size="sm"
+      name={assigned ? name : undefined}
+      src={assigned ? avatarUrl : undefined}
+      decorative
+    />
+  ) : (
+    <UserDisplay
+      name={assigned ? name : undefined}
+      src={assigned ? avatarUrl : undefined}
+      emptyLabel={label}
+      truncate
+    />
   );
   if (!editable)
     return (
-      <span title={label} className="inline-flex min-w-0 items-center gap-1">
+      <span
+        title={compact ? label : undefined}
+        className="inline-flex min-w-0 items-center gap-1"
+      >
         {content}
+        {compact && <span className="sr-only">{label}</span>}
       </span>
     );
   return (

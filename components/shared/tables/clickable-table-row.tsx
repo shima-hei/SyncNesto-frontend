@@ -7,10 +7,12 @@ import { cn } from "@/lib/utils";
 
 type ClickableTableRowProps = React.ComponentProps<typeof TableRow> & {
   href: string;
+  hasDetailLink?: boolean;
 };
 
 export function ClickableTableRow({
   href,
+  hasDetailLink = false,
   children,
   className,
   onClick,
@@ -25,7 +27,7 @@ export function ClickableTableRow({
 
   return (
     <TableRow
-      tabIndex={0}
+      tabIndex={hasDetailLink ? undefined : 0}
       className={cn(
         "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary",
         className,
@@ -40,6 +42,7 @@ export function ClickableTableRow({
         onKeyDown?.(event);
         if (
           !event.defaultPrevented &&
+          !hasDetailLink &&
           !isNestedControl(event.target) &&
           (event.key === "Enter" || event.key === " ")
         ) {

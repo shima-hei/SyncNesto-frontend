@@ -15,6 +15,11 @@ export const SORT_OPTIONS = [
   { value: "progress_desc", label: "進捗率 高い順" },
 ] as const;
 
+export const BOARD_ORDER_OPTION = {
+  value: "board_order",
+  label: "ボードの並び順",
+} as const;
+
 export const GANTT_DISPLAY_OPTIONS = [
   { value: "day", label: "日" },
   { value: "week", label: "週" },

@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskPriorityBadge } from "../shared/task-badges";
 import {
   type ReactNode,
   type Ref,
@@ -281,6 +282,9 @@ export function TaskQuickCreate({
                   <TaskSelectField
                     label="優先度"
                     options={TASK_PRIORITY_OPTIONS}
+                    renderOption={(priority) => (
+                      <TaskPriorityBadge priority={priority} />
+                    )}
                     value={values.priority}
                     onChange={(v) => change("priority", v)}
                   />

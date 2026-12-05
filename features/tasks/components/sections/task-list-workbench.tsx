@@ -11,7 +11,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { TaskListDraftNotice } from "./task-list-quick-edit";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useTaskOrigin } from "@/hooks/use-task-origin";
 import { withListReturn } from "@/lib/navigation/list-return";
@@ -19,10 +21,20 @@ import { cn } from "@/lib/utils";
 import type { ListTasksProjectsProjectIdTasksGetParams } from "@/lib/api/generated/model";
 import { useTasks } from "../../hooks/use-tasks";
 import { useTaskTree } from "../../hooks/use-task-tree";
-import { useBulkUpdateTasks } from "../../hooks/use-bulk-update-tasks";
-import type { TaskListColumn } from "../../lib/task-list-columns";
+import {
+  useBulkUpdateTasks,
+  type TaskBulkResult,
+  type TaskBulkUpdateValues,
+} from "../../hooks/use-bulk-update-tasks";
+import {
+  taskGridColumnDefinitions,
+  type TaskGridColumn,
+  type TaskListColumn,
+} from "../../lib/task-list-columns";
+import { taskGridValue } from "../../lib/task-grid-values";
+import { usePlanningPhases } from "../../hooks/use-planning-phases";
+import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { taskQueryHasFilters } from "../../lib/task-tree";
-import { NO_BULK_STATUS_CHANGE } from "../../constants/task-view-options";
 import { TaskBulkActions } from "../pages/controls/task-bulk-actions";
 import { TaskTreeTable } from "../tables/task-tree-table";
 import { TaskListDetailPanel } from "./task-list-detail-panel";
@@ -38,6 +50,7 @@ export function TaskListWorkbench({
   enabled,
   selectionResetRef,
   columns,
+  widths,
   renderCreate,
 }: {
   projectId: number;
@@ -48,6 +61,7 @@ export function TaskListWorkbench({
   enabled: boolean;
   selectionResetRef: RefObject<() => void>;
   columns: TaskListColumn[];
+  widths: Record<TaskGridColumn, number>;
   renderCreate: (visibleIds?: number[]) => ReactNode;
 }) {
   const params = useSearchParams();
@@ -83,22 +97,78 @@ export function TaskListWorkbench({
       navigationGuardRef.current = (action) => action();
     };
   }, [editor.guard, navigationGuardRef]);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const selectionScope = JSON.stringify([enabled, rootOnly, query]);
+  const [selection, setSelection] = useState<{
+    scope: string;
+    ids: number[];
+    anchor: number | null;
+    cleared: boolean;
+  }>({ scope: selectionScope, ids: [], anchor: null, cleared: false });
+  if (selection.scope !== selectionScope) {
+    setSelection({
+      scope: selectionScope,
+      ids: [],
+      anchor: null,
+      cleared: selection.ids.length > 0 || selection.cleared,
+    });
+  }
+  const selectedIds = selection.scope === selectionScope ? selection.ids : [];
+  const clearSelection = () =>
+    setSelection((current) => ({
+      ...current,
+      ids: [],
+      anchor: null,
+      cleared: false,
+    }));
   useEffect(() => {
-    selectionResetRef.current = () => setSelectedIds([]);
+    selectionResetRef.current = () => {
+      setSelection((current) => ({
+        ...current,
+        ids: [],
+        anchor: null,
+        cleared: current.ids.length > 0 || current.cleared,
+      }));
+    };
     return () => {
       selectionResetRef.current = () => {};
     };
   }, [selectionResetRef]);
-  const [bulkStatus, setBulkStatus] = useState(NO_BULK_STATUS_CHANGE);
-  const [bulkAssigneeId, setBulkAssigneeId] = useState("");
-  const [bulkDueDate, setBulkDueDate] = useState("");
+  const [bulkResult, setBulkResult] = useState<TaskBulkResult>();
+  const [excludedUnconfirmed, setExcludedUnconfirmed] = useState<number[]>([]);
   const { bulkUpdateTasks, isPending } = useBulkUpdateTasks(projectId);
   const taskRows = tree.rows.filter((row) => row.kind === "task");
   const selectable = taskRows
     .filter((row) => row.source === "match")
     .map((row) => row.task);
   const selected = selectable.filter((task) => selectedIds.includes(task.id));
+  const eligibleForBulk = selected.filter(
+    (task) => !excludedUnconfirmed.includes(task.id),
+  );
+  const copied = selected.length ? selected : selectable;
+  const phases = usePlanningPhases(projectId);
+  const { getTaskUserLabel } = useTaskUserMap(projectId);
+  const copyColumns = ["id", "title", ...columns] as const;
+  const copyAction = (
+    <TableCopyButton
+      count={copied.length}
+      label={
+        selected.length ? "選択したタスクをコピー" : "表示中のタスクをコピー"
+      }
+      getRows={() => [
+        copyColumns.map((column) => taskGridColumnDefinitions[column].label),
+        ...copied.map((task) =>
+          copyColumns.map((column) =>
+            taskGridValue(
+              task,
+              column,
+              getTaskUserLabel,
+              (id) => phases.data?.find((phase) => phase.id === id)?.name,
+            ),
+          ),
+        ),
+      ]}
+    />
+  );
   const outside = selectedIds.length - selected.length;
   const contextCount = taskRows.filter((row) => row.source !== "match").length;
   const lastActive = useRef(activeId);
@@ -142,18 +212,38 @@ export function TaskListWorkbench({
       setActiveId(id);
     });
   };
-  const check = (id: number, checked: boolean) =>
-    setSelectedIds((current) =>
-      checked
-        ? [...new Set([...current, id])]
-        : current.filter((value) => value !== id),
+  const check = (id: number, checked: boolean, range = false) => {
+    const index = selectable.findIndex((task) => task.id === id);
+    if (index < 0) return;
+    const anchor = selectable.findIndex((task) => task.id === selection.anchor);
+    const targets = new Set(
+      range && anchor >= 0
+        ? selectable
+            .slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+            .map((task) => task.id)
+        : [id],
     );
-  const checkAll = (checked: boolean) =>
-    setSelectedIds((current) =>
-      checked
-        ? [...new Set([...current, ...selectable.map((task) => task.id)])]
-        : current.filter((id) => !selectable.some((task) => task.id === id)),
-    );
+    setSelection((current) => ({
+      ...current,
+      anchor: !range || anchor < 0 ? id : current.anchor,
+      ids: checked
+        ? [...new Set([...current.ids, ...targets])]
+        : current.ids.filter((value) => !targets.has(value)),
+      cleared: false,
+    }));
+  };
+  const checkAll = (checked: boolean) => {
+    setSelection((current) => ({
+      ...current,
+      anchor: null,
+      ids: checked
+        ? [...new Set([...current.ids, ...selectable.map((task) => task.id)])]
+        : current.ids.filter(
+            (id) => !selectable.some((task) => task.id === id),
+          ),
+      cleared: false,
+    }));
+  };
   const detailHref = (id: number, returnTo: string) =>
     withOrigin(
       withListReturn(`/projects/joined/${projectId}/tasks/${id}`, returnTo),
@@ -171,16 +261,19 @@ export function TaskListWorkbench({
       router.push(detailHref(id, `${url.pathname}${url.search}`));
     });
   };
-  const bulkApply = async () => {
-    await bulkUpdateTasks(selected, {
-      status: bulkStatus === NO_BULK_STATUS_CHANGE ? undefined : bulkStatus,
-      assigneeId: bulkAssigneeId || undefined,
-      dueDate: bulkDueDate || undefined,
-    });
-    setSelectedIds([]);
-    setBulkStatus(NO_BULK_STATUS_CHANGE);
-    setBulkAssigneeId("");
-    setBulkDueDate("");
+  const bulkApply = async (values: TaskBulkUpdateValues) => {
+    const result = await bulkUpdateTasks(eligibleForBulk, values);
+    if (!result) return false;
+    setBulkResult(result);
+    setExcludedUnconfirmed((current) => [
+      ...new Set([...current, ...result.unknown]),
+    ]);
+    setSelection((current) =>
+      current.scope === selectionScope
+        ? { ...current, ids: result.failed, anchor: null }
+        : current,
+    );
+    return result.failed.length === 0;
   };
   const busy = isLoading || isPlaceholderData;
   return (
@@ -201,30 +294,60 @@ export function TaskListWorkbench({
           <TaskBulkActions
             projectId={projectId}
             selectedCount={selected.length}
-            status={bulkStatus}
-            assigneeId={bulkAssigneeId}
-            dueDate={bulkDueDate}
+            selectionCleared={selection.cleared}
+            eligibleCount={eligibleForBulk.length}
+            requiresReturnReason={eligibleForBulk.some(
+              (task) => task.status !== "returned",
+            )}
             isPending={isPending}
-            disabled={
-              !selected.length ||
-              !(
-                bulkStatus !== NO_BULK_STATUS_CHANGE ||
-                bulkAssigneeId ||
-                bulkDueDate
+            onApply={(values) => bulkApply(values).catch(() => false)}
+            onClearSelection={clearSelection}
+            copyAction={copyAction}
+            feedback={
+              isPending ? (
+                <MutationFeedback state="pending" label="一括更新を保存中…" />
+              ) : (
+                bulkResult && (
+                  <>
+                    <MutationFeedback
+                      state={
+                        bulkResult.unknown.length
+                          ? "unknown"
+                          : bulkResult.failed.length
+                            ? "error"
+                            : "success"
+                      }
+                      label={`保存済み ${bulkResult.saved.length}件 · 失敗 ${bulkResult.failed.length}件 · 結果不明 ${bulkResult.unknown.length}件`}
+                    />
+                    {excludedUnconfirmed.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        title="結果不明のタスクを確認します"
+                        onClick={async () => {
+                          const verified = await refetch();
+                          if (
+                            !verified.isError &&
+                            window.confirm("更新結果を一覧で照合しましたか？")
+                          )
+                            setExcludedUnconfirmed([]);
+                        }}
+                      >
+                        一覧を再取得して照合
+                      </Button>
+                    )}
+                  </>
+                )
               )
             }
-            onStatusChange={setBulkStatus}
-            onAssigneeIdChange={setBulkAssigneeId}
-            onDueDateChange={setBulkDueDate}
-            onApply={() => bulkApply().catch(() => undefined)}
-            onClearSelection={() => setSelectedIds([])}
           />
         ) : null}
         {!error && outside > 0 ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             選択中の{outside}
             件は現在の表示範囲外で、一括更新の対象に含めません。
-            <Button variant="link" size="sm" onClick={() => setSelectedIds([])}>
+            <Button variant="link" size="sm" onClick={clearSelection}>
               選択解除
             </Button>
           </p>
@@ -232,7 +355,7 @@ export function TaskListWorkbench({
         <div
           role="group"
           aria-label="一覧の表示設定"
-          className="flex flex-wrap items-end justify-between gap-2"
+          className="flex h-8 min-w-0 items-center justify-between gap-2 overflow-x-auto whitespace-nowrap"
         >
           {!error && !busy ? (
             <p
@@ -247,6 +370,10 @@ export function TaskListWorkbench({
               {isFetching ? " · 更新中" : ""}
             </p>
           ) : null}
+          {!error &&
+            !busy &&
+            (!canUpdate || selected.length === 0) &&
+            copyAction}
         </div>
         {error ? (
           <DataLoadError
@@ -271,8 +398,10 @@ export function TaskListWorkbench({
           filtered={filtered}
           canUpdate={canUpdate}
           selectedIds={selectedIds}
+          onClearRows={clearSelection}
           activeId={activeId}
           columns={columns}
+          widths={widths}
           createRow={
             enabled
               ? renderCreate(

@@ -10,6 +10,14 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { ChangeLogDiffRows } from "@/components/shared/change-log/change-log-card";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
+import {
+  Sheet,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
@@ -130,6 +138,9 @@ export function CasesSection({
     queryFn: () => readDesign(projectId, designId),
   });
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  const detailList = useRef<HTMLDivElement | null>(null);
+  const editingSource = useRef(false);
   const openedInitialCase = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
@@ -195,6 +206,7 @@ export function CasesSection({
         filter,
       ),
   );
+  const visibleCases = filtered.slice(page * 50, (page + 1) * 50);
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
     try {
@@ -329,6 +341,36 @@ export function CasesSection({
           />
           NG / Issue未登録のみ
         </label>
+        {!query.isPending && !query.error && (
+          <TableCopyButton
+            count={visibleCases.length}
+            label="表示中のケースをコピー"
+            getRows={() => [
+              [
+                "項目番号",
+                ...itemColumns.slice(1, 7).map(([, label]) => label),
+                "パターン",
+                "期待値",
+                "状態",
+              ],
+              ...visibleCases.map((testCase) => {
+                const source = sourceOf(testCase);
+                return [
+                  source.item.code,
+                  ...itemColumns.slice(1, 7).map(([key]) => source.item[key]),
+                  source.pattern?.code,
+                  [
+                    source.item.expected_result,
+                    ...expectations(source).map((value) => value.name),
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                  caseStatusByKey[testCase.status].label,
+                ];
+              }),
+            ]}
+          />
+        )}
       </div>
       {query.isPending && <p>テストケースを読み込み中…</p>}
       {query.error && (
@@ -344,11 +386,22 @@ export function CasesSection({
         </p>
       )}
       {!query.isPending && !query.error && (
-        <div className="overflow-auto rounded-md border">
+        <div
+          ref={detailList}
+          tabIndex={0}
+          role="region"
+          aria-label="テストケース一覧"
+          className="max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
+        >
           <table className="w-full text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr className="border-b bg-muted">
-                <th className="p-2 text-left">項目番号</th>
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 bg-muted p-2 text-left"
+                >
+                  項目番号
+                </th>
                 {itemColumns.slice(1, 7).map(([key, label]) => (
                   <th key={key} className="min-w-44 p-2 text-left">
                     {label}
@@ -362,31 +415,50 @@ export function CasesSection({
               </tr>
             </thead>
             <tbody>
-              {filtered.slice(page * 50, (page + 1) * 50).map((c) => {
+              {visibleCases.map((c) => {
                 const s = sourceOf(c);
                 return (
                   <tr
                     key={c.id}
                     className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
                   >
-                    <td className="whitespace-nowrap p-2">{s.item.code}</td>
+                    <th
+                      scope="row"
+                      className="sticky left-0 bg-background p-2 text-left font-medium whitespace-nowrap"
+                    >
+                      {s.item.code}
+                    </th>
                     {itemColumns.slice(1, 7).map(([key]) => (
                       <td
                         key={key}
                         className="min-w-44 whitespace-pre-wrap p-2"
                       >
-                        {s.item[key] || "－"}
+                        <span
+                          className="line-clamp-2 max-w-64 wrap-anywhere"
+                          title={s.item[key]}
+                        >
+                          {s.item[key] || "－"}
+                        </span>
                       </td>
                     ))}
                     <td className="p-2">
-                      <PatternDetails source={s} />
+                      <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
+                        <PatternDetails source={s} />
+                      </div>
                     </td>
                     <td className="min-w-44 whitespace-pre-wrap p-2">
-                      {s.item.expected_result ||
-                        (expectations(s).length ? "" : "－")}
-                      {expectations(s).map((v) => (
-                        <div key={v.id}>● {v.name}</div>
-                      ))}
+                      <span
+                        className="line-clamp-2 max-w-64 wrap-anywhere"
+                        title={s.item.expected_result}
+                      >
+                        {s.item.expected_result ||
+                          (expectations(s).length ? "" : "－")}
+                      </span>
+                      {expectations(s).length > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          期待値 {expectations(s).length}件
+                        </span>
+                      )}
                     </td>
                     <td className="p-2">
                       <CaseStatusSelect
@@ -443,7 +515,15 @@ export function CasesSection({
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setSelected(c)}
+                        aria-label={`${s.item.code} ${s.pattern?.code ?? ""} 詳細・結果`.replace(
+                          /\s+/g,
+                          " ",
+                        )}
+                        aria-haspopup="dialog"
+                        onClick={(event) => {
+                          detailTrigger.current = event.currentTarget;
+                          setSelected(c);
+                        }}
                       >
                         詳細・結果
                       </Button>
@@ -515,7 +595,7 @@ export function CasesSection({
           </Button>
         </div>
       )}
-      <Dialog
+      <Sheet
         open={!!selected}
         onOpenChange={(open) => {
           if (open || busy) return;
@@ -534,17 +614,31 @@ export function CasesSection({
           else close();
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>テストケースの詳細・実行結果</DialogTitle>
-            <DialogDescription>
+        <InspectorSheetContent
+          preference="case-result"
+          onCloseAutoFocus={(event) => {
+            if (editingSource.current) {
+              editingSource.current = false;
+              event.preventDefault();
+              return;
+            }
+            event.preventDefault();
+            const trigger = detailTrigger.current;
+            (trigger?.isConnected ? trigger : detailList.current)?.focus({
+              preventScroll: true,
+            });
+          }}
+        >
+          <SheetHeader className="border-b pe-14">
+            <SheetTitle>テストケースの詳細・実行結果</SheetTitle>
+            <SheetDescription>
               設計内容は保存時に反映されます。実行結果と備考は保持されます。
-            </DialogDescription>
-          </DialogHeader>
+            </SheetDescription>
+          </SheetHeader>
           {selected && (
-            <>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
               {permissions.edit && onEditDesign && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {[false, true]
                     .filter(
                       (pattern) => !pattern || sourceOf(selected).pattern_table,
@@ -560,6 +654,7 @@ export function CasesSection({
                             ? source.pattern_table?.id
                             : undefined;
                           const navigate = () => {
+                            editingSource.current = true;
                             setSelected(null);
                             setCaseDirty(false);
                             onEditDesign(source.item.id, tableId);
@@ -620,10 +715,10 @@ export function CasesSection({
                 source={sourceOf(selected)}
                 editable={permissions.execute}
               />
-            </>
+            </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </InspectorSheetContent>
+      </Sheet>
       <Dialog
         open={!!reviewCase}
         onOpenChange={(open) => {
@@ -812,17 +907,19 @@ function CaseForm({
             : "テスト設計が変更されています。最新の内容を確認し、必要なら再実行してください。"}
         </p>
       )}
-      <dl className="grid grid-cols-[10rem_1fr] gap-2 text-sm">
+      <dl className="grid grid-cols-[minmax(5rem,30%)_minmax(0,1fr)] gap-2 text-sm">
         {itemColumns.map(([key, label]) => (
           <div key={key} className="contents">
             <dt className="font-medium">{label}</dt>
-            <dd className="whitespace-pre-wrap">{s.item[key] || "-"}</dd>
+            <dd className="whitespace-pre-wrap wrap-anywhere">
+              {s.item[key] || "-"}
+            </dd>
           </div>
         ))}
         {Object.entries(s.item.custom_values ?? {}).map(([key, val]) => (
           <div key={key} className="contents">
             <dt>{s.columns?.[key] ?? key}</dt>
-            <dd>{val}</dd>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{val}</dd>
           </div>
         ))}
       </dl>

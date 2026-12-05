@@ -217,6 +217,20 @@ const areTaskUpdateValuesEqual = (
   return (left ?? null) === (right ?? null);
 };
 
+export function isTaskUpdateReflected(update: TaskUpdate, task: TaskRead) {
+  const current = toTaskUpdate(getTaskFormValues(task), task.version);
+  const fields = (Object.keys(update) as (keyof TaskUpdate)[]).filter(
+    (field) => field !== "version" && field !== "change_reason",
+  );
+  return (
+    task.version > update.version &&
+    fields.length > 0 &&
+    fields.every((field) =>
+      areTaskUpdateValuesEqual(update[field], current[field]),
+    )
+  );
+}
+
 export const toPhaseAssignment = (value: string): PhaseAssignment =>
   value?.startsWith("phase:")
     ? { kind: "phase", phase_id: Number(value.slice(6)) }

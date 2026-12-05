@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -15,6 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { LinkedText } from "@/components/shared/smart-links/linked-text";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
@@ -31,9 +40,11 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import type {
+  ApiSpecification,
   SpecificationField,
   SpecificationRule,
 } from "@/lib/api/generated/model";
+import { asObject, asString, initializeOperation } from "../lib/openapi-schema";
 import { reviewElementId, type Values } from "../lib/specification";
 
 type Review = (path: string, label: string) => void;
@@ -68,6 +79,56 @@ function ReviewLabel({
     </div>
   );
 }
+export function DefinitionSelect({
+  readOnly,
+  ...props
+}: ComponentProps<"select"> & { readOnly: boolean }) {
+  if (!readOnly) return <select {...props} />;
+  const selection = String(props.value ?? "");
+  const option = Children.toArray(props.children).find(
+    (child) =>
+      isValidElement<ComponentProps<"option">>(child) &&
+      String(child.props.value ?? child.props.children) === selection,
+  );
+  return (
+    <span
+      aria-label={props["aria-label"]}
+      className="min-h-6 break-words text-sm font-normal"
+    >
+      {isValidElement<ComponentProps<"option">>(option)
+        ? option.props.children
+        : selection || "未記入"}
+    </span>
+  );
+}
+
+export function DefinitionInput(props: ComponentProps<typeof Input>) {
+  if (!props.readOnly) return <Input {...props} />;
+  return (
+    <span
+      id={props.id}
+      aria-label={props["aria-label"]}
+      tabIndex={props.tabIndex}
+      className="min-h-6 break-words text-sm font-normal"
+    >
+      {String(props.value ?? props.defaultValue ?? "") || "未記入"}
+    </span>
+  );
+}
+
+export function DefinitionTextarea(props: ComponentProps<typeof Textarea>) {
+  if (!props.readOnly) return <Textarea {...props} />;
+  return (
+    <span
+      id={props.id}
+      aria-label={props["aria-label"]}
+      className="block whitespace-pre-wrap break-words text-sm font-normal"
+    >
+      {String(props.value ?? props.defaultValue ?? "") || "未記入"}
+    </span>
+  );
+}
+
 export function TextField({
   path,
   label,
@@ -82,6 +143,7 @@ export function TextField({
   images,
   bodyImageField,
   liveLinks,
+  collapsible,
   maxLength = 5000,
 }: {
   path: string;
@@ -97,6 +159,7 @@ export function TextField({
   images?: BodyImageScope;
   bodyImageField?: boolean;
   liveLinks?: boolean;
+  collapsible?: boolean;
   maxLength?: number;
 }) {
   const id = reviewElementId(path);
@@ -124,12 +187,25 @@ export function TextField({
           </Button>
         )}
       </div>
-      {readOnly ? (
+      {readOnly &&
+      collapsible &&
+      value &&
+      (value.length > 280 || value.split("\n").length > 5) &&
+      !readOnlyText ? (
+        <details className="min-w-0 text-sm">
+          <summary className="cursor-pointer break-words text-primary">
+            {value.trim().slice(0, 112)}… 全文を表示
+          </summary>
+          <div className="mt-2 whitespace-pre-wrap break-words">
+            <LinkedText text={value} />
+          </div>
+        </details>
+      ) : readOnly ? (
         <div className="min-h-8 whitespace-pre-wrap break-words text-sm">
           {readOnlyText ??
             (value && bodyImageField ? (
               <MarkdownBodyText value={value} liveLinks={liveLinks} />
-            ) : value && (link || multiline) ? (
+            ) : value && liveLinks !== false && (link || multiline) ? (
               <LinkedText text={value} />
             ) : (
               value || "未記入"
@@ -343,6 +419,8 @@ function Fields({
                         path: "パス",
                         query: "クエリ",
                         header: "ヘッダー",
+                        cookie: "Cookie",
+                        action: "操作",
                         body: "本文・入力",
                         display: "表示",
                       }[row.location ?? "body"]
@@ -590,6 +668,78 @@ function Rules({
   );
 }
 
+export function ApiOperationMetadata({
+  content,
+  onChange,
+  readOnly,
+  onReview,
+}: {
+  content: ApiSpecification;
+  onChange: (operation: ApiSpecification["operation"]) => void;
+  readOnly: boolean;
+  onReview?: Review;
+}) {
+  const operation = asObject(content.operation);
+  const [editedTags, setEditedTags] = useState<string>();
+  const tags = Array.isArray(operation.tags)
+    ? operation.tags.filter((tag): tag is string => typeof tag === "string")
+    : [];
+  const set = (key: string, value: unknown) => {
+    const next = { ...(content.operation ?? initializeOperation(content)) };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    onChange(next);
+  };
+  return (
+    <section className="grid items-start gap-3 sm:grid-cols-2">
+      <TextField
+        path="content/operation/operationId"
+        label="operationId"
+        value={asString(operation.operationId)}
+        onChange={(value) => set("operationId", value.trim() || undefined)}
+        readOnly={readOnly}
+        onReview={onReview}
+        maxLength={200}
+      />
+      <label className="space-y-1 text-sm font-medium">
+        {readOnly ? "タグ" : "タグ（1行につき1個）"}
+        <DefinitionTextarea
+          value={editedTags ?? tags.join("\n")}
+          readOnly={readOnly}
+          rows={2}
+          onChange={(event) => setEditedTags(event.target.value)}
+          onBlur={() => {
+            if (editedTags === undefined) return;
+            const next = [
+              ...new Set(
+                editedTags
+                  .split(/\r?\n/)
+                  .map((tag) => tag.trim())
+                  .filter(Boolean),
+              ),
+            ];
+            set("tags", next.length ? next : undefined);
+            setEditedTags(undefined);
+          }}
+        />
+      </label>
+      {readOnly ? (
+        <p className="text-sm">
+          非推奨：{operation.deprecated === true ? "はい" : "いいえ"}
+        </p>
+      ) : (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={operation.deprecated === true}
+            onCheckedChange={(checked) => set("deprecated", checked === true)}
+          />
+          非推奨
+        </label>
+      )}
+    </section>
+  );
+}
+
 export function SpecificationFields({
   values,
   onChange,
@@ -659,17 +809,20 @@ export function SpecificationFields({
                   onReview={onReview}
                 />
                 {readOnly ? (
-                  <p className="text-sm">{content.method}</p>
+                  <p className="text-sm">{content.method ?? "未確定"}</p>
                 ) : (
                   <Select
-                    value={content.method ?? "GET"}
-                    onValueChange={(value) => set("method", value)}
+                    value={content.method ?? "unset"}
+                    onValueChange={(value) =>
+                      set("method", value === "unset" ? null : value)
+                    }
                   >
                     <SelectTrigger id="specification-method">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
+                        <SelectItem value="unset">未確定</SelectItem>
                         {[
                           "GET",
                           "POST",
@@ -678,6 +831,7 @@ export function SpecificationFields({
                           "DELETE",
                           "HEAD",
                           "OPTIONS",
+                          "TRACE",
                         ].map((method) => (
                           <SelectItem key={method} value={method}>
                             {method}
@@ -699,6 +853,12 @@ export function SpecificationFields({
                 placeholder="例: /auth/login…"
               />
             </div>
+            <ApiOperationMetadata
+              content={content}
+              onChange={(operation) => set("operation", operation)}
+              readOnly={readOnly}
+              onReview={onReview}
+            />
             <TextField
               path="content/authentication"
               label="認証方法"
@@ -747,7 +907,7 @@ export function SpecificationFields({
               onChange={(rows) => set("responses", rows)}
             />
           </>
-        ) : (
+        ) : content.type === "screen" ? (
           <>
             <TextField
               path="content/route"
@@ -811,6 +971,16 @@ export function SpecificationFields({
               onChange={(rows) => set("states", rows)}
             />
           </>
+        ) : (
+          <TextField
+            path="content/physical_name"
+            label="物理テーブル名"
+            value={content.physical_name}
+            onChange={(value) => set("physical_name", value)}
+            readOnly={readOnly}
+            onReview={onReview}
+            maxLength={63}
+          />
         )}
         <TextField
           path="content/notes"

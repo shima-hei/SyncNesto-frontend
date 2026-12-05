@@ -1,5 +1,6 @@
 export {
   ALL_OVERDUE,
+  BOARD_SWIMLANE_OPTIONS,
   ALL_PRIORITIES,
   ALL_STATUSES,
   ALL_TYPES,
@@ -8,6 +9,5 @@ export {
   SORT_OPTIONS,
 } from "../../../constants/task-view-options";
 export { GanttControls } from "../controls/gantt-controls";
-export { TaskBoardToolbar } from "../controls/task-board-toolbar";
 export { TaskBulkActions } from "../controls/task-bulk-actions";
 export { TaskFilters } from "../controls/task-filters";

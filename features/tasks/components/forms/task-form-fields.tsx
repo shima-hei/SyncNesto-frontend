@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -25,12 +25,14 @@ export function TaskSelectField({
   label,
   value,
   options,
+  renderOption,
   error,
   onChange,
 }: {
   label: string;
   value: string;
   options: readonly { value: string; label: string; disabled?: boolean }[];
+  renderOption?: (value: string) => ReactNode;
   error?: string;
   onChange: (value: string) => void;
 }) {
@@ -55,7 +57,7 @@ export function TaskSelectField({
                 value={option.value}
                 disabled={option.disabled}
               >
-                {option.label}
+                {renderOption ? renderOption(option.value) : option.label}
               </SelectItem>
             ))}
           </SelectGroup>

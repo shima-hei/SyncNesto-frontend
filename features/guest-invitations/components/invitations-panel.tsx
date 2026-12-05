@@ -1,7 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -42,50 +47,59 @@ import {
   invitationStateLabel,
 } from "../lib/invitations";
 
-export function GuestInvitationsPanel({
+async function refreshInvitations(cache: QueryClient, projectId: number) {
+  await Promise.all([
+    cache.invalidateQueries({ queryKey: ["guest-invitations", projectId] }),
+    cache.invalidateQueries({ queryKey: ["guest-participations", projectId] }),
+  ]);
+}
+
+export function GuestInvitationForm({
   projectId,
-  canManage,
+  onCreated,
+  onSending,
 }: {
   projectId: number;
-  canManage: boolean;
+  onCreated: (invitationId: string) => void;
+  onSending: (pending: boolean) => void;
 }) {
-  const [page, setPage] = useState(1);
   const id = useId();
-  const form = useRef<HTMLFormElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const [command, setCommand] = useState<InvitationCreate | null>(null);
+  const [inputError, setInputError] = useState<string>();
   const attempt = useRef<InvitationCreate | null>(null);
   const [defaultDate] = useState(() =>
     new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
   );
   const cache = useQueryClient();
-  const query = useQuery({
-    queryKey: ["guest-invitations", projectId, page],
-    queryFn: () => list(projectId, { page, page_size: 20 }),
-    enabled: canManage,
-    retry: false,
-  });
-  const refresh = async () => {
-    await cache.invalidateQueries({
-      queryKey: ["guest-invitations", projectId],
-    });
-    await cache.invalidateQueries({
-      queryKey: ["guest-participations", projectId],
-    });
-  };
   const mutation = useMutation({
-    mutationFn: () => create(projectId, attempt.current!),
-    onSuccess: async () => {
-      attempt.current = null;
-      form.current?.reset();
-      await refresh();
+    mutationFn: (input: InvitationCreate) => create(projectId, input),
+    onMutate: () => onSending(true),
+    onSuccess: async (invitation) => {
+      await refreshInvitations(cache, projectId);
+      onCreated(invitation.id);
     },
+    onSettled: () => onSending(false),
   });
+  useEffect(() => {
+    if (command) reviewHeading.current?.focus();
+    else emailInput.current?.focus();
+  }, [command]);
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (mutation.isPending) return;
     const values = new FormData(event.currentTarget);
+    const label = String(values.get("label")).trim();
+    if (!label) {
+      setInputError("招待先の呼び名を入力してください。");
+      return;
+    }
+    setInputError(undefined);
     const fields = {
       email: String(values.get("email")).trim(),
-      display_label: String(values.get("label")).trim(),
+      display_label: label,
       participation_expires_at: new Date(
         `${values.get("expires")}T23:59:59`,
       ).toISOString(),
@@ -98,21 +112,12 @@ export function GuestInvitationsPanel({
       )
     )
       attempt.current = { request_id: crypto.randomUUID(), ...fields };
-    mutation.mutate();
+    setCommand(attempt.current);
   };
-  if (!canManage) return null;
+
   return (
-    <section
-      className="flex min-w-0 flex-col gap-4"
-      aria-label="外部ゲストを招待"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">外部ゲストを招待</h2>
-        <p className="text-sm text-muted-foreground">
-          メールの確認・本人の受諾後に参加資格ができます。資料の閲覧・承認権限は自動では付きません。
-        </p>
-      </div>
-      <form ref={form} onSubmit={submit} className="max-w-2xl">
+    <>
+      <form onSubmit={submit} hidden={Boolean(command)} className="max-w-2xl">
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
@@ -121,12 +126,13 @@ export function GuestInvitationsPanel({
               </FieldLabel>
               <Input
                 id={`${id}-email`}
+                ref={emailInput}
                 name="email"
                 type="email"
                 autoComplete="off"
                 required
                 maxLength={255}
-                disabled={mutation.isPending}
+                disabled={Boolean(command) || mutation.isPending}
               />
               <FieldDescription>
                 招待するご本人のメールアドレスを入力してください。
@@ -139,7 +145,7 @@ export function GuestInvitationsPanel({
                 name="label"
                 required
                 maxLength={255}
-                disabled={mutation.isPending}
+                disabled={Boolean(command) || mutation.isPending}
               />
               <FieldDescription>
                 本人の氏名は初回設定で入力します。
@@ -153,28 +159,98 @@ export function GuestInvitationsPanel({
                 type="date"
                 defaultValue={defaultDate}
                 required
-                disabled={mutation.isPending}
+                disabled={Boolean(command) || mutation.isPending}
               />
               <FieldDescription>
-                招待への返答期限は最長7日間です。
+                メールへの返答期限は参加期限とは別です。最長7日間です。
               </FieldDescription>
             </Field>
           </div>
-          <FormApiError error={mutation.error} />
-          {mutation.isSuccess ? (
-            <p role="status" className="text-sm">
-              招待を作成しました。下の送信状態をご確認ください。
+          {inputError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {inputError}
             </p>
           ) : null}
           <div>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit">送信内容を確認</Button>
+          </div>
+        </FieldGroup>
+      </form>
+      {command ? (
+        <section className="grid min-w-0 gap-4">
+          <h3
+            ref={reviewHeading}
+            tabIndex={-1}
+            className="font-medium outline-none"
+          >
+            送信内容
+          </h3>
+          <dl className="grid gap-3 text-sm">
+            <div>
+              <dt className="text-muted-foreground">招待先</dt>
+              <dd className="break-all">{command.email}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">呼び名</dt>
+              <dd className="break-words">{command.display_label}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">参加期限</dt>
+              <dd>{invitationDate(command.participation_expires_at)}</dd>
+            </div>
+          </dl>
+          <FormApiError error={mutation.error} />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={() => {
+                mutation.reset();
+                setCommand(null);
+              }}
+            >
+              入力に戻る
+            </Button>
+            <Button
+              type="button"
+              disabled={mutation.isPending}
+              onClick={() => mutation.mutate(command)}
+            >
               {mutation.isPending
                 ? "招待を処理しています…"
                 : "招待メールを送る"}
             </Button>
           </div>
-        </FieldGroup>
-      </form>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+export function GuestInvitationsPanel({
+  projectId,
+  newInvitationId,
+}: {
+  projectId: number;
+  newInvitationId?: string;
+}) {
+  const [page, setPage] = useState(1);
+  const cache = useQueryClient();
+  const query = useQuery({
+    queryKey: ["guest-invitations", projectId, page],
+    queryFn: () => list(projectId, { page, page_size: 20 }),
+    retry: false,
+  });
+  const refresh = () => refreshInvitations(cache, projectId);
+  return (
+    <section className="flex min-w-0 flex-col gap-4" aria-label="招待状況">
+      <h2 className="text-base font-semibold">招待状況</h2>
+      {newInvitationId ? (
+        <p role="status" className="text-sm">
+          招待を作成しました。送信状態をご確認ください。
+        </p>
+      ) : null}
       {query.isPending ? (
         <p role="status">招待を読み込んでいます…</p>
       ) : query.error ? (
@@ -205,6 +281,7 @@ export function GuestInvitationsPanel({
                     row={row}
                     projectId={projectId}
                     onRefresh={refresh}
+                    highlighted={row.id === newInvitationId}
                   />
                 ))
               )}
@@ -227,8 +304,10 @@ function InvitationRow({
   row,
   projectId,
   onRefresh,
+  highlighted,
 }: {
   row: InvitationRead;
+  highlighted: boolean;
   projectId: number;
   onRefresh: () => Promise<unknown>;
 }) {
@@ -274,7 +353,7 @@ function InvitationRow({
     })[kind] ?? "招待の記録";
   return (
     <>
-      <TableRow>
+      <TableRow data-state={highlighted ? "selected" : undefined}>
         <TableCell>
           <p>{row.display_label}</p>
           <p className="text-xs text-muted-foreground break-all">{row.email}</p>

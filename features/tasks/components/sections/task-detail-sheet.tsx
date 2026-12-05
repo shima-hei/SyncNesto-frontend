@@ -5,13 +5,13 @@ import Link from "next/link";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
-  SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -75,13 +75,14 @@ export function TaskDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-[min(96vw,720px)] gap-0 overflow-hidden p-0 sm:max-w-none"
+      <InspectorSheetContent
+        preference="task-detail"
+        className="p-0"
         onCloseAutoFocus={(event) => {
           const trigger = triggerRef.current;
           if (trigger?.isConnected) {
             event.preventDefault();
-            trigger.focus();
+            trigger.focus({ preventScroll: true });
           }
         }}
       >
@@ -110,7 +111,9 @@ export function TaskDetailSheet({
             <SheetHeader className="border-b p-4 pr-14">
               <div className="flex min-w-0 flex-col gap-2">
                 <SheetDescription>{task.task_code}</SheetDescription>
-                <SheetTitle className="truncate">{task.title}</SheetTitle>
+                <SheetTitle className="line-clamp-2 wrap-anywhere">
+                  {task.title}
+                </SheetTitle>
                 <div className="flex flex-wrap gap-2">
                   <TaskTypeBadge
                     type={task.task_type}
@@ -176,7 +179,7 @@ export function TaskDetailSheet({
             </Tabs>
           </>
         )}
-      </SheetContent>
+      </InspectorSheetContent>
     </Sheet>
   );
 }

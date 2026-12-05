@@ -1,5 +1,6 @@
 import { UserAvatar } from "@/components/shared/display/user-avatar";
 import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -19,9 +20,14 @@ import { UserSystemRoles } from "../shared/user-system-roles";
 type UsersTableProps = {
   users: UserListItem[];
   isLoading: boolean;
+  emptyMessage: string;
 };
 
-export function UsersTable({ users, isLoading }: UsersTableProps) {
+export function UsersTable({
+  users,
+  isLoading,
+  emptyMessage,
+}: UsersTableProps) {
   if (isLoading) {
     return <TableListSkeleton avatar widths={["w-40", "w-56", "w-14"]} />;
   }
@@ -42,25 +48,46 @@ export function UsersTable({ users, isLoading }: UsersTableProps) {
       <TableBody>
         {users.length ? (
           users.map((user) => (
-            <ClickableTableRow key={user.id} href={`/system/users/${user.id}`}>
+            <ClickableTableRow
+              key={user.id}
+              href={`/system/users/${user.id}`}
+              hasDetailLink
+            >
               <TableCell>
-                <div className="flex min-w-64 items-center gap-3">
-                  <UserAvatar name={user.name} src={user.avatar_url} />
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
-                  </div>
-                </div>
+                <TableDetailLink
+                  href={`/system/users/${user.id}`}
+                  label={user.name}
+                  secondary={user.email}
+                  leading={
+                    <UserAvatar
+                      name={user.name}
+                      src={user.avatar_url}
+                      decorative
+                    />
+                  }
+                />
               </TableCell>
               <TableCell>
                 <Badge variant="outline">
                   {getUserTypeLabel(user.user_type)}
                 </Badge>
               </TableCell>
-              <TableCell>{user.department ?? "-"}</TableCell>
-              <TableCell>{user.position ?? "-"}</TableCell>
+              <TableCell>
+                <span
+                  className="block max-w-48 truncate"
+                  title={user.department ?? undefined}
+                >
+                  {user.department ?? "-"}
+                </span>
+              </TableCell>
+              <TableCell>
+                <span
+                  className="block max-w-48 truncate"
+                  title={user.position ?? undefined}
+                >
+                  {user.position ?? "-"}
+                </span>
+              </TableCell>
               <TableCell>
                 <UserSystemRoles roles={user.system_roles} />
               </TableCell>
@@ -73,10 +100,7 @@ export function UsersTable({ users, isLoading }: UsersTableProps) {
             </ClickableTableRow>
           ))
         ) : (
-          <TableEmptyRow
-            colSpan={7}
-            message="条件に一致するユーザーがありません。"
-          />
+          <TableEmptyRow colSpan={7} message={emptyMessage} />
         )}
       </TableBody>
     </Table>

@@ -202,6 +202,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
 
   const effortControls = (
     <EffortControls
+      compact={activeView === "estimate"}
       value={effortFilter}
       onChange={(next) => {
         if (!mayLeaveEffortEditor()) return;
@@ -360,8 +361,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
           className={activeView === "phases" ? "min-w-0" : "hidden"}
         >
           <PlanningPhaseActions
+            key={`${user?.id ?? ""}:${projectId}:${currentProjectRole?.role?.key ?? ""}`}
             active={activeView === "phases"}
             projectId={projectId}
+            userId={user?.id}
             phases={phases}
             tasks={effortTasks}
             canManage={currentProjectRole?.role?.key === "project_admin"}

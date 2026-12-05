@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { SpecificationPage } from "@/features/specifications/components/specification-page";
+import { DesignDetailRoute } from "@/features/specifications/components/design-detail-route";
 
 export default async function Page({
   params,
@@ -13,5 +13,5 @@ export default async function Page({
     ![projectId, id].every((value) => Number.isSafeInteger(value) && value > 0)
   )
     notFound();
-  return <SpecificationPage projectId={projectId} id={id} />;
+  return <DesignDetailRoute projectId={projectId} id={id} />;
 }
