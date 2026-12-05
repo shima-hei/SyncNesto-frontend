@@ -1,0 +1,1009 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { XIcon, CheckIcon } from "lucide-react";
+import { toast } from "sonner";
+
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
+import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type {
+  PhaseAssignment,
+  PhaseRead,
+  PhaseUpdate,
+  PhaseUpdateColor,
+} from "@/lib/api/generated/model";
+import {
+  archivePhaseWithTransferProjectsProjectIdPhasesPhaseIdArchiveWithTransferPost,
+  transferPhaseTasksProjectsProjectIdPhasesTransferTasksPost,
+  usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet,
+} from "@/lib/api/generated/phase-transfers/phase-transfers";
+import {
+  updatePhaseProjectsProjectIdPhasesPhaseIdPatch,
+  useListTasksProjectsProjectIdTasksGet,
+} from "@/lib/api/generated/tasks/tasks";
+import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
+import { ApiError } from "@/lib/api/error";
+import { invalidateTaskProjectSurfaces } from "../../lib/task-cache";
+import { phaseColors } from "../../lib/phase-colors";
+
+import { TaskPhaseCell } from "../shared/task-phase-cell";
+import { TaskStatusBadge } from "../shared/task-badges";
+import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
+import type { PhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
+import type {
+  PhaseDetailsRecovery,
+  PhaseDetailValues,
+  PhaseTransferRecovery,
+} from "../../lib/phase-action-recovery";
+import { toHourInput, parseEstimateHours } from "../../lib/task-estimate";
+import { formatEstimateHours } from "../../lib/task-effort";
+import styles from "./effort-workspace.module.css";
+
+const selectClass = "h-8 w-full rounded-md border bg-background px-2 text-sm";
+const pageSize = 20;
+
+function destinations(phases: PhaseRead[], from: PhaseAssignment) {
+  const options: { key: string; label: string; assignment: PhaseAssignment }[] =
+    [
+      {
+        key: "unclassified",
+        label: "未分類",
+        assignment: { kind: "unclassified" },
+      },
+      { key: "shared", label: "共通作業", assignment: { kind: "shared" } },
+      ...phases
+        .filter((phase) => !phase.archived_at)
+        .map((phase) => ({
+          key: `phase:${phase.id}`,
+          label: phase.name,
+          assignment: { kind: "phase" as const, phase_id: phase.id },
+        })),
+    ];
+  return options.filter(
+    ({ assignment }) =>
+      assignment.kind !== from.kind || assignment.phase_id !== from.phase_id,
+  );
+}
+
+export function PhaseTaskRows({
+  active,
+  projectId,
+  selection,
+  phases,
+  canUpdate,
+}: {
+  active: boolean;
+  projectId: number;
+  selection: PhaseAssignment;
+  phases: PhaseRead[];
+  canUpdate: boolean;
+}) {
+  const client = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Record<number, number>>({});
+  const [destinationKey, setDestinationKey] = useState("");
+  const { getTaskUserLabel } = useTaskUserMap(projectId);
+  const list = useListTasksProjectsProjectIdTasksGet(
+    projectId,
+    {
+      phase_scope: selection.kind,
+      phase_id: selection.phase_id ?? undefined,
+      page,
+      page_size: pageSize,
+    },
+    { query: { enabled: active, retry: false } },
+  );
+  const choices = destinations(phases, selection);
+  const target = choices.find(({ key }) => key === destinationKey);
+  const selectedTasks = Object.entries(selected).map(([id, version]) => ({
+    id: Number(id),
+    version,
+  }));
+  const move = useMutation({
+    mutationFn: (destination: PhaseAssignment) =>
+      transferPhaseTasksProjectsProjectIdPhasesTransferTasksPost(projectId, {
+        tasks: selectedTasks,
+        destination,
+      }),
+    onSuccess: async ({ moved_count }) => {
+      setSelected({});
+      setDestinationKey("");
+      setPage(1);
+      await invalidateTaskProjectSurfaces(client, projectId, {
+        includeBoard: true,
+      });
+      toast.success(`${moved_count}件の所属を変更しました。`);
+    },
+  });
+  return (
+    <section aria-label="所属タスク" className="space-y-2">
+      <h4 className="font-medium">
+        所属タスク{list.data ? ` ${list.data.total}件` : ""}
+      </h4>
+      {list.isError ? (
+        <DataLoadError
+          resourceName="所属タスク"
+          isRetrying={list.isFetching}
+          onRetry={() => void list.refetch()}
+        />
+      ) : null}
+      {list.isPending && active ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          所属タスクを取得中…
+        </p>
+      ) : null}
+      {list.data?.total === 0 && (
+        <p className="text-sm text-muted-foreground">
+          所属タスクはありません。
+        </p>
+      )}
+      {canUpdate && selectedTasks.length > 0 && (
+        <form
+          className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (target && !move.isPending) move.mutate(target.assignment);
+          }}
+        >
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+            {selectedTasks.length}件選択 · 移動先
+            <select
+              className="h-8 rounded-md border bg-background px-2"
+              disabled={move.isPending}
+              value={destinationKey}
+              onChange={(event) => setDestinationKey(event.target.value)}
+              required
+            >
+              <option value="">移動先を選択</option>
+              {choices.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              type="submit"
+              disabled={!target || move.isPending}
+            >
+              所属を変更
+            </Button>
+            <Button
+              size="sm"
+              type="button"
+              variant="ghost"
+              disabled={move.isPending}
+              onClick={() => {
+                setSelected({});
+                move.reset();
+                void list.refetch();
+              }}
+            >
+              選択を解除
+            </Button>
+          </div>
+          <FormApiError error={move.error} />
+        </form>
+      )}
+      <div className="overflow-auto">
+        <table className={styles.sheet}>
+          <thead>
+            <tr>
+              {[
+                "タスク",
+                "工程",
+                "担当",
+                "状態",
+                "見積",
+                "実績",
+                "予定期間",
+              ].map((h) => (
+                <th scope="col" key={h}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.data?.items.map((task) => (
+              <tr key={task.id}>
+                <th scope="row">
+                  <div className="flex items-center gap-2">
+                    {canUpdate && (
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        aria-label={`${task.title}を選択`}
+                        checked={Object.hasOwn(selected, task.id)}
+                        disabled={
+                          move.isPending ||
+                          (selectedTasks.length >= 100 &&
+                            !Object.hasOwn(selected, task.id))
+                        }
+                        onChange={(event) => {
+                          const next = { ...selected };
+                          if (event.target.checked)
+                            next[task.id] = task.version;
+                          else delete next[task.id];
+                          setSelected(next);
+                          move.reset();
+                        }}
+                      />
+                    )}
+                    <Link
+                      href={`/projects/joined/${projectId}/tasks/${task.id}`}
+                      className="min-w-0 text-sm wrap-anywhere hover:underline"
+                    >
+                      {task.title}{" "}
+                      <span className="text-xs text-muted-foreground">
+                        {task.task_code}
+                      </span>
+                    </Link>
+                  </div>
+                </th>
+                <td>
+                  <TaskPhaseCell
+                    task={task}
+                    phases={phases}
+                    editable={
+                      canUpdate && !move.isPending && !selectedTasks.length
+                    }
+                  />
+                </td>
+                <td>
+                  {task.assignee_id == null
+                    ? "担当なし"
+                    : getTaskUserLabel(task.assignee_id)}
+                </td>
+                <td>
+                  <TaskStatusBadge status={task.status} />
+                </td>
+                <td data-number>
+                  {formatEstimateHours(task.estimated_minutes)}
+                </td>
+                <td data-number>{formatEstimateHours(task.actual_minutes)}</td>
+                <td>
+                  {task.start_date ?? "—"} ～ {task.due_date ?? "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {list.data && list.data.total > pageSize && (
+        <DataPagination
+          page={page}
+          pageSize={pageSize}
+          total={list.data.total}
+          currentCount={list.data.items.length}
+          onPageChange={setPage}
+        />
+      )}
+    </section>
+  );
+}
+
+export function PhaseDetailPanel({
+  projectId,
+  selection,
+  phase,
+  phases,
+  canManage,
+  canUpdate,
+  detailsLocked,
+  onDetailsLock,
+  journal,
+  restored,
+  onClose,
+}: {
+  projectId: number;
+  selection: PhaseAssignment;
+  phase?: PhaseRead;
+  phases: PhaseRead[];
+  canManage: boolean;
+  canUpdate: boolean;
+  detailsLocked: boolean;
+  onDetailsLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery | PhaseTransferRecovery;
+  onClose: () => void;
+}) {
+  const [archiveOpen, setArchiveOpen] = useState(restored?.kind === "transfer");
+  const choices = destinations(phases, selection);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, [phase?.id]);
+  const label =
+    phase?.name ?? (selection.kind === "shared" ? "共通作業" : "未分類");
+  return (
+    <aside
+      aria-label={`${label}の詳細`}
+      className={styles.panel + " flex flex-col gap-4"}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3
+          ref={heading}
+          tabIndex={-1}
+          className="min-w-0 font-medium wrap-anywhere"
+        >
+          {label}の工程設定
+        </h3>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label="工程の詳細を閉じる"
+          disabled={detailsLocked}
+          onClick={onClose}
+        >
+          <XIcon />
+        </Button>
+      </div>
+      {phase &&
+        (canManage ? (
+          <PhaseDetailsForm
+            projectId={projectId}
+            phase={phase}
+            onLock={onDetailsLock}
+            journal={journal}
+            restored={restored?.kind === "details" ? restored : undefined}
+          />
+        ) : (
+          <>
+            <p className="text-sm">
+              工程予備工数　
+              {phase.reserve_minutes == null
+                ? "未入力"
+                : formatEstimateHours(phase.reserve_minutes)}
+            </p>
+            {phase.description && (
+              <p className="text-sm whitespace-pre-wrap wrap-anywhere">
+                {phase.description}
+              </p>
+            )}
+          </>
+        ))}
+      {canManage && canUpdate && phase && !phase.archived_at && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={detailsLocked}
+          onClick={() => setArchiveOpen(true)}
+        >
+          所属を移して無効化
+        </Button>
+      )}
+      {archiveOpen && canManage && canUpdate && phase && (
+        <PhaseArchiveDialog
+          projectId={projectId}
+          phase={phase}
+          choices={choices}
+          journal={journal}
+          restored={restored?.kind === "transfer" ? restored : undefined}
+          onClose={() => setArchiveOpen(false)}
+          onArchived={onClose}
+        />
+      )}
+    </aside>
+  );
+}
+
+const detailFields = ["color", "description", "reserve_minutes"] as const;
+type PhaseDetailDraft = Omit<
+  PhaseDetailValues,
+  "reserve_minutes" | "description"
+> & {
+  description: string;
+  reserveHours: string;
+};
+
+function phaseDetailValues(phase: PhaseRead): PhaseDetailValues {
+  return {
+    color: phase.color ?? null,
+    description: phase.description ?? null,
+    reserve_minutes: phase.reserve_minutes ?? null,
+  };
+}
+
+function phaseDetailDraft(values: PhaseDetailValues): PhaseDetailDraft {
+  return {
+    color: values.color,
+    description: values.description ?? "",
+    reserveHours: toHourInput(values.reserve_minutes),
+  };
+}
+
+function PhaseDetailsForm({
+  projectId,
+  phase,
+  onLock,
+  journal,
+  restored,
+}: {
+  projectId: number;
+  phase: PhaseRead;
+  onLock: (locked: boolean) => void;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseDetailsRecovery;
+}) {
+  const client = useQueryClient();
+  const result = usePhaseResultCheck(projectId);
+  const writeLock = useRef(false);
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [baseline, setBaseline] = useState<
+    { version: number; values: PhaseDetailValues } | undefined
+  >(() => restored && { version: restored.version, values: restored.original });
+  const [draft, setDraft] = useState<PhaseDetailDraft | undefined>(
+    () => restored && phaseDetailDraft(restored.requested),
+  );
+  const [notice, setNotice] = useState<string>();
+  const [reviewLatest, setReviewLatest] = useState<PhaseRead>();
+  const [reviewOpen, setReviewOpen] = useState(false);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
+  async function complete() {
+    await invalidateTaskProjectSurfaces(client, projectId);
+    clearEntry();
+    setAwaitingCheck(false);
+    setBaseline(undefined);
+    setDraft(undefined);
+    setNotice("工程の詳細を保存しました。");
+  }
+  const save = useMutation({
+    mutationFn: (data: PhaseUpdate) =>
+      updatePhaseProjectsProjectIdPhasesPhaseIdPatch(projectId, phase.id, data),
+    onSuccess: complete,
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown" && !getConflictCurrent(error))
+        clearEntry();
+    },
+    onSettled: () => {
+      writeLock.current = false;
+    },
+  });
+
+  const change = (change: Partial<PhaseDetailDraft>) => {
+    setNotice(undefined);
+    setBaseline(
+      (value) =>
+        value ?? { version: phase.version, values: phaseDetailValues(phase) },
+    );
+    setDraft((current) => ({
+      ...phaseDetailDraft(phaseDetailValues(phase)),
+      ...current,
+      ...change,
+    }));
+  };
+  const latest = reviewLatest ?? getConflictCurrent<PhaseRead>(save.error);
+  const unknown =
+    awaitingCheck ||
+    (save.isError && mutationFailure(save.error) === "unknown");
+  const forbidden =
+    save.error instanceof ApiError && [401, 403].includes(save.error.status);
+  const pending = save.isPending || result.checking;
+  const locked = pending || unknown;
+  const readOnly = locked || forbidden || Boolean(latest);
+  useEffect(() => {
+    onLock(locked);
+    return () => onLock(false);
+  }, [locked, onLock]);
+  const reserveHours =
+    draft?.reserveHours ?? toHourInput(phase.reserve_minutes);
+  const invalidReserve =
+    reserveHours.trim() !== "" && parseEstimateHours(reserveHours) === null;
+  const original = baseline?.values ?? phaseDetailValues(phase);
+  const local = draft
+    ? {
+        color: draft.color,
+        description: draft.description.trim() || null,
+        reserve_minutes: parseEstimateHours(draft.reserveHours),
+      }
+    : original;
+  const changed = detailFields.filter((key) => original[key] !== local[key]);
+  const patch = Object.fromEntries(changed.map((key) => [key, local[key]]));
+  const conflictFields = latest
+    ? getConflictFields({ original, local, current: phaseDetailValues(latest) })
+    : [];
+
+  function rebase(next: PhaseRead, values: PhaseDetailValues) {
+    setBaseline({ version: next.version, values: phaseDetailValues(next) });
+    setDraft(phaseDetailDraft(values));
+    setReviewLatest(undefined);
+    setReviewOpen(false);
+    setAwaitingCheck(false);
+    save.reset();
+    setNotice(
+      "現在の値を確認しました。反映する内容を確認して保存してください。",
+    );
+  }
+
+  function reconcile(next: PhaseRead) {
+    if (!baseline || next.version < baseline.version)
+      throw new Error("工程を確認できませんでした。");
+    const current = phaseDetailValues(next);
+    if (changed.every((key) => current[key] === local[key])) {
+      return complete().then(() => save.reset());
+    }
+    if (getConflictFields({ original, local, current }).length) {
+      setReviewLatest(next);
+      setAwaitingCheck(false);
+      save.reset();
+      return;
+    }
+    rebase(next, { ...current, ...patch });
+  }
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (
+          !baseline ||
+          !changed.length ||
+          invalidReserve ||
+          readOnly ||
+          writeLock.current
+        )
+          return;
+        writeLock.current = true;
+        const id = crypto.randomUUID();
+        entryId.current = id;
+        journal.store({
+          kind: "details",
+          id,
+          phaseId: phase.id,
+          label: phase.name,
+          version: baseline.version,
+          original,
+          requested: local,
+        });
+        setNotice(undefined);
+        save.mutate({ version: baseline.version, ...patch });
+      }}
+    >
+      <fieldset disabled={readOnly}>
+        <legend className="mb-2 text-sm">識別色</legend>
+        <div className="flex flex-wrap gap-2">
+          {[
+            ["", "指定なし"],
+            ...Object.entries(phaseColors).map(([k, v]) => [k, v.label]),
+          ].map(([key, label]) => {
+            const checked =
+              (draft ? draft.color : phase.color) === key ||
+              (!key && !(draft ? draft.color : phase.color));
+            return (
+              <label
+                key={key}
+                title={label}
+                className="relative cursor-pointer"
+              >
+                <input
+                  type="radio"
+                  className="peer sr-only"
+                  name="phase-color"
+                  aria-label={label}
+                  checked={checked}
+                  onChange={() =>
+                    change({ color: (key || null) as PhaseUpdateColor })
+                  }
+                />
+                <span
+                  className={`flex size-8 items-center justify-center rounded-md border peer-focus-visible:outline-2 peer-checked:ring-2 peer-checked:ring-offset-1 ${key ? phaseColors[key as keyof typeof phaseColors].className : "bg-muted"}`}
+                >
+                  {checked && <CheckIcon size={16} />}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <label className="grid gap-1 text-sm">
+        工程予備工数（h）
+        <Input
+          type="number"
+          step="any"
+          min="0"
+          max={toHourInput(2147483647)}
+          placeholder="未入力"
+          value={reserveHours}
+          aria-invalid={invalidReserve}
+          disabled={readOnly}
+          onChange={(event) => change({ reserveHours: event.target.value })}
+        />
+        <span className="text-xs text-muted-foreground">
+          タスク見積とは別枠で確保する時間です。
+        </span>
+      </label>
+      <label className="grid gap-1 text-sm">
+        工程の説明
+        <Textarea
+          value={draft?.description ?? phase.description ?? ""}
+          maxLength={2000}
+          onChange={(event) => change({ description: event.target.value })}
+          disabled={readOnly}
+        />
+      </label>
+      {draft && (
+        <Button
+          type="submit"
+          size="sm"
+          disabled={readOnly || invalidReserve || !changed.length}
+        >
+          工程の詳細を保存
+        </Button>
+      )}
+      <MutationFeedback
+        state={
+          pending
+            ? "pending"
+            : unknown
+              ? "unknown"
+              : latest
+                ? "conflict"
+                : forbidden
+                  ? "readonly"
+                  : changed.length
+                    ? "dirty"
+                    : notice
+                      ? "success"
+                      : "idle"
+        }
+        label={
+          result.checking
+            ? "現在の値を確認中…"
+            : pending || unknown || latest || forbidden
+              ? undefined
+              : notice
+        }
+      />
+      {unknown && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={result.checking}
+          onClick={() => void result.check(phase.id, reconcile)}
+        >
+          保存結果を確認
+        </Button>
+      )}
+      {latest && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setReviewOpen(true)}
+        >
+          最新の内容と比較
+        </Button>
+      )}
+      {reviewOpen && latest && (
+        <ConflictResolutionDialog
+          open
+          fields={conflictFields}
+          localValues={{ ...phaseDetailValues(latest), ...patch }}
+          currentValues={phaseDetailValues(latest)}
+          fieldLabels={{
+            color: "識別色",
+            description: "工程の説明",
+            reserve_minutes: "工程予備工数（分）",
+          }}
+          submitLabel="入力に反映"
+          description="項目ごとに反映する内容を選び、保存前に確認します。"
+          onOpenChange={setReviewOpen}
+          onResolve={(values) => rebase(latest, values)}
+        />
+      )}
+      {result.failed && unknown && (
+        <p role="alert" className="text-sm text-destructive">
+          現在の値を確認できませんでした。入力を保持しています。
+        </p>
+      )}
+      {!unknown && !latest && <FormApiError error={save.error} />}
+    </form>
+  );
+}
+
+function PhaseArchiveDialog({
+  projectId,
+  phase,
+  choices,
+  journal,
+  restored,
+  onClose,
+  onArchived,
+}: {
+  projectId: number;
+  phase: PhaseRead;
+  choices: ReturnType<typeof destinations>;
+  journal: PhaseRecoveryJournal;
+  restored?: PhaseTransferRecovery;
+  onClose: () => void;
+  onArchived: () => void;
+}) {
+  const client = useQueryClient();
+  const result = usePhaseResultCheck(projectId);
+  const writeLock = useRef(false);
+  const entryId = useRef(restored?.id);
+  const [awaitingCheck, setAwaitingCheck] = useState(Boolean(restored));
+  const [destinationKey, setDestinationKey] = useState(
+    restored?.destinationKey ?? "",
+  );
+  const [checkedArchived, setCheckedArchived] = useState<PhaseRead>();
+  const [reviewedPreview, setReviewedPreview] = useState(false);
+  const preview =
+    usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet(
+      projectId,
+      phase.id,
+      {
+        query: {
+          retry: false,
+          refetchOnMount: "always",
+          enabled: !checkedArchived && !awaitingCheck,
+        },
+      },
+    );
+  const destinationChoice = choices.find(({ key }) => key === destinationKey);
+  function clearEntry() {
+    if (entryId.current) journal.clear(entryId.current);
+    entryId.current = undefined;
+  }
+  const archive = useMutation({
+    mutationFn: ({
+      target,
+      snapshot,
+    }: {
+      target: PhaseAssignment;
+      snapshot: string;
+    }) =>
+      archivePhaseWithTransferProjectsProjectIdPhasesPhaseIdArchiveWithTransferPost(
+        projectId,
+        phase.id,
+        { destination: target, snapshot },
+      ),
+    onSuccess: async ({ moved_count }) => {
+      await invalidateTaskProjectSurfaces(client, projectId, {
+        includeBoard: true,
+      });
+      clearEntry();
+      toast.success(`「${phase.name}」を無効化しました。移動 ${moved_count}件`);
+      onArchived();
+    },
+    onError: (error) => {
+      if (mutationFailure(error) !== "unknown") clearEntry();
+    },
+    onSettled: () => {
+      writeLock.current = false;
+    },
+  });
+  const unknown =
+    awaitingCheck ||
+    (archive.isError && mutationFailure(archive.error) === "unknown");
+  const forbidden =
+    archive.error instanceof ApiError &&
+    [401, 403].includes(archive.error.status);
+  const busy = archive.isPending || result.checking;
+  const cannotClose = busy || unknown;
+  const stable = preview.isSuccess && !preview.isFetching;
+  async function reconcile(latest: PhaseRead) {
+    if (latest.archived_at) {
+      await invalidateTaskProjectSurfaces(client, projectId, {
+        includeBoard: true,
+      });
+      setCheckedArchived(latest);
+      clearEntry();
+    } else {
+      const refreshed = await preview.refetch();
+      if (refreshed.isError) throw refreshed.error;
+      setReviewedPreview(true);
+    }
+    setAwaitingCheck(false);
+    archive.reset();
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !cannotClose) (checkedArchived ? onArchived : onClose)();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>工程「{phase.name}」を無効化</DialogTitle>
+          <DialogDescription>
+            {checkedArchived
+              ? "現在の工程と所属を確認しました。"
+              : unknown
+                ? "応答を受け取れなかったため、現在の状態を確認してください。"
+                : stable
+                  ? `移動対象 ${preview.data.task_count}件`
+                  : "所属タスクを確認しています。"}
+          </DialogDescription>
+        </DialogHeader>
+        {preview.isError && !checkedArchived && !unknown && (
+          <DataLoadError
+            resourceName="移動対象"
+            isRetrying={preview.isFetching}
+            onRetry={() => void preview.refetch()}
+          />
+        )}
+        {unknown && restored && (
+          <p className="text-sm text-muted-foreground">
+            前回の移動対象 {restored.taskCount}件
+            {destinationChoice && ` · 移動先 ${destinationChoice.label}`}
+          </p>
+        )}
+        {checkedArchived ? (
+          <div className="space-y-2">
+            <MutationFeedback
+              state="success"
+              label="工程の無効化を確認しました。"
+            />
+            <p className="text-sm text-muted-foreground">
+              {checkedArchived.task_count
+                ? `この工程に所属するタスクが${checkedArchived.task_count}件あります。`
+                : "この工程に所属するタスクはありません。"}
+              {destinationKey ? "移動先で対象タスクの所属を確認できます。" : ""}
+            </p>
+            <Button type="button" size="sm" onClick={onArchived}>
+              閉じる
+            </Button>
+          </div>
+        ) : (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (
+                !stable ||
+                busy ||
+                unknown ||
+                archive.isError ||
+                writeLock.current
+              )
+                return;
+              const target = preview.data.task_count
+                ? destinationChoice?.assignment
+                : { kind: "unclassified" as const };
+              if (target) {
+                writeLock.current = true;
+                const id = crypto.randomUUID();
+                entryId.current = id;
+                journal.store({
+                  kind: "transfer",
+                  id,
+                  phaseId: phase.id,
+                  label: phase.name,
+                  destinationKey,
+                  taskCount: preview.data.task_count,
+                });
+                setReviewedPreview(false);
+                archive.mutate({ target, snapshot: preview.data.snapshot });
+              }
+            }}
+          >
+            {stable && preview.data.task_count > 0 && (
+              <label className="grid gap-1 text-sm">
+                タスクの移動先
+                <select
+                  className={selectClass}
+                  value={destinationKey}
+                  onChange={(event) => setDestinationKey(event.target.value)}
+                  required
+                  disabled={busy || unknown || forbidden}
+                >
+                  <option value="">移動先を選択</option>
+                  {choices.map(({ key, label }) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <MutationFeedback
+              state={
+                busy
+                  ? "pending"
+                  : unknown
+                    ? "unknown"
+                    : forbidden
+                      ? "readonly"
+                      : reviewedPreview
+                        ? "dirty"
+                        : "idle"
+              }
+              label={
+                result.checking
+                  ? "現在の状態を確認中…"
+                  : reviewedPreview && !busy && !unknown
+                    ? "現在の移動対象を確認してください。"
+                    : undefined
+              }
+            />
+            {result.failed && unknown && (
+              <p role="alert" className="text-sm text-destructive">
+                現在の状態を確認できませんでした。もう一度確認してください。
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cannotClose}
+                onClick={onClose}
+              >
+                キャンセル
+              </Button>
+              {unknown ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={result.checking}
+                  onClick={() => void result.check(phase.id, reconcile)}
+                >
+                  保存結果を確認
+                </Button>
+              ) : (
+                archive.isError &&
+                !forbidden && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      archive.reset();
+                      void preview.refetch();
+                    }}
+                  >
+                    移動対象を再確認
+                  </Button>
+                )
+              )}
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={
+                  !stable ||
+                  (Boolean(preview.data?.task_count) && !destinationChoice) ||
+                  busy ||
+                  unknown ||
+                  archive.isError
+                }
+              >
+                無効化する
+              </Button>
+            </div>
+            {!unknown && <FormApiError error={archive.error} />}
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

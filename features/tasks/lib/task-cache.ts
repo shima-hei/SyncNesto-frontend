@@ -2,6 +2,10 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { TaskRead } from "@/lib/api/generated/model";
 import {
+  getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryKey,
+  getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey,
+} from "@/lib/api/generated/task-estimates/task-estimates";
+import {
   getListBoardsProjectsProjectIdBoardsGetQueryKey as getBoardListKey,
   getListRequirementTasksRequirementsRequirementIdTasksGetQueryKey as getRequirementTaskListKey,
   getListMilestonesProjectsProjectIdMilestonesGetQueryKey as getMilestoneListKey,
@@ -110,17 +114,26 @@ export const invalidateTaskDetail = (
 export const invalidateTaskProjectSurfaces = (
   queryClient: QueryClient,
   projectId: number,
-  options: { includeBoard?: boolean } = {},
+  options: { includeBoard?: boolean; includePhaseList?: boolean } = {},
 ) => {
   const invalidations = [
+    queryClient.invalidateQueries({
+      queryKey:
+        getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryKey(
+          projectId,
+        ),
+    }),
+    queryClient.invalidateQueries({
+      queryKey:
+        getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey(
+          projectId,
+        ),
+    }),
     queryClient.invalidateQueries({
       queryKey:
         getEffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryKey(
           projectId,
         ),
-    }),
-    queryClient.invalidateQueries({
-      queryKey: getListPhasesProjectsProjectIdPhasesGetQueryKey(projectId),
     }),
     queryClient.invalidateQueries({
       predicate: (query) => {
@@ -144,6 +157,14 @@ export const invalidateTaskProjectSurfaces = (
     invalidations.push(invalidateBoardList(queryClient, projectId));
   }
 
+  if (options.includePhaseList !== false) {
+    invalidations.push(
+      queryClient.invalidateQueries({
+        queryKey: getListPhasesProjectsProjectIdPhasesGetQueryKey(projectId),
+      }),
+    );
+  }
+
   return Promise.all(invalidations);
 };
 
@@ -152,7 +173,9 @@ export const setTaskDetailCache = (
   taskId: number,
   task: TaskRead,
 ) => {
-  queryClient.setQueryData(getTaskDetailKey(taskId), task);
+  queryClient.setQueryData<TaskRead>(getTaskDetailKey(taskId), (current) =>
+    current && current.version > task.version ? current : task,
+  );
 };
 
 export const removeTaskDetailCache = (

@@ -28,17 +28,7 @@ export function parseTsv(text: string): string[][] {
   return rows;
 }
 
-export function toTsv(rows: ClipboardCell[][]) {
-  return rows
-    .map((row) =>
-      row
-        .map(({ value }) =>
-          /[\t\r\n"]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value,
-        )
-        .join("\t"),
-    )
-    .join("\n");
-}
+export { toTsv } from "../../../lib/tables/tabular-text";
 
 const escapeHtml = (value: string) =>
   value

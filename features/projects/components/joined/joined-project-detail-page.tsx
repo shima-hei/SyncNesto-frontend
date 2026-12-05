@@ -1,6 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { canViewTask } from "@/features/auth/utils/authorization";
+import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
+import { listTasksProjectsProjectIdTasksGet } from "@/lib/api/generated/tasks/tasks";
+import { withOverviewOrigin } from "@/lib/navigation/overview-origin";
+import { useCurrentProjectRole } from "../../hooks/use-current-project-role";
 import { ProjectObjectivesCard } from "./project-objectives-card";
 import { RequirementTrace } from "./requirement-trace";
 import { ArrowUpRightIcon } from "lucide-react";
@@ -8,7 +16,6 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { NotificationSummary } from "@/components/shared/notifications/notification-summary";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProjectActivity } from "@/lib/api/generated/model";
 import { useReadProjectOverviewProjectsProjectIdOverviewGet } from "@/lib/api/generated/projects/projects";
@@ -51,30 +58,9 @@ export function JoinedProjectDetailPage({
       <PageHeader title={project.name} description={project.project_code} />
 
       <ProjectObjectivesCard projectId={projectId} />
-      <RequirementTrace projectId={projectId} />
 
-      <section
-        aria-label="プロジェクト基本情報"
-        className="flex flex-col gap-3"
-      >
-        <p className="max-w-[80ch] text-sm leading-6 whitespace-pre-wrap break-words">
-          {project.description || "説明は登録されていません。"}
-        </p>
-        <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
-          <ProjectInfo label="開始日" value={formatDate(project.start_date)} />
-          <ProjectInfo label="終了日" value={formatDate(project.end_date)} />
-          <ProjectInfo
-            label="最終更新"
-            value={formatDateTime(project.updated_at)}
-          />
-        </dl>
-      </section>
-
-      <Separator />
-
+      <ProjectAssignedTasks projectId={projectId} />
       <NotificationSummary projectId={projectId} />
-
-      <Separator />
 
       {overview.isLoading ? (
         <div aria-label="プロジェクト状況を読み込み中" className="space-y-5">
@@ -88,6 +74,59 @@ export function JoinedProjectDetailPage({
           isRetrying={overview.isFetching}
         />
       ) : (
+        <>
+          <section
+            aria-labelledby="project-attention-title"
+            className="space-y-3"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <h2
+                id="project-attention-title"
+                className="text-base font-semibold"
+              >
+                要対応
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                優先表示 {data.attention.length}件
+              </p>
+            </div>
+            {data.attention.length === 0 ? (
+              <p className="border-y py-5 text-sm text-muted-foreground">
+                現在、対応が必要な項目はありません。
+              </p>
+            ) : (
+              <div className="overflow-hidden border-y text-sm">
+                <div className="hidden grid-cols-[8rem_9rem_minmax(0,1fr)_9rem] gap-3 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground md:grid">
+                  <span>対応が必要な理由</span>
+                  <span>ID</span>
+                  <span>内容</span>
+                  <span>状態</span>
+                </div>
+                {data.attention.map((item) => (
+                  <Link
+                    key={`${item.kind}:${item.target_id}`}
+                    href={attentionHref(projectId, item)}
+                    className="grid gap-x-3 gap-y-1 border-b px-3 py-3 transition-colors last:border-b-0 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[8rem_9rem_minmax(0,1fr)_9rem] md:items-center"
+                  >
+                    <span className="text-xs text-muted-foreground md:text-sm">
+                      {attentionKindLabel[item.kind] ?? "要対応"}
+                    </span>
+                    <span className="font-medium break-all">{item.code}</span>
+                    <span className="min-w-0 break-words">{item.title}</span>
+                    <span
+                      className={`text-xs md:text-sm ${item.kind.startsWith("test_failed") ? "text-[var(--status-danger-fg)]" : "text-[var(--status-warning-fg)]"}`}
+                    >
+                      {item.state}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+      <RequirementTrace projectId={projectId} />
+      {data && !overview.error ? (
         <>
           <section aria-labelledby="project-status-title" className="space-y-4">
             <h2 id="project-status-title" className="text-base font-semibold">
@@ -139,55 +178,6 @@ export function JoinedProjectDetailPage({
           </section>
 
           <section
-            aria-labelledby="project-attention-title"
-            className="space-y-3"
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <h2
-                id="project-attention-title"
-                className="text-base font-semibold"
-              >
-                要対応
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                優先表示 {data.attention.length}件
-              </p>
-            </div>
-            {data.attention.length === 0 ? (
-              <p className="border-y py-5 text-sm text-muted-foreground">
-                現在、対応が必要な項目はありません。
-              </p>
-            ) : (
-              <div className="overflow-hidden border-y text-sm">
-                <div className="hidden grid-cols-[8rem_9rem_minmax(0,1fr)_9rem] gap-3 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground md:grid">
-                  <span>種別</span>
-                  <span>ID</span>
-                  <span>内容</span>
-                  <span>状態</span>
-                </div>
-                {data.attention.map((item) => (
-                  <Link
-                    key={`${item.kind}:${item.target_id}`}
-                    href={attentionHref(projectId, item)}
-                    className="grid gap-x-3 gap-y-1 border-b px-3 py-3 transition-colors last:border-b-0 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[8rem_9rem_minmax(0,1fr)_9rem] md:items-center"
-                  >
-                    <span className="text-xs text-muted-foreground md:text-sm">
-                      {attentionKindLabel[item.kind] ?? "要対応"}
-                    </span>
-                    <span className="font-medium break-all">{item.code}</span>
-                    <span className="min-w-0 break-words">{item.title}</span>
-                    <span
-                      className={`text-xs md:text-sm ${item.kind.startsWith("test_failed") ? "text-[var(--status-danger-fg)]" : "text-[var(--status-warning-fg)]"}`}
-                    >
-                      {item.state}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section
             aria-labelledby="project-activity-title"
             className="space-y-3"
           >
@@ -209,8 +199,108 @@ export function JoinedProjectDetailPage({
             <ActivityRows projectId={projectId} items={data.activities} />
           </section>
         </>
-      )}
+      ) : null}
+
+      <section
+        aria-label="プロジェクト基本情報"
+        className="flex flex-col gap-3"
+      >
+        <p className="max-w-[80ch] text-sm leading-6 whitespace-pre-wrap break-words">
+          {project.description || "説明は登録されていません。"}
+        </p>
+        <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
+          <ProjectInfo label="開始日" value={formatDate(project.start_date)} />
+          <ProjectInfo label="終了日" value={formatDate(project.end_date)} />
+          <ProjectInfo
+            label="最終更新"
+            value={formatDateTime(project.updated_at)}
+          />
+        </dl>
+      </section>
     </div>
+  );
+}
+
+function ProjectAssignedTasks({ projectId }: { projectId: number }) {
+  const { user } = useAuth();
+  const { tenant } = useTenant();
+  const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
+  const allowed = canViewTask(currentProjectRole);
+  const tasks = useQuery({
+    queryKey: ["project-next-tasks", tenant?.id, user?.id, projectId],
+    queryFn: () =>
+      listTasksProjectsProjectIdTasksGet(projectId, {
+        assignee_id: user?.id,
+        statuses: ["in_progress", "todo", "returned", "blocked"],
+        page_size: 5,
+        sort: "due_date_asc",
+      }),
+    enabled: Boolean(user && allowed),
+    retry: false,
+  });
+  const base = `/projects/joined/${projectId}`;
+  if (isLoading)
+    return <Skeleton className="h-24" aria-label="担当する作業を読み込み中" />;
+  if (!allowed) return null;
+  return (
+    <section aria-labelledby="project-assigned-title" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="project-assigned-title" className="text-base font-semibold">
+          自分の次の作業
+        </h2>
+        <Link
+          href={`${base}/tasks?assignee=me`}
+          className="text-sm underline underline-offset-4"
+        >
+          担当タスクを開く
+        </Link>
+      </div>
+      {tasks.error ? (
+        <DataLoadError
+          resourceName="担当タスク"
+          onRetry={() => void tasks.refetch()}
+        />
+      ) : tasks.isPending ? (
+        <Skeleton className="h-24" aria-label="担当する作業を読み込み中" />
+      ) : tasks.data.items.length === 0 ? (
+        <p className="border-y py-4 text-sm text-muted-foreground">
+          現在進める担当タスクはありません。
+        </p>
+      ) : (
+        <ul className="divide-y border-y">
+          {tasks.data.items.map((task) => (
+            <li key={task.id}>
+              <Link
+                href={withOverviewOrigin(
+                  `${base}/tasks/${task.id}`,
+                  projectId,
+                  base,
+                )}
+                className="grid gap-1 px-3 py-3 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto]"
+              >
+                <span className="min-w-0 break-words">
+                  <span className="me-2 text-xs text-muted-foreground">
+                    {task.task_code}
+                  </span>
+                  {task.title}
+                </span>
+                <span className="text-xs text-muted-foreground sm:text-end">
+                  {getTaskStatusLabel(task.status)} ・{" "}
+                  {task.due_date
+                    ? `期限 ${formatDate(task.due_date)}`
+                    : "期限未設定"}
+                  {task.status === "returned"
+                    ? " ・ 差し戻し理由を確認"
+                    : task.status === "blocked"
+                      ? " ・ 停滞理由を確認"
+                      : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

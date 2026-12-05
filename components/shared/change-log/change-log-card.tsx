@@ -1,10 +1,12 @@
 import type { ChangeLogDiffRow } from "@/lib/change-log/diff";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 
 export type ChangeLogValueDisplayMode = "created" | "updated" | "deleted";
 
 type ChangeLogCardProps = {
   actionLabel: string;
   actorLabel: string;
+  actorAvatarUrl?: string | null;
   changedAtLabel: string;
   formatValue: (value: unknown, fieldName?: string | null) => string;
   diffRows: ChangeLogDiffRow[];
@@ -18,11 +20,14 @@ type ChangeLogCardProps = {
   newValue?: unknown;
   valueDisplayMode?: ChangeLogValueDisplayMode;
   showRawValues?: boolean;
+  compact?: boolean;
+  changedAt?: string;
 };
 
 export function ChangeLogCard({
   actionLabel,
   actorLabel,
+  actorAvatarUrl,
   changedAtLabel,
   formatValue,
   diffRows,
@@ -36,8 +41,73 @@ export function ChangeLogCard({
   newValue,
   valueDisplayMode = "updated",
   showRawValues = false,
+  compact = false,
+  changedAt,
 }: ChangeLogCardProps) {
   const valueLabels = getChangeLogValueLabels(valueDisplayMode);
+
+  const values = showRawValues ? (
+    <ChangeValuePair
+      oldLabel={valueLabels.oldLabel}
+      newLabel={valueLabels.newLabel}
+      oldValue={oldValue}
+      newValue={newValue}
+      fieldName={fieldName}
+      formatValue={formatValue}
+    />
+  ) : diffRows.length ? (
+    <ChangeLogDiffRows
+      rows={diffRows}
+      oldLabel={valueLabels.oldLabel}
+      newLabel={valueLabels.newLabel}
+    />
+  ) : (
+    <div className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+      {missingFieldLabels.length
+        ? `変更項目は記録されていますが、変更前後の値がレスポンスに含まれていません: ${missingFieldLabels.join("、")}`
+        : "表示できる差分はありません。"}
+    </div>
+  );
+  if (compact) {
+    return (
+      <ActivityTimelineItem
+        occurredAt={changedAt}
+        timeLabel={changedAtLabel}
+        actorLabel={actorLabel}
+        actorAvatarUrl={actorAvatarUrl}
+        actionLabel={actionLabel}
+        description={
+          <>
+            {fieldLabel ? (
+              <span className="text-xs text-muted-foreground">
+                {fieldLabel}
+              </span>
+            ) : null}
+            {updatedFieldLabels.length ? (
+              <span className="w-full text-xs text-muted-foreground">
+                {updatedFieldLabels.join("、")}
+              </span>
+            ) : null}
+          </>
+        }
+        detailLabel="変更内容を表示"
+      >
+        {showRawValues ||
+        diffRows.length ||
+        missingFieldLabels.length ||
+        reason ? (
+          <>
+            {reason ? (
+              <p className="whitespace-pre-wrap text-muted-foreground">
+                {reason}
+              </p>
+            ) : null}
+            {values}
+          </>
+        ) : null}
+      </ActivityTimelineItem>
+    );
+  }
 
   return (
     <div className="rounded-lg border p-3">
@@ -64,28 +134,7 @@ export function ChangeLogCard({
             理由: {reason}
           </p>
         ) : null}
-        {showRawValues ? (
-          <ChangeValuePair
-            oldLabel={valueLabels.oldLabel}
-            newLabel={valueLabels.newLabel}
-            oldValue={oldValue}
-            newValue={newValue}
-            fieldName={fieldName}
-            formatValue={formatValue}
-          />
-        ) : diffRows.length ? (
-          <ChangeLogDiffRows
-            rows={diffRows}
-            oldLabel={valueLabels.oldLabel}
-            newLabel={valueLabels.newLabel}
-          />
-        ) : (
-          <div className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
-            {missingFieldLabels.length
-              ? `変更項目は記録されていますが、変更前後の値がレスポンスに含まれていません: ${missingFieldLabels.join("、")}`
-              : "表示できる差分はありません。"}
-          </div>
-        )}
+        {values}
       </div>
     </div>
   );

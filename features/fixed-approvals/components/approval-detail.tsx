@@ -1,4 +1,5 @@
 "use client";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { ApprovalNextActions } from "@/features/notifications/components/approval-next-actions";
 
 import { useId, useState } from "react";
@@ -7,6 +8,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
@@ -172,11 +175,13 @@ export function ApprovalDetail({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
         resourceName="固定内容への依頼"
         onRetry={() => void query.refetch()}
       />
     );
-  if (!query.data) return <p>判断対象を読み込んでいます…</p>;
+  if (!query.data)
+    return <LoadingState message="判断対象を読み込んでいます…" />;
   const row = query.data;
   const title = textValue(row.scope_manifest.title, "固定した判断対象");
   const files = Array.isArray(row.scope_manifest.files)
@@ -201,7 +206,14 @@ export function ApprovalDetail({
           </Button>
         }
       />
-      <Card>
+      <SectionLinks
+        sections={[
+          { id: "fixed-approval-request", name: "依頼と判断" },
+          { id: "fixed-approval-content", name: "固定本文・添付" },
+          { id: "fixed-approval-history", name: "判断履歴" },
+        ]}
+      />
+      <Card id="fixed-approval-request" tabIndex={-1} className="scroll-mt-20">
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">
@@ -332,7 +344,7 @@ export function ApprovalDetail({
           従来履歴を引き継いだ今回の依頼です。過去の判断日時と今回の判断日時は別に保持します。
         </p>
       ) : null}
-      <Card>
+      <Card id="fixed-approval-content" tabIndex={-1} className="scroll-mt-20">
         <CardHeader>
           <CardTitle>判断対象の本文・設計・添付</CardTitle>
           <CardDescription>
@@ -347,15 +359,22 @@ export function ApprovalDetail({
           <Button
             type="button"
             variant="outline"
+            aria-expanded={showContent}
+            aria-controls="fixed-approval-snapshot"
             onClick={() => setShowContent(!showContent)}
           >
             {showContent
               ? "固定本文を閉じる"
               : "固定本文・設計・マトリクスを表示"}
           </Button>
-          {showContent ? (
-            <SnapshotContent projectId={projectId} releaseId={row.release_id} />
-          ) : null}
+          <div id="fixed-approval-snapshot" hidden={!showContent}>
+            {showContent ? (
+              <SnapshotContent
+                projectId={projectId}
+                releaseId={row.release_id}
+              />
+            ) : null}
+          </div>
           <p className="text-sm">
             判断に含む添付：
             {files.length ? `${files.length}件（保全済み）` : "添付なし"}
@@ -471,7 +490,12 @@ export function ApprovalDetail({
           </CardContent>
         </Card>
       ) : null}
-      <details open={row.status === "rejected" || row.status === "cancelled"}>
+      <details
+        id="fixed-approval-history"
+        tabIndex={-1}
+        className="scroll-mt-20"
+        open={row.status === "rejected" || row.status === "cancelled"}
+      >
         <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           申請・判断の履歴（{row.events?.length ?? 0}件）
         </summary>
@@ -487,7 +511,10 @@ export function ApprovalDetail({
               <div key={event.id} className="flex flex-col gap-1 border-b pb-3">
                 <p className="text-sm font-medium">
                   {statusLabels[event.action] ?? event.action}・
-                  {event.actor_name ?? `ID ${event.actor_id}`}
+                  <UserDisplay
+                    name={event.actor_name}
+                    emptyLabel="操作者不明"
+                  />
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {formatDateTime(event.occurred_at)}

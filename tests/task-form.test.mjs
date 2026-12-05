@@ -1,22 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import test from "node:test";
-import ts from "typescript";
+import { loadTypeScript } from "./load-typescript.mjs";
 
-async function load(path) {
-  const source = ts.transpileModule(
-    fs.readFileSync(new URL(path, import.meta.url), "utf8"),
-    {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ES2022,
-      },
-    },
-  ).outputText;
-  return import(
-    `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-  );
-}
+const load = (path) => loadTypeScript(new URL(path, import.meta.url));
 const mapper = await load("../features/tasks/lib/task-mappers.ts");
 const draft = await load("../features/tasks/lib/task-form-draft.ts");
 const scope = await load("../features/tasks/lib/task-view-scope.ts");
@@ -276,5 +262,307 @@ test("a saved response may remount the form before draft cleanup without prompti
       current,
     ),
     true,
+  );
+});
+
+test("workbench totals count own work once and preserve explicit zero across phase and date filters", async () => {
+  const { sumMeasure, filterEffortTasks, initialEffortFilter, hasEffortIssue } =
+    await load("../features/tasks/lib/effort-workspace.ts");
+  const parent = {
+    id: 1,
+    task_code: "P",
+    title: "親",
+    estimated_basis: "rollup",
+    estimated_minutes: 600,
+    actual_basis: "rollup",
+    actual_minutes: 200,
+    status: "done",
+    remaining_minutes: 120,
+  };
+  const child = {
+    id: 2,
+    parent_task_id: 1,
+    task_code: "C",
+    title: "子",
+    phase_scope: "phase",
+    phase_id: 7,
+    start_date: "2026-11-01",
+    due_date: "2026-11-18",
+    estimated_basis: "own",
+    estimated_minutes: 0,
+    actual_basis: "own",
+    actual_minutes: 5,
+    planned_minutes: 0,
+    remaining_minutes: 0,
+  };
+  const missing = {
+    ...child,
+    id: 3,
+    start_date: null,
+    due_date: null,
+    estimated_minutes: null,
+    actual_minutes: null,
+  };
+  const pending = {
+    ...child,
+    id: 4,
+    estimated_basis: "unreviewed",
+    estimated_minutes: 80,
+  };
+  const tasks = [parent, child, missing, pending];
+  assert.deepEqual(sumMeasure(tasks, "estimated"), {
+    minutes: 0,
+    entered: 1,
+    missing: 1,
+    unreviewed: 1,
+  });
+  assert.deepEqual(sumMeasure(tasks, "remaining"), {
+    minutes: 0,
+    entered: 3,
+    missing: 0,
+    unreviewed: 0,
+  });
+  assert.equal(hasEffortIssue(parent, "over"), false);
+  assert.equal(hasEffortIssue(child, "over"), true);
+  assert.deepEqual(
+    filterEffortTasks(
+      tasks,
+      { ...initialEffortFilter, issue: "missing" },
+      () => "",
+    ),
+    [missing],
+  );
+  assert.deepEqual(
+    filterEffortTasks(
+      tasks,
+      {
+        ...initialEffortFilter,
+        phase: "7",
+        from: "2026-11-18",
+        to: "2026-11-18",
+      },
+      () => "",
+    ),
+    [child, pending],
+  );
+});
+
+test("method previews round once and distinguish missing, zero and overflow", async () => {
+  const { calculateEstimate, estimateFormValues, parseEstimateHours } =
+    await load("../features/tasks/lib/task-estimate.ts");
+  assert.equal(parseEstimateHours("1.025"), 62);
+  assert.equal(parseEstimateHours("1.024999999999999999"), 61);
+  assert.equal(parseEstimateHours("0"), 0);
+  assert.equal(parseEstimateHours(""), null);
+  const draft = estimateFormValues({ task_version: 1, method: "parametric" });
+  const product = (quantity, unitHours) =>
+    calculateEstimate({ ...draft, quantity, unitHours }).minutes;
+  assert.equal(product("", "0"), null);
+  assert.equal(product("0", "0.03"), 0);
+  assert.equal(product("2.5", "0.03"), 5);
+  assert.equal(product("10000", "0.0001"), 60);
+  assert.equal(product("99999999", "99999999"), null);
+  const analog = calculateEstimate({
+    ...draft,
+    method: "analogous",
+    referenceWork: " 調査 ",
+    referenceHours: "0.25",
+    factor: "1.1",
+  });
+  assert.deepEqual(analog, {
+    minutes: 17,
+    inputs: { reference_work: "調査", reference_minutes: 15, factor: "1.1" },
+  });
+});
+
+test("worksheet ranges preserve quoted references and reject stale or uneven rectangles", async () => {
+  const { bounds, fromTsv, toTsv } = await load(
+    "../features/tasks/lib/estimate-worksheet-range.ts",
+  );
+  const matrix = [
+    ['見積根拠\t"初版"\n翌日', "0", "1.25"],
+    ["", "2", "3"],
+  ];
+  assert.deepEqual(fromTsv(toTsv(matrix) + "\r\n"), matrix);
+  assert.throws(() => fromTsv("1\t2\n3"));
+  assert.throws(() => fromTsv('"閉じていない'));
+  const first = { id: 8, field: "optimistic" },
+    last = { id: 4, field: "pessimistic" };
+  const fields = ["optimistic", "likely", "pessimistic"];
+  assert.deepEqual(bounds([8, 4], fields, last, first), {
+    top: 0,
+    bottom: 1,
+    left: 0,
+    right: 2,
+  });
+  assert.equal(bounds([8], fields, first, last), null);
+});
+
+test("restored planning fields are excluded from task entry and section saves", () => {
+  const current = {
+    id: 7,
+    version: 4,
+    title: "既存",
+    task_code: "TASK-007",
+    actual_minutes: 30,
+    estimated_minutes: 90,
+  };
+  const values = {
+    ...mapper.getTaskFormValues(current),
+    title: "改名",
+    actualMinutes: "0",
+    estimatedMinutes: "",
+    estimatedBasis: "rollup",
+  };
+  const created = mapper.toTaskCreate(values);
+  for (const field of [
+    "actual_minutes",
+    "estimated_minutes",
+    "actual_start_date",
+    "actual_end_date",
+    "estimated_basis",
+    "actual_basis",
+  ]) {
+    assert.equal(Object.hasOwn(created, field), false);
+  }
+  const patch = (section, input) =>
+    mapper.toTaskUpdate(
+      mapper.taskSectionValues(section, current, input),
+      4,
+      current,
+    );
+  assert.deepEqual(patch("title", values), { version: 4, title: "改名" });
+  assert.deepEqual(patch("actual", values), { version: 4, actual_minutes: 0 });
+  assert.deepEqual(patch("actual", { ...values, actualMinutes: "" }), {
+    version: 4,
+    actual_minutes: null,
+  });
+});
+
+const creation = await load("../features/tasks/lib/task-create-route.ts");
+const columns = await load("../features/tasks/lib/task-list-columns.ts");
+
+test("detailed creation carries parent, requirement, phase and return route through navigation", () => {
+  const list = "/projects/joined/5/tasks";
+  const source =
+    "/projects/joined/5/planning?planningView=gantt&ganttAssigneeId=4";
+  const draftId = "01234567-0123-4123-a123-0123456789ab";
+  const href = creation.getTaskCreateHref(
+    5,
+    {
+      parentTaskId: "83",
+      requirementId: "29",
+      phaseAssignment: "phase:20",
+    },
+    source,
+    { draftId },
+  );
+  const url = new URL(href, "https://syncnesto.invalid");
+  assert.equal(url.pathname, list + "/new");
+  assert.equal(
+    creation.readTaskCreateReturn(5, url.searchParams.get("returnTo")),
+    source,
+  );
+  assert.deepEqual(creation.readTaskCreateContext(url.searchParams), {
+    parentId: 83,
+    requirementId: 29,
+    phaseAssignment: "phase:20",
+    requirementOrigin: false,
+    draftId,
+  });
+});
+
+test("task creation accepts same-project source routes and discards external or unrelated routes", () => {
+  const source = "/projects/joined/5/requirements/22/items/29?tab=related";
+  assert.equal(creation.readTaskCreateReturn(5, source), source);
+  for (const value of [
+    "//example.org/projects/joined/5/tasks",
+    "/projects/joined/2/tasks",
+    "/projects/joined/5/tasks/new",
+    "/projects/joined/5/settings",
+  ]) {
+    assert.equal(creation.readTaskCreateReturn(5, value), null);
+  }
+  assert.deepEqual(
+    creation.readTaskCreateContext(
+      new URLSearchParams(
+        "parent=-1&requirement=2147483648&phase=phase:0&draft=invalid",
+      ),
+    ),
+    {
+      parentId: null,
+      requirementId: null,
+      phaseAssignment: null,
+      draftId: null,
+      requirementOrigin: false,
+    },
+  );
+});
+
+test("list column links retain known values in display order and allow all optional columns to be hidden", () => {
+  assert.deepEqual(columns.readTaskListColumns(""), [
+    "status",
+    "assignee",
+    "due",
+    "phase",
+    "priority",
+  ]);
+  assert.deepEqual(columns.readTaskListColumns("tags,priority,unknown,tags"), [
+    "priority",
+    "tags",
+  ]);
+  assert.deepEqual(columns.readTaskListColumns("none"), []);
+});
+
+test("date-only inline editing sends only the chosen date with the original version", () => {
+  const task = {
+    id: 12,
+    project_id: 5,
+    version: 7,
+    title: "予定",
+    task_code: "TASK-012",
+    start_date: "2026-12-03",
+    due_date: "2026-12-06",
+    actual_minutes: 0,
+  };
+  const input = {
+    ...mapper.getTaskFormValues(task),
+    dueDate: "2026-12-04",
+    actualMinutes: "60",
+    title: "別の下書き",
+  };
+  const contextual = mapper.taskSectionValues("dueDate", task, input);
+  assert.deepEqual(mapper.toTaskUpdate(contextual, task.version, task), {
+    version: 7,
+    due_date: "2026-12-04",
+  });
+});
+
+test("grid paste fits the visible rectangle and ignores a selection from another page", () => {
+  const { planGridPaste } = load("../lib/tables/grid-paste.ts");
+  const rows = [1, 2],
+    columns = ["id", "title"],
+    at = { id: 1, column: "title" };
+  assert.deepEqual(
+    planGridPaste("更新", rows, columns, at, {
+      anchor: at,
+      end: { id: 2, column: "title" },
+    }),
+    [
+      { address: at, value: "更新" },
+      { address: { id: 2, column: "title" }, value: "更新" },
+    ],
+  );
+  assert.deepEqual(
+    planGridPaste("更新", rows, columns, at, {
+      anchor: { id: 8, column: "title" },
+      end: { id: 9, column: "title" },
+    }),
+    [{ address: at, value: "更新" }],
+  );
+  assert.throws(() => planGridPaste("A\tB", rows, columns, at), /このページ/);
+  assert.throws(
+    () => planGridPaste("A\tB\nC", rows, columns, { id: 1, column: "id" }),
+    /列数/,
   );
 });

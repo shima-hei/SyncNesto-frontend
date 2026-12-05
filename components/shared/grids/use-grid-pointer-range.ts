@@ -1,0 +1,101 @@
+"use client";
+
+import { useRef, type MouseEvent, type PointerEvent } from "react";
+import type { GridAddress } from "@/lib/tables/grid-geometry";
+
+export function useGridPointerRange<Row, Column>({
+  disabled,
+  getAddress,
+  focusCell,
+  onRange,
+}: {
+  disabled: boolean;
+  getAddress: (element: Element | null) => GridAddress<Row, Column> | undefined;
+  focusCell: (cell: GridAddress<Row, Column>) => void;
+  onRange: (
+    anchor: GridAddress<Row, Column>,
+    end: GridAddress<Row, Column>,
+  ) => void;
+}) {
+  const pointer = useRef<{
+    anchor: GridAddress<Row, Column>;
+    id: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  }>(undefined);
+  const suppressClick = useRef(false);
+
+  function onPointerDown(event: PointerEvent<HTMLElement>) {
+    suppressClick.current = false;
+    if (
+      disabled ||
+      event.button !== 0 ||
+      event.pointerType === "touch" ||
+      event.shiftKey ||
+      !(event.target instanceof Element) ||
+      event.target.closest(
+        "a,button,input,select,textarea,label,[contenteditable],[role=dialog]",
+      )
+    )
+      return;
+    const anchor = getAddress(event.target);
+    if (anchor)
+      pointer.current = {
+        anchor,
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+      };
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLElement>) {
+    const gesture = pointer.current;
+    if (
+      disabled ||
+      !gesture ||
+      gesture.id !== event.pointerId ||
+      event.buttons !== 1
+    )
+      return;
+    if (!gesture.moved) {
+      if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5)
+        return;
+      gesture.moved = true;
+      suppressClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      window.getSelection()?.removeAllRanges();
+      focusCell(gesture.anchor);
+    }
+    const end = getAddress(
+      document.elementFromPoint(event.clientX, event.clientY),
+    );
+    if (end) onRange(gesture.anchor, end);
+  }
+
+  function onPointerUp() {
+    pointer.current = undefined;
+  }
+
+  function onPointerCancel() {
+    pointer.current = undefined;
+    suppressClick.current = false;
+  }
+
+  function interceptDragClick(event: MouseEvent<HTMLElement>) {
+    if (!suppressClick.current || event.detail === 0) return false;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
+
+  return {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    interceptDragClick,
+  };
+}

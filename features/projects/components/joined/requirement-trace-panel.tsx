@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
 import type { TraceFacet } from "@/lib/api/generated/model";
 import { readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet as readDetail } from "@/lib/api/generated/requirement-trace/requirement-trace";
 import { withOverviewOrigin } from "@/lib/navigation/overview-origin";
@@ -153,6 +154,7 @@ export function RequirementTracePanel({
         label="関連作業（Issue・マイルストーン等を含む）"
         facet={row.tasks}
         link={(id) => href(`${base}/tasks/${id}`)}
+        statusLabel={getTaskStatusLabel}
       />
       <RelatedGroup
         label="関連テスト項目"
@@ -188,10 +190,12 @@ function RelatedGroup({
   label,
   facet,
   link,
+  statusLabel,
 }: {
   label: string;
   facet: TraceFacet;
   link: (id: string, design?: number | null) => string;
+  statusLabel?: (status: string) => string;
 }) {
   return (
     <section aria-label={label} className="flex flex-col gap-2">
@@ -217,6 +221,11 @@ function RelatedGroup({
                   <span className="font-medium">
                     {item.code} · {item.title || "名称未登録"}
                   </span>
+                  {item.status && statusLabel ? (
+                    <span className="ms-2 text-xs text-muted-foreground">
+                      {statusLabel(item.status)}
+                    </span>
+                  ) : null}
                   {item.context_title ? (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {item.context_title} / 項目位置 {(item.position ?? 0) + 1}

@@ -1,0 +1,66 @@
+"use client";
+
+import { useMemo } from "react";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { useProjectViewPreference } from "./use-project-view-preference";
+
+export type GridColumns<Id extends string> = Record<
+  Id,
+  { label: string; width: number; required?: boolean }
+>;
+
+type Preference<Id extends string> = Partial<Record<Id, number | "hidden">>;
+function readPreferences<Id extends string>(
+  raw: string,
+  columns: GridColumns<Id>,
+) {
+  const values: Preference<Id> = {};
+  try {
+    const saved = JSON.parse(raw) as Preference<Id> | null;
+    for (const id of Object.keys(columns) as Id[]) {
+      const value = saved?.[id];
+      if (value === "hidden" && !columns[id].required) values[id] = value;
+      if (typeof value === "number" && Number.isFinite(value))
+        values[id] = clampGridColumnWidth(value);
+    }
+  } catch {
+    /* Format errors use the defaults. */
+  }
+  return values;
+}
+
+export function useGridColumnPreferences<Id extends string>(
+  projectId: number,
+  key: string,
+  definitions: GridColumns<Id>,
+) {
+  const [raw, store] = useProjectViewPreference<string>(projectId, key, "");
+  const values = useMemo(
+    () => readPreferences(raw, definitions),
+    [raw, definitions],
+  );
+  function save(id: Id, value: number | "hidden" | undefined) {
+    store((current) =>
+      JSON.stringify({ ...readPreferences(current, definitions), [id]: value }),
+    );
+  }
+  const columns = (Object.keys(definitions) as Id[]).map((id) => ({
+    id,
+    ...definitions[id],
+    width: typeof values[id] === "number" ? values[id] : definitions[id].width,
+    visible: values[id] !== "hidden",
+  }));
+  return {
+    columns,
+    widths: Object.fromEntries(
+      columns.map((column) => [column.id, column.width]),
+    ) as Record<Id, number>,
+    visible: columns
+      .filter((column) => column.visible)
+      .map((column) => column.id),
+    onWidth: (id: Id, width: number) => save(id, width),
+    onVisibility: (id: Id, visible: boolean) =>
+      save(id, visible ? undefined : "hidden"),
+    reset: () => store(""),
+  };
+}

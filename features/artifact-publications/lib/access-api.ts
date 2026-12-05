@@ -8,6 +8,9 @@ export {
   publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet as listEvents,
   projectGuestParticipationsProjectsProjectIdGuestParticipationsGet as listParticipations,
   revokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost as revokeParticipation,
+  updateGuestParticipationExpiryProjectsProjectIdGuestParticipationsParticipationIdExpiryPut as updateParticipationExpiry,
+  listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet as listParticipationGrants,
+  listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet as listParticipationDecisions,
 } from "@/lib/api/generated/publication-access/publication-access";
 export {
   downloadSharedPublicationFileSharedPublicationsPublicationIdFilesFileIdDownloadPost as downloadSharedFile,
@@ -15,4 +18,5 @@ export {
   sharedPublicationSharedPublicationsPublicationIdGet as readShared,
   sharedPublicationNodesSharedPublicationsPublicationIdNodesGet as readSharedNodes,
   sharedPublicationFilesSharedPublicationsPublicationIdFilesGet as readSharedFiles,
+  sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet as readSharedDesignMockup,
 } from "@/lib/api/generated/shared-publications/shared-publications";

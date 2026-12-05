@@ -56,20 +56,20 @@ const { getBreadcrumbItems } = load(
 test("daily navigation is direct and keeps existing routes", () => {
   assert.equal(
     mainNavigation.map((item) => `${item.title}:${item.href}`).join(","),
-    "ホーム:/,横断検索:/search,プロジェクト:/projects/joined",
+    "ホーム:/,案件:/projects/joined,自分の作業:/#my-work,検索:/search",
   );
   assert.equal(
     mainNavigation.some((item) => item.children?.length),
     false,
   );
+  const projects = mainNavigation.find(
+    (item) => item.href === "/projects/joined",
+  );
   assert.equal(
-    isNavigationItemActive(mainNavigation[2], "/projects/joined/7/tasks/12"),
+    isNavigationItemActive(projects, "/projects/joined/7/tasks/12"),
     true,
   );
-  assert.equal(
-    isNavigationItemActive(mainNavigation[2], "/projects/management"),
-    false,
-  );
+  assert.equal(isNavigationItemActive(projects, "/projects/management"), false);
 });
 
 test("project roles do not expose system management navigation", () => {
@@ -118,18 +118,28 @@ test("breadcrumbs use daily and management labels without duplicate project hier
   );
 });
 
-test("詳細のパンくずで対象IDと親機能を区別する", () => {
-  for (const [path, label] of [
-    ["tasks/51", "タスク #51"],
-    ["requirements/11/items/21", "要件 #21"],
-    ["specifications/31", "設計書 #31"],
-    ["test-designs/41", "テスト設計書 #41"],
+test("詳細のパンくずは内部IDを表示せず、名称を取得する対象を保持する", () => {
+  for (const [path, label, type, id] of [
+    ["tasks/51", "タスク詳細", "task", 51],
+    ["requirements/11", "要件定義書詳細", "requirement-document", 11],
+    ["requirements/11/items/21", "要件詳細", "requirement", 21],
+    ["specifications/31", "設計書詳細", "specification", 31],
+    ["test-designs/41", "テスト設計書詳細", "test-design", 41],
+    ["documents/61", "ドキュメント詳細", "document", 61],
   ]) {
     const items = getBreadcrumbItems(`/projects/joined/7/${path}`);
     assert.equal(items.at(-1).label, label);
     assert.equal(items.at(-1).href, undefined);
+    assert.equal(items.at(-1).dynamicType, type);
+    assert.equal(items.at(-1).dynamicId, id);
     assert.equal(items[1].dynamicId, 7);
   }
+  const review = getBreadcrumbItems(
+    "/projects/joined/7/requirement-workflow/19f781b1-b76d-4042-a9cd-ffc1d4c1122c",
+  );
+  assert.equal(review.length, 3);
+  assert.equal(review.at(-1).label, "レビュー");
+  assert.equal(review.at(-1).href, undefined);
 });
 
 test("system and organization homes remain separate for a dual-role user", () => {

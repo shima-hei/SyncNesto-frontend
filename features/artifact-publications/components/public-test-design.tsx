@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
+import { useMemo, useState, type ReactNode } from "react";
 import { DesignGrid } from "@/features/test-designs/components/tables/design-grid";
 import { gridData } from "@/features/test-designs/lib/sheets";
 import { matrixRows } from "@/features/test-designs/lib/matrix";
@@ -13,8 +14,10 @@ const noop = () => undefined;
 
 export function PublicTestDesign({
   design,
+  title,
 }: {
   design: PublicTestDesignGraph;
+  title?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
   const [table, setTable] = useState(
@@ -57,11 +60,11 @@ export function PublicTestDesign({
       aria-label="公開するテスト設計"
     >
       <h3 className="text-base font-semibold">
-        {design.name}・元の版 {design.version}
+        {title ?? design.name}・元の版 {design.version}
       </h3>
-      <p className="whitespace-pre-wrap break-words text-sm">
-        {design.description}
-      </p>
+      <div className="whitespace-pre-wrap break-words text-sm">
+        <MarkdownBodyText value={design.description ?? ""} liveLinks={false} />
+      </div>
       <p className="text-xs text-muted-foreground">
         項目 {design.items.filter((i) => !i.is_spacer).length}件 / 因子{" "}
         {design.factors.length}件 / 水準 {design.levels.length}件 / 組み合わせ{" "}

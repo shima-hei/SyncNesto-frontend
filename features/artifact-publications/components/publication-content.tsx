@@ -1,16 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { MessageSquarePlusIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
+import { quoteMarkdownSource } from "@/lib/comments/markdown-source-range";
+import { bodyImagePrefix } from "@/lib/markdown-body-images";
+import { PublicationImageScope } from "@/components/shared/forms/markdown-image";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import type { PublicationNodeRead } from "@/lib/api/generated/model";
 import type { Content } from "@/features/specifications/lib/specification";
+import { PublicDesignDiagrams } from "./public-design-diagrams";
+import { PublicDesignPresentation } from "./public-design-presentation";
 import { readPublicationNodes } from "../lib/api";
 import { decodePublicationGraph } from "../lib/graph";
+import {
+  publicationQuoteFields,
+  publicationQuoteId,
+  quoteFromSelection,
+  type PublicationQuote,
+} from "../lib/publication-quote";
 
 const SpecificationFields = dynamic(() =>
   import("@/features/specifications/components/specification-fields").then(
@@ -46,50 +66,204 @@ const labels: Record<string, string> = {
   detail_json: "種別別の詳細",
 };
 
-function PublicNode({ node }: { node: PublicationNodeRead }) {
+function quoteLocation(node: PublicationNodeRead, field: string) {
+  if (!publicationQuoteFields[node.node_kind]?.includes(field)) return {};
+  return {
+    id: publicationQuoteId(node.id, field),
+    "data-quote-node": node.id,
+    "data-quote-field": field,
+  };
+}
+
+type QuoteAction = { field: string; onClick: () => void };
+
+function AddQuote({ action, field }: { action?: QuoteAction; field: string }) {
+  if (action?.field !== field) return null;
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="mt-2 self-start"
+      onClick={action.onClick}
+    >
+      <MessageSquarePlusIcon data-icon="inline-start" />
+      選択した箇所にコメント
+    </Button>
+  );
+}
+
+export function PublicNode({
+  node,
+  onSelectText,
+  quoteAction,
+  reader = false,
+  sharedPublicationId,
+  authorizationRevision,
+  trackQuoteSource = false,
+}: {
+  node: PublicationNodeRead;
+  onSelectText?: (field: string, quote: string, quoteStart: number) => void;
+  quoteAction?: QuoteAction;
+  reader?: boolean;
+  sharedPublicationId?: string;
+  authorizationRevision?: string;
+  trackQuoteSource?: boolean;
+}) {
   const structured =
     node.node_kind === "specification" &&
-    node.payload.content &&
+    node.payload.content !== null &&
     typeof node.payload.content === "object";
+  const designValues = structured && {
+    title: String(node.payload.title ?? ""),
+    summary: String(node.payload.summary ?? ""),
+    content: node.payload.content as Content,
+  };
+  const fields = Object.entries(node.payload).filter(
+    ([key]) =>
+      key !== "title" &&
+      (!structured ||
+        !["summary", "content", "diagram_links", "diagram_position"].includes(
+          key,
+        )),
+  );
+  const mainFields: Record<string, string[]> = {
+    requirement_document: [
+      "purpose",
+      "project_goal",
+      "project_scope",
+      "project_completion_criteria",
+    ],
+    section: ["content"],
+    requirement: ["description", "acceptance_criteria", "rationale"],
+    requirement_detail: ["detail_json"],
+  };
+  const body = reader ? (mainFields[node.node_kind] ?? []) : [];
+  const displayed = reader
+    ? body.flatMap((key) =>
+        fields.filter(([field, value]) => field === key && value),
+      )
+    : fields;
+  const metadata = fields.filter(
+    ([key, value]) => !body.includes(key) && value != null && value !== "",
+  );
   return (
-    <article
-      id={`public-node-${node.id}`}
-      className="flex min-w-0 flex-col gap-3 border-b pb-5 last:border-b-0"
+    <PublicationImageScope.Provider
+      value={
+        sharedPublicationId
+          ? { publicationId: sharedPublicationId, nodeId: node.id }
+          : null
+      }
     >
-      <p className="text-xs text-muted-foreground">
-        固定した内容
-        {node.source_version ? `・元の版 ${node.source_version}` : ""}
-      </p>
-      {structured ? (
-        <SpecificationFields
-          values={{
-            title: String(node.payload.title ?? ""),
-            summary: String(node.payload.summary ?? ""),
-            content: node.payload.content as Content,
-          }}
-          onChange={() => undefined}
-          readOnly
-        />
-      ) : typeof node.payload.title === "string" ? (
-        <h3 className="text-base font-semibold">{node.payload.title}</h3>
-      ) : null}
-      <dl className="flex min-w-0 flex-col gap-3">
-        {Object.entries(node.payload)
-          .filter(
-            ([key]) =>
-              key !== "title" &&
-              (!structured || !["summary", "content"].includes(key)),
-          )
-          .map(([key, value]) => (
+      <article
+        id={`public-node-${node.id}`}
+        className="flex min-w-0 flex-col gap-3 border-b pb-5 last:border-b-0"
+      >
+        {!reader ? (
+          <p className="text-xs text-muted-foreground">
+            固定した内容
+            {node.source_version ? `・元の版 ${node.source_version}` : ""}
+          </p>
+        ) : null}
+        {designValues ? (
+          <SpecificationFields
+            values={designValues}
+            onChange={() => undefined}
+            readOnly
+            liveLinks={false}
+            renderReadOnlyText={(field, value) => {
+              if (field !== "title" && field !== "summary") return undefined;
+              return (
+                <>
+                  <div {...quoteLocation(node, field)} className="scroll-mt-20">
+                    {field === "summary" && value.includes(bodyImagePrefix) ? (
+                      <MarkdownPreview
+                        value={value}
+                        liveLinks={false}
+                        inert
+                        quoteSourcePositions={trackQuoteSource}
+                        className="min-h-0 rounded-none border-0 bg-transparent p-0"
+                      />
+                    ) : (
+                      value
+                    )}
+                  </div>
+                  <AddQuote action={quoteAction} field={field} />
+                </>
+              );
+            }}
+          />
+        ) : typeof node.payload.title === "string" ? (
+          <>
+            <h3
+              {...quoteLocation(node, "title")}
+              className={
+                reader
+                  ? "scroll-mt-20 text-2xl font-semibold [overflow-wrap:anywhere]"
+                  : "scroll-mt-20 text-base font-semibold"
+              }
+            >
+              {node.payload.title}
+            </h3>
+            <AddQuote action={quoteAction} field="title" />
+          </>
+        ) : null}
+        {designValues && (
+          <PublicDesignPresentation
+            values={designValues}
+            version={node.source_version ?? 1}
+            scope={
+              sharedPublicationId && authorizationRevision
+                ? {
+                    publicationId: sharedPublicationId,
+                    nodeId: node.id,
+                    revision: authorizationRevision,
+                  }
+                : undefined
+            }
+          />
+        )}
+        <dl className="flex min-w-0 flex-col gap-3">
+          {displayed.map(([key, value]) => (
             <div key={key} className="min-w-0">
-              <dt className="text-xs text-muted-foreground">
+              <dt
+                className={
+                  reader
+                    ? "text-sm font-semibold"
+                    : "text-xs text-muted-foreground"
+                }
+              >
                 {labels[key] ?? key}
               </dt>
-              <dd>
+              <dd
+                {...quoteLocation(node, key)}
+                className="scroll-mt-20"
+                onMouseUp={
+                  onSelectText && typeof value === "string"
+                    ? (event) => {
+                        const anchor = quoteMarkdownSource(
+                          event.currentTarget,
+                          value,
+                          window.getSelection(),
+                        );
+                        if (anchor)
+                          onSelectText(key, anchor.quote, anchor.quote_start);
+                      }
+                    : undefined
+                }
+              >
                 {typeof value === "string" ? (
                   <MarkdownPreview
+                    liveLinks={false}
                     inert
-                    className="min-h-0"
+                    quoteSourcePositions={
+                      trackQuoteSource || Boolean(onSelectText)
+                    }
+                    className={
+                      reader
+                        ? "min-h-0 rounded-none border-0 bg-transparent px-0 py-2"
+                        : "min-h-0"
+                    }
                     value={value}
                     emptyMessage="記載なし"
                   />
@@ -101,16 +275,45 @@ function PublicNode({ node }: { node: PublicationNodeRead }) {
                   </pre>
                 )}
               </dd>
+              {quoteAction?.field === key && (
+                <dd>
+                  <AddQuote action={quoteAction} field={key} />
+                </dd>
+              )}
             </div>
           ))}
-      </dl>
-      <details className="text-sm">
-        <summary>本文全体をテキストで確認</summary>
-        <pre className="mt-2 max-w-full overflow-x-auto whitespace-pre-wrap break-words text-xs">
-          {JSON.stringify(node.payload, null, 2)}
-        </pre>
-      </details>
-    </article>
+        </dl>
+        {reader ? (
+          metadata.length ? (
+            <details className="text-sm text-muted-foreground">
+              <summary className="cursor-pointer">固定版の属性</summary>
+              <dl className="grid gap-2 pt-2 sm:grid-cols-2">
+                {metadata.map(([key, value]) => (
+                  <div
+                    key={key}
+                    className="min-w-0 text-xs [overflow-wrap:anywhere]"
+                  >
+                    <dt>{labels[key] ?? key}</dt>
+                    <dd className="text-foreground">
+                      {typeof value === "string"
+                        ? value
+                        : JSON.stringify(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ) : null
+        ) : (
+          <details className="text-sm">
+            <summary>本文全体をテキストで確認</summary>
+            <pre className="mt-2 max-w-full overflow-x-auto whitespace-pre-wrap break-words text-xs">
+              {JSON.stringify(node.payload, null, 2)}
+            </pre>
+          </details>
+        )}
+      </article>
+    </PublicationImageScope.Provider>
   );
 }
 
@@ -119,11 +322,13 @@ function PublicGraph({
   nodes,
   publicationId,
   onReady,
+  title,
 }: {
   root: PublicationNodeRead;
   nodes: PublicationNodeRead[];
   publicationId: string;
   onReady: (id: string, ready: boolean) => void;
+  title?: ReactNode;
 }) {
   const graph = useQuery({
     queryKey: [
@@ -148,7 +353,7 @@ function PublicGraph({
         onRetry={() => void graph.refetch()}
       />
     );
-  return <PublicTestDesign design={graph.data} />;
+  return <PublicTestDesign design={graph.data} title={title} />;
 }
 
 export function PublicationContent({
@@ -156,11 +361,13 @@ export function PublicationContent({
   publicationId,
   onReady,
   onNodes,
+  onQuote,
 }: {
   projectId: number;
   publicationId: string;
   onReady?: (ready: boolean) => void;
   onNodes?: (nodes: PublicationNodeRead[]) => void;
+  onQuote?: (quote: PublicationQuote) => void;
 }) {
   const query = useInfiniteQuery({
     queryKey: ["publication-nodes", projectId, publicationId],
@@ -208,6 +415,7 @@ export function PublicationContent({
       nodes={nodes}
       publicationId={publicationId}
       onReady={onReady}
+      onQuote={onQuote}
     />
   );
 }
@@ -216,11 +424,21 @@ export function PublicationBody({
   nodes,
   publicationId,
   onReady,
+  reader = false,
+  sharedPublicationId,
+  authorizationRevision,
+  onQuote,
 }: {
   nodes: PublicationNodeRead[];
   publicationId: string;
   onReady?: (ready: boolean) => void;
+  reader?: boolean;
+  sharedPublicationId?: string;
+  authorizationRevision?: string;
+  onQuote?: (quote: PublicationQuote) => void;
 }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [selectedQuote, setSelectedQuote] = useState<PublicationQuote>();
   const [graphs, setGraphs] = useState<Record<string, boolean>>({});
   const graphReady = useCallback((id: string, ready: boolean) => {
     setGraphs((previous) =>
@@ -234,30 +452,105 @@ export function PublicationBody({
     onReady?.(allReady);
     return () => onReady?.(false);
   }, [allReady, onReady]);
+  useEffect(() => {
+    if (!onQuote) return;
+    function selectQuote() {
+      const selection = window.getSelection();
+      const start = selection?.anchorNode;
+      if (
+        !selection ||
+        selection.isCollapsed ||
+        !start ||
+        !body.current?.contains(start)
+      )
+        return;
+      const container = start instanceof Element ? start : start.parentElement;
+      const element = container?.closest<HTMLElement>(
+        "[data-quote-node][data-quote-field]",
+      );
+      const nodeId = element?.dataset.quoteNode;
+      const field = element?.dataset.quoteField;
+      const source =
+        nodeId && field
+          ? nodes.find((node) => node.id === nodeId)?.payload[field]
+          : undefined;
+      if (!element || !nodeId || !field || typeof source !== "string") {
+        setSelectedQuote(undefined);
+        return;
+      }
+      const quote = element.querySelector("[data-quote-source]")
+        ? quoteMarkdownSource(element, source, selection)
+        : quoteFromSelection(selection, element, field, source);
+      setSelectedQuote(
+        quote ? { nodeId, anchor: { ...quote, field } } : undefined,
+      );
+    }
+    document.addEventListener("selectionchange", selectQuote);
+    return () => document.removeEventListener("selectionchange", selectQuote);
+  }, [nodes, onQuote]);
   return (
     <div
+      ref={body}
       className="flex min-w-0 flex-col gap-6"
       aria-label="相手に見せる本文全体"
     >
-      <p className="text-xs text-muted-foreground">
-        本文全体を取得しました。内部状態の表示は、顧客による合意・正式承認を表すものではありません。
-      </p>
+      {!reader ? (
+        <p className="text-xs text-muted-foreground">
+          本文全体を取得しました。内部状態の表示は、顧客による合意・正式承認を表すものではありません。
+        </p>
+      ) : null}
+      <PublicDesignDiagrams nodes={nodes} />
       {nodes
         .filter((n) => n.node_kind !== "test_design_part")
-        .map((node) =>
-          node.node_kind === "test_design" ? (
+        .map((node) => {
+          const action =
+            onQuote && selectedQuote?.nodeId === node.id
+              ? {
+                  field: selectedQuote.anchor.field,
+                  onClick: () => {
+                    onQuote(selectedQuote);
+                    setSelectedQuote(undefined);
+                  },
+                }
+              : undefined;
+          return node.node_kind === "test_design" ? (
             <section key={node.id} id={`public-node-${node.id}`}>
-              <PublicGraph
-                root={node}
-                nodes={nodes}
-                publicationId={publicationId}
-                onReady={graphReady}
-              />
+              <PublicationImageScope.Provider
+                value={
+                  sharedPublicationId
+                    ? { publicationId: sharedPublicationId, nodeId: node.id }
+                    : null
+                }
+              >
+                <PublicGraph
+                  root={node}
+                  nodes={nodes}
+                  publicationId={publicationId}
+                  onReady={graphReady}
+                  title={
+                    <span
+                      {...quoteLocation(node, "title")}
+                      className="scroll-mt-20"
+                    >
+                      {String(node.payload.title ?? "")}
+                    </span>
+                  }
+                />
+              </PublicationImageScope.Provider>
+              <AddQuote action={action} field="title" />
             </section>
           ) : (
-            <PublicNode key={node.id} node={node} />
-          ),
-        )}
+            <PublicNode
+              key={node.id}
+              node={node}
+              reader={reader}
+              sharedPublicationId={sharedPublicationId}
+              authorizationRevision={authorizationRevision}
+              quoteAction={action}
+              trackQuoteSource={Boolean(onQuote)}
+            />
+          );
+        })}
     </div>
   );
 }

@@ -1,0 +1,43 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export function TableDetailLink({
+  href,
+  label,
+  secondary,
+  leading,
+  className,
+}: {
+  href: string;
+  label: string;
+  secondary?: string;
+  leading?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      className={cn(
+        "flex w-64 max-w-[60vw] items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      {leading}
+      <span className="flex min-w-0 flex-col">
+        <span title={label} className="truncate font-medium">
+          {label}
+        </span>
+        {secondary && (
+          <span
+            title={secondary}
+            className="truncate text-xs text-muted-foreground"
+          >
+            {secondary}
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}

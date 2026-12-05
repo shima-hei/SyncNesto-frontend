@@ -6,11 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { NotificationList } from "@/components/shared/notifications/notification-list";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmailPreferences } from "./email-preferences";
 
@@ -91,13 +91,10 @@ function NotificationInbox({ projectId }: { projectId?: number }) {
         </TabsList>
         <TabsContent value={filter} className="pt-3">
           {query.isPending ? (
-            <div className="flex flex-col gap-3" aria-label="通知を読み込み中">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
+            <LoadingState message="通知を読み込み中…" />
           ) : query.isError ? (
             <DataLoadError
+              error={query.error}
               resourceName="通知"
               onRetry={() => void query.refetch()}
               isRetrying={query.isFetching}

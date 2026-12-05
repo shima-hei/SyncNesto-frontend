@@ -29,6 +29,9 @@ export type SelectableUser = Pick<
 
 type UserSelectProps = {
   triggerId?: string;
+  renderTriggerUser?: (user: SelectableUser | null) => React.ReactNode;
+  triggerInvalid?: boolean;
+  triggerDescriptionId?: string;
   users: SelectableUser[];
   selectedUser: SelectableUser | null;
   open: boolean;
@@ -47,6 +50,9 @@ type UserSelectProps = {
 
 export function UserSelect({
   triggerId,
+  renderTriggerUser,
+  triggerInvalid,
+  triggerDescriptionId,
   users,
   selectedUser,
   open,
@@ -74,13 +80,17 @@ export function UserSelect({
           type="button"
           variant="outline"
           aria-expanded={open}
+          aria-invalid={triggerInvalid}
+          aria-describedby={triggerDescriptionId}
           disabled={disabled}
           className={cn(
             "w-full justify-between",
             !selectedUser && "text-muted-foreground",
           )}
         >
-          {selectedUser ? (
+          {renderTriggerUser ? (
+            renderTriggerUser(selectedUser)
+          ) : selectedUser ? (
             <span className="flex min-w-0 items-center gap-2">
               <UserAvatar
                 name={selectedUser.name}
@@ -101,6 +111,7 @@ export function UserSelect({
       <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
         <Command shouldFilter={false}>
           <CommandInput
+            aria-label={searchPlaceholder}
             value={search}
             onValueChange={onSearchChange}
             placeholder={searchPlaceholder}
@@ -116,7 +127,7 @@ export function UserSelect({
                 return (
                   <CommandItem
                     key={user.id}
-                    value={`${user.name} ${user.email}`}
+                    value={String(user.id)}
                     data-checked={isSelected}
                     onSelect={() => onSelect(user)}
                   >

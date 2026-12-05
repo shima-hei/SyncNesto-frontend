@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -13,16 +13,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+export function TaskFieldError({ id, error }: { id: string; error?: string }) {
+  return error ? (
+    <FieldError id={`${id}-error`} role={undefined}>
+      {error}
+    </FieldError>
+  ) : null;
+}
+
 export function TaskSelectField({
   label,
   value,
   options,
+  renderOption,
   error,
   onChange,
 }: {
   label: string;
   value: string;
   options: readonly { value: string; label: string; disabled?: boolean }[];
+  renderOption?: (value: string) => ReactNode;
   error?: string;
   onChange: (value: string) => void;
 }) {
@@ -31,7 +41,12 @@ export function TaskSelectField({
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="w-full" aria-invalid={Boolean(error)}>
+        <SelectTrigger
+          id={id}
+          className="w-full"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -42,13 +57,13 @@ export function TaskSelectField({
                 value={option.value}
                 disabled={option.disabled}
               >
-                {option.label}
+                {renderOption ? renderOption(option.value) : option.label}
               </SelectItem>
             ))}
           </SelectGroup>
         </SelectContent>
       </Select>
-      {error ? <FieldError>{error}</FieldError> : null}
+      <TaskFieldError id={id} error={error} />
     </Field>
   );
 }
@@ -77,12 +92,13 @@ export function NumberField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
         />
         {suffix ? (
           <span className="text-sm text-muted-foreground">{suffix}</span>
         ) : null}
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      <TaskFieldError id={id} error={error} />
     </Field>
   );
 }

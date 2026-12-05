@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { Button } from "@/components/ui/button";
 import { getSystemSummarySystemSummaryGet } from "@/lib/api/generated/system-management/system-management";
 import { useSystemQuery } from "../hooks/use-system-query";
@@ -19,9 +19,11 @@ export function SystemHomePage() {
         description="全組織とユーザーの利用状況を確認し、運営に必要な管理を行います。"
       />
       {query.isPending ? (
-        <Skeleton className="h-32" />
+        <LoadingState message="システムの利用状況を読み込んでいます…" />
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="システムの利用状況"
           onRetry={() => void query.refetch()}
         />
@@ -29,11 +31,13 @@ export function SystemHomePage() {
         <dl className="grid gap-6 border-y py-5 sm:grid-cols-2 lg:grid-cols-3">
           <SummaryValue
             label="組織"
+            href="/system/tenants"
             value={query.data.total_tenants}
             detail={`有効 ${query.data.active_tenants}・停止中 ${query.data.suspended_tenants}`}
           />
           <SummaryValue
             label="ユーザー"
+            href="/system/users"
             unit="人"
             value={query.data.total_users}
             detail={`有効 ${query.data.active_users}・全体停止 ${query.data.inactive_users}`}
@@ -97,7 +101,8 @@ function SummaryValue({
         {href ? (
           <Link
             href={href}
-            className="text-primary underline underline-offset-4"
+            aria-label={`${label} ${value}${unit}の一覧`}
+            className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
           >
             {value}
           </Link>

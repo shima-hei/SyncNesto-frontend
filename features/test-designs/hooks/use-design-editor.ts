@@ -4,27 +4,39 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { getConflictCurrent } from "@/lib/api/conflict";
 import { ApiError } from "@/lib/api/error";
-import { updateTestDesignProjectsProjectIdTestDesignsDesignIdPut as updateDesign } from "@/lib/api/generated/test-designs/test-designs";
+import {
+  readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
+  updateTestDesignProjectsProjectIdTestDesignsDesignIdPut as updateDesign,
+} from "@/lib/api/generated/test-designs/test-designs";
 import { withOrderedItemCodes, type Design } from "../lib/design";
 import {
   readDraft,
+  readPendingDesignSave,
+  releaseDesignSave,
+  reserveDesignSave,
   writeDraft,
   removeDraft,
+  removeSavedDraft,
   type DesignDraft,
+  type PendingDesignSave,
 } from "../lib/draft";
+import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 
-export function useDesignEditor(initial: Design) {
+export function useDesignEditor(initial: Design, canEdit: boolean) {
   const router = useRouter();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const approvedNavigation = useRef(false);
   const { user } = useAuth();
   const { tenant } = useTenant();
-  const draftKey = user
-    ? `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenant?.id}:${initial.project_id}:${initial.id}`
-    : null;
+  const draftKey =
+    canEdit && user
+      ? `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenant?.id}:${initial.project_id}:${initial.id}`
+      : null;
   const [recovery, setRecovery] = useState<DesignDraft | null>(null);
   const [draftError, setDraftError] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -33,15 +45,34 @@ export function useDesignEditor(initial: Design) {
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveForbidden, setSaveForbidden] = useState(false);
+  const [pendingSave, setPendingSave] = useState<PendingDesignSave | null>(
+    null,
+  );
+  const [checkingSave, setCheckingSave] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
   const savingRef = useRef(false);
   const [conflict, setConflict] = useState<Design | null>(null);
   const dirty = design !== saved;
   useEffect(() => {
     if (!draftKey) return;
     let active = true;
-    readDraft(draftKey)
-      .then(async (draft) => {
-        if (draft || !user || user.demo) return draft;
+    Promise.all([readDraft(draftKey), readPendingDesignSave(draftKey)])
+      .then(async ([draft, pending]) => {
+        if (!active) return;
+        if (pending) {
+          setPendingSave(pending);
+          setDesign(pending.design);
+          setSaved((current) => ({ ...current, version: pending.baseVersion }));
+          if (draft && !hasSameDesignDraft(draft, pending)) setRecovery(draft);
+          return;
+        }
+        if (draft || !user || user.demo) {
+          if (draft && Date.now() - draft.savedAt < 7 * 86400000)
+            setRecovery(draft);
+          return;
+        }
         // Backendからこの組織の設計書を取得できた後だけ、旧形式の下書きを引き継ぐ。
         const legacyKey = `${user.id}:${initial.project_id}:${initial.id}`;
         const legacy = await readDraft(legacyKey);
@@ -52,13 +83,9 @@ export function useDesignEditor(initial: Design) {
         ) {
           await writeDraft(draftKey, legacy);
           await removeDraft(legacyKey);
-          return legacy;
+          if (active && Date.now() - legacy.savedAt < 7 * 86400000)
+            setRecovery(legacy);
         }
-        return undefined;
-      })
-      .then((draft) => {
-        if (active && draft && Date.now() - draft.savedAt < 7 * 86400000)
-          setRecovery(draft);
       })
       .catch(() => {
         if (active) setDraftError(true);
@@ -71,13 +98,21 @@ export function useDesignEditor(initial: Design) {
     };
   }, [draftKey, user, initial.id, initial.project_id]);
   useEffect(() => {
-    if (!draftKey || !dirty || !draftLoaded || recovery) return;
+    if (!draftKey || !dirty || !draftLoaded || recovery || pendingSave) return;
     writeDraft(draftKey, {
       design,
       baseVersion: saved.version,
       savedAt: Date.now(),
     }).catch(() => setDraftError(true));
-  }, [draftKey, design, dirty, saved.version, draftLoaded, recovery]);
+  }, [
+    draftKey,
+    design,
+    dirty,
+    saved.version,
+    draftLoaded,
+    recovery,
+    pendingSave,
+  ]);
   useEffect(() => {
     if (!dirty) return;
     const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -129,7 +164,7 @@ export function useDesignEditor(initial: Design) {
   }, [dirty, confirm, router]);
 
   function change(mutate: (next: Design) => void) {
-    if (savingRef.current) return;
+    if (savingRef.current || pendingSave) return;
     try {
       const next = structuredClone(design);
       mutate(next);
@@ -144,48 +179,134 @@ export function useDesignEditor(initial: Design) {
     }
   }
   function undo() {
-    if (savingRef.current || !past.length) return;
+    if (savingRef.current || pendingSave || !past.length) return;
     setFuture((f) => [design, ...f]);
     setDesign(past.at(-1)!);
     setPast(past.slice(0, -1));
   }
   function redo() {
-    if (savingRef.current || !future.length) return;
+    if (savingRef.current || pendingSave || !future.length) return;
     setPast((p) => [...p, design]);
     setDesign(future[0]);
     setFuture(future.slice(1));
   }
+  function adoptSaved(result: Design, attempt: PendingDesignSave) {
+    setDesign(result);
+    setSaved(result);
+    setPast([]);
+    setFuture([]);
+    setRecovery((draft) =>
+      draft && !hasSameDesignDraft(draft, attempt) ? draft : null,
+    );
+    setSaveFailed(false);
+    setConflict(null);
+    if (draftKey)
+      void removeSavedDraft(draftKey, attempt).catch(() => setDraftError(true));
+  }
+
+  async function finishAttempt(attempt: PendingDesignSave) {
+    if (draftKey)
+      await releaseDesignSave(draftKey, attempt.token).catch(() =>
+        setDraftError(true),
+      );
+  }
+
   async function save() {
-    if (savingRef.current) return;
+    if (
+      !canEdit ||
+      savingRef.current ||
+      pendingSave ||
+      saveForbidden ||
+      !dirty ||
+      (draftKey && !draftLoaded)
+    )
+      return;
     savingRef.current = true;
     setSaving(true);
+    setSaveFailed(false);
+    const attempt = {
+      design,
+      baseVersion: saved.version,
+      token: crypto.randomUUID(),
+    };
     try {
+      if (draftKey) {
+        const previous = await reserveDesignSave(draftKey, attempt).catch(
+          () => {
+            setDraftError(true);
+            return null;
+          },
+        );
+        if (previous) {
+          await writeDraft(draftKey, {
+            design,
+            baseVersion: saved.version,
+            savedAt: Date.now(),
+          }).catch(() => setDraftError(true));
+          setPendingSave(previous);
+          return;
+        }
+      }
       const { id, project_id, updated_at: _updated, ...body } = design;
       void _updated;
       const result = await updateDesign(project_id, id, {
         ...body,
-        version: saved.version,
+        version: attempt.baseVersion,
       });
-      setDesign(result);
-      setSaved(result);
-      setPast([]);
-      setFuture([]);
-      setRecovery(null);
-      if (draftKey) void removeDraft(draftKey).catch(() => setDraftError(true));
+      await finishAttempt(attempt);
+      adoptSaved(result, attempt);
       toast.success("テスト設計を保存しました");
       return result;
     } catch (error) {
-      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-        setConflict((error.data as { current: Design }).current);
-      } else
+      const latest = getConflictCurrent<Design>(error);
+      const failure = mutationFailure(error);
+      if (latest) {
+        await finishAttempt(attempt);
+        setConflict(latest);
+      } else if (failure === "error") {
+        await finishAttempt(attempt);
+        setSaveFailed(true);
+        if (error instanceof ApiError && error.status === 403)
+          setSaveForbidden(true);
         toast.error(
           error instanceof Error
             ? error.message
             : "保存できませんでした。編集内容は保持されています",
         );
+      } else {
+        setPendingSave(attempt);
+      }
     } finally {
       savingRef.current = false;
       setSaving(false);
+    }
+  }
+  async function reconcileSave(onResolved: () => void) {
+    if (!canEdit || !pendingSave || savingRef.current) return;
+    savingRef.current = true;
+    setCheckingSave(true);
+    setCheckFailed(false);
+    try {
+      const { project_id, id } = pendingSave.design;
+      const latest = await readDesign(project_id, id, { cache: "no-store" });
+      if (latest.id !== id || latest.project_id !== project_id)
+        throw new Error("照合対象の設計書が一致しません");
+      const result = getDesignSaveResult(pendingSave, latest);
+      await finishAttempt(pendingSave);
+      onResolved();
+      if (!dirty || (result === "saved" && design === pendingSave.design)) {
+        adoptSaved(latest, pendingSave);
+      } else if (result === "unchanged" && saved.version === latest.version) {
+        setSaved(latest);
+      } else {
+        setConflict(latest);
+      }
+      setPendingSave(null);
+    } catch {
+      setCheckFailed(true);
+    } finally {
+      savingRef.current = false;
+      setCheckingSave(false);
     }
   }
   function exportDraft() {
@@ -205,6 +326,7 @@ export function useDesignEditor(initial: Design) {
     setPast([]);
     setFuture([]);
     setConflict(null);
+    setSaveFailed(false);
     if (draftKey) void removeDraft(draftKey).catch(() => setDraftError(true));
   }
   function restoreDraft() {
@@ -220,8 +342,14 @@ export function useDesignEditor(initial: Design) {
   return {
     design,
     dirty,
+    loadingDraft: Boolean(draftKey && !draftLoaded),
     confirmDialogProps,
     saving,
+    pendingSave: Boolean(pendingSave),
+    checkingSave,
+    checkFailed,
+    saveFailed: dirty && saveFailed,
+    saveForbidden,
     conflict,
     recovery,
     draftError,
@@ -233,6 +361,7 @@ export function useDesignEditor(initial: Design) {
     canUndo: !!past.length,
     canRedo: !!future.length,
     save,
+    reconcileSave,
     exportDraft,
     useLatest,
     dismissConflict: () => setConflict(null),

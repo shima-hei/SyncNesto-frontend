@@ -1,26 +1,31 @@
 "use client";
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useTaskTypes } from "../../hooks/use-task-types";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 
 import { useRef, useState } from "react";
 import { PlusIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 
-import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
-import { PageHeader } from "@/components/shared/layout/page-header";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { FieldGroup } from "@/components/ui/field";
+import { useCurrentRoute } from "@/hooks/use-current-route";
+import { getTaskCreateHref } from "../../lib/task-create-route";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  readTaskListColumns,
+  taskGridColumnDefinitions,
+} from "../../lib/task-list-columns";
+import { stagedGridFilter } from "@/components/shared/grids/grid-filter-popover";
+import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
+import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { TaskBatchCreate } from "../forms/task-batch-create";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   canCreateTask,
@@ -29,22 +34,22 @@ import {
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
-import type { MilestoneRead } from "@/lib/api/generated/model";
 
 import {
   ALL_OVERDUE,
+  BOARD_SWIMLANE_OPTIONS,
   ALL_PRIORITIES,
   ALL_TYPES,
-  GANTT_DISPLAY_OPTIONS,
-  GanttControls,
   SORT_OPTIONS,
-  TaskBoardToolbar,
   TaskFilters,
 } from "./parts/task-page-controls";
+import { BOARD_ORDER_OPTION } from "../../constants/task-view-options";
 import { useCreateTask } from "../../hooks/use-create-task";
-import { useGantt } from "../../hooks/use-gantt";
-import { useMilestones } from "../../hooks/use-milestones";
-import { useTasks } from "../../hooks/use-tasks";
+import { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
+import {
+  TaskBoardDisplaySettings,
+  useTaskBoardDisplaySettings,
+} from "../board/task-board-display-settings";
 import { useTaskListScope } from "../../hooks/use-task-list-scope";
 import { useTaskStatusFilter } from "../../hooks/use-task-status-filter";
 import {
@@ -57,23 +62,26 @@ import {
   clearTaskListFilter,
   type TaskListScope,
 } from "../../lib/task-list-scope";
-import { defaultTaskFormValues } from "../../lib/task-mappers";
-import { BOARD_TASK_LIMIT, getBoardTaskScope } from "../../lib/task-view-scope";
+import { taskQueryHasFilters } from "../../lib/task-tree";
+import { getPlanningHref } from "../../lib/planning-route";
+import {
+  defaultTaskFormValues,
+  getChildTaskInitialValues,
+} from "../../lib/task-mappers";
 import {
   TASK_STATUS_OPTIONS,
   getTaskPriorityLabel,
 } from "../../constants/task-options";
-import { TaskForm } from "../forms/task-form";
+import {
+  TaskQuickCreate,
+  type TaskQuickCreateHandle,
+} from "../forms/task-quick-create";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
 import { TaskRequirementSelectField } from "../forms/task-requirement-select-field";
-import { MilestoneDialogs } from "../sections/milestone-dialogs";
 import {
   type BoardSwimlane,
   TasksBoardSection,
 } from "../sections/tasks-board-section";
-import { TasksGanttSection } from "../sections/tasks-gantt-section";
-import { useTaskPlanning } from "../../hooks/use-task-planning";
-import { TaskPlanningWorkspace } from "../gantt/task-planning-workspace";
 import { TaskListWorkbench } from "../sections/task-list-workbench";
 import { TaskFilterSelect } from "./controls/task-filter-select";
 import { TaskPhaseDialog } from "../sections/task-phase-dialog";
@@ -83,7 +91,7 @@ import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useRequirement } from "@/features/requirements/hooks/use-requirement";
 
 const PAGE_SIZE = 20;
-const TASK_TABS = ["list", "board", "gantt"] as const;
+const TASK_TABS = ["list", "board"] as const;
 
 type TasksPageProps = {
   projectId: number;
@@ -91,23 +99,34 @@ type TasksPageProps = {
 
 export function TasksPage({ projectId }: TasksPageProps) {
   const { user } = useAuth();
-  const planning = useTaskPlanning(projectId);
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const currentRoute = useCurrentRoute();
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickStatus, setQuickStatus] = useState<string>();
+  const quickTrigger = useRef<HTMLElement | null>(null);
+  const quickCreate = useRef<TaskQuickCreateHandle>(null);
+  const boardDisplay = useTaskBoardDisplaySettings(projectId);
+  const [columnSetting, setColumnSetting] = useUrlFilterState("columns", "");
+  const columns = readTaskListColumns(columnSetting);
+  const layout = useGridColumnPreferences(
+    projectId,
+    "task-list-widths",
+    taskGridColumnDefinitions,
+  );
   const [activeTab, setActiveTab] = useUrlTabState({
     values: TASK_TABS,
     defaultValue: "list",
   });
+  const planningHref = getPlanningHref(projectId, searchParams);
   const taskTypes = useTaskTypes(projectId);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const listNavigationGuard = useRef<(action: () => void) => void>((action) =>
     action(),
   );
   const listSelectionResetRef = useRef<() => void>(() => {});
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
-  const [searchDraft, setSearchDraft] = useState({ query: q, text: q });
-  const searchInput = searchDraft.query === q ? searchDraft.text : q;
-  const setSearchInput = (text: string) => setSearchDraft({ query: q, text });
+  const [searchInput, setSearchInput] = useListSearchInput(q);
   const [status, setStatus] = useTaskStatusFilter();
   const [priority, setPriority] = useUrlFilterState("priority", ALL_PRIORITIES);
   const [taskType, setTaskType] = useUrlFilterState("taskType", ALL_TYPES);
@@ -122,22 +141,16 @@ export function TasksPage({ projectId }: TasksPageProps) {
     searchParams.get("ganttRequirementId") ?? "",
   );
   const [tag, setTag] = useUrlFilterState("tag", "");
-  const [startDateFrom, setStartDateFrom] = useUrlFilterState(
-    "startDateFrom",
-    "",
-  );
-  const [dueDateTo, setDueDateTo] = useUrlFilterState("dueDateTo", "");
+  const [startDateFrom] = useUrlFilterState("startDateFrom", "");
+  const [dueDateTo] = useUrlFilterState("dueDateTo", "");
   const [sort, setSort] = useUrlFilterState<
     (typeof SORT_OPTIONS)[number]["value"]
   >("sort", "updated_desc");
-  const [ganttStartDate, setGanttStartDate] = useUrlFilterState(
-    "ganttStartDate",
-    "",
-  );
-  const [ganttEndDate, setGanttEndDate] = useUrlFilterState("ganttEndDate", "");
-  const [ganttDisplayUnit, setGanttDisplayUnit] = useUrlFilterState<
-    (typeof GANTT_DISPLAY_OPTIONS)[number]["value"]
-  >("ganttDisplayUnit", "day");
+  const [boardSort, setBoardSort] = useUrlFilterState<
+    typeof sort | typeof BOARD_ORDER_OPTION.value | ""
+  >("boardSort", "");
+  const appliedBoardSort =
+    boardSort || (searchParams.has("sort") ? sort : BOARD_ORDER_OPTION.value);
   const [boardSwimlane, setBoardSwimlane] = useUrlFilterState<BoardSwimlane>(
     "boardSwimlane",
     "none",
@@ -147,17 +160,10 @@ export function TasksPage({ projectId }: TasksPageProps) {
     "collapsed",
   );
   const isBoardCompletedCollapsed = boardCompleted !== "expanded";
-  const [milestoneCreateDialogOpen, setMilestoneCreateDialogOpen] =
-    useState(false);
-  const [milestoneListDialogOpen, setMilestoneListDialogOpen] = useState(false);
-  const [editingMilestone, setEditingMilestone] =
-    useState<MilestoneRead | null>(null);
-  const [deleteMilestoneTarget, setDeleteMilestoneTarget] =
-    useState<MilestoneRead | null>(null);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateTask(currentProjectRole);
   const canUpdate = canUpdateTask(currentProjectRole);
-  const taskListScope = useTaskListScope(projectId, activeTab !== "gantt");
+  const taskListScope = useTaskListScope(projectId, true);
   const { usersById } = useTaskUserMap(projectId);
   const selectedRequirementId = Number(requirementId);
   const { requirement: selectedRequirement } = useRequirement(
@@ -172,8 +178,6 @@ export function TasksPage({ projectId }: TasksPageProps) {
     },
   );
   const taskQuery = {
-    page: activeTab === "board" ? 1 : page,
-    page_size: activeTab === "board" ? BOARD_TASK_LIMIT : PAGE_SIZE,
     q: q || undefined,
     ...taskListScope.query,
     ...getTaskStatusQuery(status),
@@ -187,53 +191,94 @@ export function TasksPage({ projectId }: TasksPageProps) {
     overdue: overdue === ALL_OVERDUE ? undefined : overdue === "overdue",
     sort,
   };
-  const {
-    tasks,
-    total,
-    isLoading,
-    isFetching,
-    isPlaceholderData,
-    error,
-    refetch,
-  } = useTasks(
+  const board = useTaskBoardColumns(
     projectId,
-    taskQuery,
+    { ...taskQuery, sort: appliedBoardSort },
+    isBoardCompletedCollapsed,
     activeTab === "board" &&
       (searchParams.get("assignee") !== "me" || Boolean(user)),
   );
-  const {
-    gantt,
-    isLoading: isGanttLoading,
-    isFetching: isGanttFetching,
-    isPlaceholderData: isGanttPlaceholder,
-    error: ganttError,
-    refetch: refetchGantt,
-  } = useGantt(
-    projectId,
-    {
-      start_date: ganttStartDate || undefined,
-      end_date: ganttEndDate || undefined,
-      assignee_id: assigneeId ? Number(assigneeId) : undefined,
-      requirement_id: requirementId ? Number(requirementId) : undefined,
-    },
-    activeTab === "gantt",
-  );
-  const boardScope = getBoardTaskScope(
-    tasks,
-    total,
-    isBoardCompletedCollapsed,
-    TASK_STATUS_OPTIONS.map((option) => option.value),
-  );
-  const currentGantt = isGanttPlaceholder || ganttError ? null : gantt;
-  const ganttUnscheduled =
-    currentGantt?.tasks.filter((task) => !task.start_date && !task.due_date)
-      .length ?? 0;
-  const { milestones } = useMilestones(projectId);
   const {
     createTask,
     isPending: isCreatePending,
     error: createError,
   } = useCreateTask(projectId);
+  const parentId =
+    taskListScope.scope.kind === "children"
+      ? taskListScope.scope.parentTaskId
+      : null;
+  const canCreateHere =
+    canCreate && (!parentId || Boolean(taskListScope.parentTask));
+  const initialValues = taskListScope.parentTask
+    ? getChildTaskInitialValues(taskListScope.parentTask)
+    : defaultTaskFormValues;
+  const createHref = getTaskCreateHref(projectId, initialValues, currentRoute);
+  const openQuick = (status?: string, trigger?: HTMLElement) => {
+    if (quickOpen) {
+      document.getElementById("new-task-title")?.focus();
+      return;
+    }
+    quickTrigger.current =
+      trigger ?? document.getElementById("open-task-quick-create");
+    setQuickStatus(status);
+    setQuickOpen(true);
+  };
+  const renderCreate = (visibleIds?: number[]) =>
+    canCreateHere &&
+    (quickOpen ? (
+      <TaskQuickCreate
+        key={parentId ?? "root"}
+        projectId={projectId}
+        titleId="new-task-title"
+        label={
+          quickStatus
+            ? `新しいタスク · ${TASK_STATUS_OPTIONS.find((option) => option.value === quickStatus)?.label}`
+            : parentId
+              ? "新しい子タスク"
+              : "新しいタスク"
+        }
+        initialValues={
+          quickStatus
+            ? { ...initialValues, status: quickStatus }
+            : initialValues
+        }
+        submitTask={(values) =>
+          createTask(values, { navigateAfterCreate: false })
+        }
+        isPending={isCreatePending}
+        error={createError}
+        visibleIds={visibleIds}
+        focusOnOpen
+        onClose={() => {
+          setQuickOpen(false);
+          setQuickStatus(undefined);
+          requestAnimationFrame(() => {
+            (quickTrigger.current?.isConnected
+              ? quickTrigger.current
+              : document.getElementById("open-task-quick-create")
+            )?.focus();
+          });
+        }}
+        guardNavigation={
+          activeTab === "list"
+            ? (action) => listNavigationGuard.current(action)
+            : undefined
+        }
+        detailsRef={quickCreate}
+      />
+    ) : (
+      <Button
+        id="open-task-quick-create"
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-9 justify-start"
+        onClick={() => openQuick()}
+      >
+        <PlusIcon aria-hidden />
+        {parentId ? "子タスクを追加" : "タスクを追加"}
+      </Button>
+    ));
   const handleSearch = () => {
     setPage(1);
     setQ(searchInput.trim());
@@ -253,7 +298,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
-    setSearchDraft({ query: "", text: "" });
+    setSearchInput("");
     listSelectionResetRef.current();
   };
   const handleRemoveFilter = (key: string) => {
@@ -264,7 +309,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
-    if (key === "q") setSearchDraft({ query: "", text: "" });
+    if (key === "q") setSearchInput("");
   };
   const appliedFilters = [
     { key: "q", label: q ? `検索:「${q}」` : "" },
@@ -322,168 +367,258 @@ export function TasksPage({ projectId }: TasksPageProps) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <OverviewReturn projectId={projectId} />
-      <PageHeader
-        title="タスク"
-        description="プロジェクトのタスク、カンバン、ガントチャートを管理します。"
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <TaskPhaseDialog projectId={projectId} />
-            {canCreate ? (
-              <Button type="button" onClick={() => setCreateDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                タスク新規作成
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
-
-      {activeTab !== "list" ? (
-        <section
-          aria-label="すべての表示の共通条件"
-          className="flex flex-col gap-2"
-        >
-          <p className="text-sm text-muted-foreground">
-            担当者・関連要件は、一覧・ボード・ガントに共通で適用します。
-          </p>
-          <FieldGroup className="grid gap-3 md:grid-cols-2">
-            <TaskUserSelectField
-              projectId={projectId}
-              label="担当者"
-              value={assigneeId}
-              placeholder="すべて"
-              onChange={(value) => {
-                setPage(1);
-                setAssigneeId(value);
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">タスク</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href={planningHref}
+              onNavigate={(event) => {
+                if (activeTab !== "list") return;
+                event.preventDefault();
+                listNavigationGuard.current(() => router.push(planningHref));
               }}
-            />
-            <TaskRequirementSelectField
-              projectId={projectId}
-              value={requirementId}
-              placeholder="すべて"
-              onChange={(value) => {
-                setPage(1);
-                setRequirementId(value);
-              }}
-            />
-          </FieldGroup>
-        </section>
-      ) : null}
+            >
+              計画を開く
+            </Link>
+          </Button>
+          <TaskPhaseDialog projectId={projectId} />
+          {canCreateHere && (
+            <Button asChild size="sm">
+              <Link
+                href={createHref}
+                aria-disabled={isCreatePending || undefined}
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  if (isCreatePending) return;
+                  if (quickOpen && quickCreate.current) {
+                    quickCreate.current.openDetailed();
+                    return;
+                  }
+                  if (activeTab === "list")
+                    listNavigationGuard.current(() => router.push(createHref));
+                  else router.push(createHref);
+                }}
+              >
+                <PlusIcon aria-hidden /> 詳細起票
+              </Link>
+            </Button>
+          )}
+        </div>
+      </header>
 
-      <TaskPlanningWorkspace planning={planning} canUpdate={canUpdate} />
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
-          if (activeTab === "list")
-            listNavigationGuard.current(() => setActiveTab(value));
-          else setActiveTab(value);
+          const switchTab = () => {
+            setQuickOpen(false);
+            setActiveTab(value);
+          };
+          if (activeTab === "list") listNavigationGuard.current(switchTab);
+          else switchTab();
         }}
       >
         <TabsList
           variant="line"
-          className="flex h-auto w-full flex-wrap justify-start border-b"
+          className="flex h-auto w-fit flex-wrap justify-start"
         >
           <TabsTrigger value="list">一覧</TabsTrigger>
           <TabsTrigger value="board">ボード</TabsTrigger>
-          <TabsTrigger value="gantt">ガント</TabsTrigger>
         </TabsList>
 
-        <TabsContent
-          forceMount
-          value="list"
-          className={activeTab === "list" ? "flex flex-col gap-4" : "hidden"}
-        >
-          <TaskFilters
-            compact
-            extraAdvancedCount={
-              Number(Boolean(requirementId)) +
-              Number(taskListScope.hierarchy !== "all")
-            }
-            help={
-              <p className="text-muted-foreground">
-                キーワードはEnterまたは「検索」で適用し、ほかの条件は選択時に適用します。状態内はOR、異なる条件同士はANDです。担当者・関連要件はボード・ガントにも共通で適用し、その他は一覧・ボードに共通です。すべて解除すると並び順も標準に戻ります。
-              </p>
-            }
-            basicExtra={
-              <TaskUserSelectField
-                projectId={projectId}
-                label="担当者"
-                value={assigneeId}
-                placeholder="すべて"
-                onChange={(value) => {
-                  setPage(1);
-                  setAssigneeId(value);
-                }}
-              />
-            }
-            advancedExtra={
-              <>
+        <TaskFilters
+          count={appliedFilters.filter((filter) => filter.key !== "q").length}
+          extraConditions={[
+            stagedGridFilter(
+              "担当者",
+              assigneeId,
+              (value) => {
+                setPage(1);
+                setAssigneeId(value);
+              },
+              (value, change) => (
+                <TaskUserSelectField
+                  projectId={projectId}
+                  label="担当者"
+                  value={value}
+                  placeholder="すべて"
+                  onChange={change}
+                />
+              ),
+            ),
+            stagedGridFilter(
+              "関連要件",
+              requirementId,
+              (value) => {
+                setPage(1);
+                setRequirementId(value);
+              },
+              (value, change) => (
                 <TaskRequirementSelectField
                   projectId={projectId}
-                  value={requirementId}
+                  value={value}
                   placeholder="すべて"
-                  onChange={(value) => {
-                    setPage(1);
-                    setRequirementId(value);
-                  }}
+                  onChange={change}
                 />
+              ),
+            ),
+            stagedGridFilter<string>(
+              "階層の種類",
+              taskListScope.hierarchy,
+              taskListScope.setHierarchy,
+              (value, change) => (
                 <TaskFilterSelect
                   label="階層の種類"
-                  value={taskListScope.hierarchy}
+                  value={value}
                   placeholder="階層の種類を選択"
                   allValue="all"
                   allLabel="すべての種類"
                   options={TASK_HIERARCHY_OPTIONS}
-                  onValueChange={taskListScope.setHierarchy}
+                  onValueChange={change}
                 />
-              </>
-            }
-            searchInput={searchInput}
-            status={status}
-            priority={priority}
-            taskType={taskType}
-            overdue={overdue}
-            tag={tag}
-            startDateFrom={startDateFrom}
-            dueDateTo={dueDateTo}
-            sort={sort}
-            onSearchInputChange={setSearchInput}
-            onSearch={handleSearch}
-            onStatusChange={(value) => {
-              setPage(1);
-              setStatus(value);
-            }}
-            onPriorityChange={(value) => {
-              setPage(1);
-              setPriority(value);
-            }}
-            onTaskTypeChange={(value) => {
-              setPage(1);
-              setTaskType(value);
-            }}
-            onTagChange={(value) => {
-              setPage(1);
-              setTag(value);
-            }}
-            onStartDateFromChange={(value) => {
-              setPage(1);
-              setStartDateFrom(value);
-            }}
-            onDueDateToChange={(value) => {
-              setPage(1);
-              setDueDateTo(value);
-            }}
-            onOverdueChange={(value) => {
-              setPage(1);
-              setOverdue(value);
-            }}
-            onSortChange={(value) => setSort(value as typeof sort)}
-          />
-          <TaskAppliedFilters
-            filters={appliedFilters}
-            hasUnappliedSearch={searchInput.trim() !== q}
-            onReset={handleResetFilters}
-          />
+              ),
+            ),
+          ]}
+          toolbarAction={
+            activeTab === "list" ? (
+              <div className="flex flex-wrap gap-2">
+                <GridColumnSettings
+                  {...layout}
+                  columns={layout.columns.map((column) => ({
+                    ...column,
+                    visible:
+                      column.id === "id" ||
+                      column.id === "title" ||
+                      columns.includes(column.id),
+                  }))}
+                  onVisibility={(id, visible) => {
+                    if (id === "id" || id === "title") return;
+                    const next = visible
+                      ? [...columns, id]
+                      : columns.filter((column) => column !== id);
+                    setColumnSetting(next.join(",") || "none");
+                  }}
+                  reset={() => {
+                    layout.reset();
+                    setColumnSetting("");
+                  }}
+                />
+                {canCreateHere && (
+                  <TaskBatchCreate
+                    key={parentId ?? "root"}
+                    projectId={projectId}
+                    parentTitle={taskListScope.parentTask?.title}
+                    defaults={initialValues}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-end gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button type="button" size="sm" variant="outline">
+                      階層・スイムレーン
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    className="w-[min(24rem,calc(100vw-2rem))] space-y-2"
+                  >
+                    <TaskListScopeNav
+                      projectId={projectId}
+                      {...taskListScope}
+                      onScopeChange={handleScopeChange}
+                      onHierarchyChange={taskListScope.setHierarchy}
+                      onRetryParent={taskListScope.retryParent}
+                    />
+                    <TaskFilterSelect
+                      label="スイムレーン"
+                      value={boardSwimlane}
+                      placeholder="スイムレーン"
+                      options={BOARD_SWIMLANE_OPTIONS}
+                      onValueChange={(value) =>
+                        setBoardSwimlane(value as BoardSwimlane)
+                      }
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setBoardCompleted(
+                          isBoardCompletedCollapsed ? "expanded" : "collapsed",
+                        )
+                      }
+                    >
+                      {isBoardCompletedCollapsed ? "完了を表示" : "完了を隠す"}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+                <TaskBoardDisplaySettings {...boardDisplay} />
+              </div>
+            )
+          }
+          searchInput={searchInput}
+          status={status}
+          priority={priority}
+          taskType={taskType}
+          overdue={overdue}
+          tag={tag}
+          startDateFrom={startDateFrom}
+          dueDateTo={dueDateTo}
+          sort={activeTab === "board" ? appliedBoardSort : sort}
+          board={activeTab === "board"}
+          onSearchInputChange={setSearchInput}
+          onSearch={handleSearch}
+          onStatusChange={(value) => {
+            setPage(1);
+            setStatus(value);
+          }}
+          onPriorityChange={(value) => {
+            setPage(1);
+            setPriority(value);
+          }}
+          onTaskTypeChange={(value) => {
+            setPage(1);
+            setTaskType(value);
+          }}
+          onTagChange={(value) => {
+            setPage(1);
+            setTag(value);
+          }}
+          onDatesChange={(from, to) => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("page");
+            if (from) url.searchParams.set("startDateFrom", from);
+            else url.searchParams.delete("startDateFrom");
+            if (to) url.searchParams.set("dueDateTo", to);
+            else url.searchParams.delete("dueDateTo");
+            window.history.replaceState(
+              null,
+              "",
+              `${url.pathname}${url.search}${url.hash}`,
+            );
+          }}
+          onOverdueChange={(value) => {
+            setPage(1);
+            setOverdue(value);
+          }}
+          onSortChange={(value) => {
+            if (activeTab === "board") setBoardSort(value as typeof boardSort);
+            else setSort(value as typeof sort);
+          }}
+        />
+        <TaskAppliedFilters
+          filters={appliedFilters}
+          hasUnappliedSearch={searchInput.trim() !== q}
+          onReset={handleResetFilters}
+        />
+
+        <TabsContent
+          forceMount
+          value="list"
+          className={activeTab === "list" ? "flex flex-col gap-2" : "hidden"}
+        >
           {taskListScope.scope.kind === "children" ? (
             <TaskListScopeNav
               projectId={projectId}
@@ -494,20 +629,9 @@ export function TasksPage({ projectId }: TasksPageProps) {
             />
           ) : null}
           <TaskListWorkbench
-            toolbar={
-              <>
-                <div className="w-40 max-w-full">
-                  <TaskFilterSelect
-                    compact
-                    label="並び順"
-                    value={sort}
-                    placeholder="並び順を選択"
-                    options={SORT_OPTIONS}
-                    onValueChange={(value) => setSort(value as typeof sort)}
-                  />
-                </div>
-              </>
-            }
+            renderCreate={renderCreate}
+            columns={columns}
+            widths={layout.widths}
             selectionResetRef={listSelectionResetRef}
             enabled={
               activeTab === "list" &&
@@ -522,210 +646,46 @@ export function TasksPage({ projectId }: TasksPageProps) {
           />
         </TabsContent>
 
-        <TabsContent value="board" className="flex flex-col gap-4">
-          <TaskListScopeNav
-            projectId={projectId}
-            {...taskListScope}
-            onScopeChange={handleScopeChange}
-            onHierarchyChange={taskListScope.setHierarchy}
-            onRetryParent={taskListScope.retryParent}
-          />
-          <p className="text-sm text-muted-foreground">
-            以下の条件は一覧・ボードに共通です。ボードは条件に合う100件までを全件表示します。
+        <TabsContent value="board" className="flex flex-col gap-2">
+          {renderCreate(board.tasks.map((task) => task.id))}
+          {taskListScope.scope.kind === "children" &&
+            taskListScope.parentTask && (
+              <p
+                className="truncate text-xs text-muted-foreground"
+                title={taskListScope.parentTask.title}
+              >
+                選択した親の子：{taskListScope.parentTask.title}
+              </p>
+            )}
+          <p role="status" className="text-sm text-muted-foreground">
+            {board.total === undefined
+              ? "件数を確認中…"
+              : `条件に合う全${board.total}件`}
+            {` · カード表示${board.tasks.length}件`}
+            {isBoardCompletedCollapsed
+              ? ` · 完了・中止 ${board.folded ?? "…"}件を折り畳み`
+              : ""}
           </p>
-          <TaskBoardToolbar
-            searchInput={searchInput}
-            status={status}
-            priority={priority}
-            taskType={taskType}
-            overdue={overdue}
-            tag={tag}
-            startDateFrom={startDateFrom}
-            dueDateTo={dueDateTo}
-            sort={sort}
-            onSearchInputChange={setSearchInput}
-            onSearch={handleSearch}
-            onStatusChange={(value) => {
-              setPage(1);
-              setStatus(value);
-            }}
-            onPriorityChange={(value) => {
-              setPage(1);
-              setPriority(value);
-            }}
-            onTaskTypeChange={(value) => {
-              setPage(1);
-              setTaskType(value);
-            }}
-            onTagChange={(value) => {
-              setPage(1);
-              setTag(value);
-            }}
-            onStartDateFromChange={(value) => {
-              setPage(1);
-              setStartDateFrom(value);
-            }}
-            onDueDateToChange={(value) => {
-              setPage(1);
-              setDueDateTo(value);
-            }}
-            onOverdueChange={(value) => {
-              setPage(1);
-              setOverdue(value);
-            }}
-            onSortChange={(value) => setSort(value as typeof sort)}
+          <TasksBoardSection
+            key={`${user?.id ?? "anonymous"}:${projectId}`}
+            projectId={projectId}
+            tasks={board.tasks}
+            columns={board.columns}
+            displayFields={boardDisplay.visible}
+            canAppendToColumn={
+              !taskQuery.root_only &&
+              !taskQuery.parent_task_id &&
+              !taskQueryHasFilters(taskQuery)
+            }
+            canPlaceCards={appliedBoardSort === BOARD_ORDER_OPTION.value}
+            canUpdate={canUpdate}
             swimlane={boardSwimlane}
             isCompletedCollapsed={isBoardCompletedCollapsed}
-            onSwimlaneChange={(value) => setBoardSwimlane(value)}
-            onCompletedCollapsedChange={(collapsed) =>
-              setBoardCompleted(collapsed ? "collapsed" : "expanded")
-            }
+            onBrowseChildren={handleBrowseChildren}
+            onQuickCreate={canCreateHere ? openQuick : undefined}
           />
-          <TaskAppliedFilters
-            filters={appliedFilters}
-            hasUnappliedSearch={searchInput.trim() !== q}
-            onReset={handleResetFilters}
-          />
-          {error ? (
-            <DataLoadError
-              resourceName="ボードのタスク"
-              isRetrying={isFetching}
-              onRetry={() => void refetch()}
-            />
-          ) : isLoading || isPlaceholderData ? (
-            <LoadingState message="ボードの対象範囲を確認しています。" />
-          ) : boardScope.overLimit ? (
-            <Alert>
-              <AlertTitle>
-                条件に合う全{total}件は、表示上限100件を超えています
-              </AlertTitle>
-              <AlertDescription>
-                <p>条件を絞り込むか、一覧で確認してください。</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setActiveTab("list")}
-                >
-                  一覧で確認
-                </Button>
-              </AlertDescription>
-            </Alert>
-          ) : !boardScope.complete ? (
-            <DataLoadError
-              resourceName="ボードの表示範囲"
-              isRetrying={isFetching}
-              onRetry={() => void refetch()}
-            />
-          ) : (
-            <>
-              <p role="status" className="text-sm text-muted-foreground">
-                条件に合う全{total}件 · カード表示{boardScope.visible}件
-                {boardScope.folded
-                  ? ` · 完了・中止${boardScope.folded}件を折り畳み`
-                  : ""}
-                {boardScope.unknown
-                  ? ` · 表示列のない状態${boardScope.unknown}件（一覧で確認）`
-                  : ""}
-                {isFetching ? " · 更新中" : ""}
-              </p>
-              <TasksBoardSection
-                projectId={projectId}
-                tasks={tasks}
-                canUpdate={canUpdate}
-                swimlane={boardSwimlane}
-                isCompletedCollapsed={isBoardCompletedCollapsed}
-                onBrowseChildren={handleBrowseChildren}
-              />
-            </>
-          )}
-        </TabsContent>
-
-        <TabsContent value="gantt" className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            ガント固有の期間条件：期間に重なるタスクと日程未設定を取得します。一覧・ボードのキーワード・状態・優先度・タグ・期限条件は適用されません。
-          </p>
-          <GanttControls
-            canUpdate={canUpdate}
-            startDate={ganttStartDate}
-            endDate={ganttEndDate}
-            displayUnit={ganttDisplayUnit}
-            gantt={currentGantt}
-            milestones={milestones}
-            onStartDateChange={setGanttStartDate}
-            onEndDateChange={setGanttEndDate}
-            onDisplayUnitChange={(value) =>
-              setGanttDisplayUnit(value as typeof ganttDisplayUnit)
-            }
-            onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
-            onOpenMilestoneCreate={() => setMilestoneCreateDialogOpen(true)}
-          />
-          <p className="text-sm text-muted-foreground">
-            対象期間：{ganttStartDate || "開始の制限なし"} 〜{" "}
-            {ganttEndDate || "終了の制限なし"}（日程未設定を含む）
-          </p>
-          {ganttError ? (
-            <DataLoadError
-              resourceName="ガント"
-              isRetrying={isGanttFetching}
-              onRetry={() => void refetchGantt()}
-            />
-          ) : (
-            <>
-              {currentGantt ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  共通条件・期間条件に合う取得{currentGantt.tasks.length}
-                  件（日程あり{currentGantt.tasks.length - ganttUnscheduled}
-                  件・日程未設定{ganttUnscheduled}件）
-                  {isGanttFetching ? " · 更新中" : ""}
-                </p>
-              ) : null}
-              <TasksGanttSection
-                planning={planning}
-                projectId={projectId}
-                gantt={currentGantt}
-                isLoading={isGanttLoading || isGanttPlaceholder}
-                displayUnit={ganttDisplayUnit}
-                canUpdate={canUpdate}
-                onMilestoneSelect={setEditingMilestone}
-              />
-            </>
-          )}
         </TabsContent>
       </Tabs>
-
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(94vw,960px)] overflow-y-auto p-6 sm:max-w-none">
-          <DialogHeader>
-            <DialogTitle>タスク登録</DialogTitle>
-            <DialogDescription>
-              プロジェクトに新しいタスクを追加します。
-            </DialogDescription>
-          </DialogHeader>
-          <TaskForm
-            mode="create"
-            projectId={projectId}
-            initialValues={defaultTaskFormValues}
-            isPending={isCreatePending}
-            error={createError}
-            onSubmit={(values) => createTask(values)}
-            onSuccess={() => setCreateDialogOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
-      <MilestoneDialogs
-        projectId={projectId}
-        canUpdate={canUpdate}
-        milestones={milestones}
-        createOpen={milestoneCreateDialogOpen}
-        listOpen={milestoneListDialogOpen}
-        editingMilestone={editingMilestone}
-        deleteTarget={deleteMilestoneTarget}
-        onCreateOpenChange={setMilestoneCreateDialogOpen}
-        onListOpenChange={setMilestoneListDialogOpen}
-        onEditingMilestoneChange={setEditingMilestone}
-        onDeleteTargetChange={setDeleteMilestoneTarget}
-      />
     </div>
   );
 }
