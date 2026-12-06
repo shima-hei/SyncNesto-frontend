@@ -385,6 +385,15 @@ export const getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl = (
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["state"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? "null" : String(value));
     }
@@ -398,7 +407,7 @@ export const getListPublicationsProjectsProjectIdArtifactPublicationsGetUrl = (
 };
 
 /**
- * 現在の許可範囲にある準備版だけを一覧する。
+ * 現在の許可範囲にある固定版の公開設定を一覧する。
  * @summary List Publications
  */
 export const listPublicationsProjectsProjectIdArtifactPublicationsGet = async (

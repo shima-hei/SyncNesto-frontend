@@ -10,6 +10,7 @@
  */
 export interface ProjectUpdate {
   version: number;
+  requirement_review_required?: boolean | null;
   project_code?: string | null;
   name?: string | null;
   description?: string | null;

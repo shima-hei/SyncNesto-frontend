@@ -1,0 +1,133 @@
+import { clampGridColumnWidth } from "../../../lib/tables/grid-column-width";
+export const screenColumns = {
+  id: { label: "画面ID", width: 110 },
+  title: { label: "画面名", width: 230 },
+  screen_kind: { label: "画面種別", width: 130 },
+  route: { label: "URL・識別子", width: 205 },
+  groups: { label: "機能グループ", width: 160 },
+  related_apis: { label: "関連API", width: 90 },
+  pending_count: { label: "未確定事項", width: 100 },
+  assignee: { label: "担当者", width: 140 },
+  status: { label: "レビュー・承認状態", width: 150 },
+  related_requirements: { label: "関連要件", width: 100 },
+  field_count: { label: "項目数", width: 80 },
+  updated_at: { label: "更新日時", width: 160 },
+} as const;
+
+export type ScreenColumn = keyof typeof screenColumns;
+export const screenColumnIds = Object.keys(screenColumns) as ScreenColumn[];
+export const defaultScreenColumns = {
+  order: screenColumnIds,
+  hidden: [
+    "related_requirements",
+    "field_count",
+    "updated_at",
+  ] as ScreenColumn[],
+  widths: {} as Partial<Record<ScreenColumn, number>>,
+  fixed: ["id", "title"] as ScreenColumn[],
+};
+export const screenColumnWidth = clampGridColumnWidth;
+
+export function readScreenColumnSettings(
+  raw: string,
+): typeof defaultScreenColumns {
+  if (!raw) return defaultScreenColumns;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object") return defaultScreenColumns;
+    const data = value as Partial<
+      Record<keyof typeof defaultScreenColumns, unknown>
+    >;
+    const ids = (field: unknown) =>
+      Array.isArray(field)
+        ? [
+            ...new Set(
+              field.filter((id): id is ScreenColumn =>
+                screenColumnIds.includes(id),
+              ),
+            ),
+          ]
+        : undefined;
+    const hidden = ids(data.hidden) ?? defaultScreenColumns.hidden;
+    const fixed = (ids(data.fixed) ?? defaultScreenColumns.fixed).filter(
+      (id) => id === "id" || id === "title",
+    );
+    const widths: Partial<Record<ScreenColumn, number>> = {};
+    if (data.widths && typeof data.widths === "object") {
+      for (const id of screenColumnIds) {
+        const width = (data.widths as Record<string, unknown>)[id];
+        if (typeof width === "number" && Number.isFinite(width))
+          widths[id] = screenColumnWidth(width);
+      }
+    }
+    return {
+      order: [...new Set([...(ids(data.order) ?? []), ...screenColumnIds])],
+      hidden: hidden.filter((id) => id !== "id" && id !== "title"),
+      widths,
+      fixed,
+    };
+  } catch {
+    return defaultScreenColumns;
+  }
+}
+
+export const screenListSelectionWidth = 36;
+
+const compactWidths = {
+  id: 96,
+  groups: 126,
+  related_apis: 76,
+  pending_count: 90,
+  assignee: 112,
+  status: 124,
+} satisfies Partial<Record<ScreenColumn, number>>;
+
+export function layoutScreenColumns(
+  visible: ScreenColumn[],
+  overrides: Partial<Record<ScreenColumn, number>>,
+  viewportWidth: number,
+) {
+  const widths = new Map(
+    visible.map((id) => [id, overrides[id] ?? screenColumns[id].width]),
+  );
+  const naturalWidth =
+    screenListSelectionWidth +
+    [...widths.values()].reduce((sum, width) => sum + width, 0);
+  const surplus = Math.max(0, viewportWidth - naturalWidth);
+  // 既定列だけを詰め、画面名と定型的な画面種別の幅を確保する。
+  if (viewportWidth > 0 && viewportWidth < naturalWidth) {
+    const compact = (
+      Object.entries(compactWidths) as [ScreenColumn, number][]
+    ).filter(([id]) => widths.has(id) && overrides[id] === undefined);
+    let capacity = compact.reduce(
+      (sum, [id, min]) => sum + screenColumns[id].width - min,
+      0,
+    );
+    let remaining = Math.min(capacity, naturalWidth - viewportWidth);
+    for (const [id, min] of compact) {
+      const room = screenColumns[id].width - min;
+      const shrink = Math.round((remaining * room) / capacity);
+      widths.set(id, screenColumns[id].width - shrink);
+      remaining -= shrink;
+      capacity -= room;
+    }
+  }
+  const flexible = (["title", "route"] as const).filter(
+    (id) => widths.has(id) && overrides[id] === undefined,
+  );
+  if (surplus && flexible.length === 2) {
+    const titleExtra = Math.round((surplus * 2) / 3);
+    widths.set("title", screenColumns.title.width + titleExtra);
+    widths.set("route", screenColumns.route.width + surplus - titleExtra);
+  } else if (surplus) {
+    const target =
+      flexible[0] ?? visible.find((id) => overrides[id] === undefined);
+    if (target) widths.set(target, widths.get(target)! + surplus);
+  }
+  return {
+    widths,
+    width:
+      screenListSelectionWidth +
+      [...widths.values()].reduce((sum, width) => sum + width, 0),
+  };
+}

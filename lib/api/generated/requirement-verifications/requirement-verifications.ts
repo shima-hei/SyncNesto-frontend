@@ -29,7 +29,9 @@ import type {
   VerificationCreate,
   VerificationDetail,
   VerificationList,
+  VerificationPreparation,
   VerificationRevisionPage,
+  VerificationStart,
   VerificationUpdate,
 } from "../model";
 
@@ -504,6 +506,442 @@ export const useCreateVerificationPlanProjectsProjectIdRequirementVerificationPl
   > => {
     return useMutation(
       getCreateVerificationPlanProjectsProjectIdRequirementVerificationPlansPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetUrl =
+  (projectId: number, requirementId: number) => {
+    return `/projects/${projectId}/requirement-verification-plans/preparation/${requirementId}`;
+  };
+
+/**
+ * @summary Prepare Verification Start
+ */
+export const prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet =
+  async (
+    projectId: number,
+    requirementId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerificationPreparation> => {
+    return apiClient<VerificationPreparation>(
+      getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetUrl(
+        projectId,
+        requirementId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryKey =
+  (projectId: number, requirementId: number) => {
+    return [
+      `/projects/${projectId}/requirement-verification-plans/preparation/${requirementId}`,
+    ] as const;
+  };
+
+export const getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    requirementId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryKey(
+        projectId,
+        requirementId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+        >
+      >
+    > = ({ signal }) =>
+      prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet(
+        projectId,
+        requirementId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        requirementId !== null &&
+        requirementId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type PrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+      >
+    >
+  >;
+export type PrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+export function usePrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function usePrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Prepare Verification Start
+ */
+
+export function usePrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  requirementId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof prepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getPrepareVerificationStartProjectsProjectIdRequirementVerificationPlansPreparationRequirementIdGetQueryOptions(
+      projectId,
+      requirementId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/requirement-verification-plans/start`;
+  };
+
+/**
+ * @summary Start Verification Plan
+ */
+export const startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost =
+  async (
+    projectId: number,
+    verificationStart: VerificationStart,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<VerificationDetail> => {
+    const getHeaders = (
+      h?: NonNullable<RequestInit["headers"]>,
+    ): Record<string, string | readonly string[]> => {
+      if (!h) return {};
+      if (h instanceof Headers) return Object.fromEntries(h.entries());
+      if (Symbol.iterator in h) {
+        return Object.fromEntries(
+          Array.from(
+            h as Iterable<Iterable<string>>,
+            (entry) => Array.from(entry) as [string, string],
+          ),
+        );
+      }
+      const headers: Record<string, string | readonly string[]> = {};
+      for (const [name, value] of Object.entries<
+        string | readonly string[] | undefined
+      >(h)) {
+        if (value !== undefined) headers[name] = value;
+      }
+      return headers;
+    };
+    return apiClient<VerificationDetail>(
+      getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getHeaders(options?.headers),
+        },
+        body: JSON.stringify(verificationStart),
+      },
+    );
+  };
+
+export const getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationKey =
+  () =>
+    [
+      "startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost",
+    ] as const;
+
+export const getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+        >
+      >,
+      TError,
+      StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+      >
+    >,
+    TError,
+    StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+        >
+      >,
+      StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+      >
+    >
+  >;
+export type StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationBody =
+  BodyType<VerificationStart>;
+export type StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables =
+  { projectId: number; data: BodyType<VerificationStart> };
+
+/**
+ * @summary Start Verification Plan
+ */
+export const useStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+          >
+        >,
+        TError,
+        StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof startVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPost
+      >
+    >,
+    TError,
+    StartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getStartVerificationPlanProjectsProjectIdRequirementVerificationPlansStartPostMutationOptions(
         options,
       ),
       queryClient,

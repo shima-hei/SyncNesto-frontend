@@ -91,6 +91,8 @@ npm run api:generate
 
 生成ファイルは `lib/api/generated/` 配下に配置します。生成ファイルは手動編集しません。
 
+Web向けの版付きAPIは `/api/v1` で呼び出します。たとえば `/api/v1/projects/{id}/tasks` は、BFFからFastAPIの `/v1/projects/{id}/tasks` へ中継します。既存の `/api` も同じ認証・権限で利用でき、クライアント生成には従来の `/openapi.json` を使用します。FastAPIの開発環境では `/v1/openapi.json` から版付きの仕様を確認できます。
+
 ## 認証・認可
 
 フロントエンドでは、メニューやボタンなどの表示制御に `role key` を使用します。

@@ -4,13 +4,18 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { CommentImageRead } from "./commentImageRead";
 
 export interface SpecificationCommentRead {
+  images?: CommentImageRead[];
   id: number;
   author_id: number;
   author_name?: string;
+  author_avatar_url?: string | null;
   field_path: string;
+  parent_id?: number | null;
   field_snapshot: string;
+  quote_start?: number | null;
   specification_version: number;
   body: string;
   is_resolved: boolean;

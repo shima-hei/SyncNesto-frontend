@@ -21,7 +21,6 @@ import {
   Heading2Icon,
   Heading3Icon,
   ItalicIcon,
-  LinkIcon,
   ListIcon,
   ListOrderedIcon,
   MinusIcon,
@@ -30,6 +29,15 @@ import {
   TableIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { DraftLinkPreview } from "@/components/shared/smart-links/draft-link-preview";
+import { LinkInsertPopover } from "@/components/shared/smart-links/link-insert-popover";
+import { SmartLink } from "@/components/shared/smart-links/smart-link";
+import {
+  linkDisplay,
+  safeLinkDestination,
+  smartLinkAutoTitle,
+  smartLinkUrlTitle,
+} from "@/lib/smart-links/markup";
 import ReactMarkdown, { type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTheme } from "next-themes";
@@ -44,6 +52,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import type { BodyImageScope } from "@/lib/markdown-body-images";
+import { useMarkdownImageInsert } from "./markdown-image-insert";
+import { MarkdownImage } from "./markdown-image";
+import { rehypeQuoteSourcePositions } from "@/lib/comments/markdown-source-range";
 import {
   rehypeMarkdownTaskPositions,
   setMarkdownTaskChecked,
@@ -55,6 +67,7 @@ type MarkdownTextareaProps = {
   value: string;
   placeholder?: string;
   onChange: (value: string) => void;
+  images?: BodyImageScope;
 };
 
 export function MarkdownTextarea({
@@ -63,16 +76,24 @@ export function MarkdownTextarea({
   value,
   placeholder,
   onChange,
+  images,
 }: MarkdownTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const imageInsert = useMarkdownImageInsert({
+    value,
+    onChange,
+    scope: images,
+    textarea: textareaRef,
+    disabled,
+  });
 
   const insertTemplate = (template: string, cursorOffset = template.length) => {
     if (disabled) return;
     const textarea = textareaRef.current;
 
     if (!textarea) {
-      onChange(`${value}${template}`);
+      imageInsert.change(`${value}${template}`);
       return;
     }
 
@@ -80,7 +101,7 @@ export function MarkdownTextarea({
     const end = textarea.selectionEnd;
     const nextValue = `${value.slice(0, start)}${template}${value.slice(end)}`;
 
-    onChange(nextValue);
+    imageInsert.change(nextValue);
 
     requestAnimationFrame(() => {
       textarea.focus();
@@ -129,12 +150,6 @@ export function MarkdownTextarea({
                 label: "斜体",
                 icon: <ItalicIcon />,
                 template: "*斜体*",
-                cursorOffset: 1,
-              },
-              {
-                label: "リンク",
-                icon: <LinkIcon />,
-                template: "[リンク](https://example.com)",
                 cursorOffset: 1,
               },
               {
@@ -189,6 +204,14 @@ export function MarkdownTextarea({
             ]}
             onSelect={insertTemplate}
           />
+          {mode === "edit" ? (
+            <LinkInsertPopover
+              editor={() => textareaRef.current}
+              onChange={({ value }) => imageInsert.change(value)}
+              disabled={disabled}
+            />
+          ) : null}
+          {mode === "edit" ? imageInsert.control : null}
         </div>
         <div className="flex gap-2">
           <Button
@@ -212,21 +235,26 @@ export function MarkdownTextarea({
         </div>
       </div>
       {mode === "edit" ? (
-        <Textarea
-          ref={textareaRef}
-          id={id}
-          disabled={disabled}
-          value={value}
-          placeholder={placeholder}
-          className="min-h-48 font-mono"
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <>
+          <Textarea
+            {...imageInsert.editorProps}
+            ref={textareaRef}
+            id={id}
+            disabled={disabled}
+            value={value}
+            placeholder={placeholder}
+            className="min-h-48 font-mono"
+            onChange={(event) => imageInsert.change(event.target.value)}
+          />
+          <DraftLinkPreview value={value} />
+        </>
       ) : (
         <MarkdownPreview
           value={value}
-          onChange={disabled ? undefined : onChange}
+          onChange={disabled ? undefined : imageInsert.change}
         />
       )}
+      {imageInsert.status}
     </fieldset>
   );
 }
@@ -280,15 +308,19 @@ function MarkdownToolbarMenu({
 type MarkdownPreviewProps = {
   value: string;
   onChange?: (value: string) => void;
+  taskListBusy?: boolean;
   emptyMessage?: string;
   className?: string;
   highlightQuotes?: string[];
   inert?: boolean;
+  liveLinks?: boolean;
+  quoteSourcePositions?: boolean;
 };
 
 const MarkdownContext = createContext<{
   value: string;
   onChange?: (value: string) => void;
+  taskListBusy?: boolean;
   highlightQuotes: string[];
   inert: boolean;
 }>({ value: "", highlightQuotes: [], inert: false });
@@ -298,7 +330,7 @@ function MarkdownTaskCheckbox({
   checked,
   node,
 }: ComponentProps<"input"> & ExtraProps) {
-  const { value, onChange, inert } = useContext(MarkdownContext);
+  const { value, onChange, taskListBusy, inert } = useContext(MarkdownContext);
   const offset = node?.properties["data-task-offset"];
   const label = String(node?.properties["data-task-label"] ?? "チェック項目");
   const editable = !inert && Boolean(onChange) && typeof offset === "number";
@@ -308,11 +340,18 @@ function MarkdownTaskCheckbox({
       checked={Boolean(checked)}
       data-task-offset={offset}
       disabled={!editable}
+      aria-disabled={editable && taskListBusy ? true : undefined}
       aria-label={editable ? label : `${label}（閲覧専用）`}
       title={editable ? undefined : "閲覧用の本文は変更できません。"}
-      className="mr-1 align-middle"
+      className={cn(
+        "mr-1 align-middle",
+        editable && (taskListBusy ? "cursor-wait" : "cursor-pointer"),
+      )}
+      onClick={(event) => {
+        if (taskListBusy) event.preventDefault();
+      }}
       onChange={(event) => {
-        if (editable && typeof offset === "number")
+        if (editable && !taskListBusy && typeof offset === "number")
           onChange?.(
             setMarkdownTaskChecked(value, offset, event.target.checked),
           );
@@ -358,10 +397,13 @@ function MarkdownBlockquote({ children }: { children?: ReactNode }) {
 export function MarkdownPreview({
   value,
   onChange,
+  taskListBusy,
   emptyMessage = "プレビューする本文がありません。",
   className,
   highlightQuotes = [],
   inert = false,
+  liveLinks = true,
+  quoteSourcePositions = false,
 }: MarkdownPreviewProps) {
   if (!value.trim()) {
     return (
@@ -384,13 +426,70 @@ export function MarkdownPreview({
       )}
     >
       <MarkdownContext.Provider
-        value={{ value, onChange, highlightQuotes, inert }}
+        value={{ value, onChange, taskListBusy, highlightQuotes, inert }}
       >
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
-          rehypePlugins={[[rehypeMarkdownTaskPositions, { value }]]}
+          rehypePlugins={
+            quoteSourcePositions
+              ? [
+                  [rehypeMarkdownTaskPositions, { value }],
+                  [rehypeQuoteSourcePositions, value],
+                ]
+              : [[rehypeMarkdownTaskPositions, { value }]]
+          }
           components={{
             input: MarkdownTaskCheckbox,
+            a: ({ href, children, title, node }) => {
+              if (inert)
+                return (
+                  <span>
+                    {children}
+                    {href ? `（${href}）` : ""}
+                  </span>
+                );
+              const destination = href && safeLinkDestination(href);
+              if (!destination)
+                return (
+                  <a
+                    href={href}
+                    title={title}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    {renderHighlightedMarkdownChildren(
+                      children,
+                      highlightQuotes,
+                    )}
+                  </a>
+                );
+              const offset = node?.position?.start.offset;
+              const end = node?.position?.end.offset;
+              const source =
+                offset !== undefined && end !== undefined
+                  ? value.slice(offset, end)
+                  : undefined;
+              const explicit =
+                offset !== undefined
+                  ? value[offset] === "["
+                  : typeof children !== "string" || children !== href;
+              return (
+                <SmartLink
+                  href={destination}
+                  display={linkDisplay(title, explicit)}
+                  live={liveLinks}
+                  source={source}
+                  title={
+                    title === smartLinkAutoTitle || title === smartLinkUrlTitle
+                      ? undefined
+                      : title
+                  }
+                >
+                  {renderHighlightedMarkdownChildren(children, highlightQuotes)}
+                </SmartLink>
+              );
+            },
             h1: ({ children }) => (
               <h1 className="mb-3 mt-1 text-2xl font-semibold leading-tight">
                 {renderHighlightedMarkdownChildren(children, highlightQuotes)}
@@ -422,29 +521,13 @@ export function MarkdownPreview({
               </h6>
             ),
             p: MarkdownParagraph,
-            img: inert
-              ? ({ alt, src }) => (
-                  <span>
-                    画像: {alt}（{typeof src === "string" ? src : ""}）
-                  </span>
-                )
-              : undefined,
-            a: ({ children, href }) =>
-              inert ? (
-                <span>
-                  {children}
-                  {href ? `（${href}）` : ""}
-                </span>
-              ) : (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-4"
-                >
-                  {renderHighlightedMarkdownChildren(children, highlightQuotes)}
-                </a>
-              ),
+            img: ({ alt, src }) => (
+              <MarkdownImage
+                src={typeof src === "string" ? src : undefined}
+                alt={alt}
+                inert={inert}
+              />
+            ),
             strong: ({ children }) => (
               <strong>
                 {renderHighlightedMarkdownChildren(children, highlightQuotes)}

@@ -14,6 +14,7 @@ export type SharedApprovalRequestsSharedPublicationsApprovalRequestsGetParams =
     q?: string;
     status?: SharedApprovalRequestsSharedPublicationsApprovalRequestsGetStatus;
     publication_id?: string | null;
+    participation_id?: string | null;
     cursor?: string | null;
     /**
      * @minimum 1

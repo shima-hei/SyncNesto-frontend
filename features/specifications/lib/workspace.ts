@@ -1,0 +1,54 @@
+export {
+  importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost as importScreenList,
+  designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet as readScreenRows,
+  createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost as createScreenListGroup,
+  duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost as duplicateScreenListRow,
+  designScreenListProjectsProjectIdDesignWorkspaceScreenListGet as readScreenList,
+  designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet as readScreenListMembers,
+  editDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEditsPost as saveScreenListEdits,
+  designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet as listDesignReviewRequests,
+  designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet as listDesignReviewCandidates,
+  createDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsPost as createDesignReviewRequest,
+  decideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsRequestIdDecisionPost as decideDesignReviewRequest,
+  designOverviewProjectsProjectIdDesignWorkspaceOverviewGet as readDesignOverview,
+  designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet as readDesignCollections,
+  createDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPost as createDesignCollection,
+  updateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCollectionIdPatch as updateDesignCollection,
+  designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet as readOpenApiUsage,
+  updateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdPut as updateMemberships,
+  readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet as readMemberships,
+  designDiagramProjectsProjectIdDesignWorkspaceDiagramGet as readDesignDiagram,
+  updateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPut as savePlacements,
+  updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut as saveScreenEdgePlacement,
+  designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet as searchDesignApis,
+  designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet as readDesignApiUses,
+  previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet as previewDesignApiMerge,
+  applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost as applyDesignApiMerge,
+  designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet as readSharedLayoutUses,
+  createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost as createRelatedDesignDraft,
+  previewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPost as previewMockup,
+  designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet as listWireframeParts,
+  readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet as readWireframePart,
+  createDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPost as createWireframePart,
+  updateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdPatch as updateWireframePart,
+  importDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPost as importOpenApi,
+  exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet as exportOpenApi,
+  exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet as exportDdl,
+  readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet as readDesignImpact,
+  updateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdPut as updateDesignImpact,
+} from "@/lib/api/generated/design-workspace/design-workspace";
+
+export const designKey = (projectId: number) =>
+  ["design-workspace", projectId] as const;
+export { screenKinds } from "./screen-kinds";
+
+export function downloadDesign(filename: string, content: string) {
+  const url = URL.createObjectURL(
+    new Blob([content], { type: "application/octet-stream" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

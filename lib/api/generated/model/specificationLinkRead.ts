@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationLinkReadTargetKind } from "./specificationLinkReadTargetKind";
 import type { SpecificationLinkReadTargetType } from "./specificationLinkReadTargetType";
 
 export interface SpecificationLinkRead {
@@ -16,4 +17,5 @@ export interface SpecificationLinkRead {
   id?: number | null;
   title: string;
   container_id?: number | null;
+  target_kind?: SpecificationLinkReadTargetKind;
 }

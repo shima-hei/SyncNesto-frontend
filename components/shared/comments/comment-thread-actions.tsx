@@ -1,26 +1,94 @@
 import {
   CheckIcon,
-  MessageSquareReplyIcon,
+  CornerDownRightIcon,
+  EllipsisIcon,
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import type { ComponentProps } from "react";
+
+export function CommentIconButton({
+  label,
+  children,
+  ...props
+}: ComponentProps<typeof Button> & { label: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          {...props}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function CommentMessageMenu({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          title="コメントの操作"
+          aria-label="コメントの操作"
+        >
+          <EllipsisIcon aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={onEdit}>
+            <PencilIcon />
+            編集
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+            <Trash2Icon />
+            削除
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 type CommentThreadActionsProps<TComment> = {
   comment: TComment;
   isResolved: boolean;
   isStatePending: boolean;
-  resolvePlacement?: "first" | "after-edit";
   reopenLabel?: string;
   canReply?: boolean;
-  canEdit?: boolean;
-  canDelete?: boolean;
   canResolve?: boolean;
   onReply: (comment: TComment) => void;
-  onEdit: (comment: TComment) => void;
-  onDelete: (comment: TComment) => void;
   onResolve: () => void;
   onReopen: () => void;
 };
@@ -29,72 +97,35 @@ export function CommentThreadActions<TComment>({
   comment,
   isResolved,
   isStatePending,
-  resolvePlacement = "after-edit",
   reopenLabel = "再オープン",
   canReply = true,
-  canEdit = true,
-  canDelete = true,
   canResolve = true,
   onReply,
-  onEdit,
-  onDelete,
   onResolve,
   onReopen,
 }: CommentThreadActionsProps<TComment>) {
   const resolveButton = (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
+    <CommentIconButton
+      label={isResolved ? reopenLabel : "解決する"}
       disabled={isStatePending}
       onClick={isResolved ? onReopen : onResolve}
     >
       {isResolved ? (
-        <RotateCcwIcon data-icon="inline-start" />
+        <RotateCcwIcon aria-hidden="true" />
       ) : (
-        <CheckIcon data-icon="inline-start" />
+        <CheckIcon aria-hidden="true" />
       )}
-      {isResolved ? reopenLabel : "解決"}
-    </Button>
+    </CommentIconButton>
   );
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {canResolve && resolvePlacement === "first" ? resolveButton : null}
+    <div className="flex flex-wrap gap-0.5 text-muted-foreground">
       {canReply ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onReply(comment)}
-        >
-          <MessageSquareReplyIcon data-icon="inline-start" />
-          返信
-        </Button>
+        <CommentIconButton label="返信" onClick={() => onReply(comment)}>
+          <CornerDownRightIcon aria-hidden="true" />
+        </CommentIconButton>
       ) : null}
-      {canEdit ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onEdit(comment)}
-        >
-          <PencilIcon data-icon="inline-start" />
-          編集
-        </Button>
-      ) : null}
-      {canResolve && resolvePlacement === "after-edit" ? resolveButton : null}
-      {canDelete ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onDelete(comment)}
-        >
-          <Trash2Icon data-icon="inline-start" />
-          削除
-        </Button>
-      ) : null}
+      {canResolve ? resolveButton : null}
     </div>
   );
 }

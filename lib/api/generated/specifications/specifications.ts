@@ -2887,6 +2887,282 @@ export const useCreateSpecificationCommentProjectsProjectIdSpecificationsSpecifi
       queryClient,
     );
   };
+export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetUrl =
+  (projectId: number, specificationId: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/comments/count`;
+  };
+
+/**
+ * 未解決・解決済みの指摘件数を返す。返信は含めない。
+ * @summary Specification Review Thread Count
+ */
+export const specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet =
+  async (
+    projectId: number,
+    specificationId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<number> => {
+    return apiClient<number>(
+      getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetUrl(
+        projectId,
+        specificationId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryKey =
+  (projectId: number, specificationId: number) => {
+    return [
+      `/projects/${projectId}/specifications/${specificationId}/comments/count`,
+    ] as const;
+  };
+
+export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    specificationId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryKey(
+        projectId,
+        specificationId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+        >
+      >
+    > = ({ signal }) =>
+      specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet(
+        projectId,
+        specificationId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        specificationId !== null &&
+        specificationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type SpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >
+  >;
+export type SpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+export function useSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Specification Review Thread Count
+ */
+
+export function useSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryOptions(
+      projectId,
+      specificationId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getUpdateSpecificationCommentProjectsProjectIdSpecificationsSpecificationIdCommentsCommentIdPatchUrl =
   (projectId: number, specificationId: number, commentId: number) => {
     return `/projects/${projectId}/specifications/${specificationId}/comments/${commentId}`;
