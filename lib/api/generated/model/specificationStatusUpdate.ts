@@ -10,4 +10,5 @@ export interface SpecificationStatusUpdate {
   /** @minimum 1 */
   version: number;
   status: SpecificationStatusUpdateStatus;
+  pending_api_acknowledged?: boolean;
 }

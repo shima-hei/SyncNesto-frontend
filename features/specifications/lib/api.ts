@@ -1,3 +1,5 @@
+import { apiClient } from "@/lib/api/client";
+
 export {
   listSpecificationsProjectsProjectIdSpecificationsGet as listSpecifications,
   readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet as readSpecification,
@@ -16,3 +18,13 @@ export {
   specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet as listRevisions,
   readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet as readRevision,
 } from "@/lib/api/generated/specifications/specifications";
+
+export const readReviewThreadCount = (
+  projectId: number,
+  id: number,
+  signal: AbortSignal,
+) =>
+  apiClient<number>(
+    `/projects/${projectId}/specifications/${id}/comments/count`,
+    { signal },
+  );

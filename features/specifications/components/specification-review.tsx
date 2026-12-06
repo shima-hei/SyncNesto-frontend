@@ -1,6 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CheckIcon, ReplyIcon, RotateCcwIcon } from "lucide-react";
+import { CommentContent } from "@/components/shared/comments/comment-content";
+import {
+  CommentComposeTools,
+  useCommentComposeMedia,
+} from "@/components/shared/comments/comment-compose-media";
+import { CommentIconButton } from "@/components/shared/comments/comment-thread-actions";
 import Link from "next/link";
 import {
   useMutation,
@@ -11,20 +18,29 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import type { SpecificationRead } from "@/lib/api/generated/model";
-import { formatDateTime } from "@/lib/format/date";
+import type {
+  SpecificationCommentRead,
+  SpecificationRead,
+} from "@/lib/api/generated/model";
+import { CommentMessage } from "@/components/shared/comments/comment-message";
+import {
+  CommentComposer,
+  CommentSubmit,
+} from "@/components/shared/comments/comment-composer";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import { listComments, createComment, resolveComment } from "../lib/api";
+import { designKey } from "../lib/workspace";
 import {
   initialValues,
   reviewElementId,
   reviewPathLabel,
   specificationHref,
   specificationKeys,
+  type DesignReviewQuote,
+  type DesignReviewTarget,
 } from "../lib/specification";
 
 export function SpecificationReview({
@@ -34,18 +50,40 @@ export function SpecificationReview({
   target,
   onTarget,
   onNavigate,
+  onHistory,
+  scope,
+  onDirty,
+  showTargetHint = true,
 }: {
   projectId: number;
   row: SpecificationRead;
   canEdit: boolean;
-  target: string | null;
-  onTarget: (path: string | null) => void;
-  onNavigate: (path: string) => void;
+  target: DesignReviewTarget | null;
+  onTarget: (value: DesignReviewTarget | null) => void;
+  onNavigate: (path: string, quote?: DesignReviewQuote) => void;
+  scope?: { path: string; label: string; includePaths?: string[] };
+  onDirty?: (value: boolean) => void;
+  showTargetHint?: boolean;
+  onHistory: (version: number, path: string, quote?: DesignReviewQuote) => void;
 }) {
   const cache = useQueryClient();
   const [body, setBody] = useState("");
+  const [reply, setReply] = useState<SpecificationCommentRead>();
+  const [draftVersion, setDraftVersion] = useState<number>();
+  const changeBody = (value: string) => {
+    if (scope && draftVersion === undefined) setDraftVersion(row.version);
+    setBody(value);
+  };
+  const media = useCommentComposeMedia(projectId, "specification");
   const [showResolved, setShowResolved] = useState(false);
   const key = [...specificationKeys.detail(projectId, row.id), "comments"];
+  const refreshComments = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey: key }),
+      cache.invalidateQueries({
+        queryKey: [...designKey(projectId), "overview"],
+      }),
+    ]);
   const query = useInfiniteQuery({
     queryKey: key,
     initialPageParam: 1,
@@ -56,16 +94,21 @@ export function SpecificationReview({
     retry: false,
   });
   const post = useMutation({
-    mutationFn: () =>
+    mutationFn: (imageIds: string[]) =>
       createComment(projectId, row.id, {
-        field_path: target!,
+        field_path: reply?.field_path ?? target!.path,
+        ...target!.quote,
         body,
-        specification_version: row.version,
+        parent_id: reply?.id,
+        specification_version: draftVersion ?? row.version,
+        image_ids: imageIds.length ? imageIds : undefined,
       }),
     onSuccess: async () => {
       setBody("");
+      setDraftVersion(undefined);
+      setReply(undefined);
       onTarget(null);
-      await cache.invalidateQueries({ queryKey: key });
+      await refreshComments();
       toast.success("指摘を追加しました。");
     },
     onError: () =>
@@ -83,14 +126,27 @@ export function SpecificationReview({
       version: number;
       is_resolved: boolean;
     }) => resolveComment(projectId, row.id, id, { version, is_resolved }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+    onSuccess: refreshComments,
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
       void cache.invalidateQueries({ queryKey: key });
     },
   });
-  const comments = query.data?.pages.flatMap((page) => page) ?? [];
-  const unresolved = comments.filter((item) => !item.is_resolved);
+  const dirty = Boolean(
+    body.trim() || media.images.length || post.isPending || media.sending,
+  );
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
+  const comments = (query.data?.pages.flatMap((page) => page) ?? []).filter(
+    (comment) =>
+      !scope ||
+      comment.field_path === scope.path ||
+      scope.includePaths?.includes(comment.field_path),
+  );
+  const roots = comments.filter((item) => !item.parent_id);
+  const unresolved = roots.filter((item) => !item.is_resolved);
   const values = initialValues(row.kind, row);
   return (
     <section
@@ -103,49 +159,107 @@ export function SpecificationReview({
           {query.isPending
             ? "指摘の状況を読み込み中。"
             : `${query.hasNextPage ? "読み込み済みの" : ""}未解決 ${unresolved.length}件。`}
-          内容の「指摘」から対象を選び、1件ずつ投稿します。
+          {!scope &&
+            showTargetHint &&
+            "内容の「指摘」から対象を選び、1件ずつ投稿します。"}
         </p>
       </div>
       {canEdit && target && (
         <form
           className="flex flex-col gap-3 border-b pb-4"
+          {...media.formEvents}
           onSubmit={(event) => {
             event.preventDefault();
-            post.mutate();
+            if (!body.trim() || post.isPending) return;
+            void media
+              .send(async (ids) => {
+                await post.mutateAsync(ids);
+              })
+              .catch(() => undefined);
           }}
         >
           <p className="text-sm font-medium">
-            指摘先: {reviewPathLabel(values, target)}
+            {scope
+              ? `${scope.label} · 版 ${draftVersion ?? row.version}`
+              : `指摘先: ${reviewPathLabel(values, target.path)}`}
           </p>
-          <Field>
-            <FieldLabel htmlFor="specification-comment-body">
-              確認したこと・修正してほしいこと
-            </FieldLabel>
-            <Textarea
-              id="specification-comment-body"
-              name="comment"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              required
-              maxLength={5000}
-              rows={4}
-              placeholder="例: 入力エラー時に、どの項目を直せばよいか分かる表示を追加してください…"
-              disabled={post.isPending}
-            />
-          </Field>
-          <FormApiError error={post.error} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={post.isPending}>
-              {post.isPending ? "投稿中…" : "指摘を投稿"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onTarget(null)}
+          {target.quote && (
+            <pre
+              className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted p-2 text-xs"
+              aria-label="指摘するコード"
             >
-              取消
-            </Button>
-          </div>
+              {target.quote.quote}
+            </pre>
+          )}
+          <CommentComposer>
+            <div className="flex flex-col gap-2">
+              <Field>
+                <FieldLabel htmlFor="specification-comment-body">
+                  {reply
+                    ? `${reply.author_name}さんへの返信`
+                    : "確認したこと・修正してほしいこと"}
+                </FieldLabel>
+                <Textarea
+                  id="specification-comment-body"
+                  name="comment"
+                  value={body}
+                  onChange={(event) => changeBody(event.target.value)}
+                  required
+                  className="max-h-32 resize-none overflow-y-auto"
+                  maxLength={5000}
+                  rows={2}
+                  placeholder="例: 入力エラー時に、どの項目を直せばよいか分かる表示を追加してください…"
+                  disabled={post.isPending || media.sending}
+                />
+              </Field>
+              <FormApiError error={post.error} />
+              {scope &&
+                post.error &&
+                draftVersion !== undefined &&
+                draftVersion !== row.version && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDraftVersion(row.version)}
+                  >
+                    最新の版を投稿先にする
+                  </Button>
+                )}
+              <CommentComposeTools
+                media={media}
+                body={body}
+                editor={() =>
+                  document.getElementById(
+                    "specification-comment-body",
+                  ) as HTMLTextAreaElement | null
+                }
+                onLinkChange={({ value }) => changeBody(value)}
+              >
+                <CommentSubmit
+                  body={body}
+                  pending={post.isPending || media.sending}
+                  onCancel={() => {
+                    if (
+                      scope &&
+                      dirty &&
+                      !window.confirm("入力中の指摘を取り消しますか？")
+                    )
+                      return;
+                    if (scope) {
+                      setBody("");
+                      setDraftVersion(undefined);
+                      setReply(undefined);
+                      media.images.forEach(media.remove);
+                    }
+                    onTarget(null);
+                  }}
+                >
+                  {reply ? "返信を投稿" : "指摘を投稿"}
+                </CommentSubmit>
+              </CommentComposeTools>
+            </div>
+          </CommentComposer>
         </form>
       )}
       <Button
@@ -158,7 +272,7 @@ export function SpecificationReview({
       >
         {showResolved
           ? "未解決だけ表示"
-          : `解決済みも表示（${comments.length - unresolved.length}件）`}
+          : `解決済みも表示（${roots.length - unresolved.length}件）`}
       </Button>
       {query.error ? (
         <DataLoadError
@@ -168,83 +282,170 @@ export function SpecificationReview({
         />
       ) : query.isPending ? (
         <p role="status">指摘を読み込み中…</p>
-      ) : !(showResolved ? comments : unresolved).length ? (
+      ) : !(showResolved ? roots : unresolved).length ? (
         <p className="text-sm text-muted-foreground">
           {showResolved
             ? "指摘はまだありません。"
             : "未解決の指摘はありません。"}
         </p>
       ) : (
-        (showResolved ? comments : unresolved).map((comment) => (
-          <article
-            key={comment.id}
-            className="flex min-w-0 flex-col gap-2 border-b pb-4"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={comment.is_resolved ? "secondary" : "outline"}>
-                {comment.is_resolved ? "解決済み" : "未解決"}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {comment.author_name}・版 {comment.specification_version}・
-                {formatDateTime(comment.created_at)}
-              </span>
-            </div>
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto justify-start whitespace-normal p-0 text-left"
-              onClick={() => onNavigate(comment.field_path)}
+        (showResolved ? roots : unresolved).map((comment) => (
+          <div key={comment.id} className="min-w-0 border-b py-3">
+            <CommentMessage
+              author={comment.author_name}
+              avatarUrl={comment.author_avatar_url}
+              images={comment.images}
+              createdAt={comment.created_at}
+              resolved={comment.is_resolved}
             >
-              {reviewPathLabel(values, comment.field_path)}
-            </Button>
-            <p className="whitespace-pre-wrap break-words text-sm">
-              {comment.body}
-            </p>
-            {comment.anchor_changed && (
-              <Alert>
-                <AlertTitle>指摘後に対象が変わっています</AlertTitle>
-                <AlertDescription>
-                  現在の内容と指摘を照らし合わせて、対応を確認してください。
-                  {comment.field_snapshot && (
-                    <details>
-                      <summary className="cursor-pointer">
-                        指摘時の内容（先頭800文字）
-                      </summary>
-                      <p className="mt-2 whitespace-pre-wrap break-words text-xs">
-                        {comment.field_snapshot}
-                      </p>
-                    </details>
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-            {canEdit && (
-              <div className="flex flex-wrap gap-2">
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`${specificationHref(projectId, row.id)}/edit?focus=${encodeURIComponent(comment.field_path)}`}
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto justify-start whitespace-normal p-0 text-left"
+                onClick={() =>
+                  onNavigate(
+                    comment.field_path,
+                    comment.quote_start != null
+                      ? {
+                          quote: comment.field_snapshot,
+                          quote_start: comment.quote_start,
+                        }
+                      : undefined,
+                  )
+                }
+              >
+                {scope?.path === comment.field_path
+                  ? scope.label
+                  : reviewPathLabel(values, comment.field_path)}
+              </Button>
+              {comment.quote_start != null && (
+                <div className="space-y-1">
+                  <pre
+                    className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted p-2 text-xs"
+                    aria-label="指摘したコード"
                   >
-                    この箇所を修正
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={resolve.isPending}
-                  onClick={() =>
-                    resolve.mutate({
-                      id: comment.id,
-                      version: comment.version,
-                      is_resolved: !comment.is_resolved,
-                    })
-                  }
-                >
-                  {comment.is_resolved ? "再オープン" : "対応を確認して解決"}
-                </Button>
-              </div>
-            )}
-          </article>
+                    {comment.field_snapshot}
+                  </pre>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="px-0"
+                onClick={() =>
+                  onHistory(
+                    comment.specification_version,
+                    comment.field_path,
+                    comment.quote_start == null
+                      ? undefined
+                      : {
+                          quote: comment.field_snapshot,
+                          quote_start: comment.quote_start,
+                        },
+                  )
+                }
+              >
+                指摘時の版 {comment.specification_version}
+              </Button>
+              <p className="whitespace-pre-wrap break-words text-sm">
+                <CommentContent body={comment.body} />
+              </p>
+              {comment.anchor_changed && (
+                <Alert>
+                  <AlertTitle>指摘後に対象が変わっています</AlertTitle>
+                  <AlertDescription>
+                    現在の内容と指摘を照らし合わせて、対応を確認してください。
+                    {comment.quote_start == null && comment.field_snapshot && (
+                      <details>
+                        <summary className="cursor-pointer">
+                          指摘時の内容（先頭800文字）
+                        </summary>
+                        <p className="mt-2 whitespace-pre-wrap break-words text-xs">
+                          {comment.field_snapshot}
+                        </p>
+                      </details>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {canEdit && (
+                <div className="flex flex-wrap gap-2">
+                  {!scope && (
+                    <Button asChild size="sm" variant="outline">
+                      <Link
+                        href={`${specificationHref(projectId, row.id)}/edit?focus=${encodeURIComponent(comment.field_path)}`}
+                      >
+                        この箇所を修正
+                      </Link>
+                    </Button>
+                  )}
+                  {scope && (
+                    <CommentIconButton
+                      label="この指摘に返信"
+                      disabled={post.isPending || media.sending}
+                      onClick={() => {
+                        if (
+                          dirty &&
+                          !window.confirm(
+                            "入力中の指摘を取り消して返信しますか？",
+                          )
+                        )
+                          return;
+                        setBody("");
+                        setDraftVersion(row.version);
+                        media.images.forEach(media.remove);
+                        setReply(comment);
+                        document
+                          .getElementById("specification-comment-body")
+                          ?.focus();
+                      }}
+                    >
+                      <ReplyIcon aria-hidden="true" />
+                    </CommentIconButton>
+                  )}
+                  <CommentIconButton
+                    label={
+                      comment.is_resolved ? "再オープン" : "対応を確認して解決"
+                    }
+                    disabled={resolve.isPending}
+                    onClick={() =>
+                      resolve.mutate({
+                        id: comment.id,
+                        version: comment.version,
+                        is_resolved: !comment.is_resolved,
+                      })
+                    }
+                  >
+                    {comment.is_resolved ? (
+                      <RotateCcwIcon aria-hidden="true" />
+                    ) : (
+                      <CheckIcon aria-hidden="true" />
+                    )}
+                  </CommentIconButton>
+                </div>
+              )}
+            </CommentMessage>
+            {comments
+              .filter((item) => item.parent_id === comment.id)
+              .slice()
+              .reverse()
+              .map((item) => (
+                <div key={item.id} className="ms-3 mt-2 border-s ps-2">
+                  <CommentMessage
+                    author={item.author_name}
+                    avatarUrl={item.author_avatar_url}
+                    images={item.images}
+                    createdAt={item.created_at}
+                    reply
+                  >
+                    <p className="whitespace-pre-wrap text-sm wrap-anywhere">
+                      <CommentContent body={item.body} />
+                    </p>
+                  </CommentMessage>
+                </div>
+              ))}
+          </div>
         ))
       )}
       <span id={reviewElementId("review")} className="sr-only" />

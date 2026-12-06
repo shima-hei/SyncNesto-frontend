@@ -18,6 +18,7 @@ export type ListOpenIssuesProjectsProjectIdOpenIssuesGetParams = {
   document_id?: number | null;
   q?: string | null;
   status?: string | null;
+  resolved?: boolean | null;
   assignee_id?: number | null;
   due_date_from?: string | null;
   due_date_to?: string | null;

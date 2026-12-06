@@ -20,8 +20,10 @@ import type {
 import type {
   HTTPValidationError,
   HomeProjectsRead,
+  HomeRequirementWorkRead,
   HomeTasksRead,
   ReadHomeProjectsHomeProjectsGetParams,
+  ReadHomeRequirementWorkHomeRequirementWorkGetParams,
   ReadHomeTasksHomeTasksGetParams,
 } from "../model";
 
@@ -47,6 +49,229 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getReadHomeRequirementWorkHomeRequirementWorkGetUrl = (
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/home/requirement-work?${stringifiedParams}`
+    : `/home/requirement-work`;
+};
+
+/**
+ * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
+ * @summary Read Home Requirement Work
+ */
+export const readHomeRequirementWorkHomeRequirementWorkGet = async (
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<HomeRequirementWorkRead> => {
+  return apiClient<HomeRequirementWorkRead>(
+    getReadHomeRequirementWorkHomeRequirementWorkGetUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getReadHomeRequirementWorkHomeRequirementWorkGetQueryKey = (
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+) => {
+  return [`/home/requirement-work`, ...(params ? [params] : [])] as const;
+};
+
+export const getReadHomeRequirementWorkHomeRequirementWorkGetQueryOptions = <
+  TData = Awaited<
+    ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getReadHomeRequirementWorkHomeRequirementWorkGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>
+  > = ({ signal }) =>
+    readHomeRequirementWorkHomeRequirementWorkGet(params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ReadHomeRequirementWorkHomeRequirementWorkGetQueryResult =
+  NonNullable<
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>
+  >;
+export type ReadHomeRequirementWorkHomeRequirementWorkGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+export function useReadHomeRequirementWorkHomeRequirementWorkGet<
+  TData = Awaited<
+    ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useReadHomeRequirementWorkHomeRequirementWorkGet<
+  TData = Awaited<
+    ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+          >,
+          TError,
+          Awaited<
+            ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useReadHomeRequirementWorkHomeRequirementWorkGet<
+  TData = Awaited<
+    ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Read Home Requirement Work
+ */
+
+export function useReadHomeRequirementWorkHomeRequirementWorkGet<
+  TData = Awaited<
+    ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getReadHomeRequirementWorkHomeRequirementWorkGetQueryOptions(
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getReadHomeTasksHomeTasksGetUrl = (
   params?: ReadHomeTasksHomeTasksGetParams,

@@ -1,13 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import {
+  CommentComposeTools,
+  useCommentComposeMedia,
+} from "@/components/shared/comments/comment-compose-media";
 import { CommentContent } from "@/components/shared/comments/comment-content";
 import { MentionTextarea } from "@/components/shared/comments/mention-textarea";
-import type { Mention } from "@/lib/comments/mentions";
-import { CommentThreadActions } from "@/components/shared/comments/comment-thread-actions";
+import { reconcileMentions, type Mention } from "@/lib/comments/mentions";
+import {
+  CommentMessageMenu,
+  CommentThreadActions,
+} from "@/components/shared/comments/comment-thread-actions";
+import {
+  CommentComposer as CommentComposerLayout,
+  CommentSubmit,
+} from "@/components/shared/comments/comment-composer";
+import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -67,6 +79,7 @@ function CommentComposer({
   projectId,
   initialMentions = [],
   initial = "",
+  allowImages = true,
   label,
   onSubmit,
   onClose,
@@ -74,54 +87,78 @@ function CommentComposer({
   projectId: number;
   initialMentions?: Mention[];
   initial?: string;
+  allowImages?: boolean;
   label: string;
-  onSubmit: (body: string, mentions: Mention[]) => Promise<boolean>;
+  onSubmit: (
+    body: string,
+    mentions: Mention[],
+    imageIds: string[],
+  ) => Promise<boolean>;
   onClose?: () => void;
 }) {
+  const bodyId = useId();
   const [body, setBody] = useState(initial);
   const [mentions, setMentions] = useState(initialMentions);
-  const [busy, setBusy] = useState(false);
+  const media = useCommentComposeMedia(
+    projectId,
+    allowImages ? "test_design" : undefined,
+  );
   return (
     <form
       className="flex flex-col gap-2"
+      {...media.formEvents}
       onSubmit={async (event) => {
         event.preventDefault();
         if (!body.trim()) return;
-        setBusy(true);
-        try {
-          if (await onSubmit(body, mentions)) {
-            setBody("");
-            setMentions([]);
-            onClose?.();
-          }
-        } finally {
-          setBusy(false);
+        if (await media.send((ids) => onSubmit(body, mentions, ids))) {
+          setBody("");
+          setMentions([]);
+          onClose?.();
         }
       }}
     >
-      <label className="block text-sm font-medium">{label}</label>
-      <MentionTextarea
-        projectId={projectId}
-        permission="test_plan:read"
-        mentions={mentions}
-        className="min-h-20 w-full rounded-md border p-2 text-sm"
-        maxLength={20000}
-        value={body}
-        onChange={(body, mentions) => {
-          setBody(body);
-          setMentions(mentions);
-        }}
-      />
-      <div className="flex gap-2">
-        <Button size="sm" type="submit" disabled={busy || !body.trim()}>
-          投稿
-        </Button>
-        {onClose && (
-          <Button size="sm" type="button" variant="outline" onClick={onClose}>
-            キャンセル
-          </Button>
-        )}
-      </div>
+      <CommentComposerLayout>
+        <div className="flex flex-col gap-2">
+          <MentionTextarea
+            id={bodyId}
+            projectId={projectId}
+            permission="test_plan:read"
+            aria-label={label}
+            placeholder="コメントを入力…"
+            mentions={mentions}
+            className="min-h-12 max-h-32 resize-none overflow-y-auto"
+            rows={2}
+            maxLength={20000}
+            disabled={media.sending}
+            value={body}
+            onChange={(body, mentions) => {
+              setBody(body);
+              setMentions(mentions);
+            }}
+          />
+          <CommentComposeTools
+            media={media}
+            body={body}
+            editor={() =>
+              document.getElementById(bodyId) as HTMLTextAreaElement | null
+            }
+            onLinkChange={({ value, start, end }) => {
+              setMentions((current) =>
+                reconcileMentions(body, value, current, { start, end }),
+              );
+              setBody(value);
+            }}
+          >
+            <CommentSubmit
+              pending={media.sending}
+              body={body}
+              onCancel={onClose}
+            >
+              {label}
+            </CommentSubmit>
+          </CommentComposeTools>
+        </div>
+      </CommentComposerLayout>
     </form>
   );
 }
@@ -314,12 +351,13 @@ export function DesignCommentsPanel({
           projectId={projectId}
           key={targetKey(currentTarget)}
           label="選択した対象にコメント"
-          onSubmit={(body, mentions) =>
+          onSubmit={(body, mentions, imageIds) =>
             mutate(() =>
               createComment(projectId, designId, {
                 ...currentTarget,
                 body,
                 mentions,
+                image_ids: imageIds.length ? imageIds : undefined,
               }),
             )
           }
@@ -335,15 +373,39 @@ export function DesignCommentsPanel({
         canEditComment={canEdit}
         canReplyComment={(comment) => !comment.deleted_at}
         renderCommentBody={({ comment, onEdit, onReply }) => (
-          <div className="space-y-2 text-sm">
-            <p className="text-xs text-muted-foreground">
-              {comment.author_name ?? `投稿者 ${comment.author_id}`} ·{" "}
-              {formatDateTime(comment.created_at)} ·{" "}
-              {comment.is_resolved ? "解決済み" : "未解決"}
-            </p>
+          <CommentMessage
+            images={comment.images}
+            author={comment.author_name}
+            avatarUrl={comment.author_avatar_url}
+            createdAt={comment.created_at}
+            reply={Boolean(comment.parent_comment_id)}
+            resolved={comment.is_resolved}
+            menu={
+              canEdit(comment) && !disabled && !comment.deleted_at ? (
+                <CommentMessageMenu
+                  onEdit={() => onEdit(comment)}
+                  onDelete={() =>
+                    confirm({
+                      title: "コメントを削除しますか？",
+                      description:
+                        "返信と変更履歴は保持し、本文を非表示にします。",
+                      confirmLabel: "削除",
+                      destructive: true,
+                      onConfirm: () =>
+                        void mutate(() =>
+                          deleteComment(projectId, designId, comment.id, {
+                            version: comment.version,
+                          }),
+                        ),
+                    })
+                  }
+                />
+              ) : null
+            }
+          >
             <button
               type="button"
-              className="rounded border px-2 py-1 text-left text-xs hover:bg-muted"
+              className="self-start border-s-2 ps-2 text-start text-xs text-muted-foreground hover:underline"
               onClick={() =>
                 onSelectTarget?.(
                   {
@@ -359,12 +421,11 @@ export function DesignCommentsPanel({
             >
               {resolveTargetLabel?.(comment) ??
                 targetDisplayLabel(comment, customFieldLabels, itemCodes)}{" "}
-              ·{" "}
               {comment.target_status === "missing"
-                ? "対象削除済み"
+                ? "（対象削除済み）"
                 : comment.target_status === "changed"
-                  ? "対象に変更あり"
-                  : "現在の対象"}
+                  ? "（対象に変更あり）"
+                  : null}
             </button>
             <p className="whitespace-pre-wrap break-words">
               <CommentContent body={comment.body} mentions={comment.mentions} />
@@ -379,25 +440,8 @@ export function DesignCommentsPanel({
                 comment={comment}
                 isResolved={comment.is_resolved}
                 isStatePending={busy}
-                canEdit={canEdit(comment)}
-                canDelete={canEdit(comment)}
+                canResolve={!comment.parent_comment_id}
                 onReply={onReply}
-                onEdit={onEdit}
-                onDelete={() =>
-                  confirm({
-                    title: "コメントを削除しますか？",
-                    description:
-                      "返信と変更履歴は保持し、本文を非表示にします。",
-                    confirmLabel: "削除",
-                    destructive: true,
-                    onConfirm: () =>
-                      void mutate(() =>
-                        deleteComment(projectId, designId, comment.id, {
-                          version: comment.version,
-                        }),
-                      ),
-                  })
-                }
                 onResolve={() =>
                   void mutate(() =>
                     updateComment(projectId, designId, comment.id, {
@@ -416,11 +460,12 @@ export function DesignCommentsPanel({
                 }
               />
             )}
-          </div>
+          </CommentMessage>
         )}
         renderEditForm={({ comment, onClose }) => (
           <CommentComposer
             projectId={projectId}
+            allowImages={false}
             initial={comment.body}
             initialMentions={comment.mentions}
             label="コメントを編集"
@@ -441,7 +486,7 @@ export function DesignCommentsPanel({
             projectId={projectId}
             label="返信"
             onClose={onClose}
-            onSubmit={(body, mentions) =>
+            onSubmit={(body, mentions, imageIds) =>
               mutate(() =>
                 createComment(projectId, designId, {
                   target_type:
@@ -451,6 +496,7 @@ export function DesignCommentsPanel({
                   parent_comment_id: comment.id,
                   body,
                   mentions,
+                  image_ids: imageIds.length ? imageIds : undefined,
                 }),
               )
             }

@@ -17,6 +17,7 @@ export interface ProjectRead {
   end_date?: string | null;
   id: number;
   version: number;
+  requirement_review_required?: boolean;
   created_by?: number | null;
   updated_by?: number | null;
   created_at: string;

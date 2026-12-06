@@ -17,6 +17,7 @@ export type ListRequirementsProjectsProjectIdRequirementsGetParams = {
   page_size?: number;
   document_id?: number | null;
   section_id?: number | null;
+  unclassified?: boolean;
   q?: string | null;
   status?: string | null;
   requirement_type?: string | null;

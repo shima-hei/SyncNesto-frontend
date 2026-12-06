@@ -18,4 +18,5 @@ export type SharedPublicationsSharedPublicationsGetParams = {
    * @maximum 100
    */
   page_size?: number;
+  participation_id?: string | null;
 };
