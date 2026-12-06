@@ -79,20 +79,35 @@ try {
   assert.notEqual(first, second, "nonceをリクエスト間で再利用しない");
   assert.notEqual(second, "attacker-controlled", "外部nonceを信用しない");
   for (const path of [
-    "/api/shared/publications",
-    "/api/shared/publications/11111111-1111-1111-1111-111111111111/nodes",
-    "/api/projects/1/artifact-publications",
-    "/api/projects/1/guest-participations",
-    "/api/projects/1/objectives",
-    "/api/projects/1/objectives/events",
-    "/api/projects/1/requirement-trace",
-    "/api/projects/1/requirement-trace/1",
-    "/api/projects/1/requirement-agreements?requirement_ids=1",
+    "/shared/publications",
+    "/shared/publications/11111111-1111-1111-1111-111111111111/nodes",
+    "/shared/projects",
+    "/projects/1/artifact-publications",
+    "/projects/1/guest-participations",
+    "/projects/1/guest-requirement-reviews",
+    "/projects/1/objectives",
+    "/projects/1/objectives/events",
+    "/projects/1/requirement-trace",
+    "/projects/1/requirement-trace/1",
+    "/projects/1/requirement-agreements?requirement_ids=1",
+    "/projects/1/requirement-workflow",
+    "/projects/1/requirement-documents/1/formal-approval-requests",
   ]) {
-    const response = await fetch(`${origin}${path}`);
-    assert.equal(response.status, 503);
-    assert.equal(response.headers.get("cache-control"), "private, no-store");
-    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    for (const prefix of ["/api", "/api/v1"]) {
+      const requestPath = prefix + path;
+      const response = await fetch(origin + requestPath);
+      assert.equal(response.status, 503, requestPath);
+      assert.equal(
+        response.headers.get("cache-control"),
+        "private, no-store",
+        requestPath,
+      );
+      assert.equal(
+        response.headers.get("referrer-policy"),
+        "no-referrer",
+        requestPath,
+      );
+    }
   }
   console.log(
     "Production CSP: SSR・テーマのnonce、偽装拒否、キャッシュ制限を確認",
