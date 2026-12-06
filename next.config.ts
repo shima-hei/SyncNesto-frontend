@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
         "/api/projects/:projectId/objectives/:path*",
         "/api/projects/:projectId/requirement-trace/:path*",
         "/api/projects/:projectId/requirement-agreements/:path*",
+        "/api/projects/:projectId/requirement-workflow/:path*",
+        "/api/projects/:projectId/requirement-documents/:documentId/review-requests/:path*",
+        "/api/projects/:projectId/requirement-documents/:documentId/formal-approval-requests/:path*",
+        "/api/projects/:projectId/requirement-documents/:documentId/formal-approval-baseline/:path*",
         "/api/projects/:projectId/requirement-verification-plans/:path*",
         "/projects/joined/:projectId/requirement-verifications/:path*",
         "/api/projects/:projectId/fixed-approvals/:approvalId/next-actions",
@@ -35,6 +39,9 @@ const nextConfig: NextConfig = {
         "/api/projects/:projectId/artifact-publications/:path*",
         "/api/projects/:projectId/guest-participations/:path*",
         "/api/projects/:projectId/guest-profile/:path*",
+        "/api/projects/:projectId/guest-fixed-approvals/:path*",
+        "/api/projects/:projectId/guest-requirement-reviews/:path*",
+        "/api/projects/:projectId/guest-requirement-approvals/:path*",
       ].flatMap((source) => {
         const sources = source.startsWith("/api/")
           ? [source, source.replace("/api/", "/api/v1/")]
