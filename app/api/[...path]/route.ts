@@ -11,6 +11,7 @@ const ALLOWED_PREFIXES = [
   "/shared/notifications",
   "/shared/publications",
   "/guest-invitations",
+  "/body-images",
   "/demo",
   "/auth",
   "/tenants",
