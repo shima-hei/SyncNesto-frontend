@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
@@ -50,11 +56,24 @@ function readReceipt(raw: string | null): GanttPlanningChange[] | undefined {
   }
 }
 
-export function useGanttBatchPlanning(projectId: number, scope: string | null) {
+export function useGanttBatchPlanning(
+  projectId: number,
+  scope: string | null,
+  persistAcrossReload: boolean,
+) {
   const cache = useQueryClient();
   const inFlight = useRef(false);
   const [isPending, setPending] = useState(false);
-  const key = scope ? `syncnesto:gantt-receipt:${scope}` : null;
+  const activeScope = useRef(scope);
+  useLayoutEffect(() => {
+    activeScope.current = scope;
+    return () => {
+      activeScope.current = null;
+    };
+  }, [scope]);
+  const isActive = () => scope !== null && activeScope.current === scope;
+  const key =
+    scope && persistAcrossReload ? `syncnesto:gantt-receipt:${scope}` : null;
   const snapshot = useCallback(() => {
     if (!key) return null;
     try {
@@ -65,13 +84,14 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
   }, [key]);
   const receipt = useSyncExternalStore(subscribe, snapshot, () => null);
   const [unknown, setUnknown] = useState<{
-    key: string | null;
+    scope: string | null;
     rows: GanttPlanningChange[];
     onSaved: (tasks: TaskRead[]) => void;
   }>();
-  const remembered = unknown?.key === key ? unknown : undefined;
+  const remembered = unknown?.scope === scope ? unknown : undefined;
   const unconfirmed = remembered?.rows ?? readReceipt(receipt);
-  const isBlocked = () => inFlight.current || Boolean(unconfirmed);
+  const isBlocked = () =>
+    !isActive() || inFlight.current || Boolean(unconfirmed);
   const storeReceipt = (rows?: GanttPlanningChange[]) => {
     if (!key) return;
     try {
@@ -115,6 +135,7 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
         )
       );
     });
+    if (!isActive()) return;
     confirmed.forEach((task) => setTaskDetailCache(cache, task.id, task));
     await invalidateTaskProjectSurfaces(cache, projectId, {
       includeBoard: true,
@@ -127,10 +148,12 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
     inFlight.current = true;
     setPending(true);
     try {
-      return await previewPlanningBatchProjectsProjectIdGanttPlanningPreviewPost(
-        projectId,
-        { rows },
-      );
+      const response =
+        await previewPlanningBatchProjectsProjectIdGanttPlanningPreviewPost(
+          projectId,
+          { rows },
+        );
+      if (isActive()) return response;
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -155,6 +178,8 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
           projectId,
           { rows, preview: confirmation },
         );
+      storeReceipt();
+      if (!isActive()) return false;
       saved.forEach((task) => setTaskDetailCache(cache, task.id, task));
       void syncGanttAfterPlanningSave(cache, projectId, before, saved);
       void invalidateTaskProjectSurfaces(cache, projectId, {
@@ -162,14 +187,15 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
         includePhaseList: false,
         refreshGantt: false,
       });
-      storeReceipt();
       onSaved(saved);
       toast.success(`${saved.length}行の計画を保存しました。`);
       return true;
     } catch (error) {
       if (mutationFailure(error) === "unknown") {
-        setUnknown({ key, rows, onSaved });
-        toast.error("保存結果が不明です。現在値を確認してください。");
+        if (isActive()) {
+          setUnknown({ scope, rows, onSaved });
+          toast.error("保存結果が不明です。現在値を確認してください。");
+        }
       } else {
         storeReceipt();
         toast.error(getApiErrorMessage(error));
@@ -187,6 +213,7 @@ export function useGanttBatchPlanning(projectId: number, scope: string | null) {
     setPending(true);
     try {
       const result = await reconcile(unconfirmed);
+      if (!result || !isActive()) return false;
       if (result.matched) {
         remembered?.onSaved(result.confirmed);
         toast.info("現在値は送信した内容と一致しています。");

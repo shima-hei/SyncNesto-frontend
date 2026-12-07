@@ -125,6 +125,7 @@ export function useTableGrid<
       "data-grid-row": id,
       "data-grid-column": column,
       "data-grid-selected": selected ? "true" : undefined,
+      "aria-selected": selected || undefined,
       tabIndex: active?.id === id && active.column === column ? 0 : -1,
       onFocus: (event: React.FocusEvent<HTMLElement>) => {
         if (

@@ -128,7 +128,11 @@ export function useTaskPlanning(projectId: number) {
   const session = user ? getDraftSession(user.id) : null;
   const scope = getPlanningDraftScope(projectId);
   const key = `${session}:${scope}`;
-  const batch = useGanttBatchPlanning(projectId, session ? key : null);
+  const batch = useGanttBatchPlanning(
+    projectId,
+    session ? key : null,
+    !user?.demo,
+  );
   const [state, setState] = useState({
     key,
     rows: {} as Record<number, PlanningRow>,

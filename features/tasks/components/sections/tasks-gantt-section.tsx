@@ -468,24 +468,26 @@ export function TasksGanttSection({
     return true;
   });
   const groups = groupPlanningTasks(displayedTasks, phases, true, rootPhaseKey);
-  const visibleRows = groups.flatMap((group) =>
-    collapsedGroups.has(group.key)
-      ? []
-      : selectGanttPhaseRows(
-          group.tasks,
-          unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS,
-          recentTask?.id ?? focusTaskId,
-        ).shown,
-  );
-  const flatten = (nodes: GanttTaskNode[]): number[] =>
-    nodes.flatMap(({ task, children }) => [task.id, ...flatten(children)]);
-  const gridRows = groups.flatMap(({ key }) =>
-    flatten(
-      getGanttTaskTree(
-        visibleRows.filter((task) => rootPhaseKey(task) === key),
-      ),
-    ),
-  );
+  const layoutGroups = groups.map((group) => {
+    const limit = unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
+    const rows = collapsedGroups.has(group.key)
+      ? null
+      : selectGanttPhaseRows(group.tasks, limit, recentTask?.id ?? focusTaskId);
+    return {
+      group,
+      limit,
+      rows,
+      tree: rows ? getGanttTaskTree(rows.shown) : [],
+    };
+  });
+  function flatten(nodes: GanttTaskNode[], ids: number[]) {
+    for (const { task, children } of nodes) {
+      ids.push(task.id);
+      flatten(children, ids);
+    }
+  }
+  const gridRows: number[] = [];
+  for (const { tree } of layoutGroups) flatten(tree, gridRows);
   const methodFields =
     estimateStandard && estimateStandard !== "simple"
       ? sheetFields[estimateStandard]
@@ -1063,6 +1065,7 @@ export function TasksGanttSection({
         <div
           role="grid"
           aria-label="WBSと予定"
+          aria-multiselectable="true"
           style={{
             minWidth: `calc(var(--gantt-task-width) + ${timelineWidth}px)`,
           }}
@@ -1122,7 +1125,10 @@ export function TasksGanttSection({
                   </span>
                 ))}
             </div>
-            <span className="sticky left-0 self-end bg-muted px-2 py-2 @min-[50rem]:hidden">
+            <span
+              role="columnheader"
+              className="sticky left-0 z-10 flex items-end border-r bg-muted px-2 py-2 @min-[50rem]:hidden"
+            >
               WBS / タスク
             </span>
             <GanttTimelineHeader
@@ -1185,7 +1191,7 @@ export function TasksGanttSection({
               />
               <TodayLine range={range} />
             </div>
-            {groups.map((group) => {
+            {layoutGroups.map(({ group, limit, rows, tree }) => {
               const phase = phaseByKey.get(group.key);
               const phaseTone = phase?.color
                 ? phaseColors[phase.color].className
@@ -1193,16 +1199,7 @@ export function TasksGanttSection({
               const phaseId = phase?.id;
               const totalUnscheduled =
                 unscheduledByPhase.get(group.key)?.length ?? 0;
-              const expanded = !collapsedGroups.has(group.key);
-              const limit =
-                unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
-              const rows = expanded
-                ? selectGanttPhaseRows(
-                    group.tasks,
-                    limit,
-                    recentTask?.id ?? focusTaskId,
-                  )
-                : null;
+              const expanded = rows !== null;
               const start = phase?.planned_start_date;
               const end = phase?.planned_end_date;
               const periodBar =
@@ -1311,7 +1308,7 @@ export function TasksGanttSection({
                   </div>
                   {rows && (
                     <>
-                      {renderTaskRows(getGanttTaskTree(rows.shown))}
+                      {renderTaskRows(tree)}
                       {rows.remaining > 0 && (
                         <div className="grid" style={ganttGridStyle}>
                           <div className="sticky left-0 z-10 border-r bg-background p-1">
