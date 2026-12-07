@@ -31,12 +31,16 @@ export function GanttDependencyLines({
       ((new Date(day).getTime() - range.start.getTime()) / DAY) * dayWidth;
     const measure = () => {
       const bounds = body.getBoundingClientRect();
+      const timelines = new Map(
+        Array.from(
+          body.querySelectorAll<HTMLElement>("[data-gantt-timeline]"),
+          (timeline) => [Number(timeline.dataset.ganttTimeline), timeline],
+        ),
+      );
       const ordinate = new Map<number, number>();
       const y = (id: number) => {
         if (!ordinate.has(id)) {
-          const rect = body
-            .querySelector(`[data-gantt-timeline="${id}"]`)
-            ?.getBoundingClientRect();
+          const rect = timelines.get(id)?.getBoundingClientRect();
           if (rect)
             ordinate.set(
               id,

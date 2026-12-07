@@ -60,6 +60,7 @@ export function GanttAssumptions({
 }) {
   const [editing, setEditing] = useState<"new" | ScheduleAssumptionRead>();
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
   const today = toCalendarDateInput(toCalendarDate(new Date()));
   const query = useListAssumptionsProjectsProjectIdGanttAssumptionsGet(
     projectId,
@@ -74,17 +75,33 @@ export function GanttAssumptions({
       />
     );
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const rows = (query.data ?? []).filter(
-    (item) =>
+  const term = search.trim().toLocaleLowerCase();
+  const rows = (query.data ?? []).filter((item) => {
+    const matchesStatus =
       filter === "all" ||
       (filter === "overdue"
         ? isOverdueAssumption(item, today)
-        : item.state === "unconfirmed"),
-  );
+        : item.state === "unconfirmed");
+    return (
+      matchesStatus &&
+      (!term ||
+        [item.title, item.contact ?? ""].some((value) =>
+          value.toLocaleLowerCase().includes(term),
+        ))
+    );
+  });
   return (
     <section className="space-y-2" aria-label="日程の前提">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">日程の前提</h2>
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          aria-label="前提を検索"
+          placeholder="前提・相手を検索"
+          className="h-8 w-56"
+        />
         <select
           aria-label="前提の絞り込み"
           value={filter}
