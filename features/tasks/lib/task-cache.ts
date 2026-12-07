@@ -180,10 +180,13 @@ export const invalidateTaskProjectSurfaces = (
 
 export function syncGanttAfterPlanningSave(
   queryClient: QueryClient,
-  before: TaskRead,
-  saved: TaskRead,
+  projectId: number,
+  before: TaskRead[],
+  saved: TaskRead[],
 ) {
-  const projectKey = getGanttKey(saved.project_id);
+  const projectKey = getGanttKey(projectId);
+  const beforeById = new Map(before.map((row) => [row.id, row]));
+  const savedById = new Map(saved.map((row) => [row.id, row]));
   const needsRefetch = new Set<string>();
   const queries = queryClient.getQueryCache().findAll({ queryKey: projectKey });
   const includes = (
@@ -204,19 +207,30 @@ export function syncGanttAfterPlanningSave(
       {}) as ReadGanttProjectsProjectIdGanttGetParams;
     queryClient.setQueryData<GanttResponse>(query.queryKey, (current) => {
       if (!current) return current;
-      const index = current.tasks.findIndex(({ id }) => id === saved.id);
-      const included = includes(saved, params);
-      if (index === -1) {
-        // New range membership needs the server's persisted sibling ordering.
-        if (included && !includes(before, params))
-          needsRefetch.add(query.queryHash);
-        return current;
-      }
-      if (current.tasks[index].version > saved.version) return current;
-      const tasks = current.tasks.slice();
-      if (included) tasks[index] = saved;
-      else tasks.splice(index, 1);
-      return { ...current, tasks };
+      const updatedIds = new Set<number>();
+      let changed = false;
+      const tasks = current.tasks.flatMap((task) => {
+        const next = savedById.get(task.id);
+        if (!next) return [task];
+        updatedIds.add(task.id);
+        if (task.version > next.version) return [task];
+        changed = true;
+        return includes(next, params) ? [next] : [];
+      });
+      // New range membership needs the server's persisted sibling ordering.
+      if (
+        saved.some((task) => {
+          const previous = beforeById.get(task.id);
+          return (
+            !updatedIds.has(task.id) &&
+            previous &&
+            includes(task, params) &&
+            !includes(previous, params)
+          );
+        })
+      )
+        needsRefetch.add(query.queryHash);
+      return changed ? { ...current, tasks } : current;
     });
   }
   return queryClient.invalidateQueries({

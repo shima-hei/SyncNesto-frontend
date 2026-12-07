@@ -108,7 +108,6 @@ import {
 } from "../gantt/gantt-calendar";
 import { isOverdueAssumption } from "../gantt/gantt-assumptions";
 import { pasteGanttPlans } from "../../lib/gantt-paste";
-import { useGanttBatchPlanning } from "../../hooks/use-gantt-batch-planning";
 import { useBulkUpdateTasks } from "../../hooks/use-bulk-update-tasks";
 import { GanttBulkPlanning } from "../gantt/gantt-bulk-planning";
 import { TaskBulkActions } from "../pages/controls/task-bulk-actions";
@@ -172,10 +171,18 @@ export function TasksGanttSection({
   estimateStandard,
   onMilestoneSelect,
 }: TasksGanttSectionProps) {
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
-    () => new Set(),
+  const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-groups",
+    "",
   );
-  const [collapsedTaskIds, setCollapsedTaskIds] = useState<number[]>([]);
+  const [closedTasks, setClosedTasks] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-tasks",
+    "",
+  );
+  const collapsedGroups = new Set(closedGroups.split(",").filter(Boolean));
+  const collapsed = new Set(closedTasks.split(",").filter(Boolean).map(Number));
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [estimateRow, setEstimateRow] = useState<TaskRead>();
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -202,7 +209,7 @@ export function TasksGanttSection({
   const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
   const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
   const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
-  const batch = useGanttBatchPlanning(projectId);
+  const { batch } = planning;
   const statuses = useBulkUpdateTasks(projectId);
   const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
     setPaste(edits);
@@ -249,15 +256,14 @@ export function TasksGanttSection({
   }, [chartRef, revealed, isLoading]);
   const revealTask = (task: TaskRead, focusRow = false) => {
     const groupKey = rootPhaseKey(task);
-    setCollapsedGroups((previous) => {
-      if (!previous.has(groupKey)) return previous;
-      const next = new Set(previous);
-      next.delete(groupKey);
-      return next;
-    });
-    setCollapsedTaskIds((previous) =>
-      previous.filter((id) => id !== task.parent_task_id),
-    );
+    if (collapsedGroups.has(groupKey))
+      setClosedGroups(
+        [...collapsedGroups].filter((key) => key !== groupKey).join(","),
+      );
+    if (task.parent_task_id && collapsed.has(task.parent_task_id))
+      setClosedTasks(
+        [...collapsed].filter((id) => id !== task.parent_task_id).join(","),
+      );
     setRecent({ task, scope: visibilityScope, focusRow });
   };
 
@@ -391,7 +397,6 @@ export function TasksGanttSection({
       .filter((taskId): taskId is number => Boolean(taskId)),
   );
   const visibleById = new Map(tasks.map((task) => [task.id, task]));
-  const collapsed = new Set(collapsedTaskIds);
   const displayedTasks = tasks.filter((task) => {
     let parentId = task.parent_task_id;
     const visited = new Set([task.id]);
@@ -681,10 +686,12 @@ export function TasksGanttSection({
             highlightedDropDate={highlightedDropDate}
             unscheduledTasks={unscheduledTasks}
             hasChildren={parentTaskIds.has(task.id)}
-            isCollapsed={collapsedTaskIds.includes(task.id)}
+            isCollapsed={collapsed.has(task.id)}
             canUpdate={
               canUpdate &&
               !planning.pendingDraft &&
+              !batch.isPending &&
+              !batch.unknown &&
               !["pending", "unknown", "conflict"].includes(
                 planning.rows[task.id]?.status ?? "",
               )
@@ -692,10 +699,11 @@ export function TasksGanttSection({
             planning={planning}
             canEditPlanning={canUpdate}
             onToggleCollapse={() =>
-              setCollapsedTaskIds((current) =>
-                current.includes(task.id)
-                  ? current.filter((taskId) => taskId !== task.id)
-                  : [...current, task.id],
+              setClosedTasks(
+                (collapsed.has(task.id)
+                  ? [...collapsed].filter((id) => id !== task.id)
+                  : [...collapsed, task.id]
+                ).join(","),
               )
             }
             onScheduleUpdate={(values) => planning.edit(task, values)}
@@ -707,10 +715,10 @@ export function TasksGanttSection({
             onDropDateHover={setHighlightedDropDate}
             onDropDateClear={() => setHighlightedDropDate(null)}
           />
-          {!collapsedTaskIds.includes(task.id) && renderTaskRows(children)}
+          {!collapsed.has(task.id) && renderTaskRows(children)}
           {canCreate &&
             children.length > 0 &&
-            !collapsedTaskIds.includes(task.id) &&
+            !collapsed.has(task.id) &&
             !task.phase_archived && (
               <GanttChildQuickRow
                 projectId={projectId}
@@ -861,10 +869,10 @@ export function TasksGanttSection({
             const allClosed = groups.every((group) =>
               collapsedGroups.has(group.key),
             );
-            setCollapsedGroups(
-              allClosed ? new Set() : new Set(groups.map((group) => group.key)),
+            setClosedGroups(
+              allClosed ? "" : groups.map((group) => group.key).join(","),
             );
-            if (allClosed) setCollapsedTaskIds([]);
+            if (allClosed) setClosedTasks("");
           }}
         >
           {groups.length > 0 &&
@@ -1173,12 +1181,14 @@ export function TasksGanttSection({
                           aria-expanded={expanded}
                           className="flex min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
                           onClick={() =>
-                            setCollapsedGroups((previous) => {
-                              const next = new Set(previous);
-                              if (next.has(group.key)) next.delete(group.key);
-                              else next.add(group.key);
-                              return next;
-                            })
+                            setClosedGroups(
+                              (expanded
+                                ? [...collapsedGroups, group.key]
+                                : [...collapsedGroups].filter(
+                                    (key) => key !== group.key,
+                                  )
+                              ).join(","),
+                            )
                           }
                         >
                           {expanded ? (
@@ -1353,7 +1363,13 @@ export function TasksGanttSection({
             );
             return;
           }
-          if (await batch.save(paste.rows, confirmation)) setPaste(undefined);
+          const saved = await batch.save(
+            paste.rows,
+            confirmation,
+            (tasks) => planning.recordBatch(paste.before, tasks),
+            paste.before,
+          );
+          if (saved) setPaste(undefined);
         }}
       />
       <TaskDetailSheet

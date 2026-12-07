@@ -119,5 +119,12 @@ export function pasteGanttPlans({
     if (start && end && start > end)
       throw new Error(`${task?.task_code} の開始日が終了予定日より後です。`);
   }
-  return { rows: [...changes.values()], preview };
+  return {
+    rows: [...changes.values()],
+    before: [...changes.keys()].flatMap((id) => {
+      const task = getTask(id);
+      return task ? [task] : [];
+    }),
+    preview,
+  };
 }

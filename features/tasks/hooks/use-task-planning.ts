@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictCurrent } from "@/lib/api/conflict";
 import { ApiError } from "@/lib/api/error";
-import type { TaskRead } from "@/lib/api/generated/model";
+import type { GanttPlanningChange, TaskRead } from "@/lib/api/generated/model";
 import {
   readTaskTasksTaskIdGet,
   updateTaskPlanningTasksTaskIdPlanningPatch,
@@ -40,13 +40,85 @@ import {
   type TaskPlanningValues,
 } from "../lib/task-planning";
 
+import { useGanttBatchPlanning } from "./use-gantt-batch-planning";
+
 export type PlanningRow = TaskPlanningDraft & {
   status: "draft" | "pending" | "error" | "conflict" | "unknown";
   message?: string;
   planningSaved?: boolean;
   undoDates?: Pick<TaskRead, "actual_start_date" | "actual_end_date">;
 };
-type PlanningHistory = { before: TaskRead; after: TaskRead; current: TaskRead };
+type PlanningHistoryRow = {
+  before: TaskRead;
+  after: TaskRead;
+  current: TaskRead;
+  beforeVersion: number;
+  afterVersion: number;
+};
+type PlanningHistory =
+  | { kind: "single"; rows: [PlanningHistoryRow] }
+  | { kind: "batch"; rows: PlanningHistoryRow[] };
+type HistoryDirection = "undo" | "redo";
+
+function historyBatchChange(
+  { before, after, current }: PlanningHistoryRow,
+  direction: HistoryDirection,
+): GanttPlanningChange {
+  const target = direction === "undo" ? before : after;
+  return {
+    task_id: current.id,
+    version: current.version,
+    ...(before.assignee_id !== after.assignee_id && {
+      assignee_id: target.assignee_id ?? null,
+    }),
+    ...(before.start_date !== after.start_date && {
+      start_date: target.start_date ?? null,
+    }),
+    ...(before.due_date !== after.due_date && {
+      due_date: target.due_date ?? null,
+    }),
+    ...(before.estimated_minutes !== after.estimated_minutes && {
+      estimated_minutes: target.estimated_minutes ?? null,
+    }),
+    ...(before.planned_minutes !== after.planned_minutes && {
+      planned_minutes: target.planned_minutes ?? null,
+    }),
+    ...(before.remaining_minutes !== after.remaining_minutes && {
+      remaining_minutes: target.remaining_minutes ?? null,
+    }),
+    change_reason:
+      direction === "undo"
+        ? "ガントで一括変更を元に戻す"
+        : "ガントで一括変更をやり直す",
+  };
+}
+
+function historyRow(before: TaskRead, after: TaskRead): PlanningHistoryRow {
+  return {
+    before,
+    after,
+    current: after,
+    beforeVersion: before.version,
+    afterVersion: after.version,
+  };
+}
+
+function rebaseHistory(
+  entry: PlanningHistory,
+  updated: Map<number, TaskRead>,
+  edge: "beforeVersion" | "afterVersion",
+  allow: (row: PlanningHistoryRow) => boolean = () => true,
+): PlanningHistory {
+  const rebase = (row: PlanningHistoryRow) => {
+    const current = updated.get(row.current.id);
+    return current && allow(row)
+      ? { ...row, current, [edge]: current.version }
+      : row;
+  };
+  return entry.kind === "batch"
+    ? { kind: "batch", rows: entry.rows.map(rebase) }
+    : { kind: "single", rows: [rebase(entry.rows[0])] };
+}
 
 const EMPTY_ROWS: Record<number, PlanningRow> = {};
 
@@ -56,6 +128,7 @@ export function useTaskPlanning(projectId: number) {
   const session = user ? getDraftSession(user.id) : null;
   const scope = getPlanningDraftScope(projectId);
   const key = `${session}:${scope}`;
+  const batch = useGanttBatchPlanning(projectId, session ? key : null);
   const [state, setState] = useState({
     key,
     rows: {} as Record<number, PlanningRow>,
@@ -103,7 +176,9 @@ export function useTaskPlanning(projectId: number) {
         !action ||
         (event.target instanceof HTMLElement &&
           (event.target.isContentEditable ||
-            event.target.closest("input, textarea, select"))) ||
+            event.target.closest(
+              'input, textarea, select, [role="dialog"]',
+            ))) ||
         event.isComposing ||
         event.repeat ||
         !(event.ctrlKey || event.metaKey) ||
@@ -175,7 +250,8 @@ export function useTaskPlanning(projectId: number) {
     persistRows(next);
   };
   const edit = (task: TaskRead, changes: Partial<TaskPlanningValues>) => {
-    if (pendingDraft || inFlight.current.has(task.id)) return;
+    if (pendingDraft || batch.isBlocked() || inFlight.current.has(task.id))
+      return;
     const previous = rowsRef.current[task.id];
     if (previous?.status === "unknown" || previous?.status === "conflict")
       return;
@@ -239,6 +315,7 @@ export function useTaskPlanning(projectId: number) {
     if (
       !isActive() ||
       !row ||
+      batch.isBlocked() ||
       inFlight.current.has(task.id) ||
       row.status === "unknown" ||
       row.status === "conflict"
@@ -307,9 +384,15 @@ export function useTaskPlanning(projectId: number) {
       else notifySaved(row.baseline, saved);
       // 保存成功を、後続の再取得失敗で取り消さない。
       if (!progress)
-        void syncGanttAfterPlanningSave(queryClient, row.baseline, saved);
+        void syncGanttAfterPlanningSave(
+          queryClient,
+          projectId,
+          [row.baseline],
+          [saved],
+        );
       void invalidateTaskProjectSurfaces(queryClient, projectId, {
         includeBoard: true,
+        includePhaseList: Boolean(progress),
         refreshGantt: Boolean(progress),
       });
       return saved;
@@ -346,14 +429,26 @@ export function useTaskPlanning(projectId: number) {
       inFlight.current.delete(task.id);
     }
   };
-  const notifySaved = (before: TaskRead, saved: TaskRead) => {
+  const appendHistory = (entry: PlanningHistory) => {
     setHistory((entries) => ({
-      undo: [
-        ...entries.undo.slice(-49),
-        { before, after: saved, current: saved },
-      ],
+      undo: [...entries.undo.slice(-49), entry],
       redo: [],
     }));
+  };
+  const recordBatch = (before: TaskRead[], after: TaskRead[]) => {
+    if (!isActive()) return;
+    const byId = new Map(after.map((task) => [task.id, task]));
+    const rows = before.flatMap((task) => {
+      const saved = byId.get(task.id);
+      return saved ? [historyRow(task, saved)] : [];
+    });
+    if (rows.length) appendHistory({ kind: "batch", rows });
+  };
+  const notifySaved = (before: TaskRead, saved: TaskRead) => {
+    appendHistory({
+      kind: "single",
+      rows: [historyRow(before, saved)],
+    });
     toast.success(`「${saved.title}」を変更しました。`, {
       position: "bottom-center",
       duration: 10000,
@@ -365,8 +460,8 @@ export function useTaskPlanning(projectId: number) {
       },
     });
   };
-  const applyHistory = async (direction: "undo" | "redo") => {
-    if (!isActive() || inFlight.current.size) return;
+  const applyHistory = async (direction: HistoryDirection) => {
+    if (!isActive() || batch.isBlocked() || inFlight.current.size) return;
     if (direction === "undo") {
       const draft = Object.values(rowsRef.current).findLast(
         (row) => row.status === "draft",
@@ -377,9 +472,66 @@ export function useTaskPlanning(projectId: number) {
       }
     }
     const entry = history[direction].at(-1);
-    if (!entry || rowsRef.current[entry.current.id]) return;
-    const target = direction === "undo" ? entry.before : entry.after;
-    const current = entry.current;
+    if (!entry || entry.rows.some(({ current }) => rowsRef.current[current.id]))
+      return;
+    const transfer = (saved: TaskRead[]) => {
+      if (!isActive()) return;
+      const byId = new Map(saved.map((task) => [task.id, task]));
+      const opposite = direction === "undo" ? "redo" : "undo";
+      setHistory((entries) => {
+        if (entries[direction].at(-1) !== entry) return entries;
+        const remaining = entries[direction].slice(0, -1);
+        const updated = new Map<number, TaskRead>();
+        for (const row of entry.rows) {
+          const current = byId.get(row.current.id);
+          if (!current) continue;
+          updated.set(current.id, current);
+          const previous = remaining.findLastIndex((item) =>
+            item.rows.some((candidate) => candidate.current.id === current.id),
+          );
+          if (previous === -1) continue;
+          const previousEntry = remaining[previous];
+          const rebased = rebaseHistory(
+            previousEntry,
+            new Map([[current.id, current]]),
+            direction === "undo" ? "afterVersion" : "beforeVersion",
+            (candidate) =>
+              direction === "undo"
+                ? candidate.afterVersion === row.beforeVersion
+                : candidate.beforeVersion === row.afterVersion,
+          );
+          remaining[previous] = rebased;
+        }
+        return {
+          ...entries,
+          [direction]: remaining,
+          [opposite]: [
+            ...entries[opposite],
+            rebaseHistory(
+              entry,
+              updated,
+              direction === "undo" ? "beforeVersion" : "afterVersion",
+            ),
+          ],
+        };
+      });
+    };
+    if (entry.kind === "batch") {
+      const changes = entry.rows.map((row) =>
+        historyBatchChange(row, direction),
+      );
+      const confirmation = await batch.preview(changes);
+      if (confirmation && isActive())
+        await batch.save(
+          changes,
+          confirmation,
+          transfer,
+          entry.rows.map(({ current }) => current),
+        );
+      return;
+    }
+    const [{ before, after, current }] = entry.rows;
+    const target = direction === "undo" ? before : after;
     const inverse: PlanningRow = {
       baseline: current,
       values: {
@@ -401,28 +553,17 @@ export function useTaskPlanning(projectId: number) {
     };
     persistRows({ ...rowsRef.current, [current.id]: inverse });
     const saved = await save(current);
-    if (!saved || !isActive()) return;
-    const opposite = direction === "undo" ? "redo" : "undo";
-    setHistory((entries) => {
-      const remaining = entries[direction].slice(0, -1);
-      const previous = remaining.findLastIndex(
-        (item) => item.current.id === saved.id,
-      );
-      if (previous >= 0)
-        remaining[previous] = { ...remaining[previous], current: saved };
-      return {
-        ...entries,
-        [direction]: remaining,
-        [opposite]: [...entries[opposite], { ...entry, current: saved }],
-      };
-    });
+    if (saved) transfer([saved]);
   };
-  const isSaving = Object.values(rows).some((row) => row.status === "pending");
+  const isSaving =
+    batch.isPending ||
+    Object.values(rows).some((row) => row.status === "pending");
   const canUndo =
     !isSaving &&
+    !batch.unknown &&
     (Object.values(rows).some((row) => row.status === "draft") ||
       history.undo.length > 0);
-  const canRedo = !isSaving && history.redo.length > 0;
+  const canRedo = !isSaving && !batch.unknown && history.redo.length > 0;
   useLayoutEffect(() => {
     historyActions.current = {
       undo: canUndo ? () => void applyHistory("undo") : undefined,
@@ -447,6 +588,9 @@ export function useTaskPlanning(projectId: number) {
   return {
     projectId,
     rows,
+    batch,
+    recordBatch,
+    isSaving,
     edit,
     commit,
     save,

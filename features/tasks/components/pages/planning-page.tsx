@@ -283,6 +283,9 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     const count = rowStates.filter((row) => row.status === state).length;
     return count ? [`${label} ${count}件`] : [];
   });
+  if (planning.batch.isPending) saveState.unshift("一括操作中");
+  if (planning.batch.unknown) saveState.unshift("一括保存の結果不明");
+
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <OverviewReturn projectId={projectId} />

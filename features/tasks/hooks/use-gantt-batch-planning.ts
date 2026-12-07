@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
@@ -18,13 +18,70 @@ import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import {
   invalidateTaskProjectSurfaces,
   setTaskDetailCache,
+  syncGanttAfterPlanningSave,
 } from "../lib/task-cache";
 
-export function useGanttBatchPlanning(projectId: number) {
+const changed = "syncnesto-gantt-save-receipt";
+
+function subscribe(listener: () => void) {
+  window.addEventListener(changed, listener);
+  return () => window.removeEventListener(changed, listener);
+}
+
+function readReceipt(raw: string | null): GanttPlanningChange[] | undefined {
+  if (!raw) return;
+  try {
+    const rows = JSON.parse(raw) as GanttPlanningChange[];
+    if (
+      Array.isArray(rows) &&
+      rows.length > 0 &&
+      rows.length <= 100 &&
+      rows.every(
+        (row) =>
+          Number.isSafeInteger(row?.task_id) &&
+          row.task_id > 0 &&
+          Number.isSafeInteger(row.version) &&
+          row.version > 0,
+      )
+    )
+      return rows;
+  } catch {
+    return;
+  }
+}
+
+export function useGanttBatchPlanning(projectId: number, scope: string | null) {
   const cache = useQueryClient();
   const inFlight = useRef(false);
   const [isPending, setPending] = useState(false);
-  const [unknown, setUnknown] = useState<GanttPlanningChange[]>();
+  const key = scope ? `syncnesto:gantt-receipt:${scope}` : null;
+  const snapshot = useCallback(() => {
+    if (!key) return null;
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }, [key]);
+  const receipt = useSyncExternalStore(subscribe, snapshot, () => null);
+  const [unknown, setUnknown] = useState<{
+    key: string | null;
+    rows: GanttPlanningChange[];
+    onSaved: (tasks: TaskRead[]) => void;
+  }>();
+  const remembered = unknown?.key === key ? unknown : undefined;
+  const unconfirmed = remembered?.rows ?? readReceipt(receipt);
+  const isBlocked = () => inFlight.current || Boolean(unconfirmed);
+  const storeReceipt = (rows?: GanttPlanningChange[]) => {
+    if (!key) return;
+    try {
+      if (rows) sessionStorage.setItem(key, JSON.stringify(rows));
+      else sessionStorage.removeItem(key);
+      window.dispatchEvent(new Event(changed));
+    } catch {
+      // The in-memory receipt is still available until this page is closed.
+    }
+  };
 
   const reconcile = async (rows: GanttPlanningChange[]) => {
     const confirmed: TaskRead[] = [];
@@ -62,11 +119,11 @@ export function useGanttBatchPlanning(projectId: number) {
     await invalidateTaskProjectSurfaces(cache, projectId, {
       includeBoard: true,
     });
-    return { unchanged, matched };
+    return { unchanged, matched, confirmed };
   };
 
   const preview = async (rows: GanttPlanningChange[]) => {
-    if (inFlight.current || unknown || !rows.length) return;
+    if (isBlocked() || !rows.length) return;
     inFlight.current = true;
     setPending(true);
     try {
@@ -85,10 +142,13 @@ export function useGanttBatchPlanning(projectId: number) {
   const save = async (
     rows: GanttPlanningChange[],
     confirmation: GanttPlanningConfirmation,
+    onSaved: (tasks: TaskRead[]) => void,
+    before: TaskRead[],
   ) => {
-    if (inFlight.current || unknown || !rows.length) return false;
+    if (isBlocked() || !rows.length) return false;
     inFlight.current = true;
     setPending(true);
+    storeReceipt(rows);
     try {
       const saved =
         await updatePlanningBatchProjectsProjectIdGanttPlanningPatch(
@@ -96,16 +156,22 @@ export function useGanttBatchPlanning(projectId: number) {
           { rows, preview: confirmation },
         );
       saved.forEach((task) => setTaskDetailCache(cache, task.id, task));
+      void syncGanttAfterPlanningSave(cache, projectId, before, saved);
       void invalidateTaskProjectSurfaces(cache, projectId, {
         includeBoard: true,
+        includePhaseList: false,
+        refreshGantt: false,
       });
+      storeReceipt();
+      onSaved(saved);
       toast.success(`${saved.length}行の計画を保存しました。`);
       return true;
     } catch (error) {
       if (mutationFailure(error) === "unknown") {
-        setUnknown(rows);
+        setUnknown({ key, rows, onSaved });
         toast.error("保存結果が不明です。現在値を確認してください。");
       } else {
+        storeReceipt();
         toast.error(getApiErrorMessage(error));
       }
       return false;
@@ -116,16 +182,19 @@ export function useGanttBatchPlanning(projectId: number) {
   };
 
   const checkUnknown = async () => {
-    if (!unknown || inFlight.current) return false;
+    if (!unconfirmed || inFlight.current) return false;
     inFlight.current = true;
     setPending(true);
     try {
-      const result = await reconcile(unknown);
-      if (result.matched) toast.info("現在値は送信した内容と一致しています。");
-      else if (result.unchanged)
+      const result = await reconcile(unconfirmed);
+      if (result.matched) {
+        remembered?.onSaved(result.confirmed);
+        toast.info("現在値は送信した内容と一致しています。");
+      } else if (result.unchanged)
         toast.info("送信前の版から変更されていません。");
       else
         toast.warning("別の版を検出しました。現在値を確認し直してください。");
+      storeReceipt();
       setUnknown(undefined);
       return !result.unchanged;
     } catch (error) {
@@ -136,5 +205,12 @@ export function useGanttBatchPlanning(projectId: number) {
       setPending(false);
     }
   };
-  return { preview, save, isPending, unknown: Boolean(unknown), checkUnknown };
+  return {
+    preview,
+    save,
+    isPending,
+    unknown: !isPending && Boolean(unconfirmed),
+    isBlocked,
+    checkUnknown,
+  };
 }
