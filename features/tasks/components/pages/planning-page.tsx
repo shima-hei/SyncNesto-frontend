@@ -18,6 +18,9 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import type { MilestoneRead } from "@/lib/api/generated/model";
+import { useGetEstimateStandardProjectsProjectIdEstimateStandardGet } from "@/lib/api/generated/task-estimates/task-estimates";
+import { useListAssumptionsProjectsProjectIdGanttAssumptionsGet } from "@/lib/api/generated/project-schedule/project-schedule";
+import { toCalendarDate, toCalendarDateInput } from "@/lib/format/date";
 
 import { useGantt } from "../../hooks/use-gantt";
 import { useMilestones } from "../../hooks/use-milestones";
@@ -27,9 +30,17 @@ import { useTaskPlanning } from "../../hooks/use-task-planning";
 import { useTaskStatusFilter } from "../../hooks/use-task-status-filter";
 import { extendLegacyGanttRange } from "../../lib/gantt-range-controls";
 import { matchesTaskStatus } from "../../lib/task-list-filters";
+import {
+  getPlanningPhaseKey,
+  getPlanningPhaseLabels,
+  includeGanttAncestors,
+  isUnscheduledTask,
+} from "../../lib/planning-phases";
+import { isOverdueAssumption } from "../gantt/gantt-assumptions";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
 import { TaskRequirementSelectField } from "../forms/task-requirement-select-field";
 import { TaskPlanningWorkspace } from "../gantt/task-planning-workspace";
+import { GanttDependenciesView } from "../gantt/gantt-dependencies-view";
 import { MilestoneDialogs } from "../sections/milestone-dialogs";
 import { PlanningPhaseActions } from "../sections/planning-phase-actions";
 import { PlanningEffortSummary } from "../sections/planning-effort-summary";
@@ -63,7 +74,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const view =
     route === "effort" ? (searchParams.get("effortView") ?? "phases") : route;
   const activeView =
-    view === "phases" || view === "estimate" || view === "summary"
+    view === "phases" ||
+    view === "estimate" ||
+    view === "summary" ||
+    view === "dependencies"
       ? view
       : "gantt";
   const goToView = (value: string) => {
@@ -83,6 +97,11 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   );
   const [estimateTask, setEstimateTask] = useState<number | null>(null);
   const [search, setSearch] = useUrlFilterState("ganttSearch", "");
+  const [phaseFilter, setPhaseFilter] = useUrlFilterState("ganttPhase", "");
+  const [scheduleFilter, setScheduleFilter] = useUrlFilterState(
+    "ganttSchedule",
+    "",
+  );
   const [quickOpen, setQuickOpen] = useState(false);
   const [unscheduledGroup, setUnscheduledGroup] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useTaskStatusFilter();
@@ -120,6 +139,22 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     useState<MilestoneRead | null>(null);
   const { milestones } = useMilestones(projectId);
   const phases = usePlanningPhases(projectId);
+  const assumptions = useListAssumptionsProjectsProjectIdGanttAssumptionsGet(
+    projectId,
+    {
+      query: {
+        enabled:
+          activeView === "gantt" &&
+          user?.user_type === "internal" &&
+          scheduleFilter === "overdue",
+        retry: false,
+      },
+    },
+  );
+  const standard = useGetEstimateStandardProjectsProjectIdEstimateStandardGet(
+    projectId,
+    { query: { enabled: activeView === "gantt", retry: false } },
+  );
   const {
     gantt,
     isLoading: isGanttLoading,
@@ -171,15 +206,35 @@ export function PlanningPage({ projectId }: { projectId: number }) {
           ),
         }
       : currentGantt;
-  const shown =
-    searched && statusFilter.kind !== "all"
+  const today = toCalendarDateInput(toCalendarDate(new Date()));
+  const overdueTasks = new Set(
+    (assumptions.data ?? [])
+      .filter((item) => isOverdueAssumption(item, today))
+      .flatMap((item) => item.task_ids ?? []),
+  );
+  const matches =
+    searched && (statusFilter.kind !== "all" || phaseFilter || scheduleFilter)
       ? {
           ...searched,
-          tasks: searched.tasks.filter((task) =>
-            matchesTaskStatus(statusFilter, task.status),
+          tasks: searched.tasks.filter(
+            (task) =>
+              matchesTaskStatus(statusFilter, task.status) &&
+              (!phaseFilter || getPlanningPhaseKey(task) === phaseFilter) &&
+              (scheduleFilter !== "unscheduled" || isUnscheduledTask(task)) &&
+              (scheduleFilter !== "overdue" || overdueTasks.has(task.id)),
           ),
         }
       : searched;
+  const locallyFiltered =
+    Boolean(needle || phaseFilter || scheduleFilter) ||
+    statusFilter.kind !== "all";
+  const shown =
+    matches && currentGantt && locallyFiltered && matches.tasks.length
+      ? {
+          ...matches,
+          tasks: includeGanttAncestors(matches.tasks, currentGantt.tasks),
+        }
+      : matches;
   const setRange = (
     { startDate, endDate }: { startDate: string; endDate: string },
     customRange = false,
@@ -217,10 +272,34 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       userLabel={getTaskUserLabel}
     />
   );
+  const rowStates = Object.values(planning.rows);
+  const saveState = [
+    ["pending", "保存中"],
+    ["unknown", "結果不明"],
+    ["conflict", "競合"],
+    ["error", "保存失敗"],
+    ["draft", "未保存"],
+  ].flatMap(([state, label]) => {
+    const count = rowStates.filter((row) => row.status === state).length;
+    return count ? [`${label} ${count}件`] : [];
+  });
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <OverviewReturn projectId={projectId} />
-      <PageHeader title="計画" />
+      <PageHeader
+        title="計画"
+        actions={
+          canUpdate && activeView === "gantt" ? (
+            <span
+              aria-label="タスク計画の保存状況"
+              role="status"
+              className="rounded-sm border bg-muted/40 px-2 py-1 text-xs text-muted-foreground"
+            >
+              {saveState.length ? saveState.join(" / ") : "保存済み"}
+            </span>
+          ) : undefined
+        }
+      />
       <TaskPlanningWorkspace planning={planning} canUpdate={canUpdate} />
       <Tabs
         value={activeView}
@@ -236,6 +315,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
           <TabsTrigger ref={ganttTab} value="gantt">
             ガント
           </TabsTrigger>
+          <TabsTrigger value="dependencies">前提・依存</TabsTrigger>
           <TabsTrigger value="phases">工程管理</TabsTrigger>
           <TabsTrigger ref={estimateTab} value="estimate">
             工数見積
@@ -276,6 +356,40 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                   placeholder="すべて"
                   onChange={setRequirementId}
                 />
+                <label className="grid gap-1 text-xs">
+                  工程
+                  <select
+                    aria-label="工程で絞り込む"
+                    className="h-8 rounded-md border bg-background px-2"
+                    value={phaseFilter}
+                    onChange={(event) => setPhaseFilter(event.target.value)}
+                  >
+                    <option value="">すべて</option>
+                    {Array.from(
+                      getPlanningPhaseLabels(phases.data ?? []),
+                      ([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs">
+                  日程
+                  <select
+                    aria-label="日程で絞り込む"
+                    className="h-8 rounded-md border bg-background px-2"
+                    value={scheduleFilter}
+                    onChange={(event) => setScheduleFilter(event.target.value)}
+                  >
+                    <option value="">すべて</option>
+                    <option value="unscheduled">未日程</option>
+                    {user?.user_type === "internal" && (
+                      <option value="overdue">前提の期限超過</option>
+                    )}
+                  </select>
+                </label>
               </FieldGroup>
             }
             actions={
@@ -292,6 +406,25 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               ) : null
             }
           />
+          {locallyFiltered && matches?.tasks.length === 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <span>条件に一致するタスクがありません。</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSearch("");
+                  setPhaseFilter("");
+                  setScheduleFilter("");
+                  setStatusFilter({ kind: "all" });
+                  setAssigneeId("");
+                  setRequirementId("");
+                }}
+              >
+                絞り込みを解除
+              </Button>
+            </div>
+          )}
           <GanttStatusFilters
             filter={statusFilter}
             onChange={setStatusFilter}
@@ -305,6 +438,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
           ) : (
             <TasksGanttSection
               projectId={projectId}
+              active={activeView === "gantt"}
               planning={planning}
               canCreate={canCreate}
               quickOpen={quickOpen}
@@ -315,12 +449,21 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                 ganttStartDate,
                 ganttEndDate,
                 statusFilter,
+                phaseFilter,
+                scheduleFilter,
               ])}
               phases={phases.data ?? []}
               gantt={shown}
-              rangeTasks={
-                statusFilter.kind !== "all" ? searched?.tasks : undefined
+              estimateStandard={standard.data?.method}
+              hierarchyTasks={currentGantt?.tasks}
+              canReorder={
+                !locallyFiltered &&
+                !assigneeId &&
+                !requirementId &&
+                !ganttStartDate &&
+                !ganttEndDate
               }
+              rangeTasks={locallyFiltered ? currentGantt?.tasks : undefined}
               dependencyTasks={
                 needsDependencyTasks &&
                 !projectGantt.error &&
@@ -354,6 +497,31 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               onMilestoneSelect={setEditingMilestone}
             />
           )}
+        </TabsContent>
+        <TabsContent value="dependencies">
+          <GanttDependenciesView
+            projectId={projectId}
+            gantt={projectGantt.gantt}
+            isLoading={projectGantt.isLoading}
+            hasError={Boolean(projectGantt.error)}
+            onRetry={() => void projectGantt.refetch()}
+            canUpdate={canUpdate}
+            onLocate={(taskId) => {
+              goToView("gantt");
+              const task = projectGantt.gantt?.tasks.find(
+                (row) => row.id === taskId,
+              );
+              if (task) {
+                setRange({ startDate: "", endDate: "" });
+                setStatusFilter({ kind: "all" });
+                setAssigneeId("");
+                setRequirementId("");
+                setPhaseFilter("");
+                setScheduleFilter("");
+                setSearch(task.task_code);
+              }
+            }}
+          />
         </TabsContent>
         <TabsContent
           value="phases"

@@ -1,29 +1,13 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import test from "node:test";
-import ts from "typescript";
+import { loadTypeScript } from "./load-typescript.mjs";
 
-async function load(name) {
-  const { outputText } = ts.transpileModule(
-    fs.readFileSync(
-      new URL(`../features/tasks/lib/${name}.ts`, import.meta.url),
-      "utf8",
-    ),
-    {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ES2022,
-      },
-    },
-  );
-  return import(
-    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
-  );
-}
+const load = (name) =>
+  loadTypeScript(new URL(`../features/tasks/lib/${name}.ts`, import.meta.url));
 
 const { getGanttTaskTree, groupPlanningTasks, selectGanttPhaseRows } =
-  await load("planning-phases");
-const { getPlanningHref } = await load("planning-route");
+  load("planning-phases");
+const { getPlanningHref } = load("planning-route");
 
 test("ガントの順序で親タスクと配下の行をまとめる", () => {
   const tasks = [

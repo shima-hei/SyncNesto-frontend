@@ -1,6 +1,71 @@
 import type { PhaseRead, TaskRead } from "@/lib/api/generated/model";
+import { sumMeasure, type MeasureTotal } from "./effort-workspace";
 
 export type GanttTaskNode = { task: TaskRead; children: GanttTaskNode[] };
+
+export function includeGanttAncestors(
+  matched: TaskRead[],
+  available: TaskRead[],
+): TaskRead[] {
+  const byId = new Map(available.map((task) => [task.id, task]));
+  const visible = new Set<number>();
+  for (const task of matched) {
+    let current: TaskRead | undefined = task;
+    while (current && !visible.has(current.id)) {
+      visible.add(current.id);
+      current = byId.get(current.parent_task_id ?? -1);
+    }
+  }
+  return available.filter((task) => visible.has(task.id));
+}
+
+export function summarizeGanttTree(tasks: TaskRead[]) {
+  const summaries = new Map<number, GanttTaskSummary>();
+  function visit(node: GanttTaskNode, number: string, depth: number) {
+    const { task } = node;
+    const summary: GanttTaskSummary = {
+      number,
+      depth,
+      count: 1,
+      done: Number(task.status === "done"),
+      undated: Number(!task.start_date || !task.due_date),
+      start: task.start_date ?? task.due_date ?? null,
+      end: task.due_date ?? task.start_date ?? null,
+      estimate: sumMeasure([task], "estimated"),
+    };
+    node.children.forEach((child, index) => {
+      const next = visit(child, `${number}.${index + 1}`, depth + 1);
+      summary.count += next.count;
+      summary.done += next.done;
+      summary.undated += next.undated;
+      summary.estimate.minutes += next.estimate.minutes;
+      summary.estimate.entered += next.estimate.entered;
+      summary.estimate.missing += next.estimate.missing;
+      summary.estimate.unreviewed += next.estimate.unreviewed;
+      if (next.start && (!summary.start || next.start < summary.start))
+        summary.start = next.start;
+      if (next.end && (!summary.end || next.end > summary.end))
+        summary.end = next.end;
+    });
+    summaries.set(task.id, summary);
+    return summary;
+  }
+  getGanttTaskTree(tasks).forEach((node, index) =>
+    visit(node, String(index + 1), 0),
+  );
+  return summaries;
+}
+
+export type GanttTaskSummary = {
+  number: string;
+  depth: number;
+  count: number;
+  done: number;
+  undated: number;
+  start: string | null;
+  end: string | null;
+  estimate: MeasureTotal;
+};
 
 export function getGanttTaskTree(tasks: TaskRead[]): GanttTaskNode[] {
   const nodes = new Map(
@@ -64,6 +129,7 @@ export function groupPlanningTasks(
   tasks: TaskRead[],
   phases: PhaseRead[],
   includeEmptyPhases = false,
+  phaseKey = getPlanningPhaseKey,
 ) {
   const labels = getPlanningPhaseLabels(phases);
   const groups = new Map<string, TaskRead[]>();
@@ -73,7 +139,7 @@ export function groupPlanningTasks(
     }
   }
   for (const task of tasks) {
-    const key = getPlanningPhaseKey(task);
+    const key = phaseKey(task);
     const rows = groups.get(key);
     if (rows) rows.push(task);
     else groups.set(key, [task]);

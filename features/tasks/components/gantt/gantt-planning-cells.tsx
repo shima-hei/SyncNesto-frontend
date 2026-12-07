@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import type { TaskRead } from "@/lib/api/generated/model";
+import type {
+  EstimateWorksheetRow,
+  ProjectEstimateStandard,
+  TaskRead,
+} from "@/lib/api/generated/model";
 
 import { getTaskStatusLabel } from "../../constants/task-options";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
@@ -18,13 +23,28 @@ import {
 } from "../../lib/task-planning";
 
 import { TaskStatusBadge } from "../shared/task-badges";
+import { sheetFields } from "../../lib/estimate-worksheet";
+import { GanttEstimateInput } from "./gantt-estimate-input";
 import {
-  TaskPlanningDateFields,
-  TaskProgressFields,
-} from "./task-planning-editor";
+  estimateFormValues,
+  estimateMethodLabels,
+} from "../../lib/task-estimate";
+import { TaskProgressFields } from "./task-planning-editor";
 
-export const GANTT_COLUMNS =
-  "grid-cols-[minmax(0,2fr)_3.25rem_minmax(0,1fr)_minmax(0,1fr)]";
+export const GANTT_COLUMNS = "grid-cols-[var(--gantt-columns)]";
+export const ganttColumnDefinitions = {
+  task: { label: "WBS / ID / タスク", width: 282, required: true },
+  phase: { label: "工程", width: 84 },
+  assignee: { label: "担当", width: 72 },
+  status: { label: "状態・進捗", width: 112 },
+  start: { label: "開始", width: 72 },
+  end: { label: "終了", width: 72 },
+  estimate: { label: "見積（分）", width: 84 },
+  planned: { label: "計画（分）", width: 84, defaultVisible: false },
+  actual: { label: "実績（分）", width: 84, defaultVisible: false },
+  remaining: { label: "残（分）", width: 84, defaultVisible: false },
+};
+export type GanttColumn = keyof typeof ganttColumnDefinitions;
 
 type Changes = Partial<TaskPlanningValues>;
 
@@ -32,49 +52,181 @@ export function GanttPlanningCells({
   task,
   planning,
   editable,
-  children,
+  visible,
+  renderCell,
+  onTab,
+  canEditEstimate,
+  estimateStandard,
+  estimateInput,
+  onOpenEstimate,
 }: {
   task: TaskRead;
   planning: TaskPlanningController;
   editable: boolean;
-  children: ReactNode;
+  visible: readonly GanttColumn[];
+  renderCell: (column: GanttColumn, child: ReactNode) => ReactNode;
+  onTab: (column: GanttColumn, backward: boolean) => void;
+  canEditEstimate: boolean;
+  estimateStandard?: ProjectEstimateStandard["method"];
+  estimateInput?: EstimateWorksheetRow;
+  onOpenEstimate?: () => void;
 }) {
   const row = planning.rows[task.id];
   const values = row?.values ?? getTaskPlanningValues(task);
   const progress = values.progressPercent || "—";
   const dateLabel = (date: string) =>
     date ? date.slice(5).replace("-", "/") : "—";
-  const period =
-    values.startDate || values.dueDate
-      ? `${dateLabel(values.startDate)} – ${dateLabel(values.dueDate)}`
-      : "未日程";
   const commit = (baseline: TaskRead, changes: Changes) =>
     void planning.commit(baseline, changes);
   const common = { task, values, editable, commit };
+  const fields =
+    estimateStandard && estimateStandard !== "simple"
+      ? sheetFields[estimateStandard]
+      : [];
+  const methodValues =
+    estimateInput && estimateInput.current.method === estimateStandard
+      ? estimateFormValues(estimateInput.current)
+      : undefined;
   return (
     <>
-      {children}
-      <PlanningCell
-        {...common}
-        label="進捗"
-        value={`${getTaskStatusLabel(values.status)} ${progress}%`}
-        display={
-          <GanttStatusProgress status={values.status} progress={progress} />
-        }
-      >
-        {(current, change) => (
-          <TaskProgressFields
-            values={current}
-            originalStatus={row?.baseline.status ?? task.status ?? "backlog"}
-            onChange={change}
-          />
+      {visible.includes("status") &&
+        renderCell(
+          "status",
+          <PlanningCell
+            {...common}
+            label="進捗"
+            value={`${getTaskStatusLabel(values.status)} ${progress}%`}
+            display={
+              <GanttStatusProgress status={values.status} progress={progress} />
+            }
+          >
+            {(current, change) => (
+              <TaskProgressFields
+                values={current}
+                originalStatus={
+                  row?.baseline.status ?? task.status ?? "backlog"
+                }
+                onChange={change}
+              />
+            )}
+          </PlanningCell>,
         )}
-      </PlanningCell>
-      <PlanningCell {...common} label="予定期間" value={period}>
-        {(current, change) => (
-          <TaskPlanningDateFields values={current} onChange={change} />
+      {(["startDate", "dueDate"] as const).map((field) => {
+        const column = field === "startDate" ? "start" : "end";
+        if (!visible.includes(column)) return null;
+        const label = field === "startDate" ? "開始日" : "終了予定日";
+        return renderCell(
+          column,
+          <PlanningCell
+            {...common}
+            label={label}
+            value={dateLabel(values[field])}
+            moveAfterTab={(backward) => onTab(column, backward)}
+          >
+            {(current, change) => (
+              <Input
+                autoFocus
+                type="date"
+                aria-label={label}
+                value={current[field]}
+                onChange={(event) => change({ [field]: event.target.value })}
+              />
+            )}
+          </PlanningCell>,
+        );
+      })}
+      {visible.includes("estimate") &&
+        renderCell(
+          "estimate",
+          canEditEstimate ? (
+            <PlanningCell
+              {...common}
+              label="見積工数（分）"
+              value={values.estimatedMinutes || "—"}
+              moveAfterTab={(backward) => onTab("estimate", backward)}
+            >
+              {(current, change) => (
+                <Input
+                  autoFocus
+                  inputMode="numeric"
+                  aria-label="見積工数（分）"
+                  value={current.estimatedMinutes}
+                  onChange={(event) =>
+                    change({ estimatedMinutes: event.target.value })
+                  }
+                />
+              )}
+            </PlanningCell>
+          ) : (
+            <span
+              className="grid w-full items-center gap-1 px-1 text-xs tabular-nums"
+              style={{
+                gridTemplateColumns: fields.length
+                  ? `repeat(${fields.length},minmax(0,1fr)) 4.5rem`
+                  : "minmax(0,1fr)",
+              }}
+            >
+              {fields.length > 0 &&
+              editable &&
+              task.estimated_basis === "own" &&
+              estimateStandard ? (
+                <span
+                  className="min-w-0"
+                  style={{ gridColumn: `span ${fields.length}` }}
+                >
+                  <GanttEstimateInput
+                    task={task}
+                    method={estimateStandard}
+                    values={methodValues}
+                  />
+                </span>
+              ) : (
+                fields.map((field) => (
+                  <span
+                    key={field}
+                    className="truncate"
+                    title={methodValues?.[field]}
+                  >
+                    {methodValues?.[field] || "—"}
+                  </span>
+                ))
+              )}
+              <span className="flex items-center justify-between gap-0.5">
+                <span
+                  title={
+                    estimateInput?.current.method
+                      ? estimateMethodLabels[estimateInput.current.method]
+                      : undefined
+                  }
+                >
+                  {task.estimated_minutes ?? "—"}
+                </span>
+                {onOpenEstimate && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-1 text-[10px]"
+                    onClick={onOpenEstimate}
+                    aria-label={`${task.task_code}の見積を開く`}
+                  >
+                    詳細
+                  </Button>
+                )}
+              </span>
+            </span>
+          ),
         )}
-      </PlanningCell>
+      {(["planned", "actual", "remaining"] as const).map((field) =>
+        visible.includes(field)
+          ? renderCell(
+              field,
+              <span className="px-1.5 text-xs tabular-nums">
+                {task[`${field}_minutes`] ?? "—"}
+              </span>,
+            )
+          : null,
+      )}
     </>
   );
 }
@@ -103,6 +255,7 @@ function PlanningCell({
   children,
   display,
   commit,
+  moveAfterTab,
 }: {
   task: TaskRead;
   label: string;
@@ -110,6 +263,7 @@ function PlanningCell({
   values: TaskPlanningValues;
   editable: boolean;
   display?: ReactNode;
+  moveAfterTab?: (backward: boolean) => void;
   commit: (baseline: TaskRead, changes: Changes) => void;
   children: (
     values: TaskPlanningValues,
@@ -121,6 +275,7 @@ function PlanningCell({
     values: TaskPlanningValues;
   } | null>(null);
   const [changes, setChanges] = useState<Changes>({});
+  const tabNext = useRef<boolean>(undefined);
   const ariaLabel = `${task.task_code}の${label} ${value}`;
   const apply = (next: Changes) => {
     if (!baseline) return;
@@ -155,11 +310,36 @@ function PlanningCell({
         className="w-64 space-y-2"
         align="start"
         aria-label={`${task.task_code}の${label}`}
+        onCloseAutoFocus={(event) => {
+          if (tabNext.current === undefined || !moveAfterTab) return;
+          event.preventDefault();
+          const backward = tabNext.current;
+          tabNext.current = undefined;
+          moveAfterTab(backward);
+        }}
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (Object.keys(changes).length) apply(changes);
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              (event.nativeEvent.isComposing || event.keyCode === 229)
+            )
+              event.preventDefault();
+            if (
+              event.key === "Tab" &&
+              moveAfterTab &&
+              event.target instanceof HTMLInputElement &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              tabNext.current = event.shiftKey;
+              if (Object.keys(changes).length) apply(changes);
+              else setBaseline(null);
+            }
           }}
           className="space-y-2"
         >

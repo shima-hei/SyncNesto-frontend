@@ -23,6 +23,7 @@ import {
 import {
   invalidateTaskProjectSurfaces,
   setTaskDetailCache,
+  syncGanttAfterPlanningSave,
 } from "../lib/task-cache";
 import {
   getPlanningDraftScope,
@@ -45,7 +46,7 @@ export type PlanningRow = TaskPlanningDraft & {
   planningSaved?: boolean;
   undoDates?: Pick<TaskRead, "actual_start_date" | "actual_end_date">;
 };
-type UndoAction = { id: string | number; run: () => void };
+type PlanningHistory = { before: TaskRead; after: TaskRead; current: TaskRead };
 
 const EMPTY_ROWS: Record<number, PlanningRow> = {};
 
@@ -72,7 +73,11 @@ export function useTaskPlanning(projectId: number) {
     task: TaskRead;
     revision: number;
   } | null>(null);
-  const undoAction = useRef<UndoAction | null>(null);
+  const [history, setHistory] = useState<{
+    undo: PlanningHistory[];
+    redo: PlanningHistory[];
+  }>({ undo: [], redo: [] });
+  const historyActions = useRef<{ undo?: () => void; redo?: () => void }>({});
   const rowsRef = useRef(state.rows);
   const inFlight = useRef(new Set<number>());
   const activeKey = useRef(key);
@@ -82,6 +87,7 @@ export function useTaskPlanning(projectId: number) {
     setEditorTask(null);
     setLastSaved(null);
     setStorageError(false);
+    setHistory({ undo: [], redo: [] });
   }
   const rows = state.key === key ? state.rows : EMPTY_ROWS;
   useLayoutEffect(() => {
@@ -90,8 +96,11 @@ export function useTaskPlanning(projectId: number) {
   }, [key, rows]);
   useEffect(() => {
     const handleUndo = (event: KeyboardEvent) => {
+      const action = event.shiftKey
+        ? historyActions.current.redo
+        : historyActions.current.undo;
       if (
-        !undoAction.current ||
+        !action ||
         (event.target instanceof HTMLElement &&
           (event.target.isContentEditable ||
             event.target.closest("input, textarea, select"))) ||
@@ -99,19 +108,16 @@ export function useTaskPlanning(projectId: number) {
         event.repeat ||
         !(event.ctrlKey || event.metaKey) ||
         event.altKey ||
-        event.shiftKey ||
         event.key.toLowerCase() !== "z"
       )
         return;
       event.preventDefault();
       event.stopPropagation();
-      undoAction.current.run();
+      action();
     };
     document.addEventListener("keydown", handleUndo, true);
     return () => {
       document.removeEventListener("keydown", handleUndo, true);
-      if (undoAction.current) toast.dismiss(undoAction.current.id);
-      undoAction.current = null;
     };
   }, [key]);
   const stored = useMemo(() => {
@@ -180,6 +186,8 @@ export function useTaskPlanning(projectId: number) {
       )
     )
       return;
+    if (history.redo.length)
+      setHistory((entries) => ({ ...entries, redo: [] }));
     const row: PlanningRow = {
       baseline: previous?.baseline ?? task,
       values: {
@@ -291,10 +299,20 @@ export function useTaskPlanning(projectId: number) {
         revision: (previous?.revision ?? 0) + 1,
       }));
       if (row.undoDates)
-        toast.success(`「${saved.title}」の変更を元に戻しました。`);
+        toast.success(
+          row.values.changeReason.includes("やり直す")
+            ? `「${saved.title}」の変更をやり直しました。`
+            : `「${saved.title}」の変更を元に戻しました。`,
+        );
       else notifySaved(row.baseline, saved);
       // 保存成功を、後続の再取得失敗で取り消さない。
-      void invalidateTaskProjectSurfaces(queryClient, projectId);
+      if (!progress)
+        void syncGanttAfterPlanningSave(queryClient, row.baseline, saved);
+      void invalidateTaskProjectSurfaces(queryClient, projectId, {
+        includeBoard: true,
+        refreshGantt: Boolean(progress),
+      });
+      return saved;
     } catch (error) {
       if (!isActive()) return;
       const current = getConflictCurrent<TaskRead>(error);
@@ -329,50 +347,88 @@ export function useTaskPlanning(projectId: number) {
     }
   };
   const notifySaved = (before: TaskRead, saved: TaskRead) => {
-    if (undoAction.current) toast.dismiss(undoAction.current.id);
-    const clear = ({ id }: { id: string | number }) => {
-      if (undoAction.current?.id === id) undoAction.current = null;
-    };
-    const run = () => {
-      if (!undoAction.current || undoAction.current.id !== id) return;
-      undoAction.current = null;
-      toast.dismiss(id);
-      if (
-        !isActive() ||
-        rowsRef.current[saved.id] ||
-        inFlight.current.has(saved.id)
-      ) {
-        toast.error("編集中の変更を確認してから操作してください。");
-        return;
-      }
-      const oldValues = getTaskPlanningValues(before);
-      const inverse: PlanningRow = {
-        baseline: saved,
-        values: { ...oldValues, changeReason: "ガントで直前の変更を取り消し" },
-        status: "draft",
-        undoDates: {
-          ...(before.actual_start_date !== saved.actual_start_date
-            ? { actual_start_date: before.actual_start_date ?? null }
-            : {}),
-          ...(before.actual_end_date !== saved.actual_end_date
-            ? { actual_end_date: before.actual_end_date ?? null }
-            : {}),
-        },
-      };
-      persistRows({ ...rowsRef.current, [saved.id]: inverse });
-      void save(saved);
-    };
-    const id = toast.success(`「${saved.title}」を変更しました。`, {
+    setHistory((entries) => ({
+      undo: [
+        ...entries.undo.slice(-49),
+        { before, after: saved, current: saved },
+      ],
+      redo: [],
+    }));
+    toast.success(`「${saved.title}」を変更しました。`, {
       position: "bottom-center",
       duration: 10000,
       closeButton: true,
       description: "Ctrl+Z / ⌘Z",
-      action: { label: "元に戻す", onClick: run },
-      onAutoClose: clear,
-      onDismiss: clear,
+      action: {
+        label: "元に戻す",
+        onClick: () => historyActions.current.undo?.(),
+      },
     });
-    undoAction.current = { id, run };
   };
+  const applyHistory = async (direction: "undo" | "redo") => {
+    if (!isActive() || inFlight.current.size) return;
+    if (direction === "undo") {
+      const draft = Object.values(rowsRef.current).findLast(
+        (row) => row.status === "draft",
+      );
+      if (draft) {
+        discard(draft.baseline.id);
+        return;
+      }
+    }
+    const entry = history[direction].at(-1);
+    if (!entry || rowsRef.current[entry.current.id]) return;
+    const target = direction === "undo" ? entry.before : entry.after;
+    const current = entry.current;
+    const inverse: PlanningRow = {
+      baseline: current,
+      values: {
+        ...getTaskPlanningValues(target),
+        changeReason:
+          direction === "undo"
+            ? "ガントで変更を元に戻す"
+            : "ガントで変更をやり直す",
+      },
+      status: "draft",
+      undoDates: {
+        ...(target.actual_start_date !== current.actual_start_date
+          ? { actual_start_date: target.actual_start_date ?? null }
+          : {}),
+        ...(target.actual_end_date !== current.actual_end_date
+          ? { actual_end_date: target.actual_end_date ?? null }
+          : {}),
+      },
+    };
+    persistRows({ ...rowsRef.current, [current.id]: inverse });
+    const saved = await save(current);
+    if (!saved || !isActive()) return;
+    const opposite = direction === "undo" ? "redo" : "undo";
+    setHistory((entries) => {
+      const remaining = entries[direction].slice(0, -1);
+      const previous = remaining.findLastIndex(
+        (item) => item.current.id === saved.id,
+      );
+      if (previous >= 0)
+        remaining[previous] = { ...remaining[previous], current: saved };
+      return {
+        ...entries,
+        [direction]: remaining,
+        [opposite]: [...entries[opposite], { ...entry, current: saved }],
+      };
+    });
+  };
+  const isSaving = Object.values(rows).some((row) => row.status === "pending");
+  const canUndo =
+    !isSaving &&
+    (Object.values(rows).some((row) => row.status === "draft") ||
+      history.undo.length > 0);
+  const canRedo = !isSaving && history.redo.length > 0;
+  useLayoutEffect(() => {
+    historyActions.current = {
+      undo: canUndo ? () => void applyHistory("undo") : undefined,
+      redo: canRedo ? () => void applyHistory("redo") : undefined,
+    };
+  });
 
   const commit = async (
     task: TaskRead,
@@ -402,6 +458,10 @@ export function useTaskPlanning(projectId: number) {
     comparison,
     editorTask,
     lastSaved,
+    canUndo,
+    canRedo,
+    undo: () => void applyHistory("undo"),
+    redo: () => void applyHistory("redo"),
     openEditor: (task: TaskRead, trigger: HTMLElement) => {
       editorTrigger.current = trigger;
       setEditorTask(task);

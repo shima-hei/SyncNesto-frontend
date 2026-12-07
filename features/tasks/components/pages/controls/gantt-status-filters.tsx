@@ -34,7 +34,7 @@ export function GanttStatusFilters({
 
   return (
     <fieldset
-      className="flex min-w-0 flex-wrap items-center gap-2 px-1 py-1"
+      className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap [&>*]:shrink-0"
       aria-describedby="gantt-status-filter-help"
     >
       <legend className="sr-only">ガントのステータスフィルター</legend>

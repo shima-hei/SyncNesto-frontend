@@ -45,6 +45,8 @@ export function TaskBulkActions({
   onClearSelection,
   copyAction,
   feedback,
+  actionKinds,
+  onOpenAction,
 }: {
   projectId: number;
   selectedCount: number;
@@ -56,6 +58,8 @@ export function TaskBulkActions({
   onClearSelection: () => void;
   copyAction?: ReactNode;
   feedback?: ReactNode;
+  actionKinds?: readonly Action[];
+  onOpenAction?: () => void;
 }) {
   const fieldId = useId();
   const [active, setActive] = useState<Action>();
@@ -84,144 +88,151 @@ export function TaskBulkActions({
       label="選択したタスクの一括更新"
       afterActions={feedback}
     >
-      {actions.map(({ key, label }) => (
-        <Popover
-          key={key}
-          open={active === key && selectedCount > 0}
-          onOpenChange={(open) => {
-            if (isPending) return;
-            setActive(open ? key : undefined);
-            setValues({});
-          }}
-        >
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={isPending || eligibleCount === 0}
-            >
-              {label}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            aria-labelledby={fieldId + "-title"}
-            className="grid max-h-[65dvh] w-80 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto"
-            onEscapeKeyDown={(event) => {
-              if (isPending) event.preventDefault();
-            }}
-            onInteractOutside={(event) => {
-              if (isPending) event.preventDefault();
+      {actions
+        .filter(({ key }) => !actionKinds || actionKinds.includes(key))
+        .map(({ key, label }) => (
+          <Popover
+            key={key}
+            open={active === key && selectedCount > 0}
+            onOpenChange={(open) => {
+              if (isPending) return;
+              if (open) onOpenAction?.();
+              setActive(open ? key : undefined);
+              setValues({});
             }}
           >
-            <PopoverTitle id={fieldId + "-title"}>
-              {eligibleCount}件のタスクを一括変更
-            </PopoverTitle>
-            {(key === "status" || key === "all") && (
-              <div className="flex min-w-0 flex-col gap-2">
-                <Label htmlFor={fieldId + "-status"}>ステータス</Label>
-                <Select
-                  value={values.status || NO_BULK_STATUS_CHANGE}
-                  disabled={isPending}
-                  onValueChange={(value) =>
-                    setValues((current) => ({
-                      ...current,
-                      status:
-                        value === NO_BULK_STATUS_CHANGE ? undefined : value,
-                      changeReason:
-                        value === "returned" ? current.changeReason : undefined,
-                    }))
-                  }
-                >
-                  <SelectTrigger id={fieldId + "-status"} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value={NO_BULK_STATUS_CHANGE}>
-                        変更しない
-                      </SelectItem>
-                      {TASK_STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {needsReason && (
-              <div className="flex min-w-0 flex-col gap-2">
-                <Label htmlFor={fieldId + "-reason"}>
-                  差し戻し理由（必須）
-                </Label>
-                <Textarea
-                  id={fieldId + "-reason"}
-                  required
-                  disabled={isPending}
-                  value={values.changeReason ?? ""}
-                  onChange={(event) =>
-                    setValues({ ...values, changeReason: event.target.value })
-                  }
-                />
-              </div>
-            )}
-            {(key === "assignee" || key === "all") && (
-              <TaskUserSelectField
-                projectId={projectId}
-                label="担当者"
-                value={values.assigneeId ?? ""}
-                placeholder="変更しない"
-                disabled={isPending}
-                onChange={(assigneeId) => setValues({ ...values, assigneeId })}
-              />
-            )}
-            {(key === "due" || key === "all") && (
-              <div className="flex min-w-0 flex-col gap-2">
-                <Label htmlFor={fieldId + "-due"}>終了予定日</Label>
-                <Input
-                  id={fieldId + "-due"}
-                  type="date"
-                  disabled={isPending}
-                  value={values.dueDate ?? ""}
-                  onChange={(event) =>
-                    setValues({ ...values, dueDate: event.target.value })
-                  }
-                />
-              </div>
-            )}
-            <div className="flex flex-wrap justify-end gap-2">
+            <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                disabled={isPending}
-                onClick={() => {
-                  setActive(undefined);
-                  setValues({});
-                }}
+                disabled={isPending || eligibleCount === 0}
               >
-                キャンセル
+                {label}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={!mayApply || isPending}
-                onClick={async () => {
-                  if (await onApply(values)) {
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              aria-labelledby={fieldId + "-title"}
+              className="grid max-h-[65dvh] w-80 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto"
+              onEscapeKeyDown={(event) => {
+                if (isPending) event.preventDefault();
+              }}
+              onInteractOutside={(event) => {
+                if (isPending) event.preventDefault();
+              }}
+            >
+              <PopoverTitle id={fieldId + "-title"}>
+                {eligibleCount}件のタスクを一括変更
+              </PopoverTitle>
+              {(key === "status" || key === "all") && (
+                <div className="flex min-w-0 flex-col gap-2">
+                  <Label htmlFor={fieldId + "-status"}>ステータス</Label>
+                  <Select
+                    value={values.status || NO_BULK_STATUS_CHANGE}
+                    disabled={isPending}
+                    onValueChange={(value) =>
+                      setValues((current) => ({
+                        ...current,
+                        status:
+                          value === NO_BULK_STATUS_CHANGE ? undefined : value,
+                        changeReason:
+                          value === "returned"
+                            ? current.changeReason
+                            : undefined,
+                      }))
+                    }
+                  >
+                    <SelectTrigger id={fieldId + "-status"} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value={NO_BULK_STATUS_CHANGE}>
+                          変更しない
+                        </SelectItem>
+                        {TASK_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {needsReason && (
+                <div className="flex min-w-0 flex-col gap-2">
+                  <Label htmlFor={fieldId + "-reason"}>
+                    差し戻し理由（必須）
+                  </Label>
+                  <Textarea
+                    id={fieldId + "-reason"}
+                    required
+                    disabled={isPending}
+                    value={values.changeReason ?? ""}
+                    onChange={(event) =>
+                      setValues({ ...values, changeReason: event.target.value })
+                    }
+                  />
+                </div>
+              )}
+              {(key === "assignee" || key === "all") && (
+                <TaskUserSelectField
+                  projectId={projectId}
+                  label="担当者"
+                  value={values.assigneeId ?? ""}
+                  placeholder="変更しない"
+                  disabled={isPending}
+                  onChange={(assigneeId) =>
+                    setValues({ ...values, assigneeId })
+                  }
+                />
+              )}
+              {(key === "due" || key === "all") && (
+                <div className="flex min-w-0 flex-col gap-2">
+                  <Label htmlFor={fieldId + "-due"}>終了予定日</Label>
+                  <Input
+                    id={fieldId + "-due"}
+                    type="date"
+                    disabled={isPending}
+                    value={values.dueDate ?? ""}
+                    onChange={(event) =>
+                      setValues({ ...values, dueDate: event.target.value })
+                    }
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => {
                     setActive(undefined);
                     setValues({});
-                  }
-                }}
-              >
-                一括更新
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      ))}
+                  }}
+                >
+                  キャンセル
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!mayApply || isPending}
+                  onClick={async () => {
+                    if (await onApply(values)) {
+                      setActive(undefined);
+                      setValues({});
+                    }
+                  }}
+                >
+                  一括更新
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        ))}
       {copyAction}
       <Button
         type="button"
