@@ -174,3 +174,13 @@ test("親子の自己工数・明示0・未入力を数え、ロールアップ�
     unreviewed: 0,
   });
 });
+
+test("折り畳んだ未日程の親は表示上限を超えても再展開できる", () => {
+  const tasks = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const result = selectGanttPhaseRows(tasks, 1, undefined, new Set([3]));
+  assert.deepEqual(
+    result.shown.map((task) => task.id),
+    [1, 3],
+  );
+  assert.equal(result.remaining, 1);
+});

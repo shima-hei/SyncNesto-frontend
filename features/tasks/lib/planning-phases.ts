@@ -104,12 +104,17 @@ export function selectGanttPhaseRows(
   tasks: TaskRead[],
   unscheduledLimit: number,
   revealedTaskId?: number,
+  pinnedTaskIds?: ReadonlySet<number>,
 ) {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const shownIds = new Set<number>();
   let unscheduled = 0;
   for (const task of tasks) {
-    if (isUnscheduledTask(task) && task.id !== revealedTaskId) {
+    if (
+      isUnscheduledTask(task) &&
+      task.id !== revealedTaskId &&
+      !pinnedTaskIds?.has(task.id)
+    ) {
       if (unscheduled >= unscheduledLimit) continue;
       unscheduled++;
     }

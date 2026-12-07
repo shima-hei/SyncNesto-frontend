@@ -485,7 +485,12 @@ export function TasksGanttSection({
     const limit = unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
     const rows = collapsedGroups.has(group.key)
       ? null
-      : selectGanttPhaseRows(group.tasks, limit, recentTask?.id ?? focusTaskId);
+      : selectGanttPhaseRows(
+          group.tasks,
+          limit,
+          recentTask?.id ?? focusTaskId,
+          collapsed,
+        );
     return {
       group,
       limit,
