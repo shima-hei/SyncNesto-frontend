@@ -5,8 +5,12 @@ import { loadTypeScript } from "./load-typescript.mjs";
 const load = (name) =>
   loadTypeScript(new URL(`../features/tasks/lib/${name}.ts`, import.meta.url));
 
-const { getGanttTaskTree, groupPlanningTasks, selectGanttPhaseRows } =
-  load("planning-phases");
+const {
+  getGanttTaskTree,
+  groupPlanningTasks,
+  selectGanttPhaseRows,
+  summarizeGanttTree,
+} = load("planning-phases");
 const { getPlanningHref } = load("planning-route");
 
 test("ガントの順序で親タスクと配下の行をまとめる", () => {
@@ -118,4 +122,55 @@ test("既存の親子・工程順を保持して工程、共通、未分類に�
     ],
   );
   assert.equal(groups[0].tasks[0], tasks[1]);
+});
+
+test("親子の自己工数・明示0・未入力を数え、ロールアップを重複させない", () => {
+  const tasks = [
+    {
+      id: 1,
+      estimated_basis: "own",
+      estimated_minutes: 90,
+      start_date: "2028-02-28",
+    },
+    {
+      id: 2,
+      parent_task_id: 1,
+      estimated_basis: "rollup",
+      estimated_minutes: 60,
+      due_date: "2028-03-01",
+    },
+    {
+      id: 3,
+      parent_task_id: 2,
+      estimated_basis: "own",
+      estimated_minutes: 60,
+      start_date: "2028-02-29",
+      due_date: "2028-02-29",
+    },
+    { id: 4, parent_task_id: 2, estimated_basis: "own", estimated_minutes: 0 },
+    {
+      id: 5,
+      parent_task_id: 1,
+      estimated_basis: "own",
+      estimated_minutes: null,
+    },
+    { id: 6, parent_task_id: 1, estimated_minutes: 30 },
+  ];
+  const summaries = summarizeGanttTree(tasks);
+  const parent = summaries.get(1);
+  assert.equal(parent.start, "2028-02-28");
+  assert.equal(parent.end, "2028-03-01");
+  assert.equal(parent.undated, 5);
+  assert.deepEqual(parent.estimate, {
+    minutes: 150,
+    entered: 3,
+    missing: 1,
+    unreviewed: 1,
+  });
+  assert.deepEqual(summaries.get(2).estimate, {
+    minutes: 60,
+    entered: 2,
+    missing: 0,
+    unreviewed: 0,
+  });
 });

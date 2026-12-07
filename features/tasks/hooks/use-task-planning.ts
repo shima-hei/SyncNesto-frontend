@@ -212,6 +212,13 @@ export function useTaskPlanning(projectId: number) {
     }
   }, [scope, session, user?.id]);
   const pendingDraft = !state.handled && stored ? stored : null;
+  const hasUnsaved = Object.keys(rows).length > 0;
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsaved]);
   const isActive = () =>
     Boolean(
       user &&
@@ -590,7 +597,6 @@ export function useTaskPlanning(projectId: number) {
     rows,
     batch,
     recordBatch,
-    isSaving,
     edit,
     commit,
     save,

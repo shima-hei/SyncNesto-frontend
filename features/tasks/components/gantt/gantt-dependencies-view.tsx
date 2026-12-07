@@ -6,14 +6,10 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { GanttResponse, TaskRead } from "@/lib/api/generated/model";
 
 import { getGanttDependencyWarnings } from "../../lib/gantt-dependency-warnings";
@@ -136,7 +132,9 @@ export function GanttDependenciesView({
                 </td>
                 <td className="px-3 py-2">
                   {warning ? (
-                    <span className="text-destructive">予定に警告</span>
+                    <span className="text-destructive">
+                      開始は {warning.earliestStart} 以降
+                    </span>
                   ) : (
                     "終了→開始"
                   )}
@@ -179,8 +177,8 @@ export function GanttDependenciesView({
           if (!open) selectTask("");
         }}
       >
-        <SheetContent
-          className="w-full gap-0 sm:max-w-lg"
+        <InspectorSheetContent
+          preference={`gantt-dependencies:${projectId}`}
           aria-describedby={undefined}
         >
           <SheetHeader>
@@ -203,7 +201,7 @@ export function GanttDependenciesView({
               />
             )}
           </div>
-        </SheetContent>
+        </InspectorSheetContent>
       </Sheet>
     </section>
   );

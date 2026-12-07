@@ -96,7 +96,7 @@ import {
 } from "../../lib/gantt-timeline";
 import { TaskDetailSheet } from "./task-detail-sheet";
 import { EstimatePanel } from "./task-estimate-panel";
-import { EstimateTotals } from "./estimate-standard-controls";
+import { GanttEffortOverview } from "../gantt/gantt-effort-overview";
 import {
   Popover,
   PopoverContent,
@@ -129,6 +129,7 @@ type TasksGanttSectionProps = {
   phases: PhaseListItem[];
   canCreate: boolean;
   quickOpen: boolean;
+  focusTaskId?: number;
   visibilityScope: string;
   isLoading: boolean;
   displayUnit: GanttDisplayUnit;
@@ -168,6 +169,7 @@ export function TasksGanttSection({
   onUnscheduledGroupChange,
   onEstimate,
   active = true,
+  focusTaskId,
   estimateStandard,
   onMilestoneSelect,
 }: TasksGanttSectionProps) {
@@ -305,6 +307,64 @@ export function TasksGanttSection({
     traversed.forEach(({ id }) => rootPhaseKeys.set(id, result));
     return result;
   }
+  const target =
+    focusTaskId && active ? hierarchyById.get(focusTaskId) : undefined;
+  const targetGroup = target ? rootPhaseKey(target) : undefined;
+  const targetParents = new Set<number>();
+  let parentId = target?.parent_task_id;
+  while (parentId && !targetParents.has(parentId)) {
+    targetParents.add(parentId);
+    parentId = hierarchyById.get(parentId)?.parent_task_id;
+  }
+  const closedTargetAncestors = [...collapsed].filter((id) =>
+    targetParents.has(id),
+  );
+  const openTasksForTarget = closedTargetAncestors.length
+    ? [...collapsed].filter((id) => !targetParents.has(id)).join(",")
+    : undefined;
+  const openGroupForTarget =
+    targetGroup && collapsedGroups.has(targetGroup)
+      ? [...collapsedGroups].filter((key) => key !== targetGroup).join(",")
+      : undefined;
+  const lastFocusedTask = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!focusTaskId || !active) {
+      lastFocusedTask.current = undefined;
+      return;
+    }
+    if (!targetGroup || isLoading || lastFocusedTask.current === focusTaskId)
+      return;
+    if (openTasksForTarget !== undefined) setClosedTasks(openTasksForTarget);
+    if (openGroupForTarget !== undefined) setClosedGroups(openGroupForTarget);
+    if (openTasksForTarget !== undefined || openGroupForTarget !== undefined)
+      return;
+    const frame = requestAnimationFrame(() => {
+      const row = chartRef.current?.querySelector<HTMLElement>(
+        `[data-gantt-task-id="${focusTaskId}"]`,
+      );
+      const title = [
+        ...(row?.querySelectorAll<HTMLButtonElement>(
+          "[data-gantt-task-title]",
+        ) ?? []),
+      ].find((button) => button.getClientRects().length);
+      if (title) {
+        title.scrollIntoView({ block: "nearest", inline: "nearest" });
+        title.focus({ preventScroll: true });
+        lastFocusedTask.current = focusTaskId;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    active,
+    chartRef,
+    focusTaskId,
+    isLoading,
+    openGroupForTarget,
+    openTasksForTarget,
+    setClosedGroups,
+    setClosedTasks,
+    targetGroup,
+  ]);
   const descendantsOf = (taskId: number) => {
     const children = new Map<number, number[]>();
     for (const item of hierarchy) {
@@ -414,7 +474,7 @@ export function TasksGanttSection({
       : selectGanttPhaseRows(
           group.tasks,
           unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS,
-          recentTask?.id,
+          recentTask?.id ?? focusTaskId,
         ).shown,
   );
   const flatten = (nodes: GanttTaskNode[]): number[] =>
@@ -793,10 +853,7 @@ export function TasksGanttSection({
             align="start"
             className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
           >
-            <p className="text-xs text-muted-foreground">
-              取得済みの {(hierarchyTasks ?? incoming).length}件を集計します。
-            </p>
-            <EstimateTotals tasks={hierarchyTasks ?? incoming} />
+            <GanttEffortOverview projectId={projectId} phases={phases} />
           </PopoverContent>
         </Popover>
         {canUpdate && (
@@ -1140,7 +1197,11 @@ export function TasksGanttSection({
               const limit =
                 unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
               const rows = expanded
-                ? selectGanttPhaseRows(group.tasks, limit, recentTask?.id)
+                ? selectGanttPhaseRows(
+                    group.tasks,
+                    limit,
+                    recentTask?.id ?? focusTaskId,
+                  )
                 : null;
               const start = phase?.planned_start_date;
               const end = phase?.planned_end_date;

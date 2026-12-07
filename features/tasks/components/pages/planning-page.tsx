@@ -97,6 +97,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   );
   const [estimateTask, setEstimateTask] = useState<number | null>(null);
   const [search, setSearch] = useUrlFilterState("ganttSearch", "");
+  const [focusTaskId, setFocusTaskId] = useUrlFilterState<number | null>(
+    "ganttFocus",
+    null,
+  );
   const [phaseFilter, setPhaseFilter] = useUrlFilterState("ganttPhase", "");
   const [scheduleFilter, setScheduleFilter] = useUrlFilterState(
     "ganttSchedule",
@@ -442,6 +446,12 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             <TasksGanttSection
               projectId={projectId}
               active={activeView === "gantt"}
+              focusTaskId={
+                currentGantt?.tasks.find(
+                  ({ id, task_code }) =>
+                    id === focusTaskId && task_code === search,
+                )?.id
+              }
               planning={planning}
               canCreate={canCreate}
               quickOpen={quickOpen}
@@ -522,6 +532,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                 setPhaseFilter("");
                 setScheduleFilter("");
                 setSearch(task.task_code);
+                setFocusTaskId(task.id);
               }
             }}
           />
