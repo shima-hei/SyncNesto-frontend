@@ -48,7 +48,10 @@ import {
 } from "../../lib/planning-phases";
 import { useGanttOrder } from "../../hooks/use-gantt-order";
 import { phaseColors } from "../../lib/phase-colors";
-import type { TaskPlanningController } from "../../hooks/use-task-planning";
+import {
+  displayedPlanningValues,
+  type TaskPlanningController,
+} from "../../hooks/use-task-planning";
 import {
   getTaskPlanningValues,
   overlayPlanningTask,
@@ -214,6 +217,10 @@ export function TasksGanttSection({
   const { batch } = planning;
   const statuses = useBulkUpdateTasks(projectId);
   const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
+    if (planning.isSavingRow) {
+      toast.info("保存中の行が確定してから、一括変更を確認してください。");
+      return;
+    }
     setPaste(edits);
     setConfirmation(undefined);
     setConfirmation(await batch.preview(edits.rows));
@@ -276,7 +283,10 @@ export function TasksGanttSection({
     savedRecent && savedRecent.id === recentTask?.id ? savedRecent : recentTask;
   const withDraft = (task: TaskRead) =>
     planning.rows[task.id]
-      ? overlayPlanningTask(task, planning.rows[task.id].values)
+      ? overlayPlanningTask(
+          task,
+          displayedPlanningValues(planning.rows[task.id], task),
+        )
       : task;
   const tasks = (
     pinnedTask && !incoming.some((task) => task.id === pinnedTask.id)
@@ -399,7 +409,10 @@ export function TasksGanttSection({
   for (const row of Object.values(planning.rows)) {
     const task = dependencySnapshot.get(row.baseline.id);
     if (task)
-      dependencySnapshot.set(task.id, overlayPlanningTask(task, row.values));
+      dependencySnapshot.set(
+        task.id,
+        overlayPlanningTask(task, displayedPlanningValues(row, task)),
+      );
   }
   const dependencyWarnings = getGanttDependencyWarnings(
     dependencySnapshot.values(),
@@ -656,7 +669,7 @@ export function TasksGanttSection({
     }
     return nodes.map(({ task, children }) => {
       const assigneeId = Number(
-        planning.rows[task.id]?.values.assigneeId ?? task.assignee_id,
+        displayedPlanningValues(planning.rows[task.id], task).assigneeId,
       );
       const parentId = task.parent_task_id ?? null;
       const taskPhaseKey = getPlanningPhaseKey(task);
@@ -754,7 +767,7 @@ export function TasksGanttSection({
               !planning.pendingDraft &&
               !batch.isPending &&
               !batch.unknown &&
-              !["pending", "unknown", "conflict"].includes(
+              !["unknown", "conflict"].includes(
                 planning.rows[task.id]?.status ?? "",
               )
             }
@@ -768,7 +781,6 @@ export function TasksGanttSection({
                 ).join(","),
               )
             }
-            onScheduleUpdate={(values) => planning.edit(task, values)}
             onDragActive={(active) => setDragRange(active ? range : null)}
             onOpenDetail={openTaskDetail}
             onDropUnscheduledTask={(task, dropDate) =>
@@ -1390,7 +1402,7 @@ export function TasksGanttSection({
         rows={paste?.preview}
         description="開始・終了・担当・見積を確定します。「解除」は空欄として保存します。"
         pending={batch.isPending}
-        approveDisabled={batch.unknown || !confirmation}
+        approveDisabled={batch.unknown || planning.isSavingRow || !confirmation}
         restoreFocus={tableGrid.restorePasteFocus}
         onClose={() => setPaste(undefined)}
         feedback={
@@ -1419,6 +1431,7 @@ export function TasksGanttSection({
           if (
             !paste ||
             !confirmation ||
+            planning.isSavingRow ||
             paste.rows.some((row) => planning.rows[row.task_id])
           )
             return;

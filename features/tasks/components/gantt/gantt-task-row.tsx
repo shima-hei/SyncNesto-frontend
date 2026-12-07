@@ -21,7 +21,10 @@ import { formatDate, toCalendarDateInput } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
 import { getTaskStatusLabel } from "../../constants/task-options";
-import type { TaskPlanningController } from "../../hooks/use-task-planning";
+import {
+  displayedPlanningValues,
+  type TaskPlanningController,
+} from "../../hooks/use-task-planning";
 import type { GanttDependencyWarning } from "../../lib/gantt-dependency-warnings";
 import {
   getActualBarStyle,
@@ -39,7 +42,6 @@ import {
   getDraggedUnscheduledTaskId,
   hasDraggedUnscheduledTask,
 } from "../../lib/task-gantt-dnd";
-import { getTaskPlanningValues } from "../../lib/task-planning";
 import { PlanningAssigneeCell } from "../shared/planning-assignee-cell";
 import { getTaskStatusTone } from "../shared/task-badges";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
@@ -81,7 +83,6 @@ export function GanttTaskRow({
   planning,
   canEditPlanning,
   onToggleCollapse,
-  onScheduleUpdate,
   onDragActive,
   onOpenDetail,
   onDropUnscheduledTask,
@@ -114,15 +115,14 @@ export function GanttTaskRow({
   planning: TaskPlanningController;
   canEditPlanning: boolean;
   onToggleCollapse: () => void;
-  onScheduleUpdate: (values: { startDate?: string; dueDate?: string }) => void;
   onDragActive: (active: boolean) => void;
   onOpenDetail: (taskId: number, trigger: HTMLButtonElement) => void;
   onDropUnscheduledTask: (task: TaskRead, dropDate: Date) => Promise<unknown>;
   onDropDateHover: (date: string | null) => void;
   onDropDateClear: () => void;
 }) {
-  const { startDate, dueDate } =
-    planning.rows[task.id]?.values ?? getTaskPlanningValues(task);
+  const drawnRow = planning.rows[task.id];
+  const { startDate, dueDate } = displayedPlanningValues(drawnRow, task);
   const [dragState, setDragState] = useState<GanttDragState | null>(null);
   const [preview, setPreview] = useState<{
     startDate: string;
@@ -227,8 +227,8 @@ export function GanttTaskRow({
       dragMoved.current ||
       (pointedDate && toCalendarDateInput(pointedDate) !== dragState.anchorDate)
     ) {
-      onScheduleUpdate(nextRange);
-      if (autoSave.current) void planning.save(task);
+      if (autoSave.current) void planning.commit(task, nextRange);
+      else planning.edit(task, nextRange);
     }
     cancelDrag();
 
@@ -256,7 +256,7 @@ export function GanttTaskRow({
     timelineRef.current?.focus({ preventScroll: true });
     pointerX.current = event.clientX;
     dragMoved.current = false;
-    autoSave.current = !planning.rows[task.id];
+    autoSave.current = !drawnRow || drawnRow.status === "pending";
     onDragActive(true);
     setDragState({
       mode,
@@ -356,7 +356,7 @@ export function GanttTaskRow({
                   <TaskPhaseCell
                     task={task}
                     phases={phases}
-                    editable={!planning.pendingDraft}
+                    editable={!planning.pendingDraft && !drawnRow}
                     compact
                   />
                 )}

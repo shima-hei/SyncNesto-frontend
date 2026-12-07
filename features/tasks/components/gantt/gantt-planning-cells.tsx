@@ -16,11 +16,11 @@ import type {
 } from "@/lib/api/generated/model";
 
 import { getTaskStatusLabel } from "../../constants/task-options";
-import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import {
-  getTaskPlanningValues,
-  type TaskPlanningValues,
-} from "../../lib/task-planning";
+  displayedPlanningValues,
+  type TaskPlanningController,
+} from "../../hooks/use-task-planning";
+import { type TaskPlanningValues } from "../../lib/task-planning";
 
 import { TaskStatusBadge } from "../shared/task-badges";
 import { sheetFields } from "../../lib/estimate-worksheet";
@@ -72,7 +72,7 @@ export function GanttPlanningCells({
   onOpenEstimate?: () => void;
 }) {
   const row = planning.rows[task.id];
-  const values = row?.values ?? getTaskPlanningValues(task);
+  const values = displayedPlanningValues(row, task);
   const progress = values.progressPercent || "—";
   const dateLabel = (date: string) =>
     date ? date.slice(5).replace("-", "/") : "—";
@@ -168,6 +168,7 @@ export function GanttPlanningCells({
             >
               {fields.length > 0 &&
               editable &&
+              !row &&
               task.estimated_basis === "own" &&
               estimateStandard ? (
                 <span

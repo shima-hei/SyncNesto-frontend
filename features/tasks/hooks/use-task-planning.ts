@@ -46,8 +46,29 @@ export type PlanningRow = TaskPlanningDraft & {
   status: "draft" | "pending" | "error" | "conflict" | "unknown";
   message?: string;
   planningSaved?: boolean;
+  queued?: Partial<TaskPlanningValues>;
   undoDates?: Pick<TaskRead, "actual_start_date" | "actual_end_date">;
 };
+export function displayedPlanningValues(
+  row: PlanningRow | undefined,
+  task: TaskRead,
+) {
+  if (!row) return getTaskPlanningValues(task);
+  return row.queued ? { ...row.values, ...row.queued } : row.values;
+}
+
+function queuedDraft(
+  task: TaskRead,
+  queued: PlanningRow["queued"],
+): PlanningRow | undefined {
+  if (!queued) return;
+  const draft: PlanningRow = {
+    baseline: task,
+    values: { ...getTaskPlanningValues(task), ...queued },
+    status: "draft",
+  };
+  return isPlanningDirty(draft) ? draft : undefined;
+}
 type PlanningHistoryRow = {
   before: TaskRead;
   after: TaskRead;
@@ -206,6 +227,7 @@ export function useTaskPlanning(projectId: number) {
           number,
           TaskPlanningDraft & {
             uncertain?: boolean;
+            queued?: Partial<TaskPlanningValues>;
             planningSaved?: boolean;
             undoDates?: PlanningRow["undoDates"];
           }
@@ -240,6 +262,7 @@ export function useTaskPlanning(projectId: number) {
           {
             baseline: row.baseline,
             values: row.values,
+            queued: row.queued,
             uncertain: row.status === "pending" || row.status === "unknown",
             planningSaved: row.planningSaved,
             undoDates: row.undoDates,
@@ -302,10 +325,20 @@ export function useTaskPlanning(projectId: number) {
       setTaskDetailCache(queryClient, taskId, current);
       if (row.status === "unknown" && isPlanningReflected(row, current)) {
         const next = { ...rowsRef.current };
-        delete next[taskId];
+        const draft = queuedDraft(current, row.queued);
+        if (draft) next[taskId] = draft;
+        else delete next[taskId];
         persistRows(next);
         void invalidateTaskProjectSurfaces(queryClient, projectId);
-      } else setComparison({ draft: row, current });
+      } else
+        setComparison({
+          draft: {
+            ...row,
+            values: displayedPlanningValues(row, row.baseline),
+            queued: undefined,
+          },
+          current,
+        });
     } catch {
       if (isActive())
         persistRows({
@@ -357,6 +390,7 @@ export function useTaskPlanning(projectId: number) {
     });
     let pending: PlanningRow = row;
     let saved = row.baseline;
+    let runNext = false;
     try {
       const plan = toTaskPlanningUpdate(row);
       if (Object.keys(plan).length > 1) {
@@ -368,8 +402,9 @@ export function useTaskPlanning(projectId: number) {
           planningSaved: true,
           undoDates: row.undoDates,
         };
+        const queued = rowsRef.current[task.id]?.queued;
         setTaskDetailCache(queryClient, saved.id, saved);
-        persistRows({ ...rowsRef.current, [task.id]: pending });
+        persistRows({ ...rowsRef.current, [task.id]: { ...pending, queued } });
       }
       const progress = toTaskProgressUpdate(pending);
       if (progress)
@@ -380,8 +415,11 @@ export function useTaskPlanning(projectId: number) {
       if (!isActive()) return;
       setTaskDetailCache(queryClient, saved.id, saved);
       const next = { ...rowsRef.current };
-      delete next[saved.id];
+      const draft = queuedDraft(saved, next[saved.id]?.queued);
+      if (draft) next[saved.id] = draft;
+      else delete next[saved.id];
       persistRows(next);
+      runNext = Boolean(draft);
       setLastSaved((previous) => ({
         task: saved,
         revision: (previous?.revision ?? 0) + 1,
@@ -424,8 +462,14 @@ export function useTaskPlanning(projectId: number) {
         : knownFailure
           ? error.message
           : "保存結果が不明です。自動再送せず、現在値を確認してください。";
+      const queued = rowsRef.current[task.id]?.queued;
       const failed: PlanningRow = {
         ...pending,
+        values:
+          knownFailure && queued
+            ? { ...pending.values, ...queued }
+            : pending.values,
+        queued: knownFailure ? undefined : queued,
         status: current ? "conflict" : knownFailure ? "error" : "unknown",
         message: pending.planningSaved
           ? `担当・日程などの計画項目は保存済みです。進捗の更新について ${message}`
@@ -438,6 +482,7 @@ export function useTaskPlanning(projectId: number) {
       toast.error(failed.message);
     } finally {
       inFlight.current.delete(task.id);
+      if (runNext && isActive()) void save(saved);
     }
   };
   const appendHistory = (entry: PlanningHistory) => {
@@ -566,9 +611,10 @@ export function useTaskPlanning(projectId: number) {
     const saved = await save(current);
     if (saved) transfer([saved]);
   };
-  const isSaving =
-    batch.isPending ||
-    Object.values(rows).some((row) => row.status === "pending");
+  const isSavingRow = Object.values(rows).some(
+    (row) => row.status === "pending",
+  );
+  const isSaving = batch.isPending || isSavingRow;
   const canUndo =
     !isSaving &&
     !batch.unknown &&
@@ -587,6 +633,22 @@ export function useTaskPlanning(projectId: number) {
     changes: Partial<TaskPlanningValues>,
   ) => {
     const previous = rowsRef.current[task.id];
+    if (previous?.status === "pending" && inFlight.current.has(task.id)) {
+      if (!isActive() || previous.undoDates) return;
+      const values = displayedPlanningValues(previous, task);
+      if (
+        Object.entries(changes).every(
+          ([field, value]) =>
+            values[field as keyof TaskPlanningValues] === value,
+        )
+      )
+        return;
+      persistRows({
+        ...rowsRef.current,
+        [task.id]: { ...previous, queued: { ...previous.queued, ...changes } },
+      });
+      return;
+    }
     edit(task, changes);
     if (rowsRef.current[task.id] === previous) return;
     if (previous && previous.status !== "error" && rowsRef.current[task.id]) {
@@ -600,6 +662,7 @@ export function useTaskPlanning(projectId: number) {
     projectId,
     rows,
     batch,
+    isSavingRow,
     recordBatch,
     edit,
     commit,
@@ -651,6 +714,13 @@ export function useTaskPlanning(projectId: number) {
             {
               ...draft,
               planningSaved: stored?.values[Number(id)]?.planningSaved,
+              queued: Object.fromEntries(
+                Object.entries(stored?.values[Number(id)]?.queued ?? {}).filter(
+                  ([field, value]) =>
+                    Object.hasOwn(draft.values, field) &&
+                    typeof value === "string",
+                ),
+              ),
               undoDates: stored?.values[Number(id)]?.undoDates,
               status: stored?.values[Number(id)]?.uncertain
                 ? "unknown"
