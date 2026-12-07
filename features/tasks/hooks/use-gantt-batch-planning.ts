@@ -114,6 +114,8 @@ export function useGanttBatchPlanning(
         )),
       );
     }
+    if (confirmed.some((task) => task.project_id !== projectId))
+      throw new Error("確認対象の案件が異なります。");
     const byId = new Map(confirmed.map((task) => [task.id, task]));
     const unchanged = rows.every(
       (row) => byId.get(row.task_id)?.version === row.version,

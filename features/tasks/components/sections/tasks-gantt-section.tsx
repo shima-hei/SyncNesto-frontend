@@ -1144,6 +1144,14 @@ export function TasksGanttSection({
               onMilestoneSelect={onMilestoneSelect}
             />
           </div>
+          {tasks.length === 0 && (
+            <p
+              className="sticky left-0 w-fit p-3 text-sm text-muted-foreground"
+              role="status"
+            >
+              表示するタスクがありません。
+            </p>
+          )}
           {canUpdate && panelTasks.length > 0 ? (
             <GanttUnscheduledDropLane
               tasks={panelTasks}
