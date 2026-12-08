@@ -58,6 +58,7 @@ export function TaskQuickCreate({
   onCreated,
   actions,
   onClose,
+  onDraftChange,
   requirementOrigin = false,
   guardNavigation,
   detailsRef,
@@ -75,6 +76,7 @@ export function TaskQuickCreate({
   onCreated?: (task: TaskRead) => void;
   actions?: (task: TaskRead) => ReactNode;
   onClose?: () => void;
+  onDraftChange?: (dirty: boolean) => void;
   requirementOrigin?: boolean;
   detailsRef?: Ref<TaskQuickCreateHandle>;
   guardNavigation?: (action: () => void) => void;
@@ -115,6 +117,16 @@ export function TaskQuickCreate({
   useEffect(() => {
     if (focusOnOpen) input.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
+  const dirty =
+    values.title !== defaults.title ||
+    values.description !== defaults.description ||
+    values.assigneeId !== defaults.assigneeId ||
+    values.dueDate !== defaults.dueDate ||
+    values.priority !== defaults.priority ||
+    values.relationType !== defaults.relationType;
+  useEffect(() => {
+    onDraftChange?.(dirty);
+  }, [dirty, onDraftChange]);
   const change = (field: keyof typeof defaults, value: string) => {
     const next = { ...values, [field]: value };
     setValues(next);
@@ -179,6 +191,19 @@ export function TaskQuickCreate({
       />
       <form
         aria-labelledby={id + "-label"}
+        onKeyDown={(event) => {
+          if (
+            !gantt ||
+            event.key !== "Escape" ||
+            event.nativeEvent.isComposing ||
+            isPending ||
+            !onClose
+          )
+            return;
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();

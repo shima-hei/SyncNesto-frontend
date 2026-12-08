@@ -8,7 +8,7 @@ import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { DatabaseColumn, DesignNode } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
-import { GridColumnResizeHandle } from "./grid-column-resize-handle";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { DesignListGrid } from "./design-list-grid";
 import {

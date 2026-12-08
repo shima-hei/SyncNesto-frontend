@@ -185,10 +185,20 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         ids.has(edge.predecessor_task_id) !== ids.has(edge.successor_task_id),
     );
   }, [currentGantt]);
+  const remoteFilters = Boolean(
+    ganttStartDate || ganttEndDate || assigneeId || requirementId,
+  );
+  const needsCompleteHierarchy =
+    remoteFilters &&
+    Boolean(
+      currentGantt?.tasks.some(
+        (task) => task.has_children || task.parent_task_id,
+      ),
+    );
   const projectGantt = useGantt(
     projectId,
     {},
-    activeView !== "gantt" || needsDependencyTasks,
+    activeView !== "gantt" || needsDependencyTasks || needsCompleteHierarchy,
   );
   const effortTasks =
     projectGantt.isPlaceholderData || projectGantt.error
@@ -290,129 +300,159 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   if (planning.batch.isPending) saveState.unshift("一括操作中");
   if (planning.batch.unknown) saveState.unshift("一括保存の結果不明");
 
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <OverviewReturn projectId={projectId} />
-      <PageHeader
-        title="計画"
-        actions={
-          canUpdate && activeView === "gantt" ? (
-            <span
-              aria-label="タスク計画の保存状況"
-              role="status"
-              className="rounded-sm border bg-muted/40 px-2 py-1 text-xs text-muted-foreground"
+  const ganttControls = (
+    <GanttControls
+      filterCount={
+        [
+          assigneeId,
+          requirementId,
+          phaseFilter,
+          scheduleFilter,
+          statusFilter.kind !== "all",
+        ].filter(Boolean).length
+      }
+      canUpdate={canUpdate}
+      startDate={ganttStartDate}
+      endDate={ganttEndDate}
+      customRange={customGanttRange}
+      displayUnit={ganttDisplayUnit}
+      search={search}
+      gantt={shown}
+      milestones={milestones}
+      onRangeChange={setRange}
+      onDisplayUnitChange={setGanttDisplayUnit}
+      onSearchChange={setSearch}
+      onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
+      onOpenMilestoneCreate={() => setMilestoneCreateDialogOpen(true)}
+      filterFields={
+        <FieldGroup className="grid gap-2 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <GanttStatusFilters
+              filter={statusFilter}
+              onChange={setStatusFilter}
+            />
+          </div>
+          <TaskUserSelectField
+            projectId={projectId}
+            label="担当者"
+            value={assigneeId}
+            placeholder="すべて"
+            onChange={setAssigneeId}
+          />
+          <TaskRequirementSelectField
+            projectId={projectId}
+            value={requirementId}
+            placeholder="すべて"
+            onChange={setRequirementId}
+          />
+          <label className="grid gap-1 text-xs">
+            工程
+            <select
+              aria-label="工程で絞り込む"
+              className="h-8 rounded-md border bg-background px-2"
+              value={phaseFilter}
+              onChange={(event) => setPhaseFilter(event.target.value)}
             >
-              {saveState.length ? saveState.join(" / ") : "保存済み"}
-            </span>
-          ) : undefined
-        }
-      />
+              <option value="">すべて</option>
+              {Array.from(
+                getPlanningPhaseLabels(phases.data ?? []),
+                ([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs">
+            日程
+            <select
+              aria-label="日程で絞り込む"
+              className="h-8 rounded-md border bg-background px-2"
+              value={scheduleFilter}
+              onChange={(event) => setScheduleFilter(event.target.value)}
+            >
+              <option value="">すべて</option>
+              <option value="unscheduled">未日程</option>
+              {user?.user_type === "internal" && (
+                <option value="overdue">前提の期限超過</option>
+              )}
+            </select>
+          </label>
+        </FieldGroup>
+      }
+      actions={
+        canCreate ? (
+          <Button
+            type="button"
+            size="sm"
+            aria-label="タスクを追加"
+            aria-controls="gantt-quick-task"
+            aria-expanded={quickOpen}
+            onClick={() => setQuickOpen(!quickOpen)}
+          >
+            <PlusIcon data-icon="inline-start" />{" "}
+            <span className="hidden min-[600px]:inline">タスクを追加</span>
+          </Button>
+        ) : null
+      }
+    />
+  );
+  const saveStatus =
+    canUpdate && activeView === "gantt" ? (
+      <span
+        aria-label="タスク計画の保存状況"
+        role="status"
+        className="ml-auto shrink-0 rounded-sm border bg-muted/40 px-2 py-1 text-xs text-muted-foreground"
+      >
+        {saveState.length ? saveState.join(" / ") : "保存済み"}
+      </span>
+    ) : null;
+  return (
+    <div
+      className={
+        activeView === "gantt"
+          ? "-mt-3 md:-mt-[18px] flex min-w-0 flex-col gap-1.5"
+          : "flex min-w-0 flex-col gap-2"
+      }
+    >
+      <OverviewReturn projectId={projectId} />
+      {activeView !== "gantt" && <PageHeader title="計画" />}
       <TaskPlanningWorkspace planning={planning} canUpdate={canUpdate} />
       <Tabs
         value={activeView}
         onValueChange={goToView}
         activationMode="manual"
-        className="min-w-0 gap-2"
+        className="min-w-0 gap-1.5"
       >
-        <TabsList
-          variant="line"
-          aria-label="計画の画面"
-          className="h-10 w-full justify-start border-b sm:w-fit [&_[aria-selected=true]]:after:bg-[var(--status-info-chart)]"
-        >
-          <TabsTrigger ref={ganttTab} value="gantt">
-            ガント
-          </TabsTrigger>
-          <TabsTrigger value="dependencies">前提・依存</TabsTrigger>
-          <TabsTrigger value="phases">工程管理</TabsTrigger>
-          <TabsTrigger ref={estimateTab} value="estimate">
-            工数見積
-          </TabsTrigger>
-          <TabsTrigger value="summary">工数分析</TabsTrigger>
-        </TabsList>
+        <div className="flex min-w-0 items-center gap-2">
+          {activeView === "gantt" && (
+            <h1 className="sr-only shrink-0 text-lg font-semibold sm:not-sr-only">
+              計画
+            </h1>
+          )}
+          <TabsList
+            variant="line"
+            aria-label="計画の画面"
+            className="h-7 max-w-full justify-start overflow-x-auto border-b [&_[aria-selected=true]]:after:bg-[var(--status-info-chart)]"
+          >
+            <TabsTrigger ref={ganttTab} value="gantt">
+              ガント
+            </TabsTrigger>
+            <TabsTrigger value="dependencies">前提・依存</TabsTrigger>
+            <TabsTrigger value="phases">工程管理</TabsTrigger>
+            <TabsTrigger ref={estimateTab} value="estimate">
+              工数見積
+            </TabsTrigger>
+            <TabsTrigger value="summary">工数分析</TabsTrigger>
+          </TabsList>
+          {saveStatus}
+        </div>
         <TabsContent
           value="gantt"
           forceMount
           className={activeView === "gantt" ? "min-w-0 space-y-2" : "hidden"}
         >
-          <GanttControls
-            canUpdate={canUpdate}
-            startDate={ganttStartDate}
-            endDate={ganttEndDate}
-            customRange={customGanttRange}
-            displayUnit={ganttDisplayUnit}
-            search={search}
-            gantt={shown}
-            milestones={milestones}
-            onRangeChange={setRange}
-            onDisplayUnitChange={setGanttDisplayUnit}
-            onSearchChange={setSearch}
-            onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
-            onOpenMilestoneCreate={() => setMilestoneCreateDialogOpen(true)}
-            filterFields={
-              <FieldGroup className="grid gap-2 sm:grid-cols-2">
-                <TaskUserSelectField
-                  projectId={projectId}
-                  label="担当者"
-                  value={assigneeId}
-                  placeholder="すべて"
-                  onChange={setAssigneeId}
-                />
-                <TaskRequirementSelectField
-                  projectId={projectId}
-                  value={requirementId}
-                  placeholder="すべて"
-                  onChange={setRequirementId}
-                />
-                <label className="grid gap-1 text-xs">
-                  工程
-                  <select
-                    aria-label="工程で絞り込む"
-                    className="h-8 rounded-md border bg-background px-2"
-                    value={phaseFilter}
-                    onChange={(event) => setPhaseFilter(event.target.value)}
-                  >
-                    <option value="">すべて</option>
-                    {Array.from(
-                      getPlanningPhaseLabels(phases.data ?? []),
-                      ([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <label className="grid gap-1 text-xs">
-                  日程
-                  <select
-                    aria-label="日程で絞り込む"
-                    className="h-8 rounded-md border bg-background px-2"
-                    value={scheduleFilter}
-                    onChange={(event) => setScheduleFilter(event.target.value)}
-                  >
-                    <option value="">すべて</option>
-                    <option value="unscheduled">未日程</option>
-                    {user?.user_type === "internal" && (
-                      <option value="overdue">前提の期限超過</option>
-                    )}
-                  </select>
-                </label>
-              </FieldGroup>
-            }
-            actions={
-              canCreate ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  aria-controls="gantt-quick-task"
-                  aria-expanded={quickOpen}
-                  onClick={() => setQuickOpen(!quickOpen)}
-                >
-                  <PlusIcon data-icon="inline-start" /> タスクを追加
-                </Button>
-              ) : null
-            }
-          />
           {locallyFiltered && matches?.tasks.length === 0 && (
             <div className="flex items-center gap-2 text-sm">
               <span>条件に一致するタスクがありません。</span>
@@ -432,20 +472,20 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               </Button>
             </div>
           )}
-          <GanttStatusFilters
-            filter={statusFilter}
-            onChange={setStatusFilter}
-          />
           {ganttError ? (
-            <DataLoadError
-              resourceName="ガント"
-              isRetrying={isGanttFetching}
-              onRetry={() => void refetchGantt()}
-            />
+            <>
+              {ganttControls}
+              <DataLoadError
+                resourceName="ガント"
+                isRetrying={isGanttFetching}
+                onRetry={() => void refetchGantt()}
+              />
+            </>
           ) : (
             <TasksGanttSection
               projectId={projectId}
               active={activeView === "gantt"}
+              controls={ganttControls}
               focusTaskId={
                 currentGantt?.tasks.find(
                   ({ id, task_code }) =>
@@ -468,7 +508,11 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               phases={phases.data ?? []}
               gantt={shown}
               estimateStandard={standard.data?.method}
-              hierarchyTasks={currentGantt?.tasks}
+              hierarchyTasks={
+                needsCompleteHierarchy
+                  ? (effortTasks ?? currentGantt?.tasks)
+                  : currentGantt?.tasks
+              }
               canReorder={
                 !locallyFiltered &&
                 !assigneeId &&

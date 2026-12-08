@@ -1,12 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { ChevronDownIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
+import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { useGridRowSelection } from "@/components/shared/grids/use-grid-row-selection";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
@@ -37,15 +55,15 @@ import {
 } from "@/lib/format/date";
 
 import {
-  groupPlanningTasks,
   getPlanningPhaseKey,
   getPlanningPhaseLabels,
-  getGanttTaskTree,
   isUnscheduledTask,
-  selectGanttPhaseRows,
   summarizeGanttTree,
-  type GanttTaskNode,
 } from "../../lib/planning-phases";
+import {
+  buildGanttRows,
+  type InlineGanttCreateTarget,
+} from "../../lib/gantt-rows";
 import { useGanttOrder } from "../../hooks/use-gantt-order";
 import { phaseColors } from "../../lib/phase-colors";
 import {
@@ -75,12 +93,10 @@ import {
 import { getGanttDependencyWarnings } from "../../lib/gantt-dependency-warnings";
 import {
   GanttMilestoneLines,
-  GanttMilestoneMarker,
   TodayLine,
   WeekendBands,
 } from "../gantt/gantt-timeline-overlays";
 import {
-  GanttDroppableTimeline,
   GanttTimelineHeader,
   GanttUnscheduledDropLane,
 } from "../gantt/gantt-timeline-grid";
@@ -98,6 +114,7 @@ import {
   getTimelineWidth,
 } from "../../lib/gantt-timeline";
 import { TaskDetailSheet } from "./task-detail-sheet";
+import { TaskEditableSection } from "../forms/task-editable-section";
 import { EstimatePanel } from "./task-estimate-panel";
 import { GanttEffortOverview } from "../gantt/gantt-effort-overview";
 import {
@@ -119,9 +136,16 @@ import { GanttParentEditor } from "../gantt/gantt-parent-editor";
 import { GanttDependencyLines } from "../gantt/gantt-dependency-lines";
 import { GanttChildQuickRow, GanttTaskRow } from "../gantt/gantt-task-row";
 import { sheetFields, sheetLabels } from "../../lib/estimate-worksheet";
+import { positionGanttRows, windowGanttRows } from "../../lib/gantt-row-window";
+import {
+  ganttEffortLabel,
+  ganttEffortText,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
 
 type TasksGanttSectionProps = {
   projectId: number;
+  controls: ReactNode;
   gantt: GanttResponse | null;
   rangeTasks?: TaskRead[];
   hierarchyTasks?: TaskRead[];
@@ -147,11 +171,14 @@ type TasksGanttSectionProps = {
   onMilestoneSelect: (milestone: MilestoneRead) => void;
 };
 
-const INITIAL_UNSCHEDULED_ROWS = 3;
+const EMPTY_TASKS: TaskRead[] = [];
+const EMPTY_DEPENDENCIES: GanttResponse["dependencies"] = [];
+const EMPTY_MILESTONES: MilestoneRead[] = [];
 const UNSCHEDULED_ROW_BATCH = 20;
 
 export function TasksGanttSection({
   projectId,
+  controls,
   gantt,
   rangeTasks,
   hierarchyTasks,
@@ -186,11 +213,43 @@ export function TasksGanttSection({
     "gantt-closed-tasks",
     "",
   );
-  const collapsedGroups = new Set(closedGroups.split(",").filter(Boolean));
-  const collapsed = new Set(closedTasks.split(",").filter(Boolean).map(Number));
+  const collapsedGroups = useMemo(
+    () => new Set(closedGroups.split(",").filter(Boolean)),
+    [closedGroups],
+  );
+  const collapsed = useMemo(
+    () => new Set(closedTasks.split(",").filter(Boolean).map(Number)),
+    [closedTasks],
+  );
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [estimateRow, setEstimateRow] = useState<TaskRead>();
+  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-parent-own",
+    false,
+  );
+  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-show-actual",
+    false,
+  );
+  const [effortUnit, setEffortUnit] = useProjectViewPreference<GanttEffortUnit>(
+    projectId,
+    "gantt-effort-unit",
+    "hours",
+  );
+  const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
+  const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
+  const createDirty = useRef(false);
+  const createTrigger = useRef<HTMLButtonElement | null>(null);
+  const onCreateDraftChange = (dirty: boolean) => {
+    createDirty.current = dirty;
+  };
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  const sheetGrid = useId();
+  const [savedSheetWidth, setSavedSheetWidth] =
+    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
+  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
   const openTaskDetail = (taskId: number, trigger: HTMLButtonElement) => {
     detailTrigger.current = trigger;
     setSelectedTaskId(taskId);
@@ -232,15 +291,45 @@ export function TasksGanttSection({
     return () => window.removeEventListener("beforeunload", warn);
   }, [paste, batch.isPending, batch.unknown]);
   const desktopHeader = useRef<HTMLDivElement>(null);
+  const gridHeader = useRef<HTMLDivElement>(null);
+  const rowBody = useRef<HTMLDivElement>(null);
+  const inputRow = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState({
+    top: 0,
+    height: 620,
+    width: 1320,
+  });
+  const [focusedRow, setFocusedRow] = useState<number>();
+  const [focusedGroup, setFocusedGroup] = useState<string>();
+  const [draggedRow, setDraggedRow] = useState<number>();
+  const [inlineHeight, setInlineHeight] = useState(78);
+
   const [mountedLayouts, setMountedLayouts] = useState({
     desktop: false,
     compact: false,
+    active: null as "desktop" | "compact" | null,
   });
   const layoutReady = mountedLayouts.desktop || mountedLayouts.compact;
   const chartRef = useScrollRegionPosition(
     `syncnesto:gantt-scroll:${user?.id ?? "default"}:${projectId}:${displayUnit}:${displayStart}:${displayEnd}`,
     !isLoading && layoutReady,
   );
+  const closeInlineCreate = () => {
+    createDirty.current = false;
+    setInlineCreate(undefined);
+    const trigger = createTrigger.current;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    else chartRef.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!inlineCreate) return;
+    const frame = requestAnimationFrame(() =>
+      chartRef.current
+        ?.querySelector("[data-gantt-create-row]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [chartRef, inlineCreate]);
   useEffect(() => {
     const header = desktopHeader.current;
     if (isLoading || !header) return;
@@ -248,7 +337,9 @@ export function TasksGanttSection({
       const layout = header.getClientRects().length ? "desktop" : "compact";
       // Keep any mounted editors alive when the container changes size.
       setMountedLayouts((current) =>
-        current[layout] ? current : { ...current, [layout]: true },
+        current.active === layout
+          ? current
+          : { ...current, [layout]: true, active: layout },
       );
     };
     const frame = requestAnimationFrame(syncLayout);
@@ -259,6 +350,40 @@ export function TasksGanttSection({
       observer.disconnect();
     };
   }, [isLoading]);
+  const syncViewport = (region: HTMLDivElement) => {
+    const body = rowBody.current;
+    const top = Math.max(
+      0,
+      body
+        ? region.getBoundingClientRect().top - body.getBoundingClientRect().top
+        : 0,
+    );
+    const height = region.clientHeight || 620;
+    const width = region.clientWidth || 1320;
+    setViewport((previous) =>
+      previous.top === top &&
+      previous.height === height &&
+      previous.width === width
+        ? previous
+        : { top, height, width },
+    );
+  };
+  useEffect(() => {
+    const region = chartRef.current;
+    if (isLoading || !region) return;
+    const observer = new ResizeObserver(() => syncViewport(region));
+    observer.observe(region);
+    return () => observer.disconnect();
+  }, [chartRef, isLoading]);
+  useEffect(() => {
+    const element = inputRow.current;
+    if (!inlineCreate || !element) return;
+    const observer = new ResizeObserver(() =>
+      setInlineHeight(Math.ceil(element.offsetHeight)),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [inlineCreate]);
   const unscheduledTrigger = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<{
     task: TaskRead;
@@ -300,47 +425,66 @@ export function TasksGanttSection({
     setRecent({ task, scope: visibilityScope, focusRow });
   };
 
-  const incoming = gantt?.tasks ?? [];
+  const incoming = gantt?.tasks ?? EMPTY_TASKS;
   const recentTask = revealed?.task;
   const savedRecent = planning.lastSaved?.task;
   const pinnedTask =
     savedRecent && savedRecent.id === recentTask?.id ? savedRecent : recentTask;
-  const withDraft = (task: TaskRead) =>
-    planning.rows[task.id]
-      ? overlayPlanningTask(
-          task,
-          displayedPlanningValues(planning.rows[task.id], task),
-        )
-      : task;
-  const tasks = (
-    pinnedTask && !incoming.some((task) => task.id === pinnedTask.id)
-      ? [...incoming, pinnedTask]
-      : incoming
-  ).map(withDraft);
-  const hierarchy = hierarchyTasks?.map(withDraft) ?? tasks;
-  const summaries = summarizeGanttTree(hierarchy);
-  const hierarchyById = new Map(hierarchy.map((task) => [task.id, task]));
-  const rootPhaseKeys = new Map<number, string>();
-  function rootPhaseKey(row: TaskRead): string {
-    const traversed: TaskRead[] = [];
-    const seen = new Set<number>();
-    let task = row;
-    while (
-      task.parent_task_id &&
-      !seen.has(task.id) &&
-      !rootPhaseKeys.has(task.id)
-    ) {
-      const parent = hierarchyById.get(task.parent_task_id);
-      if (!parent) break;
-      seen.add(task.id);
-      traversed.push(task);
-      task = parent;
+  const planningRows = planning.rows;
+  const withDraft = useCallback(
+    (task: TaskRead) =>
+      planningRows[task.id]
+        ? overlayPlanningTask(
+            task,
+            displayedPlanningValues(planningRows[task.id], task),
+          )
+        : task,
+    [planningRows],
+  );
+  const tasks = useMemo(
+    () =>
+      (pinnedTask && !incoming.some((task) => task.id === pinnedTask.id)
+        ? [...incoming, pinnedTask]
+        : incoming
+      ).map(withDraft),
+    [incoming, pinnedTask, withDraft],
+  );
+  const hierarchy = useMemo(
+    () => hierarchyTasks?.map(withDraft) ?? tasks,
+    [hierarchyTasks, tasks, withDraft],
+  );
+  const summaries = useMemo(() => summarizeGanttTree(hierarchy), [hierarchy]);
+  const hierarchyById = useMemo(
+    () => new Map(hierarchy.map((task) => [task.id, task])),
+    [hierarchy],
+  );
+  const rootPhaseKeys = useMemo(() => {
+    const rootPhaseKeys = new Map<number, string>();
+    for (const row of hierarchy) {
+      const traversed: TaskRead[] = [];
+      const seen = new Set<number>();
+      let task = row;
+      while (
+        task.parent_task_id &&
+        !seen.has(task.id) &&
+        !rootPhaseKeys.has(task.id)
+      ) {
+        const parent = hierarchyById.get(task.parent_task_id);
+        if (!parent) break;
+        seen.add(task.id);
+        traversed.push(task);
+        task = parent;
+      }
+      const result = rootPhaseKeys.get(task.id) ?? getPlanningPhaseKey(task);
+      rootPhaseKeys.set(task.id, result);
+      traversed.forEach(({ id }) => rootPhaseKeys.set(id, result));
     }
-    const result = rootPhaseKeys.get(task.id) ?? getPlanningPhaseKey(task);
-    rootPhaseKeys.set(task.id, result);
-    traversed.forEach(({ id }) => rootPhaseKeys.set(id, result));
-    return result;
-  }
+    return rootPhaseKeys;
+  }, [hierarchy, hierarchyById]);
+  const rootPhaseKey = useCallback(
+    (task: TaskRead) => rootPhaseKeys.get(task.id) ?? getPlanningPhaseKey(task),
+    [rootPhaseKeys],
+  );
   const target =
     focusTaskId && active ? hierarchyById.get(focusTaskId) : undefined;
   const targetGroup = target ? rootPhaseKey(target) : undefined;
@@ -423,54 +567,73 @@ export function TasksGanttSection({
     }
     return [...seen];
   };
-  const dependencies = gantt?.dependencies ?? [];
-  const dependencySnapshot = new Map(
-    dependencyTasks?.map((task) => [task.id, task]),
+  const dependencies = gantt?.dependencies ?? EMPTY_DEPENDENCIES;
+  const taskIdsWithDependencies = useMemo(
+    () =>
+      new Set(
+        dependencies.flatMap((edge) => [
+          edge.predecessor_task_id,
+          edge.successor_task_id,
+        ]),
+      ),
+    [dependencies],
   );
-  for (const task of gantt?.tasks ?? []) {
-    const previous = dependencySnapshot.get(task.id);
-    if (!previous || previous.version <= task.version)
-      dependencySnapshot.set(task.id, task);
-  }
-  const saved = planning.lastSaved?.task;
-  const savedBaseline = saved && dependencySnapshot.get(saved.id);
-  if (saved && savedBaseline && savedBaseline.version < saved.version)
-    dependencySnapshot.set(saved.id, saved);
-  for (const row of Object.values(planning.rows)) {
-    const task = dependencySnapshot.get(row.baseline.id);
-    if (task)
-      dependencySnapshot.set(
-        task.id,
-        overlayPlanningTask(task, displayedPlanningValues(row, task)),
-      );
-  }
-  const dependencyWarnings = getGanttDependencyWarnings(
-    dependencySnapshot.values(),
-    dependencies,
+  const dependencySnapshot = useMemo(() => {
+    const snapshot = new Map(dependencyTasks?.map((task) => [task.id, task]));
+    for (const task of incoming) {
+      const previous = snapshot.get(task.id);
+      if (!previous || previous.version <= task.version)
+        snapshot.set(task.id, task);
+    }
+    const saved = savedRecent && snapshot.get(savedRecent.id);
+    if (savedRecent && saved && saved.version < savedRecent.version)
+      snapshot.set(savedRecent.id, savedRecent);
+    for (const row of Object.values(planningRows)) {
+      const task = snapshot.get(row.baseline.id);
+      if (task) snapshot.set(task.id, withDraft(task));
+    }
+    return snapshot;
+  }, [dependencyTasks, incoming, savedRecent, planningRows, withDraft]);
+  const dependencyWarnings = useMemo(
+    () => getGanttDependencyWarnings(dependencySnapshot.values(), dependencies),
+    [dependencySnapshot, dependencies],
   );
-  const milestones = gantt?.milestones ?? [];
-  const datedTasks = (rangeTasks?.map(withDraft) ?? tasks).filter(
-    (task) => !isUnscheduledTask(task),
+  const milestones = gantt?.milestones ?? EMPTY_MILESTONES;
+  const datedTasks = useMemo(
+    () =>
+      (rangeTasks?.map(withDraft) ?? tasks).filter(
+        (task) => !isUnscheduledTask(task),
+      ),
+    [rangeTasks, tasks, withDraft],
   );
-  const unscheduledTasks = tasks.filter(isUnscheduledTask);
-  const unscheduledByPhase = new Map<string, TaskRead[]>();
-  for (const task of unscheduledTasks) {
-    const key = rootPhaseKey(task);
-    const items = unscheduledByPhase.get(key);
-    if (items) items.push(task);
-    else unscheduledByPhase.set(key, [task]);
-  }
+  const unscheduledTasks = useMemo(
+    () => tasks.filter(isUnscheduledTask),
+    [tasks],
+  );
+  const unscheduledByPhase = useMemo(() => {
+    const result = new Map<string, TaskRead[]>();
+    for (const task of unscheduledTasks) {
+      const key = rootPhaseKey(task);
+      const items = result.get(key);
+      if (items) items.push(task);
+      else result.set(key, [task]);
+    }
+    return result;
+  }, [unscheduledTasks, rootPhaseKey]);
   const panelTasks = unscheduledGroup
-    ? (unscheduledByPhase.get(unscheduledGroup) ?? [])
-    : [];
-  const range =
-    dragRange ??
-    getGanttDisplayRange(
-      getDateRange(datedTasks, milestones),
-      displayStart,
-      displayEnd,
-      getTodayGanttRange(displayUnit),
-    );
+    ? (unscheduledByPhase.get(unscheduledGroup) ?? EMPTY_TASKS)
+    : EMPTY_TASKS;
+  const range = useMemo(
+    () =>
+      dragRange ??
+      getGanttDisplayRange(
+        getDateRange(datedTasks, milestones),
+        displayStart,
+        displayEnd,
+        getTodayGanttRange(displayUnit),
+      ),
+    [dragRange, datedTasks, milestones, displayStart, displayEnd, displayUnit],
+  );
   const eventsQuery = useListEventsProjectsProjectIdGanttEventsGet(
     projectId,
     {
@@ -494,48 +657,137 @@ export function TasksGanttSection({
     const date = new Date(milestone.target_date);
     return date >= range.start && date <= range.end;
   });
-  const parentTaskIds = new Set(
-    tasks
-      .map((task) => task.parent_task_id)
-      .filter((taskId): taskId is number => Boolean(taskId)),
+  const parentTaskIds = useMemo(
+    () =>
+      new Set(
+        hierarchy.flatMap((task) => [
+          ...(task.parent_task_id == null ? [] : [task.parent_task_id]),
+          ...(task.has_children ? [task.id] : []),
+        ]),
+      ),
+    [hierarchy],
   );
-  const visibleById = new Map(tasks.map((task) => [task.id, task]));
-  const displayedTasks = tasks.filter((task) => {
-    let parentId = task.parent_task_id;
-    const visited = new Set([task.id]);
-    while (parentId && !visited.has(parentId)) {
-      if (collapsed.has(parentId)) return false;
-      visited.add(parentId);
-      parentId = visibleById.get(parentId)?.parent_task_id;
-    }
-    return true;
-  });
-  const groups = groupPlanningTasks(displayedTasks, phases, true, rootPhaseKey);
-  const layoutGroups = groups.map((group) => {
-    const limit = unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
-    const rows = collapsedGroups.has(group.key)
-      ? null
-      : selectGanttPhaseRows(
-          group.tasks,
-          limit,
-          recentTask?.id ?? focusTaskId,
-          collapsed,
-        );
-    return {
-      group,
-      limit,
-      rows,
-      tree: rows ? getGanttTaskTree(rows.shown) : [],
+  const startInlineCreate = (target: InlineGanttCreateTarget) => {
+    createDirty.current = false;
+    setInlineCreate(target);
+    setSwitchCreate(undefined);
+    const anchor = hierarchyById.get(target.anchorId);
+    if (!anchor) return;
+    const group = rootPhaseKey(anchor);
+    if (collapsedGroups.has(group))
+      setClosedGroups(
+        [...collapsedGroups].filter((item) => item !== group).join(","),
+      );
+    if (target.parentTaskId && collapsed.has(target.parentTaskId))
+      setClosedTasks(
+        [...collapsed].filter((id) => id !== target.parentTaskId).join(","),
+      );
+  };
+  const openInlineCreate = (task: TaskRead, sibling: boolean) => {
+    const parent = sibling
+      ? hierarchyById.get(task.parent_task_id ?? -1)
+      : task;
+    const target = {
+      anchorId: parent?.id ?? task.id,
+      label: parent?.title ?? task.title,
+      parentTaskId: parent?.id,
+      parentCode: parent?.task_code,
+      phaseAssignment: getPlanningPhaseKey(parent ?? task),
     };
-  });
-  function flatten(nodes: GanttTaskNode[], ids: number[]) {
-    for (const { task, children } of nodes) {
-      ids.push(task.id);
-      flatten(children, ids);
+    if (
+      inlineCreate?.parentTaskId === target.parentTaskId &&
+      inlineCreate?.anchorId === target.anchorId
+    ) {
+      chartRef.current
+        ?.querySelector<HTMLInputElement>("[data-gantt-create-row] input")
+        ?.focus();
+      return;
     }
+    if (inlineCreate && createDirty.current) setSwitchCreate(target);
+    else startInlineCreate(target);
+  };
+  const visibleById = useMemo(
+    () => new Map(tasks.map((task) => [task.id, task])),
+    [tasks],
+  );
+  const selectedAnchorId =
+    inlineCreate?.anchorId ?? recentTask?.id ?? focusTaskId;
+  const { groups, logicalRows, gridRows } = useMemo(
+    () =>
+      buildGanttRows({
+        tasks,
+        phases,
+        collapsed,
+        collapsedGroups,
+        unscheduledLimits,
+        rootPhaseKey,
+        selectedAnchorId,
+        inlineCreate: canCreate ? inlineCreate : undefined,
+      }),
+    [
+      canCreate,
+      collapsed,
+      collapsedGroups,
+      inlineCreate,
+      phases,
+      rootPhaseKey,
+      selectedAnchorId,
+      tasks,
+      unscheduledLimits,
+    ],
+  );
+  const compact = mountedLayouts.active === "compact";
+  const { positioned, totalHeight, taskPositions } = useMemo(() => {
+    const { positioned, totalHeight } = positionGanttRows(
+      logicalRows,
+      (row) => {
+        if (row.kind === "create") return inlineHeight;
+        if (row.kind === "task") return compact ? 66 : 33;
+        return row.kind === "group" ? 28 : 34;
+      },
+    );
+    const taskPositions = new Map(
+      positioned.flatMap((entry) =>
+        entry.row.kind === "task" ? [[entry.row.task.id, entry] as const] : [],
+      ),
+    );
+    return { positioned, totalHeight, taskPositions };
+  }, [logicalRows, compact, inlineHeight]);
+  const retained = new Set<number>();
+  for (const id of [focusedRow, draggedRow, focusTaskId, recentTask?.id]) {
+    const position = id === undefined ? undefined : taskPositions.get(id);
+    if (position) retained.add(position.index);
   }
-  const gridRows: number[] = [];
-  for (const { tree } of layoutGroups) flatten(tree, gridRows);
+  if (inlineCreate) {
+    const create = positioned.find(({ row }) => row.kind === "create");
+    if (create) retained.add(create.index);
+  }
+  if (focusedGroup) {
+    const group = positioned.find(
+      ({ row }) => row.kind === "group" && row.key === focusedGroup,
+    );
+    if (group) retained.add(group.index);
+  }
+  const renderedRows = windowGanttRows(
+    positioned,
+    viewport.top,
+    viewport.height,
+    retained,
+  );
+  const revealGridRow = (id: number) => {
+    const position = taskPositions.get(id);
+    const region = chartRef.current;
+    const body = rowBody.current;
+    if (!position || !region || !body) return false;
+    region.scrollTop =
+      position.top +
+      body.getBoundingClientRect().top -
+      region.getBoundingClientRect().top +
+      region.scrollTop -
+      (gridHeader.current?.offsetHeight ?? 0);
+    syncViewport(region);
+    return true;
+  };
   const methodFields =
     estimateStandard && estimateStandard !== "simple"
       ? sheetFields[estimateStandard]
@@ -545,7 +797,19 @@ export function TasksGanttSection({
     methodFields.length * 50 + 80,
   );
   const widthFor = (column: GanttColumn) =>
-    column === "estimate" ? estimateWidth : columns.widths[column];
+    column === "estimate"
+      ? estimateWidth
+      : column === "task"
+        ? Math.max(180, columns.widths.task)
+        : columns.widths[column];
+  const totalColumnWidth = columns.visible.reduce(
+    (width, column) => width + widthFor(column),
+    0,
+  );
+  const clampSheetWidth = (width: number) =>
+    Math.max(392, Math.min(Math.round(viewport.width * 0.72), width));
+  const sheetWidth = sheetWidthPreview ?? (savedSheetWidth || totalColumnWidth);
+  const layoutWidth = clampSheetWidth(sheetWidth);
   const methodQueries = useQueries({
     queries:
       active && columns.visible.includes("estimate") && methodFields.length
@@ -592,6 +856,7 @@ export function TasksGanttSection({
   const [statusResult, setStatusResult] = useState("");
   const tableGrid = useTableGrid({
     regionRef: chartRef,
+    revealRow: revealGridRow,
     rows: gridRows,
     columns: columns.visible,
     scope: `${projectId}:${visibilityScope}`,
@@ -599,17 +864,29 @@ export function TasksGanttSection({
       const row = visibleById.get(id);
       if (!row) return;
       const values = getTaskPlanningValues(row);
+      const aggregate =
+        !showParentOwn && parentTaskIds.has(id) ? summaries.get(id) : undefined;
       return {
-        task: `${row.task_code} ${row.title}`,
+        selection: "",
+        wbs: summaries.get(id)?.number,
+        task: row.title,
+        code: row.task_code,
         phase: row.phase_name ?? phaseLabels.get(getPlanningPhaseKey(row)),
         assignee: row.assignee_id ? getTaskUserLabel(row.assignee_id) : "",
         status: getTaskStatusLabel(row.status),
-        start: values.startDate,
-        end: values.dueDate,
-        estimate: values.estimatedMinutes,
-        planned: row.planned_minutes,
-        actual: row.actual_minutes,
-        remaining: row.remaining_minutes,
+        start: aggregate ? aggregate.start : values.startDate,
+        end: aggregate ? aggregate.end : values.dueDate,
+        estimate: ganttEffortText(
+          aggregate
+            ? aggregate.estimate.entered
+              ? aggregate.estimate.minutes
+              : null
+            : values.estimatedMinutes,
+          effortUnit,
+        ),
+        planned: ganttEffortText(row.planned_minutes, effortUnit),
+        actual: ganttEffortText(row.actual_minutes, effortUnit),
+        remaining: ganttEffortText(row.remaining_minutes, effortUnit),
       }[column];
     },
     onPasteCells: canUpdate
@@ -625,8 +902,13 @@ export function TasksGanttSection({
               range: selected,
               getTask: (id) =>
                 planning.rows[id] ? undefined : visibleById.get(id),
+              allowDates: (task) =>
+                showParentOwn || !parentTaskIds.has(task.id),
               allowEstimate: (task) =>
-                estimateStandard === "simple" && task.estimated_basis === "own",
+                (showParentOwn || !parentTaskIds.has(task.id)) &&
+                estimateStandard === "simple" &&
+                task.estimated_basis === "own",
+              effortUnit,
               assigneeId: (label) => {
                 const matches = [...usersById.values()].filter(
                   (entry) =>
@@ -693,168 +975,241 @@ export function TasksGanttSection({
     setHighlightedDropDate(null);
   };
 
-  const renderTaskRows = (nodes: GanttTaskNode[]) => {
-    const siblingsByParent = new Map<string, number[]>();
-    for (const { task } of nodes) {
-      const parentId = task.parent_task_id ?? null;
-      const siblingKey = `${getPlanningPhaseKey(task)}:${parentId ?? "root"}`;
-      const siblings = siblingsByParent.get(siblingKey) ?? [];
-      siblings.push(task.id);
-      siblingsByParent.set(siblingKey, siblings);
+  const renderTaskRow = (
+    task: TaskRead,
+    siblings: number[],
+    rowIndex: number,
+  ) => {
+    const hierarchyPath = [task.title];
+    const seen = new Set([task.id]);
+    let ancestor = task.parent_task_id;
+    while (ancestor && !seen.has(ancestor)) {
+      const parent = hierarchyById.get(ancestor);
+      if (!parent) break;
+      seen.add(ancestor);
+      hierarchyPath.push(parent.title);
+      ancestor = parent.parent_task_id;
     }
-    return nodes.map(({ task, children }) => {
-      const assigneeId = Number(
-        displayedPlanningValues(planning.rows[task.id], task).assigneeId,
-      );
-      const parentId = task.parent_task_id ?? null;
-      const taskPhaseKey = getPlanningPhaseKey(task);
-      const siblingKey = `${taskPhaseKey}:${parentId ?? "root"}`;
-      const orderControl =
-        canUpdate && canReorder
-          ? getOrderControl(
-              "task",
-              `task:${siblingKey}`,
-              task.id,
-              task.title,
-              siblingsByParent.get(siblingKey) ?? [],
-            )
-          : undefined;
-      return (
-        <div
-          key={task.id}
-          data-gantt-task-id={task.id}
-          data-gantt-order-group={orderControl?.group}
-          data-gantt-order-id={orderControl?.id}
-          className={cn("divide-y", GANTT_ORDER_ROW)}
-        >
-          <GanttTaskRow
-            phases={phases}
-            task={task}
-            mountedLayouts={mountedLayouts}
-            warnings={dependencyWarnings.get(task.id) ?? []}
-            range={range}
-            summary={summaries.get(task.id)}
-            hasOverdueAssumption={affectedIds.has(task.id)}
-            selectionControl={
-              canUpdate ? (
-                <input
-                  type="checkbox"
-                  checked={selection.checked.has(task.id)}
-                  disabled={batch.isPending || statuses.isPending}
-                  className="size-3 shrink-0 accent-primary"
-                  aria-label={`${task.task_code}を選択`}
-                  onChange={(event) => {
-                    const extend =
-                      event.nativeEvent instanceof MouseEvent &&
-                      event.nativeEvent.shiftKey;
-                    selection.toggle(task.id, event.target.checked, extend);
-                    statusSelection.current = undefined;
-                  }}
-                />
-              ) : undefined
-            }
-            columns={columns.visible}
-            renderCell={(column, child) => (
-              <div
-                key={column}
-                role="gridcell"
-                {...tableGrid.cell(task.id, column)}
-                className="flex min-h-8 min-w-0 items-center border-r border-border/60 px-0.5 outline-none last:border-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[grid-selected=true]:bg-primary/10"
-              >
-                {child}
-              </div>
-            )}
-            onTab={(column, backward) =>
-              tableGrid.moveFocusByTab({ id: task.id, column }, backward)
-            }
-            estimateStandard={estimateStandard}
-            estimateInput={estimateRows.get(task.id)}
-            onOpenEstimate={() => setEstimateRow(task)}
-            gridStyle={ganttGridStyle}
-            assigneeLabel={
-              assigneeId ? getTaskUserLabel(assigneeId) : "担当なし"
-            }
-            assigneeAvatarUrl={
-              assigneeId ? usersById.get(assigneeId)?.avatar_url : undefined
-            }
-            orderControl={orderControl}
-            addChild={
-              canCreate &&
-              (!task.phase_id ||
-                phaseByKey.get(taskPhaseKey)?.archived_at === null) ? (
-                <GanttContextTaskButton
-                  target={{
-                    label: task.title,
-                    phaseAssignment: taskPhaseKey,
-                    parentTaskId: task.id,
-                  }}
-                  projectId={projectId}
-                  planning={planning}
-                  onCreated={(created) => revealTask(created, true)}
-                />
-              ) : undefined
-            }
-            highlightedDropDate={highlightedDropDate}
-            unscheduledTasks={unscheduledTasks}
-            hasChildren={parentTaskIds.has(task.id)}
-            isCollapsed={collapsed.has(task.id)}
-            canUpdate={
-              canUpdate &&
-              !planning.pendingDraft &&
-              !batch.isPending &&
-              !batch.unknown &&
-              !["unknown", "conflict"].includes(
-                planning.rows[task.id]?.status ?? "",
-              )
-            }
-            planning={planning}
-            canEditPlanning={canUpdate}
-            onToggleCollapse={() =>
-              setClosedTasks(
-                (collapsed.has(task.id)
-                  ? [...collapsed].filter((id) => id !== task.id)
-                  : [...collapsed, task.id]
-                ).join(","),
-              )
-            }
-            onDragActive={(active) => setDragRange(active ? range : null)}
-            onOpenDetail={openTaskDetail}
-            onDropUnscheduledTask={(task, dropDate) =>
-              dropUnscheduledTask(task, dropDate)
-            }
-            onDropDateHover={setHighlightedDropDate}
-            onDropDateClear={() => setHighlightedDropDate(null)}
-          />
-          {!collapsed.has(task.id) && renderTaskRows(children)}
-          {canCreate &&
-            children.length > 0 &&
-            !collapsed.has(task.id) &&
-            !task.phase_archived && (
-              <GanttChildQuickRow
-                projectId={projectId}
-                task={task}
-                phase={taskPhaseKey}
-                planning={planning}
-                gridStyle={ganttGridStyle}
-                onCreated={revealTask}
+    const assigneeId = Number(
+      displayedPlanningValues(planning.rows[task.id], task).assigneeId,
+    );
+    const parentId = task.parent_task_id ?? null;
+    const taskPhaseKey = getPlanningPhaseKey(task);
+    const siblingKey = `${taskPhaseKey}:${parentId ?? "root"}`;
+    const orderControl =
+      canUpdate && canReorder
+        ? getOrderControl(
+            "task",
+            `task:${siblingKey}`,
+            task.id,
+            task.title,
+            siblings,
+          )
+        : undefined;
+    return (
+      <div
+        key={task.id}
+        data-gantt-task-id={task.id}
+        data-gantt-order-group={orderControl?.group}
+        data-gantt-order-id={orderControl?.id}
+        className={cn("h-full", GANTT_ORDER_ROW)}
+      >
+        <GanttTaskRow
+          phases={phases}
+          rowIndex={rowIndex}
+          task={task}
+          hierarchyPath={hierarchyPath.reverse().join(" / ")}
+          mountedLayouts={mountedLayouts}
+          warnings={dependencyWarnings.get(task.id) ?? []}
+          range={range}
+          summary={summaries.get(task.id)}
+          showParentOwn={showParentOwn}
+          showActual={showActual}
+          effortUnit={effortUnit}
+          selected={selection.checked.has(task.id)}
+          hasOverdueAssumption={affectedIds.has(task.id)}
+          selectionControl={
+            canUpdate ? (
+              <input
+                type="checkbox"
+                checked={selection.checked.has(task.id)}
+                disabled={batch.isPending || statuses.isPending}
+                className="size-3 shrink-0 accent-primary"
+                aria-label={`${task.task_code}を選択`}
+                onChange={(event) => {
+                  const extend =
+                    event.nativeEvent instanceof MouseEvent &&
+                    event.nativeEvent.shiftKey;
+                  selection.toggle(task.id, event.target.checked, extend);
+                  statusSelection.current = undefined;
+                }}
               />
-            )}
-        </div>
-      );
-    });
+            ) : undefined
+          }
+          columns={columns.visible}
+          renderCell={(column, child) => (
+            <div
+              key={column}
+              role="gridcell"
+              {...tableGrid.cell(task.id, column)}
+              className="flex min-h-8 min-w-0 items-center border-r border-border/60 px-0.5 outline-none last:border-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[grid-selected=true]:bg-primary/10"
+            >
+              {child}
+            </div>
+          )}
+          onTab={(column, backward) =>
+            tableGrid.moveFocusByTab({ id: task.id, column }, backward)
+          }
+          estimateStandard={estimateStandard}
+          estimateInput={estimateRows.get(task.id)}
+          onOpenEstimate={() => setEstimateRow(task)}
+          gridStyle={ganttGridStyle}
+          assigneeLabel={assigneeId ? getTaskUserLabel(assigneeId) : "担当なし"}
+          assigneeAvatarUrl={
+            assigneeId ? usersById.get(assigneeId)?.avatar_url : undefined
+          }
+          orderControl={orderControl}
+          addChild={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-6 shrink-0 opacity-0 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+                  aria-label={`${task.title}の行メニュー`}
+                  onPointerDown={(event) => {
+                    createTrigger.current = event.currentTarget;
+                  }}
+                  onKeyDown={(event) => {
+                    createTrigger.current = event.currentTarget;
+                  }}
+                >
+                  <EllipsisIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link
+                    href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
+                    prefetch={false}
+                  >
+                    タスク詳細を開く
+                  </Link>
+                </DropdownMenuItem>
+                {taskIdsWithDependencies.has(task.id) && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/projects/joined/${task.project_id}/tasks/${task.id}#task-dependencies`}
+                      prefetch={false}
+                    >
+                      {!showParentOwn && parentTaskIds.has(task.id)
+                        ? "親の自己予定と依存関係を確認"
+                        : "依存関係を確認"}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {canUpdate && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      const trigger = createTrigger.current;
+                      if (trigger) openTaskDetail(task.id, trigger);
+                    }}
+                  >
+                    タスク名・基本情報を編集
+                  </DropdownMenuItem>
+                )}
+                {canUpdate && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      const trigger = createTrigger.current;
+                      if (trigger) planning.openEditor(task, trigger);
+                    }}
+                  >
+                    自己予定を編集
+                  </DropdownMenuItem>
+                )}
+                {canCreate && !task.phase_archived && (
+                  <>
+                    <DropdownMenuItem
+                      onSelect={() => openInlineCreate(task, false)}
+                    >
+                      子タスクを追加
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => openInlineCreate(task, true)}
+                    >
+                      同階層に追加
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
+          highlightedDropDate={highlightedDropDate}
+          unscheduledTasks={unscheduledTasks}
+          hasChildren={parentTaskIds.has(task.id)}
+          isCollapsed={collapsed.has(task.id)}
+          canUpdate={
+            canUpdate &&
+            !planning.pendingDraft &&
+            !batch.isPending &&
+            !batch.unknown &&
+            !["unknown", "conflict"].includes(
+              planning.rows[task.id]?.status ?? "",
+            )
+          }
+          planning={planning}
+          canEditPlanning={canUpdate}
+          onToggleCollapse={() =>
+            setClosedTasks(
+              (collapsed.has(task.id)
+                ? [...collapsed].filter((id) => id !== task.id)
+                : [...collapsed, task.id]
+              ).join(","),
+            )
+          }
+          onDragActive={(active) => {
+            setDragRange(active ? range : null);
+            setDraggedRow(active ? task.id : undefined);
+          }}
+          onOpenDetail={openTaskDetail}
+          onDropUnscheduledTask={(task, dropDate) =>
+            dropUnscheduledTask(task, dropDate)
+          }
+          onDropDateHover={setHighlightedDropDate}
+          onDropDateClear={() => setHighlightedDropDate(null)}
+        />
+      </div>
+    );
   };
 
   if (isLoading) {
     return (
-      <LoadingState
-        message="ガントチャートを読み込んでいます。"
-        className="rounded-md border p-4"
-      />
+      <div className="space-y-2">
+        {controls}
+        <LoadingState
+          message="ガントチャートを読み込んでいます。"
+          className="rounded-md border p-4"
+        />
+      </div>
     );
   }
   const gridViewport = tableGrid.viewport;
   return (
-    <div className="@container flex flex-col gap-3">
+    <div className="@container flex flex-col gap-1">
+      <ConfirmDialog
+        open={Boolean(switchCreate)}
+        onOpenChange={(open) => {
+          if (!open) setSwitchCreate(undefined);
+        }}
+        title="追加先を切り替えますか"
+        description="編集中の入力は元の追加先の下書きに保持します。"
+        confirmLabel="入力を保持して切り替え"
+        onConfirm={() => {
+          if (switchCreate) startInlineCreate(switchCreate);
+        }}
+      />
       {canCreate && (
         <GanttQuickTask
           projectId={projectId}
@@ -891,23 +1246,30 @@ export function TasksGanttSection({
           dropUnscheduledTask(task, toCalendarDate(new Date()))
         }
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <GridColumnSettings {...columns} />
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button type="button" size="sm" variant="outline">
-              工数集計
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
+      <div
+        className="flex min-w-0 items-center gap-1.5"
+        aria-label="ガントの操作"
+      >
+        {controls}
+        <div className="hidden items-center gap-1.5 lg:flex">
+          <GridColumnSettings
+            {...columns}
+            onWidth={(id, width) =>
+              columns.onWidth(id, id === "task" ? Math.max(180, width) : width)
+            }
+          />
+          <select
+            className="h-8 rounded-md border bg-background px-2 text-xs"
+            aria-label="親タスクの表示"
+            value={showParentOwn ? "own" : "aggregate"}
+            onChange={(event) => setShowParentOwn(event.target.value === "own")}
           >
-            <GanttEffortOverview projectId={projectId} phases={phases} />
-          </PopoverContent>
-        </Popover>
+            <option value="aggregate">親の集約期間</option>
+            <option value="own">親の自己予定</option>
+          </select>
+        </div>
         {canUpdate && (
-          <div className="ml-auto flex items-center gap-1">
+          <div className="hidden xl:flex items-center gap-1">
             <Button
               type="button"
               size="sm"
@@ -928,85 +1290,190 @@ export function TasksGanttSection({
             </Button>
           </div>
         )}
-        {internal && (
-          <GanttWorkbookDialog
-            projectId={projectId}
-            start={toCalendarDateInput(range.start)}
-            end={toCalendarDateInput(range.end)}
-            rows={gridRows}
-            hasUnsaved={Boolean(
-              Object.keys(planning.rows).length ||
-              batch.unknown ||
-              batch.isPending,
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label="ガントの表示と操作"
+            >
+              <EllipsisIcon />
+              <span className="hidden xl:inline">表示・操作</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            aria-label="ガントの表示と操作"
+            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-row flex-wrap items-center overflow-y-auto"
+          >
+            <div className="flex items-center gap-1.5 lg:hidden">
+              <GridColumnSettings
+                {...columns}
+                onWidth={(id, width) =>
+                  columns.onWidth(
+                    id,
+                    id === "task" ? Math.max(180, width) : width,
+                  )
+                }
+              />
+              <select
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+                aria-label="親タスクの表示"
+                value={showParentOwn ? "own" : "aggregate"}
+                onChange={(event) =>
+                  setShowParentOwn(event.target.value === "own")
+                }
+              >
+                <option value="aggregate">親の集約期間</option>
+                <option value="own">親の自己予定</option>
+              </select>
+            </div>
+            {canUpdate && (
+              <div className="flex gap-1 xl:hidden">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={
+                    !planning.canUndo || batch.isPending || batch.unknown
+                  }
+                  onClick={planning.undo}
+                >
+                  元に戻す
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={
+                    !planning.canRedo || batch.isPending || batch.unknown
+                  }
+                  onClick={planning.redo}
+                >
+                  やり直す
+                </Button>
+              </div>
             )}
-          />
-        )}
-        {internal && canUpdate && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              setCalendarTarget({
-                date: toCalendarDateInput(toCalendarDate(new Date())),
-              })
-            }
-          >
-            予定を追加
-          </Button>
-        )}
-        {eventsQuery.error && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => void eventsQuery.refetch()}
-          >
-            予定を再取得
-          </Button>
-        )}
-        {canUpdate && !canReorder && (
-          <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
-            絞り込み中は並べ替えできません
-          </span>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            const allClosed = groups.every((group) =>
-              collapsedGroups.has(group.key),
-            );
-            setClosedGroups(
-              allClosed ? "" : groups.map((group) => group.key).join(","),
-            );
-            if (allClosed) setClosedTasks("");
-          }}
-        >
-          {groups.length > 0 &&
-          groups.every((group) => collapsedGroups.has(group.key))
-            ? "すべて展開"
-            : "すべて閉じる"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            chartRef.current?.scrollTo({ left: 0 });
-            chartRef.current?.focus({ preventScroll: true });
-          }}
-        >
-          期間の先頭へ
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="sr-only focus:not-sr-only sm:not-sr-only"
-          onClick={() => chartRef.current?.focus()}
-        >
-          日程表にフォーカス
-        </Button>
+            <select
+              className="h-8 rounded-md border bg-background px-2 text-xs"
+              aria-label="工数の表示単位"
+              value={effortUnit}
+              onChange={(event) =>
+                setEffortUnit(
+                  event.target.value === "minutes" ? "minutes" : "hours",
+                )
+              }
+            >
+              <option value="hours">時間</option>
+              <option value="minutes">分</option>
+              <option value="days" disabled>
+                人日（換算設定なし）
+              </option>
+            </select>
+            <label className="flex items-center gap-1 text-xs">
+              <input
+                type="checkbox"
+                checked={showActual}
+                onChange={(event) => setShowActual(event.target.checked)}
+              />
+              実績期間
+            </label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" size="sm" variant="outline">
+                  工数集計
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
+              >
+                <GanttEffortOverview projectId={projectId} phases={phases} />
+              </PopoverContent>
+            </Popover>
+            {internal && (
+              <GanttWorkbookDialog
+                projectId={projectId}
+                start={toCalendarDateInput(range.start)}
+                end={toCalendarDateInput(range.end)}
+                rows={gridRows}
+                hasUnsaved={Boolean(
+                  Object.keys(planning.rows).length ||
+                  batch.unknown ||
+                  batch.isPending,
+                )}
+              />
+            )}
+            {internal && canUpdate && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setCalendarTarget({
+                    date: toCalendarDateInput(toCalendarDate(new Date())),
+                  })
+                }
+              >
+                予定を追加
+              </Button>
+            )}
+            {eventsQuery.error && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void eventsQuery.refetch()}
+              >
+                予定を再取得
+              </Button>
+            )}
+            {canUpdate && !canReorder && (
+              <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
+                絞り込み中は並べ替えできません
+              </span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const allClosed = groups.every((group) =>
+                  collapsedGroups.has(group.key),
+                );
+                setClosedGroups(
+                  allClosed ? "" : groups.map((group) => group.key).join(","),
+                );
+                if (allClosed) setClosedTasks("");
+              }}
+            >
+              {groups.length > 0 &&
+              groups.every((group) => collapsedGroups.has(group.key))
+                ? "すべて展開"
+                : "すべて閉じる"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                chartRef.current?.scrollTo({ left: 0 });
+                chartRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              期間の先頭へ
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="sr-only focus:not-sr-only sm:not-sr-only"
+              onClick={() => chartRef.current?.focus()}
+            >
+              日程表にフォーカス
+            </Button>
+          </PopoverContent>
+        </Popover>
       </div>
       {canUpdate && (selection.checked.size > 0 || batch.unknown) && (
         <div
@@ -1081,6 +1548,17 @@ export function TasksGanttSection({
         {...gridViewport}
         role="region"
         data-gantt-scroll=""
+        onScroll={(event) => syncViewport(event.currentTarget)}
+        onFocusCapture={(event) => {
+          const row = (event.target as HTMLElement).closest<HTMLElement>(
+            "[data-gantt-task-id]",
+          );
+          if (row) setFocusedRow(Number(row.dataset.ganttTaskId));
+          const group = (event.target as HTMLElement).closest<HTMLElement>(
+            "[data-gantt-group-key]",
+          );
+          setFocusedGroup(group?.dataset.ganttGroupKey);
+        }}
         aria-label="ガントの日程表"
         aria-keyshortcuts="Home End"
         tabIndex={0}
@@ -1100,13 +1578,17 @@ export function TasksGanttSection({
             });
           }
         }}
-        className="max-h-[min(75dvh,60rem)] overflow-auto rounded-md border data-[gantt-reordering]:cursor-grabbing [--gantt-task-width:min(14rem,62cqi)] @min-[50rem]:[--gantt-task-width:min(var(--gantt-column-width),72cqi)] focus-visible:outline-2 focus-visible:outline-ring"
+        className="max-h-[min(75dvh,60rem)] overflow-auto rounded-md border data-[gantt-reordering]:cursor-grabbing [--gantt-task-width:min(16rem,68cqi)] @min-[50rem]:[--gantt-task-width:min(var(--gantt-column-width),72cqi)] focus-visible:outline-2 focus-visible:outline-ring"
         style={
           {
             "--gantt-columns": columns.visible
-              .map((column) => `minmax(0,${widthFor(column)}fr)`)
+              .map((column) => {
+                if (column === "selection") return "32px";
+                if (column === "wbs") return "58px";
+                return `minmax(${column === "task" ? 180 : 0}px,${widthFor(column)}fr)`;
+              })
               .join(" "),
-            "--gantt-column-width": `${columns.visible.reduce((width, column) => width + widthFor(column), 0)}px`,
+            "--gantt-column-width": `${sheetWidth}px`,
           } as CSSProperties
         }
       >
@@ -1114,31 +1596,62 @@ export function TasksGanttSection({
           role="grid"
           aria-label="WBSと予定"
           aria-multiselectable="true"
+          id={sheetGrid}
+          aria-rowcount={logicalRows.length + 1}
           style={{
             minWidth: `calc(var(--gantt-task-width) + ${timelineWidth}px)`,
           }}
         >
           <div
+            ref={gridHeader}
             role="row"
+            aria-rowindex={1}
             className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-muted-foreground"
             style={ganttGridStyle}
           >
             <div
               ref={desktopHeader}
               className={cn(
-                "sticky left-0 z-10 hidden items-end border-r bg-muted @min-[50rem]:grid",
+                "sticky left-0 z-10 hidden grid-rows-[1fr_auto] items-end border-r bg-muted @min-[50rem]:grid",
                 GANTT_COLUMNS,
               )}
             >
+              <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "inline-block w-4",
+                      showParentOwn
+                        ? "h-1.5 rounded-sm bg-muted-foreground"
+                        : "h-2 border-x border-t border-muted-foreground",
+                    )}
+                  />
+                  {showParentOwn ? "親の自己予定" : "親の集約期間"}
+                </span>
+                <span>
+                  <span
+                    aria-hidden="true"
+                    className="mr-1 inline-block h-1.5 w-4 rounded-sm bg-muted-foreground"
+                  />
+                  自己予定
+                </span>
+                {showActual && <span>実績期間</span>}
+                <span className="text-destructive">│ 今日</span>
+                <span>土日・休日</span>
+                <span className="ml-auto tabular-nums">
+                  {gridRows.length}件表示
+                </span>
+              </div>
               {columns.columns
                 .filter((column) => column.visible)
                 .map((column) => (
                   <span
                     key={column.id}
                     role="columnheader"
-                    className="truncate border-r border-border/60 px-1.5 py-2 last:border-r-0"
+                    className="truncate border-r border-border/60 px-1.5 py-1 last:border-r-0"
                   >
-                    {column.id === "task" && canUpdate && (
+                    {column.id === "selection" && canUpdate && (
                       <input
                         type="checkbox"
                         className="mr-2 size-3 accent-primary"
@@ -1166,13 +1679,26 @@ export function TasksGanttSection({
                             {sheetLabels[field]}
                           </span>
                         ))}
-                        <span>算出（分）</span>
+                        <span>算出（{ganttEffortLabel(effortUnit)}）</span>
                       </span>
+                    ) : column.id === "selection" ? (
+                      <span className="sr-only">行選択</span>
+                    ) : ["estimate", "planned", "actual", "remaining"].includes(
+                        column.id,
+                      ) ? (
+                      `${column.label}（${ganttEffortLabel(effortUnit)}）`
                     ) : (
                       column.label
                     )}
                   </span>
                 ))}
+              <GridColumnResizeHandle
+                label="ガント表の幅"
+                width={layoutWidth}
+                clamp={clampSheetWidth}
+                onPreview={setSheetWidthPreview}
+                onResize={setSavedSheetWidth}
+              />
             </div>
             <span
               role="columnheader"
@@ -1214,13 +1740,16 @@ export function TasksGanttSection({
               onDropDateClear={() => setHighlightedDropDate(null)}
             />
           ) : null}
-          <div className="relative divide-y">
+          <div className="relative">
             <GanttDependencyLines
-              rows={gridRows}
+              rows={taskPositions}
               width={timelineWidth}
+              height={totalHeight}
               range={range}
-              tasks={visibleById}
+              tasks={dependencySnapshot}
               edges={dependencies}
+              hiddenParentPlans={showParentOwn ? undefined : parentTaskIds}
+              selectedTaskIds={selection.checked}
             />
             <div
               aria-hidden
@@ -1233,198 +1762,230 @@ export function TasksGanttSection({
               }}
             >
               <WeekendBands range={range} />
-              {events
-                .filter((event) => event.kind === "holiday")
-                .map((event) => (
-                  <div
-                    key={event.id}
-                    className="absolute inset-y-0 bg-primary/10"
-                    style={getDateColumnStyle(event.event_date, range)}
-                  />
-                ))}
+              {[
+                ...new Set(
+                  events.flatMap((event) =>
+                    event.kind === "holiday" ? [event.event_date] : [],
+                  ),
+                ),
+              ].map((day) => (
+                <div
+                  key={day}
+                  className="absolute inset-y-0 bg-primary/10"
+                  style={getDateColumnStyle(day, range)}
+                />
+              ))}
               <GanttMilestoneLines
                 milestones={visibleMilestones}
                 range={range}
               />
               <TodayLine range={range} />
             </div>
-            {layoutGroups.map(({ group, limit, rows, tree }) => {
-              const phase = phaseByKey.get(group.key);
-              const phaseTone = phase?.color
-                ? phaseColors[phase.color].className
-                : undefined;
-              const phaseId = phase?.id;
-              const totalUnscheduled =
-                unscheduledByPhase.get(group.key)?.length ?? 0;
-              const expanded = rows !== null;
-              const start = phase?.planned_start_date;
-              const end = phase?.planned_end_date;
-              const periodBar =
-                start && end && start <= end
-                  ? getTimelineBarStyle(new Date(start), new Date(end), range)
-                  : null;
-              const periodLabel =
-                start && end && start <= end
-                  ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
-                  : undefined;
-              const orderControl =
-                canReorder && canReorderPhases && phaseId !== undefined
-                  ? getOrderControl(
-                      "phase",
-                      "phases",
-                      phaseId,
-                      group.label,
-                      displayedPhaseIds,
-                    )
-                  : undefined;
-              return (
-                <div
-                  key={group.key}
-                  data-gantt-order-group={orderControl?.group}
-                  data-gantt-order-id={orderControl?.id}
-                  className={cn("divide-y", GANTT_ORDER_ROW)}
-                >
-                  <div
-                    className="grid border-b bg-muted/40"
-                    style={ganttGridStyle}
-                  >
-                    <div className="sticky left-0 z-10 flex min-w-0 items-center gap-0.5 border-r bg-muted px-2 py-1.5">
-                      {orderControl && <GanttOrderHandle {...orderControl} />}
-                      <h3 className="min-w-0 break-words text-sm font-medium">
-                        <button
-                          type="button"
-                          aria-expanded={expanded}
-                          className="flex min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
-                          onClick={() =>
-                            setClosedGroups(
-                              (expanded
-                                ? [...collapsedGroups, group.key]
-                                : [...collapsedGroups].filter(
-                                    (key) => key !== group.key,
-                                  )
-                              ).join(","),
-                            )
-                          }
-                        >
-                          {expanded ? (
-                            <ChevronDownIcon className="size-4" />
-                          ) : (
-                            <ChevronRightIcon className="size-4" />
-                          )}
-                          {phaseTone && (
-                            <span
-                              aria-hidden="true"
-                              className={`size-2 shrink-0 rounded-full ${phaseTone}`}
-                            />
-                          )}
-                          {group.label}
-                        </button>
-                      </h3>
-                      {totalUnscheduled > 0 && (
+            <div
+              ref={rowBody}
+              role="rowgroup"
+              style={{ height: totalHeight }}
+              className="relative"
+            >
+              {renderedRows.map(({ row, index, top, height }) => {
+                const rowStyle = {
+                  top,
+                  height: row.kind === "create" ? undefined : height,
+                };
+                let content: React.ReactNode;
+                if (row.kind === "task") {
+                  content = renderTaskRow(row.task, row.siblings, index + 2);
+                } else if (row.kind === "create") {
+                  content = (
+                    <div ref={inputRow} role="row" aria-rowindex={index + 2}>
+                      <GanttChildQuickRow
+                        key={
+                          row.target.parentTaskId
+                            ? `parent-${row.target.parentTaskId}`
+                            : `root-${row.target.anchorId}`
+                        }
+                        projectId={projectId}
+                        target={row.target}
+                        planning={planning}
+                        gridStyle={ganttGridStyle}
+                        onCreated={revealTask}
+                        onClose={closeInlineCreate}
+                        onDraftChange={onCreateDraftChange}
+                      />
+                    </div>
+                  );
+                } else if (row.kind === "more") {
+                  const { group, limit, rows } = row.value;
+                  content = (
+                    <div
+                      role="row"
+                      aria-rowindex={index + 2}
+                      className="grid"
+                      style={ganttGridStyle}
+                    >
+                      <div
+                        role="gridcell"
+                        className="sticky left-0 z-10 border-r bg-background"
+                      >
                         <Button
-                          type="button"
                           size="sm"
                           variant="ghost"
-                          className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
-                          aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
-                          aria-expanded={unscheduledGroup === group.key}
-                          aria-controls="planning-unscheduled"
-                          onClick={(event) => {
-                            unscheduledTrigger.current = event.currentTarget;
-                            onUnscheduledGroupChange(group.key);
-                          }}
+                          type="button"
+                          onClick={() =>
+                            setUnscheduledLimits((previous) => ({
+                              ...previous,
+                              [group.key]: limit + UNSCHEDULED_ROW_BATCH,
+                            }))
+                          }
                         >
-                          未日程 {totalUnscheduled}
+                          未日程をさらに表示（残り {rows?.remaining ?? 0} 件）
                         </Button>
-                      )}
-                      {canCreate && phase && !phase.archived_at && (
-                        <GanttContextTaskButton
-                          target={{
-                            label: phase.name,
-                            phaseAssignment: group.key,
-                          }}
-                          projectId={projectId}
-                          planning={planning}
-                          onCreated={(task) => revealTask(task, true)}
-                        />
-                      )}
+                      </div>
                     </div>
-                    <div className="relative flex items-center">
-                      {periodLabel && (
-                        <span className="sr-only">{periodLabel}</span>
-                      )}
-                      {periodBar && (
+                  );
+                } else {
+                  const { group, rows } = row.value;
+                  const phase = phaseByKey.get(group.key);
+                  const phaseTone = phase?.color
+                    ? phaseColors[phase.color].className
+                    : undefined;
+                  const phaseId = phase?.id;
+                  const totalUnscheduled =
+                    unscheduledByPhase.get(group.key)?.length ?? 0;
+                  const expanded = rows !== null;
+                  const start = phase?.planned_start_date;
+                  const end = phase?.planned_end_date;
+                  const periodBar =
+                    start && end && start <= end
+                      ? getTimelineBarStyle(
+                          new Date(start),
+                          new Date(end),
+                          range,
+                        )
+                      : null;
+                  const periodLabel =
+                    start && end && start <= end
+                      ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
+                      : undefined;
+                  const orderControl =
+                    canReorder && canReorderPhases && phaseId !== undefined
+                      ? getOrderControl(
+                          "phase",
+                          "phases",
+                          phaseId,
+                          group.label,
+                          displayedPhaseIds,
+                        )
+                      : undefined;
+                  content = (
+                    <div
+                      key={group.key}
+                      data-gantt-group-key={group.key}
+                      data-gantt-order-group={orderControl?.group}
+                      data-gantt-order-id={orderControl?.id}
+                      className={GANTT_ORDER_ROW}
+                    >
+                      <div
+                        role="row"
+                        aria-rowindex={index + 2}
+                        className="grid border-b bg-muted/40"
+                        style={ganttGridStyle}
+                      >
                         <div
-                          className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
-                          data-gantt-phase-summary={phaseId}
-                          style={periodBar}
-                          title={periodLabel}
-                        />
-                      )}
-                    </div>
-                  </div>
-                  {rows && (
-                    <>
-                      {renderTaskRows(tree)}
-                      {rows.remaining > 0 && (
-                        <div className="grid" style={ganttGridStyle}>
-                          <div className="sticky left-0 z-10 border-r bg-background p-1">
+                          role="gridcell"
+                          className="sticky left-0 z-10 flex h-[27px] min-w-0 items-center gap-0.5 border-r bg-muted px-2"
+                        >
+                          {orderControl && (
+                            <GanttOrderHandle {...orderControl} />
+                          )}
+                          <h3 className="min-w-0 break-words text-sm font-medium">
+                            <button
+                              type="button"
+                              aria-expanded={expanded}
+                              className="flex min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+                              onClick={() =>
+                                setClosedGroups(
+                                  (expanded
+                                    ? [...collapsedGroups, group.key]
+                                    : [...collapsedGroups].filter(
+                                        (key) => key !== group.key,
+                                      )
+                                  ).join(","),
+                                )
+                              }
+                            >
+                              {expanded ? (
+                                <ChevronDownIcon className="size-4" />
+                              ) : (
+                                <ChevronRightIcon className="size-4" />
+                              )}
+                              {phaseTone && (
+                                <span
+                                  aria-hidden="true"
+                                  className={`size-2 shrink-0 rounded-full ${phaseTone}`}
+                                />
+                              )}
+                              {group.label}
+                            </button>
+                          </h3>
+                          {totalUnscheduled > 0 && (
                             <Button
                               type="button"
                               size="sm"
                               variant="ghost"
-                              onClick={() =>
-                                setUnscheduledLimits((previous) => ({
-                                  ...previous,
-                                  [group.key]: limit + UNSCHEDULED_ROW_BATCH,
-                                }))
-                              }
+                              className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
+                              aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
+                              aria-expanded={unscheduledGroup === group.key}
+                              aria-controls="planning-unscheduled"
+                              onClick={(event) => {
+                                unscheduledTrigger.current =
+                                  event.currentTarget;
+                                onUnscheduledGroupChange(group.key);
+                              }}
                             >
-                              未日程をさらに表示（残り {rows.remaining} 件）
+                              未日程 {totalUnscheduled}
                             </Button>
-                          </div>
+                          )}
+                          {canCreate && phase && !phase.archived_at && (
+                            <GanttContextTaskButton
+                              target={{
+                                label: phase.name,
+                                phaseAssignment: group.key,
+                              }}
+                              projectId={projectId}
+                              planning={planning}
+                              onCreated={(task) => revealTask(task, true)}
+                            />
+                          )}
                         </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              );
-            })}
-            {visibleMilestones.length ? (
-              <div className="grid bg-muted/20" style={ganttGridStyle}>
-                <div className="sticky left-0 z-10 border-r bg-muted/20 px-3 py-2 text-sm font-medium">
-                  マイルストーン
-                </div>
-                <GanttDroppableTimeline
-                  className="py-4"
-                  tasks={unscheduledTasks}
-                  range={range}
-                  highlightedDropDate={highlightedDropDate}
-                  isDropEnabled={canUpdate && Boolean(unscheduledTasks.length)}
-                  onDropTask={dropUnscheduledTask}
-                  onDropDateHover={setHighlightedDropDate}
-                  onDropDateClear={() => setHighlightedDropDate(null)}
-                >
-                  <WeekendBands range={range} />
-                  <GanttMilestoneLines
-                    milestones={visibleMilestones}
-                    range={range}
-                  />
-                  <div className="absolute inset-x-0 top-1/2 h-px bg-border" />
-                  <TodayLine range={range} />
-                  {visibleMilestones.map((milestone) => (
-                    <GanttMilestoneMarker
-                      key={milestone.id}
-                      milestone={milestone}
-                      range={range}
-                      showLabel={visibleMilestones.length <= 3}
-                      canUpdate={canUpdate}
-                      onSelect={onMilestoneSelect}
-                    />
-                  ))}
-                </GanttDroppableTimeline>
-              </div>
-            ) : null}
+                        <div className="relative flex items-center">
+                          {periodLabel && (
+                            <span className="sr-only">{periodLabel}</span>
+                          )}
+                          {periodBar && (
+                            <div
+                              className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
+                              data-gantt-phase-summary={phaseId}
+                              style={periodBar}
+                              title={periodLabel}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={row.key}
+                    className="absolute inset-x-0 border-b border-border/65"
+                    style={rowStyle}
+                  >
+                    {content}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -1491,11 +2052,22 @@ export function TasksGanttSection({
       <TaskDetailSheet
         planningActions={(task, editable) =>
           editable && !planning.rows[task.id] ? (
-            <GanttParentEditor
-              key={task.id}
-              task={task}
-              descendants={descendantsOf(task.id)}
-            />
+            <div className="flex flex-col items-start gap-1">
+              <TaskEditableSection
+                key={task.id}
+                task={task}
+                section="title"
+                label="タスク名を編集"
+                canUpdate
+                presentation="popover"
+              >
+                タスク名を編集
+              </TaskEditableSection>
+              <GanttParentEditor
+                task={task}
+                descendants={descendantsOf(task.id)}
+              />
+            </div>
           ) : null
         }
         onEstimate={

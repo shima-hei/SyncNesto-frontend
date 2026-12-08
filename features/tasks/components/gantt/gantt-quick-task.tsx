@@ -1,5 +1,6 @@
 "use client";
 
+import type { GanttTaskCreateTarget } from "../../lib/gantt-rows";
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 
@@ -16,24 +17,22 @@ import { useCreateTask } from "../../hooks/use-create-task";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { defaultTaskFormValues } from "../../lib/task-mappers";
 
-export type GanttTaskCreateTarget = {
-  label: string;
-  phaseAssignment: string;
-  parentTaskId?: number;
-};
-
 export function GanttQuickTask({
   projectId,
   planning,
   open,
   target,
   onCreated,
+  onClose,
+  onDraftChange,
 }: {
   projectId: number;
   planning: TaskPlanningController;
   open: boolean;
   target?: GanttTaskCreateTarget;
   onCreated?: (created: TaskRead) => void;
+  onClose?: () => void;
+  onDraftChange?: (dirty: boolean) => void;
 }) {
   const { createTask, error, isPending } = useCreateTask(projectId);
   return (
@@ -54,6 +53,8 @@ export function GanttQuickTask({
         isPending={isPending}
         error={error}
         onCreated={onCreated}
+        onClose={onClose}
+        onDraftChange={onDraftChange}
         actions={
           target
             ? undefined

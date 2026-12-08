@@ -30,19 +30,29 @@ import {
   estimateMethodLabels,
 } from "../../lib/task-estimate";
 import { TaskProgressFields } from "./task-planning-editor";
+import {
+  ganttEffortLabel,
+  ganttEffortText,
+  parseGanttEffort,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
+import type { GanttTaskSummary } from "../../lib/planning-phases";
 
 export const GANTT_COLUMNS = "grid-cols-[var(--gantt-columns)]";
 export const ganttColumnDefinitions = {
-  task: { label: "WBS / ID / タスク", width: 282, required: true },
+  selection: { label: "選択", width: 32, required: true },
+  wbs: { label: "WBS", width: 58 },
+  task: { label: "タスク名", width: 264, required: true },
+  code: { label: "ID", width: 83, defaultVisible: false },
   phase: { label: "工程", width: 84 },
   assignee: { label: "担当", width: 72 },
   status: { label: "状態・進捗", width: 112 },
   start: { label: "開始", width: 72 },
   end: { label: "終了", width: 72 },
-  estimate: { label: "見積（分）", width: 84 },
-  planned: { label: "計画（分）", width: 84, defaultVisible: false },
-  actual: { label: "実績（分）", width: 84, defaultVisible: false },
-  remaining: { label: "残（分）", width: 84, defaultVisible: false },
+  estimate: { label: "見積", width: 84 },
+  planned: { label: "計画", width: 84, defaultVisible: false },
+  actual: { label: "実績", width: 84, defaultVisible: false },
+  remaining: { label: "残工数", width: 84, defaultVisible: false },
 };
 export type GanttColumn = keyof typeof ganttColumnDefinitions;
 
@@ -59,6 +69,8 @@ export function GanttPlanningCells({
   estimateStandard,
   estimateInput,
   onOpenEstimate,
+  aggregate,
+  effortUnit,
 }: {
   task: TaskRead;
   planning: TaskPlanningController;
@@ -70,6 +82,8 @@ export function GanttPlanningCells({
   estimateStandard?: ProjectEstimateStandard["method"];
   estimateInput?: EstimateWorksheetRow;
   onOpenEstimate?: () => void;
+  aggregate?: GanttTaskSummary;
+  effortUnit: GanttEffortUnit;
 }) {
   const row = planning.rows[task.id];
   const values = displayedPlanningValues(row, task);
@@ -79,6 +93,9 @@ export function GanttPlanningCells({
   const commit = (baseline: TaskRead, changes: Changes) =>
     void planning.commit(baseline, changes);
   const common = { task, values, editable, commit };
+  const effort = (value: number | string | null | undefined) =>
+    ganttEffortText(value, effortUnit) || "—";
+  const estimateLabel = `見積工数（${ganttEffortLabel(effortUnit)}）`;
   const fields =
     estimateStandard && estimateStandard !== "simple"
       ? sheetFields[estimateStandard]
@@ -115,6 +132,18 @@ export function GanttPlanningCells({
         const column = field === "startDate" ? "start" : "end";
         if (!visible.includes(column)) return null;
         const label = field === "startDate" ? "開始日" : "終了予定日";
+        if (aggregate)
+          return renderCell(
+            column,
+            <span
+              aria-label={`集約${label} ${dateLabel((column === "start" ? aggregate.start : aggregate.end) ?? "")}、読み取り専用`}
+              className="px-1.5 text-xs font-medium tabular-nums"
+            >
+              {dateLabel(
+                (column === "start" ? aggregate.start : aggregate.end) ?? "",
+              )}
+            </span>,
+          );
         return renderCell(
           column,
           <PlanningCell
@@ -138,22 +167,28 @@ export function GanttPlanningCells({
       {visible.includes("estimate") &&
         renderCell(
           "estimate",
-          canEditEstimate ? (
+          aggregate ? (
+            <span
+              className="px-1.5 text-xs font-medium tabular-nums"
+              title={`集約見積（読み取り専用）・未入力 ${aggregate.estimate.missing}件、未確認 ${aggregate.estimate.unreviewed}件`}
+            >
+              {effort(
+                aggregate.estimate.entered ? aggregate.estimate.minutes : null,
+              )}
+            </span>
+          ) : canEditEstimate ? (
             <PlanningCell
               {...common}
-              label="見積工数（分）"
-              value={values.estimatedMinutes || "—"}
+              label={estimateLabel}
+              value={effort(values.estimatedMinutes)}
               moveAfterTab={(backward) => onTab("estimate", backward)}
             >
               {(current, change) => (
-                <Input
-                  autoFocus
-                  inputMode="numeric"
-                  aria-label="見積工数（分）"
-                  value={current.estimatedMinutes}
-                  onChange={(event) =>
-                    change({ estimatedMinutes: event.target.value })
-                  }
+                <GanttEffortInput
+                  initialMinutes={current.estimatedMinutes}
+                  label={estimateLabel}
+                  unit={effortUnit}
+                  onChange={(estimatedMinutes) => change({ estimatedMinutes })}
                 />
               )}
             </PlanningCell>
@@ -200,7 +235,7 @@ export function GanttPlanningCells({
                       : undefined
                   }
                 >
-                  {task.estimated_minutes ?? "—"}
+                  {effort(task.estimated_minutes)}
                 </span>
                 {onOpenEstimate && (
                   <Button
@@ -223,12 +258,40 @@ export function GanttPlanningCells({
           ? renderCell(
               field,
               <span className="px-1.5 text-xs tabular-nums">
-                {task[`${field}_minutes`] ?? "—"}
+                {effort(task[`${field}_minutes`])}
               </span>,
             )
           : null,
       )}
     </>
+  );
+}
+
+function GanttEffortInput({
+  initialMinutes,
+  label,
+  unit,
+  onChange,
+}: {
+  initialMinutes: string;
+  label: string;
+  unit: GanttEffortUnit;
+  onChange: (minutes: string) => void;
+}) {
+  const [text, setText] = useState(() => ganttEffortText(initialMinutes, unit));
+  return (
+    <Input
+      autoFocus
+      inputMode={unit === "hours" ? "decimal" : "numeric"}
+      aria-label={label}
+      value={text}
+      onChange={(event) => {
+        const value = event.target.value;
+        setText(value);
+        const minutes = parseGanttEffort(value, unit);
+        onChange(value.trim() ? String(minutes ?? "不正な工数") : "");
+      }}
+    />
   );
 }
 

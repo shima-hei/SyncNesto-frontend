@@ -3,6 +3,11 @@ import { sumMeasure, type MeasureTotal } from "./effort-workspace";
 
 export type GanttTaskNode = { task: TaskRead; children: GanttTaskNode[] };
 
+const summaryByTask = new WeakMap<
+  TaskRead,
+  { summary: GanttTaskSummary; children: GanttTaskSummary[] }
+>();
+
 export function includeGanttAncestors(
   matched: TaskRead[],
   available: TaskRead[],
@@ -23,6 +28,19 @@ export function summarizeGanttTree(tasks: TaskRead[]) {
   const summaries = new Map<number, GanttTaskSummary>();
   function visit(node: GanttTaskNode, number: string, depth: number) {
     const { task } = node;
+    const children = node.children.map((child, index) =>
+      visit(child, `${number}.${index + 1}`, depth + 1),
+    );
+    const cached = summaryByTask.get(task);
+    if (
+      cached?.summary.number === number &&
+      cached.summary.depth === depth &&
+      cached.children.length === children.length &&
+      cached.children.every((child, index) => child === children[index])
+    ) {
+      summaries.set(task.id, cached.summary);
+      return cached.summary;
+    }
     const summary: GanttTaskSummary = {
       number,
       depth,
@@ -33,8 +51,7 @@ export function summarizeGanttTree(tasks: TaskRead[]) {
       end: task.due_date ?? task.start_date ?? null,
       estimate: sumMeasure([task], "estimated"),
     };
-    node.children.forEach((child, index) => {
-      const next = visit(child, `${number}.${index + 1}`, depth + 1);
+    for (const next of children) {
       summary.count += next.count;
       summary.done += next.done;
       summary.undated += next.undated;
@@ -46,8 +63,9 @@ export function summarizeGanttTree(tasks: TaskRead[]) {
         summary.start = next.start;
       if (next.end && (!summary.end || next.end > summary.end))
         summary.end = next.end;
-    });
+    }
     summaries.set(task.id, summary);
+    summaryByTask.set(task, { summary, children });
     return summary;
   }
   getGanttTaskTree(tasks).forEach((node, index) =>

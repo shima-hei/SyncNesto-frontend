@@ -35,7 +35,6 @@ type Drag = {
   y: number;
   x: number;
   region: HTMLElement;
-  rows: HTMLElement[];
   active: boolean;
   frame: number;
   target?: Target;
@@ -76,8 +75,18 @@ export function GanttOrderHandle({
 
   const findTarget = (current: Drag) => {
     const bounds = current.region.getBoundingClientRect();
-    const firstRow = current.rows[0]?.getBoundingClientRect();
-    const lastRow = current.rows.at(-1)?.getBoundingClientRect();
+    const rows = [
+      ...current.region.querySelectorAll<HTMLElement>(
+        `[data-gantt-order-group="${CSS.escape(group)}"]`,
+      ),
+    ].flatMap((row) => {
+      const rect = row.getBoundingClientRect();
+      return rect.bottom >= bounds.top && rect.top <= bounds.bottom
+        ? [{ row, rect }]
+        : [];
+    });
+    const firstRow = rows[0]?.rect;
+    const lastRow = rows.at(-1)?.rect;
     let target: Target | undefined;
     if (
       firstRow &&
@@ -88,8 +97,7 @@ export function GanttOrderHandle({
       current.y <= Math.min(bounds.bottom, lastRow.bottom + 4)
     ) {
       const y = current.y;
-      for (const row of current.rows) {
-        const rect = row.getBoundingClientRect();
+      for (const { row, rect } of rows) {
         target = {
           row,
           placement: y < rect.top + rect.height / 2 ? "before" : "after",
@@ -149,6 +157,7 @@ export function GanttOrderHandle({
     );
     if (!region) return;
     ignoreClick.current = false;
+    event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       pointer: event.pointerId,
@@ -156,11 +165,6 @@ export function GanttOrderHandle({
       y: event.clientY,
       x: event.clientX,
       region,
-      rows: Array.from(
-        region.querySelectorAll<HTMLElement>(
-          `[data-gantt-order-group="${CSS.escape(group)}"]`,
-        ),
-      ),
       active: false,
       frame: 0,
     };

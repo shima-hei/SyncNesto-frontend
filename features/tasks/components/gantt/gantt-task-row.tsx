@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,11 @@ import {
 } from "../../hooks/use-task-planning";
 import type { GanttDependencyWarning } from "../../lib/gantt-dependency-warnings";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   getActualBarStyle,
   getClientDate,
   getDraggedDateRange,
@@ -38,6 +43,7 @@ import {
   type GanttGridStyle,
 } from "../../lib/gantt-timeline";
 import type { GanttTaskSummary } from "../../lib/planning-phases";
+import type { GanttEffortUnit } from "../../lib/gantt-display";
 import {
   getDraggedUnscheduledTaskId,
   hasDraggedUnscheduledTask,
@@ -53,16 +59,23 @@ import {
   GanttStatusProgress,
   type GanttColumn,
 } from "./gantt-planning-cells";
+import type { GanttTaskCreateTarget } from "../../lib/gantt-rows";
 import { GanttQuickTask } from "./gantt-quick-task";
 import { DropDateHighlight } from "./gantt-timeline-overlays";
 
 export function GanttTaskRow({
   phases,
+  rowIndex,
   task,
+  hierarchyPath,
   mountedLayouts,
   warnings,
   range,
   summary,
+  showParentOwn,
+  showActual,
+  effortUnit,
+  selected,
   hasOverdueAssumption,
   selectionControl,
   columns,
@@ -91,11 +104,17 @@ export function GanttTaskRow({
   onDropDateClear,
 }: {
   phases: PhaseListItem[];
+  rowIndex: number;
   task: TaskRead;
+  hierarchyPath: string;
   mountedLayouts: { desktop: boolean; compact: boolean };
   warnings: readonly GanttDependencyWarning[];
   range: DateRange;
   summary?: GanttTaskSummary;
+  showParentOwn: boolean;
+  showActual: boolean;
+  effortUnit: GanttEffortUnit;
+  selected: boolean;
   hasOverdueAssumption: boolean;
   selectionControl?: ReactNode;
   columns: GanttColumn[];
@@ -136,20 +155,31 @@ export function GanttTaskRow({
   const dragMoved = useRef(false);
   const plannedStart = preview?.startDate ?? startDate;
   const plannedEnd = preview?.dueDate ?? dueDate;
+  const aggregate = hasChildren && !showParentOwn ? summary : undefined;
+  const canDrag = canUpdate && !aggregate;
   const start = new Date(plannedStart || plannedEnd);
   const end = new Date(plannedEnd || plannedStart);
   const hasPlannedDates = Boolean(startDate || dueDate);
   const plannedBarStyle =
-    plannedStart || plannedEnd ? getTimelineBarStyle(start, end, range) : null;
+    !aggregate && (plannedStart || plannedEnd)
+      ? getTimelineBarStyle(start, end, range)
+      : null;
   const summaryBar =
-    summary && summary.count > 1 && summary.start && summary.end
+    aggregate?.start && aggregate.end
       ? getTimelineBarStyle(
-          new Date(summary.start),
-          new Date(summary.end),
+          new Date(aggregate.start),
+          new Date(aggregate.end),
           range,
         )
       : null;
-  const actualBarStyle = getActualBarStyle(task, range);
+  const actualBarStyle = showActual ? getActualBarStyle(task, range) : null;
+  const partialDate = plannedStart
+    ? plannedEnd
+      ? null
+      : "終了予定日未設定"
+    : plannedEnd
+      ? "開始日未設定"
+      : null;
   useEffect(() => {
     if (!dragState) return;
     const region = timelineRef.current?.closest<HTMLElement>(
@@ -242,7 +272,7 @@ export function GanttTaskRow({
     event: React.PointerEvent<HTMLElement>,
     mode: GanttDragMode,
   ) => {
-    if (!canUpdate || event.button !== 0 || event.pointerType === "touch") {
+    if (!canDrag || event.button !== 0 || event.pointerType === "touch") {
       return;
     }
 
@@ -275,7 +305,11 @@ export function GanttTaskRow({
   return (
     <div
       role="row"
-      className={cn("grid", hasChildren && "bg-muted/60")}
+      aria-rowindex={rowIndex}
+      className={cn(
+        "group/gantt-row grid h-full",
+        hasChildren && "bg-muted/60",
+      )}
       style={gridStyle}
     >
       <div
@@ -291,13 +325,24 @@ export function GanttTaskRow({
               GANTT_COLUMNS,
             )}
           >
+            {renderCell("selection", selectionControl)}
+            {columns.includes("wbs") &&
+              renderCell(
+                "wbs",
+                <span
+                  className="truncate px-1 text-xs tabular-nums text-muted-foreground"
+                  title={summary?.number}
+                >
+                  {summary?.number}
+                </span>,
+              )}
             {renderCell(
               "task",
               <GanttRowTitle
                 task={task}
+                hierarchyPath={hierarchyPath}
                 summary={summary}
                 hasOverdueAssumption={hasOverdueAssumption}
-                selectionControl={selectionControl}
                 orderControl={orderControl}
                 addChild={addChild}
                 warnings={warnings}
@@ -307,6 +352,18 @@ export function GanttTaskRow({
                 onOpenDetail={onOpenDetail}
               />,
             )}
+            {columns.includes("code") &&
+              renderCell(
+                "code",
+                <Link
+                  href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
+                  prefetch={false}
+                  title={task.task_code}
+                  className="truncate rounded-sm px-1 text-xs text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {task.task_code}
+                </Link>,
+              )}
             {columns.includes("phase") &&
               renderCell(
                 "phase",
@@ -344,6 +401,8 @@ export function GanttTaskRow({
               estimateStandard={estimateStandard}
               estimateInput={estimateInput}
               onOpenEstimate={onOpenEstimate}
+              aggregate={aggregate}
+              effortUnit={effortUnit}
             />
           </div>
         )}
@@ -351,30 +410,27 @@ export function GanttTaskRow({
           <div className="flex min-w-0 flex-col gap-1 @min-[50rem]:hidden">
             <GanttRowTitle
               task={task}
+              hierarchyPath={hierarchyPath}
               summary={summary}
               hasOverdueAssumption={hasOverdueAssumption}
               selectionControl={selectionControl}
               orderControl={orderControl}
-              addChild={
-                <>
-                  {canUpdate && (
-                    <TaskPhaseCell
-                      task={task}
-                      phases={phases}
-                      editable={!planning.pendingDraft && !drawnRow}
-                      compact
-                    />
-                  )}
-                  {addChild}
-                </>
-              }
+              addChild={addChild}
               warnings={warnings}
               hasChildren={hasChildren}
               isCollapsed={isCollapsed}
               onToggleCollapse={onToggleCollapse}
               onOpenDetail={onOpenDetail}
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+              {canUpdate && (
+                <TaskPhaseCell
+                  task={task}
+                  phases={phases}
+                  editable={!planning.pendingDraft && !drawnRow}
+                  compact
+                />
+              )}
               <PlanningAssigneeCell
                 compact
                 task={task}
@@ -387,18 +443,22 @@ export function GanttTaskRow({
                 status={task.status}
                 progress={task.progress_percent}
               />
-              {!hasPlannedDates && <span>未日程</span>}
+              {!hasPlannedDates && (
+                <span className="hidden min-[540px]:inline">未日程</span>
+              )}
               {canEditPlanning ? (
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7"
+                  className="ml-auto size-7 shrink-0 min-[540px]:w-auto"
+                  aria-label="計画を編集"
                   onClick={(event) =>
                     planning.openEditor(task, event.currentTarget)
                   }
                 >
-                  計画を編集
+                  <PencilIcon aria-hidden className="min-[540px]:hidden" />
+                  <span className="hidden min-[540px]:inline">計画を編集</span>
                 </Button>
               ) : null}
             </div>
@@ -411,7 +471,7 @@ export function GanttTaskRow({
         data-gantt-timeline={task.id}
         className={cn(
           "relative flex min-h-8 flex-col justify-center",
-          canUpdate && !hasPlannedDates && "cursor-crosshair",
+          canDrag && !hasPlannedDates && "cursor-crosshair",
         )}
         onPointerDown={(event) => {
           if (!hasPlannedDates) startDrag(event, "draw");
@@ -430,7 +490,7 @@ export function GanttTaskRow({
           }
         }}
         onDragOver={(event) => {
-          if (!canUpdate || !hasDraggedUnscheduledTask(event.dataTransfer)) {
+          if (!canDrag || !hasDraggedUnscheduledTask(event.dataTransfer)) {
             return;
           }
 
@@ -447,7 +507,7 @@ export function GanttTaskRow({
           }
         }}
         onDrop={(event) => {
-          if (!canUpdate) {
+          if (!canDrag) {
             return;
           }
 
@@ -480,36 +540,50 @@ export function GanttTaskRow({
         <DropDateHighlight date={highlightedDropDate} range={range} />
         {summaryBar && (
           <div
-            className="pointer-events-none absolute top-0.5 h-1 rounded-sm bg-foreground/55"
+            data-gantt-aggregate-bar=""
+            tabIndex={0}
+            className="absolute top-1/2 h-2.5 -translate-y-1/2 border-x-2 border-t-2 border-muted-foreground/75 focus-visible:outline-2 focus-visible:outline-ring"
             style={summaryBar}
-            title={
-              summary
-                ? `取得済みの配下を含む予定 ${summary.start}〜${summary.end}・未確定 ${summary.undated}件・完了 ${summary.done}/${summary.count}件・見積小計 ${summary.estimate.minutes}分（未入力 ${summary.estimate.missing}件、未確認 ${summary.estimate.unreviewed}件）`
-                : undefined
-            }
+            aria-label={`${task.title}の親集約期間 ${aggregate?.start}〜${aggregate?.end}、読み取り専用`}
+            title={`親の集約期間 ${aggregate?.start}〜${aggregate?.end}・予定未確定 ${aggregate?.undated}件・完了 ${aggregate?.done}/${aggregate?.count}件`}
           />
         )}
         {plannedBarStyle ? (
           <div
-            className="relative h-4 rounded-sm border border-[color:var(--gantt-status-edge)] bg-[color-mix(in_oklab,var(--gantt-status-color)_45%,var(--background))] data-[editable=true]:cursor-grab data-[dragging=true]:cursor-grabbing forced-colors:border-[CanvasText]"
+            className={cn(
+              "group/gantt-bar relative h-3.5 rounded-sm border border-[color:var(--gantt-status-edge)] bg-[color-mix(in_oklab,var(--gantt-status-color)_48%,var(--background))] data-[editable=true]:cursor-grab data-[dragging=true]:cursor-grabbing forced-colors:border-[CanvasText]",
+              partialDate && "border-dashed",
+            )}
             data-gantt-planned-bar=""
             data-gantt-bar-tone={getTaskStatusTone(task.status)}
-            data-editable={canUpdate ? "true" : undefined}
+            data-editable={canDrag ? "true" : undefined}
             data-dragging={dragState?.mode === "move" ? "true" : undefined}
             style={{ ...plannedBarStyle, ...getStatusBarColors(task.status) }}
-            title={`${getTaskStatusLabel(task.status)} ${task.progress_percent ?? 0}% · ${formatDate(plannedStart)} – ${formatDate(plannedEnd)}`}
+            title={`${hasChildren ? "親の自己予定" : "自己予定"}・${task.title}・${getTaskStatusLabel(task.status)} ${task.progress_percent ?? 0}%・${formatDate(plannedStart) || "開始未設定"}〜${formatDate(plannedEnd) || "終了未設定"}`}
             onPointerDown={(event) => startDrag(event, "move")}
           >
             <div
               className="h-full rounded bg-[var(--gantt-status-color)] forced-colors:border-b-2 forced-colors:border-[CanvasText]"
               style={{ width: `${task.progress_percent ?? 0}%` }}
             />
-            {canUpdate ? (
+            {hasChildren && (
+              <span
+                className="pointer-events-none absolute inset-y-0 start-0 px-0.5 text-[9px] leading-3 text-foreground"
+                aria-hidden="true"
+              >
+                自
+              </span>
+            )}
+            {partialDate && <span className="sr-only">{partialDate}</span>}
+            {canDrag ? (
               <>
                 {start >= range.start ? (
                   <button
                     type="button"
-                    className="absolute top-0 bottom-0 left-0 w-2 cursor-ew-resize rounded-l-full bg-[var(--gantt-status-edge)]"
+                    className={cn(
+                      "absolute inset-y-0 left-0 w-[min(8px,25%)] cursor-ew-resize rounded-l-sm bg-[var(--gantt-status-edge)] opacity-0 group-hover/gantt-bar:opacity-100 group-focus-within/gantt-bar:opacity-100",
+                      (selected || dragState) && "opacity-100",
+                    )}
                     aria-label={`${task.task_code}の開始日をドラッグで変更`}
                     onPointerDown={(event) => startDrag(event, "start")}
                   />
@@ -517,7 +591,10 @@ export function GanttTaskRow({
                 {end <= range.end ? (
                   <button
                     type="button"
-                    className="absolute top-0 right-0 bottom-0 w-2 cursor-ew-resize rounded-r-full bg-[var(--gantt-status-edge)]"
+                    className={cn(
+                      "absolute inset-y-0 right-0 w-[min(8px,25%)] cursor-ew-resize rounded-r-sm bg-[var(--gantt-status-edge)] opacity-0 group-hover/gantt-bar:opacity-100 group-focus-within/gantt-bar:opacity-100",
+                      (selected || dragState) && "opacity-100",
+                    )}
                     aria-label={`${task.task_code}の終了予定日をドラッグで変更`}
                     onPointerDown={(event) => startDrag(event, "end")}
                   />
@@ -540,57 +617,41 @@ export function GanttTaskRow({
 
 export function GanttChildQuickRow({
   projectId,
-  task,
-  phase,
+  target,
   planning,
   gridStyle,
   onCreated,
+  onClose,
+  onDraftChange,
 }: {
   projectId: number;
-  task: TaskRead;
-  phase: string;
+  target: GanttTaskCreateTarget;
   planning: TaskPlanningController;
   gridStyle: GanttGridStyle;
   onCreated: (task: TaskRead) => void;
+  onClose: () => void;
+  onDraftChange: (dirty: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="grid" style={gridStyle}>
+    <div className="grid" style={gridStyle} data-gantt-create-row="">
       <div className="sticky left-0 z-10 min-w-0 border-r bg-muted">
-        {open ? (
-          <div className="p-1">
-            <GanttQuickTask
-              projectId={projectId}
-              planning={planning}
-              open
-              target={{
-                label: task.title,
-                phaseAssignment: phase,
-                parentTaskId: task.id,
-              }}
-              onCreated={onCreated}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-            >
-              入力欄を閉じる
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-7 text-xs text-muted-foreground"
-            aria-label={`${task.task_code}配下にタスクを追加`}
-            onClick={() => setOpen(true)}
-          >
-            ＋ 子タスクを追加
-          </Button>
-        )}
+        <p
+          className="truncate px-2 pt-1 text-xs font-medium"
+          title={target.label}
+        >
+          {target.parentTaskId
+            ? `${target.label}（${target.parentCode ?? target.parentTaskId}）の子タスクを追加`
+            : `${target.label}と同じ階層に追加`}
+        </p>
+        <GanttQuickTask
+          projectId={projectId}
+          planning={planning}
+          open
+          target={target}
+          onCreated={onCreated}
+          onClose={onClose}
+          onDraftChange={onDraftChange}
+        />
       </div>
     </div>
   );
@@ -607,6 +668,7 @@ function getStatusBarColors(status?: string | null): CSSProperties {
 
 function GanttRowTitle({
   task,
+  hierarchyPath,
   summary,
   hasOverdueAssumption,
   selectionControl,
@@ -619,6 +681,7 @@ function GanttRowTitle({
   onOpenDetail,
 }: {
   task: TaskRead;
+  hierarchyPath: string;
   summary?: GanttTaskSummary;
   hasOverdueAssumption: boolean;
   selectionControl?: ReactNode;
@@ -633,28 +696,13 @@ function GanttRowTitle({
   return (
     <div className="flex w-full min-w-0 items-center gap-0.5">
       {selectionControl}
-      <span
-        className="w-8 shrink-0 truncate text-[11px] tabular-nums text-muted-foreground"
-        title={summary?.number}
-      >
-        {summary?.number}
-      </span>
-      <Link
-        href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
-        prefetch={false}
-        title={task.task_code}
-        className="hidden w-[4.2rem] shrink-0 truncate rounded-sm text-[11px] text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring @min-[50rem]:block"
-      >
-        {task.task_code}
-      </Link>
       {summary && summary.depth > 0 && (
         <span
           aria-hidden
           className="shrink-0"
-          style={{ width: Math.min(summary.depth, 8) * 7 }}
+          style={{ width: Math.min(summary.depth, 5) * 8 }}
         />
       )}
-      {orderControl && <GanttOrderHandle {...orderControl} />}
       {hasChildren ? (
         <Button
           type="button"
@@ -675,18 +723,34 @@ function GanttRowTitle({
           └
         </span>
       ) : null}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        data-gantt-task-title=""
-        title={`${task.task_code} ${task.title}`}
-        className="min-w-0 flex-1 rounded-sm px-1 py-1 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        onClick={(event) => onOpenDetail(task.id, event.currentTarget)}
-      >
-        <span className="block truncate text-sm font-medium">{task.title}</span>
-        <span className="sr-only"> {task.task_code}</span>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            data-gantt-task-title=""
+            className={cn(
+              "min-w-0 flex-1 rounded-sm px-1 py-1 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+              hasChildren && "font-semibold",
+            )}
+            onClick={(event) => onOpenDetail(task.id, event.currentTarget)}
+          >
+            <span className="block truncate text-sm font-medium">
+              {task.title}
+            </span>
+            <span className="sr-only"> {task.task_code}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-96 break-words">
+          {summary?.number} {hierarchyPath}
+        </TooltipContent>
+      </Tooltip>
       {addChild}
+      {orderControl && (
+        <span className="shrink-0 opacity-0 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 [@media(hover:none)]:opacity-100">
+          <GanttOrderHandle {...orderControl} />
+        </span>
+      )}
       {hasOverdueAssumption && (
         <Link
           href={`/projects/joined/${task.project_id}/planning?planningView=dependencies`}

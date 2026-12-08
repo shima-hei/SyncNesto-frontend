@@ -1,6 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import {
+  CalendarClockIcon,
+  DiamondIcon,
+  PalmtreeIcon,
+  SunIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,10 +19,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import type {
   CalendarEventInput,
   CalendarEventRead,
+  MilestoneRead,
 } from "@/lib/api/generated/model";
 import {
   createEventProjectsProjectIdGanttEventsPost,
@@ -38,32 +51,115 @@ export const calendarKinds: Record<CalendarEventInput["kind"], string> = {
 
 export type CalendarEditorTarget = { date: string; event?: CalendarEventRead };
 
+const eventIcons = {
+  regular: CalendarClockIcon,
+  meeting: UsersIcon,
+  leave: PalmtreeIcon,
+  holiday: SunIcon,
+};
+type CalendarEntry =
+  | {
+      key: string;
+      label: string;
+      title: string;
+      icon: typeof DiamondIcon;
+      event: CalendarEventRead;
+    }
+  | {
+      key: string;
+      label: string;
+      title: string;
+      icon: typeof DiamondIcon;
+      milestone: MilestoneRead;
+    };
+
 export function GanttCalendarBand({
   events,
+  milestones,
   range,
   onEdit,
+  onMilestoneSelect,
 }: {
-  events: CalendarEventRead[];
+  events: readonly CalendarEventRead[];
+  milestones: readonly MilestoneRead[];
   range: DateRange;
   onEdit?: (target: CalendarEditorTarget) => void;
+  onMilestoneSelect?: (milestone: MilestoneRead) => void;
 }) {
-  const groups = new Map<string, CalendarEventRead[]>();
+  const groups = new Map<string, CalendarEntry[]>();
+  const add = (date: string, entry: CalendarEntry) => {
+    const group = groups.get(date) ?? [];
+    group.push(entry);
+    groups.set(date, group);
+  };
   for (const item of events) {
-    const group = groups.get(item.event_date) ?? [];
-    group.push(item);
-    groups.set(item.event_date, group);
+    add(item.event_date, {
+      key: `event:${item.id}`,
+      label: calendarKinds[item.kind],
+      title: item.title,
+      icon: eventIcons[item.kind],
+      event: item,
+    });
   }
+  for (const item of milestones) {
+    add(item.target_date, {
+      key: `milestone:${item.id}`,
+      label: "マイルストーン",
+      title: item.title,
+      icon: DiamondIcon,
+      milestone: item,
+    });
+  }
+  if (!groups.size) return null;
   const days = [...groups.keys()].sort();
+  const tracks = [...groups.values()].some((items) => items.length > 1) ? 2 : 1;
   const percent = 100 / getInclusiveDays(range);
-  const lanes = Math.min(
-    3,
-    Math.max(1, ...Array.from(groups.values(), (items) => items.length)),
-  );
+  const item = (entry: CalendarEntry, date: string, compact: boolean) => {
+    const { icon: Icon } = entry;
+    const activate =
+      "milestone" in entry
+        ? onMilestoneSelect && (() => onMilestoneSelect(entry.milestone))
+        : onEdit && (() => onEdit({ date, event: entry.event }));
+    const title = `${entry.label} / ${entry.title} / ${date}`;
+    const children = (
+      <>
+        <Icon className="size-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">{entry.title}</span>
+      </>
+    );
+    const className = compact
+      ? "flex h-3.5 w-full items-center gap-0.5 overflow-hidden rounded-sm bg-primary/10 px-0.5 text-left text-[10px] text-foreground"
+      : "flex min-h-7 w-full items-center gap-1 rounded-sm px-1 text-left text-xs";
+    return activate ? (
+      <button
+        key={entry.key}
+        type="button"
+        className={
+          className +
+          " hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        }
+        title={title}
+        aria-label={title}
+        onClick={activate}
+      >
+        {children}
+      </button>
+    ) : (
+      <span
+        key={entry.key}
+        className={className}
+        title={title}
+        aria-label={title}
+      >
+        {children}
+      </span>
+    );
+  };
   return (
     <div
       className="relative border-t bg-background/60"
-      aria-label="案件カレンダー"
-      style={{ height: lanes * 22 + 2 }}
+      aria-label="案件カレンダー・マイルストーン"
+      style={{ height: tracks * 15 + 1 }}
     >
       {days.map((date, index) => {
         const group = groups.get(date) ?? [];
@@ -75,48 +171,38 @@ export function GanttCalendarBand({
         return (
           <div
             key={date}
-            className="absolute top-0.5 grid min-w-0 gap-0.5"
+            className="absolute top-px grid min-w-0 gap-px"
             style={{
               left: style.left,
               width: `${percent * distance}%`,
               maxWidth: "9rem",
             }}
           >
-            {group.slice(0, group.length > 3 ? 2 : 3).map((event) => {
-              const label = `${calendarKinds[event.kind]} / ${event.title} / ${date}`;
-              return (
-                <button
-                  key={event.id}
-                  type="button"
-                  disabled={!onEdit}
-                  className="h-5 truncate rounded-sm border-l-2 border-primary/50 bg-primary/10 px-1 text-left text-[10px] text-primary hover:bg-accent"
-                  aria-label={label}
-                  title={label}
-                  onClick={() => onEdit?.({ date, event })}
+            {group
+              .slice(0, group.length > 2 ? 1 : 2)
+              .map((entry) => item(entry, date, true))}
+            {group.length > 2 && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`${date}の予定・マイルストーン ${group.length}件を表示`}
+                    className="h-3.5 truncate rounded-sm bg-muted px-0.5 text-left text-[10px] leading-none text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    +{group.length - 1}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="max-h-72 w-72 overflow-y-auto"
+                  aria-label={`${date}の全予定`}
                 >
-                  {calendarKinds[event.kind]} {event.title}
-                </button>
-              );
-            })}
-            {group.length > 3 && (
-              <details className="relative z-10 text-[10px]">
-                <summary className="cursor-pointer truncate rounded-sm bg-muted px-0.5">
-                  +{group.length - 2}
-                </summary>
-                <div className="absolute min-w-36 rounded-md border bg-popover p-1 shadow-md">
-                  {group.slice(2).map((event) => (
-                    <button
-                      key={event.id}
-                      type="button"
-                      disabled={!onEdit}
-                      className="block w-full p-1 text-left hover:bg-accent"
-                      onClick={() => onEdit?.({ date, event })}
-                    >
-                      {calendarKinds[event.kind]} {event.title}
-                    </button>
-                  ))}
-                </div>
-              </details>
+                  <p className="text-xs font-medium">
+                    {date}・{group.length}件
+                  </p>
+                  {group.map((entry) => item(entry, date, false))}
+                </PopoverContent>
+              </Popover>
             )}
           </div>
         );

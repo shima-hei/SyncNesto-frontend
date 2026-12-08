@@ -14,6 +14,41 @@ export type GanttDependencyWarning = {
   lagDays: number;
 };
 
+const warningsByDependency = new WeakMap<
+  TaskDependencyRead,
+  {
+    predecessor: DependencyTask;
+    successor: DependencyTask;
+    warning?: GanttDependencyWarning;
+  }
+>();
+
+function getWarning(
+  dependency: TaskDependencyRead,
+  predecessor: DependencyTask,
+  successor: DependencyTask,
+) {
+  const cached = warningsByDependency.get(dependency);
+  if (cached?.predecessor === predecessor && cached.successor === successor)
+    return cached.warning;
+  const earliest = new Date(predecessor.due_date!);
+  // 終了予定日の翌日にラグを加える。
+  earliest.setUTCDate(earliest.getUTCDate() + 1 + dependency.lag_days);
+  const successorStart = new Date(successor.start_date!);
+  const warning =
+    successorStart < earliest
+      ? {
+          id: dependency.id,
+          predecessor,
+          successor,
+          earliestStart: toCalendarDateInput(earliest),
+          lagDays: dependency.lag_days,
+        }
+      : undefined;
+  warningsByDependency.set(dependency, { predecessor, successor, warning });
+  return warning;
+}
+
 export function getGanttDependencyWarnings(
   tasks: Iterable<DependencyTask>,
   dependencies: readonly TaskDependencyRead[],
@@ -28,24 +63,8 @@ export function getGanttDependencyWarnings(
     const successor = tasksById.get(dependency.successor_task_id);
     if (!predecessor?.due_date || !successor?.start_date) continue;
 
-    const earliest = new Date(predecessor.due_date);
-    // 終了予定日を作業日に含め、翌日からラグ分だけ開始をずらす。
-    earliest.setUTCDate(earliest.getUTCDate() + 1 + dependency.lag_days);
-    const successorStart = new Date(successor.start_date);
-    if (
-      !Number.isFinite(earliest.getTime()) ||
-      !Number.isFinite(successorStart.getTime()) ||
-      successorStart >= earliest
-    )
-      continue;
-
-    const warning: GanttDependencyWarning = {
-      id: dependency.id,
-      predecessor,
-      successor,
-      earliestStart: toCalendarDateInput(earliest),
-      lagDays: dependency.lag_days,
-    };
+    const warning = getWarning(dependency, predecessor, successor);
+    if (!warning) continue;
     for (const taskId of [predecessor.id, successor.id]) {
       const warnings = warningsByTask.get(taskId);
       if (warnings) warnings.push(warning);

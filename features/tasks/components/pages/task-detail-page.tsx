@@ -372,11 +372,13 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             )}
             {canUpdate && <TaskRequirementEditor key={task.id} task={task} />}
           </section>
-          <TaskDependenciesSection
-            projectId={projectId}
-            taskId={taskId}
-            canUpdate={canUpdate}
-          />
+          <div id="task-dependencies" className="scroll-mt-4">
+            <TaskDependenciesSection
+              projectId={projectId}
+              taskId={taskId}
+              canUpdate={canUpdate}
+            />
+          </div>
           <RelatedSpecifications
             projectId={projectId}
             origin={origin}

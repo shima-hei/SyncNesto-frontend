@@ -26,7 +26,6 @@ import {
 } from "../../lib/task-gantt-dnd";
 import {
   DropDateHighlight,
-  GanttMilestoneHeaderMarkers,
   GanttMilestoneLines,
   TodayLine,
   WeekendBands,
@@ -209,25 +208,19 @@ export function GanttTimelineHeader({
           <div
             key={period.key}
             style={showDays ? { gridColumn: `span ${period.days}` } : undefined}
-            className="min-w-0 truncate border-l border-border/60 px-1.5 py-1 text-left text-[11px] font-medium text-foreground"
+            className="min-w-0 truncate border-l border-border/60 px-1.5 text-left text-[11px] font-medium leading-4 text-foreground"
             title={period.label}
           >
             {period.label}
           </div>
         ))}
       </div>
-      {events && (
-        <GanttCalendarBand
-          events={events}
-          range={range}
-          onEdit={onCalendarEdit}
-        />
-      )}
-      <GanttMilestoneHeaderMarkers
+      <GanttCalendarBand
+        events={events ?? []}
         milestones={milestones}
         range={range}
-        canUpdate={canUpdate}
-        onSelect={onMilestoneSelect}
+        onEdit={onCalendarEdit}
+        onMilestoneSelect={canUpdate ? onMilestoneSelect : undefined}
       />
       {showDays && (
         <div
@@ -236,12 +229,15 @@ export function GanttTimelineHeader({
         >
           {dates.map((date) => {
             const className = cn(
-              "min-w-0 border-l border-border/60 py-1 text-[11px] leading-[.9rem] tabular-nums",
+              "min-w-0 border-l border-border/60 text-[11px] leading-3 tabular-nums",
               date.isWeekend && "bg-foreground/5",
               date.isToday && "bg-primary/10 font-semibold text-primary",
             );
             const label = (
-              <time dateTime={date.key}>
+              <time
+                dateTime={date.key}
+                aria-label={date.isToday ? `今日 ${date.key}` : date.key}
+              >
                 {date.date.getUTCDate()}
                 <span className="block text-[10px]">
                   {"日月火水木金土"[date.date.getUTCDay()]}
