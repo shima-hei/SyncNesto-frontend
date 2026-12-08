@@ -10,6 +10,8 @@ export function ganttEffortText(
   unit: GanttEffortUnit,
 ) {
   if (minutes == null || minutes === "") return "";
+  if (typeof minutes === "string" && minutes.startsWith("工数:"))
+    return minutes.slice("工数:".length);
   return unit === "hours" ? toHourInput(Number(minutes)) : String(minutes);
 }
 

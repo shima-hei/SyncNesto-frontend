@@ -156,6 +156,8 @@ type TasksGanttSectionProps = {
   phases: PhaseListItem[];
   canCreate: boolean;
   quickOpen: boolean;
+  effortUnit: GanttEffortUnit;
+  setEffortUnit: (unit: GanttEffortUnit) => void;
   focusTaskId?: number;
   visibilityScope: string;
   isLoading: boolean;
@@ -186,6 +188,8 @@ export function TasksGanttSection({
   phases,
   canCreate,
   quickOpen,
+  effortUnit,
+  setEffortUnit,
   visibilityScope,
   isLoading,
   displayUnit,
@@ -232,11 +236,6 @@ export function TasksGanttSection({
     projectId,
     "gantt-show-actual",
     false,
-  );
-  const [effortUnit, setEffortUnit] = useProjectViewPreference<GanttEffortUnit>(
-    projectId,
-    "gantt-effort-unit",
-    "hours",
   );
   const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
   const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();

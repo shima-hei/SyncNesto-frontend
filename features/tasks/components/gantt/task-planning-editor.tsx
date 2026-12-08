@@ -15,10 +15,16 @@ import { TASK_STATUS_OPTIONS } from "../../constants/task-options";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { effortBasisLabel } from "../../lib/task-effort";
 import {
+  ganttEffortLabel,
+  ganttEffortText,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
+import {
   getTaskPlanningValues,
   type TaskPlanningValues,
 } from "../../lib/task-planning";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
+import { GanttEffortInput } from "./gantt-effort-input";
 
 const dateFields = [
   ["startDate", "開始予定日"],
@@ -124,9 +130,13 @@ export function TaskProgressFields({
 export function TaskPlanningFields({
   task,
   planning,
+  effortUnit,
+  editableEstimate,
 }: {
   task: TaskRead;
   planning: TaskPlanningController;
+  effortUnit: GanttEffortUnit;
+  editableEstimate: boolean;
 }) {
   const row = planning.rows[task.id];
   const values = row?.values ?? getTaskPlanningValues(task);
@@ -158,18 +168,27 @@ export function TaskPlanningFields({
       />
       <Field>
         <FieldLabel htmlFor={`planning-sheet-${task.id}-estimate`}>
-          見積入力（分）
+          見積工数（{ganttEffortLabel(effortUnit)}）
         </FieldLabel>
-        <Input
-          id={`planning-sheet-${task.id}-estimate`}
-          inputMode="numeric"
-          value={values.estimatedMinutes}
-          disabled={disabled}
-          placeholder="未設定"
-          onChange={(event) =>
-            planning.edit(task, { estimatedMinutes: event.target.value })
-          }
-        />
+        {editableEstimate ? (
+          <GanttEffortInput
+            id={`planning-sheet-${task.id}-estimate`}
+            unit={effortUnit}
+            minutes={values.estimatedMinutes}
+            disabled={disabled}
+            placeholder="未設定"
+            onChange={(estimatedMinutes) =>
+              planning.edit(task, { estimatedMinutes })
+            }
+          />
+        ) : (
+          <Input
+            id={`planning-sheet-${task.id}-estimate`}
+            value={ganttEffortText(values.estimatedMinutes, effortUnit)}
+            placeholder="未設定"
+            readOnly
+          />
+        )}
         <FieldDescription>
           {effortBasisLabel(task.estimated_basis)}
         </FieldDescription>

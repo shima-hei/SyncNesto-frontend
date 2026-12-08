@@ -17,7 +17,8 @@ import {
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
-import type { MilestoneRead } from "@/lib/api/generated/model";
+import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
+import type { MilestoneRead, TaskRead } from "@/lib/api/generated/model";
 import { useGetEstimateStandardProjectsProjectIdEstimateStandardGet } from "@/lib/api/generated/task-estimates/task-estimates";
 import { useListAssumptionsProjectsProjectIdGanttAssumptionsGet } from "@/lib/api/generated/project-schedule/project-schedule";
 import { toCalendarDate, toCalendarDateInput } from "@/lib/format/date";
@@ -29,6 +30,7 @@ import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useTaskPlanning } from "../../hooks/use-task-planning";
 import { useTaskStatusFilter } from "../../hooks/use-task-status-filter";
 import { extendLegacyGanttRange } from "../../lib/gantt-range-controls";
+import type { GanttEffortUnit } from "../../lib/gantt-display";
 import { matchesTaskStatus } from "../../lib/task-list-filters";
 import {
   getPlanningPhaseKey,
@@ -88,6 +90,11 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     if (value !== "gantt") setUnscheduledGroup(null);
   };
   const [effortFilter, setEffortFilter] = useState(initialEffortFilter);
+  const [effortUnit, setEffortUnit] = useProjectViewPreference<GanttEffortUnit>(
+    projectId,
+    "gantt-effort-unit",
+    "hours",
+  );
   const [estimateView, setEstimateView] = useState<SheetMethod | "">("");
   const [effortRevision, setEffortRevision] = useState(0);
   const estimateTab = useRef<HTMLButtonElement>(null);
@@ -96,6 +103,15 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     null,
   );
   const [estimateTask, setEstimateTask] = useState<number | null>(null);
+  const openTaskEstimate = (task: TaskRead) => {
+    if (!mayLeaveEffortEditor()) return;
+    planning.closeEditor();
+    setEffortFilter({ ...initialEffortFilter, search: task.task_code });
+    setEffortRevision((n) => n + 1);
+    setLinkedTask(null);
+    setEstimateTask(task.id);
+    goToView("estimate");
+  };
   const [search, setSearch] = useUrlFilterState("ganttSearch", "");
   const [focusTaskId, setFocusTaskId] = useUrlFilterState<number | null>(
     "ganttFocus",
@@ -418,7 +434,13 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     >
       <OverviewReturn projectId={projectId} />
       {activeView !== "gantt" && <PageHeader title="計画" />}
-      <TaskPlanningWorkspace planning={planning} canUpdate={canUpdate} />
+      <TaskPlanningWorkspace
+        planning={planning}
+        canUpdate={canUpdate}
+        effortUnit={effortUnit}
+        estimateStandard={standard.data?.method}
+        onOpenEstimate={openTaskEstimate}
+      />
       <Tabs
         value={activeView}
         onValueChange={goToView}
@@ -495,6 +517,8 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               planning={planning}
               canCreate={canCreate}
               quickOpen={quickOpen}
+              effortUnit={effortUnit}
+              setEffortUnit={setEffortUnit}
               visibilityScope={JSON.stringify([
                 search,
                 assigneeId,
@@ -540,17 +564,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               }
               unscheduledGroup={unscheduledGroup}
               onUnscheduledGroupChange={setUnscheduledGroup}
-              onEstimate={(task) => {
-                if (!mayLeaveEffortEditor()) return;
-                setEffortFilter({
-                  ...initialEffortFilter,
-                  search: task.task_code,
-                });
-                setEffortRevision((n) => n + 1);
-                setLinkedTask(null);
-                setEstimateTask(task.id);
-                goToView("estimate");
-              }}
+              onEstimate={openTaskEstimate}
               onMilestoneSelect={setEditingMilestone}
             />
           )}

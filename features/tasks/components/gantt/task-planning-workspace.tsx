@@ -14,9 +14,18 @@ import {
 } from "@/components/ui/sheet";
 import { getTaskStatusLabel } from "../../constants/task-options";
 import { getConflictFields } from "@/lib/api/conflict";
+import type {
+  ProjectEstimateStandard,
+  TaskRead,
+} from "@/lib/api/generated/model";
 import { useReadTaskTasksTaskIdGet } from "@/lib/api/generated/tasks/tasks";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import {
+  ganttEffortLabel,
+  ganttEffortText,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
 import {
   getTaskPlanningValues,
   mergePlanningValues,
@@ -30,9 +39,15 @@ import {
 export function TaskPlanningWorkspace({
   planning,
   canUpdate,
+  effortUnit,
+  estimateStandard,
+  onOpenEstimate,
 }: {
   planning: TaskPlanningController;
   canUpdate: boolean;
+  effortUnit: GanttEffortUnit;
+  estimateStandard?: ProjectEstimateStandard["method"];
+  onOpenEstimate: (task: TaskRead) => void;
 }) {
   const focusFallback = useRef<HTMLDivElement>(null);
   const selected = planning.editorTask;
@@ -43,6 +58,8 @@ export function TaskPlanningWorkspace({
   const selectedTask =
     query.data?.project_id === selected?.project_id ? query.data : selected;
   const comparison = planning.comparison;
+  const editableEstimate =
+    estimateStandard === "simple" && selectedTask?.estimated_basis === "own";
   return (
     <>
       <div
@@ -123,7 +140,9 @@ export function TaskPlanningWorkspace({
           <SheetHeader className="border-b pe-14">
             <SheetTitle>{selectedTask?.title ?? "計画を編集"}</SheetTitle>
             <SheetDescription>
-              担当・進捗・予定日・見積を行単位で保存します。
+              {selectedTask?.has_children
+                ? "親タスク自身の担当・進捗・予定日・見積を保存します。"
+                : "担当・進捗・予定日・見積を行単位で保存します。"}
             </SheetDescription>
           </SheetHeader>
           {selectedTask ? (
@@ -135,7 +154,23 @@ export function TaskPlanningWorkspace({
               ) : null}
               {canUpdate ? (
                 <>
-                  <TaskPlanningFields task={selectedTask} planning={planning} />
+                  <TaskPlanningFields
+                    task={selectedTask}
+                    planning={planning}
+                    effortUnit={effortUnit}
+                    editableEstimate={editableEstimate}
+                  />
+                  {!editableEstimate && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={() => onOpenEstimate(selectedTask)}
+                    >
+                      このタスクの工数見積
+                    </Button>
+                  )}
                   <p role="status" className="text-sm empty:sr-only">
                     {planning.lastSaved?.task.id === selectedTask.id &&
                     !planning.rows[selectedTask.id]
@@ -168,11 +203,16 @@ export function TaskPlanningWorkspace({
             comparison.current,
           )}
           currentValues={getTaskPlanningValues(comparison.current)}
-          fieldLabels={PLANNING_LABELS}
+          fieldLabels={{
+            ...PLANNING_LABELS,
+            estimatedMinutes: `見積工数（${ganttEffortLabel(effortUnit)}）`,
+          }}
           valueFormatters={{
             status: (value) => getTaskStatusLabel(String(value ?? "")),
             assigneeId: (value) =>
               getTaskUserLabel(value ? Number(value) : null),
+            estimatedMinutes: (value) =>
+              ganttEffortText(String(value ?? ""), effortUnit) || "未設定",
           }}
           title="計画の入力と現在値を比較"
           description="元の値・自分の入力・現在値を確認してください。選択後も自動送信せず、行の保存で確定します。"

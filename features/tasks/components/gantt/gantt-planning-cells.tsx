@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { GanttEffortInput } from "./gantt-effort-input";
 import type {
   EstimateWorksheetRow,
   ProjectEstimateStandard,
@@ -33,7 +34,6 @@ import { TaskProgressFields } from "./task-planning-editor";
 import {
   ganttEffortLabel,
   ganttEffortText,
-  parseGanttEffort,
   type GanttEffortUnit,
 } from "../../lib/gantt-display";
 import type { GanttTaskSummary } from "../../lib/planning-phases";
@@ -185,8 +185,9 @@ export function GanttPlanningCells({
             >
               {(current, change) => (
                 <GanttEffortInput
-                  initialMinutes={current.estimatedMinutes}
-                  label={estimateLabel}
+                  autoFocus
+                  minutes={current.estimatedMinutes}
+                  aria-label={estimateLabel}
                   unit={effortUnit}
                   onChange={(estimatedMinutes) => change({ estimatedMinutes })}
                 />
@@ -264,34 +265,6 @@ export function GanttPlanningCells({
           : null,
       )}
     </>
-  );
-}
-
-function GanttEffortInput({
-  initialMinutes,
-  label,
-  unit,
-  onChange,
-}: {
-  initialMinutes: string;
-  label: string;
-  unit: GanttEffortUnit;
-  onChange: (minutes: string) => void;
-}) {
-  const [text, setText] = useState(() => ganttEffortText(initialMinutes, unit));
-  return (
-    <Input
-      autoFocus
-      inputMode={unit === "hours" ? "decimal" : "numeric"}
-      aria-label={label}
-      value={text}
-      onChange={(event) => {
-        const value = event.target.value;
-        setText(value);
-        const minutes = parseGanttEffort(value, unit);
-        onChange(value.trim() ? String(minutes ?? "不正な工数") : "");
-      }}
-    />
   );
 }
 
