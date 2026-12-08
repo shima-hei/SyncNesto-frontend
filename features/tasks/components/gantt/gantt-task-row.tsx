@@ -561,7 +561,7 @@ export function GanttTaskRow({
             data-editable={canDrag ? "true" : undefined}
             data-dragging={dragState?.mode === "move" ? "true" : undefined}
             style={{ ...plannedBarStyle, ...getStatusBarColors(task.status) }}
-            title={`${hasChildren ? "親の自己予定" : "自己予定"}・${task.title}・${getTaskStatusLabel(task.status)} ${task.progress_percent ?? 0}%・${formatDate(plannedStart) || "開始未設定"}〜${formatDate(plannedEnd) || "終了未設定"}`}
+            title={`${hasChildren ? "親の自己予定" : "自己予定"}・${task.title}・${getTaskStatusLabel(task.status)} ${task.progress_percent ?? 0}%・${plannedStart ? formatDate(plannedStart) : "開始未設定"}〜${plannedEnd ? formatDate(plannedEnd) : "終了未設定"}`}
             onPointerDown={(event) => startDrag(event, "move")}
           >
             <div
