@@ -275,6 +275,7 @@ function PlanningCell({
     task: TaskRead;
     values: TaskPlanningValues;
   } | null>(null);
+  const [hasOpened, setHasOpened] = useState(false);
   const [changes, setChanges] = useState<Changes>({});
   const tabNext = useRef<boolean>(undefined);
   const ariaLabel = `${task.task_code}の${label} ${value}`;
@@ -285,19 +286,28 @@ function PlanningCell({
     commit(baseline.task, next);
   };
   const trigger = (
-    <PopoverTrigger asChild>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-8 w-full min-w-0 justify-start rounded-sm px-1.5 text-xs tabular-nums"
-        aria-label={ariaLabel}
-        title={value}
-      >
-        {display ?? <span className="truncate">{value}</span>}
-      </Button>
-    </PopoverTrigger>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-8 w-full min-w-0 justify-start rounded-sm px-1.5 text-xs tabular-nums"
+      aria-label={ariaLabel}
+      aria-haspopup="dialog"
+      aria-expanded={Boolean(baseline)}
+      title={value}
+      onClick={
+        hasOpened
+          ? undefined
+          : () => {
+              setHasOpened(true);
+              setBaseline({ task, values });
+            }
+      }
+    >
+      {display ?? <span className="truncate">{value}</span>}
+    </Button>
   );
+  if (editable && !hasOpened) return trigger;
   return editable ? (
     <Popover
       open={Boolean(baseline)}
@@ -306,7 +316,7 @@ function PlanningCell({
         if (!next) setChanges({});
       }}
     >
-      {trigger}
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         className="w-64 space-y-2"
         align="start"
