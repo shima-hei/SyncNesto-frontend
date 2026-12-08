@@ -231,10 +231,34 @@ export function TasksGanttSection({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [paste, batch.isPending, batch.unknown]);
+  const desktopHeader = useRef<HTMLDivElement>(null);
+  const [mountedLayouts, setMountedLayouts] = useState({
+    desktop: false,
+    compact: false,
+  });
+  const layoutReady = mountedLayouts.desktop || mountedLayouts.compact;
   const chartRef = useScrollRegionPosition(
     `syncnesto:gantt-scroll:${user?.id ?? "default"}:${projectId}:${displayUnit}:${displayStart}:${displayEnd}`,
-    !isLoading,
+    !isLoading && layoutReady,
   );
+  useEffect(() => {
+    const header = desktopHeader.current;
+    if (isLoading || !header) return;
+    const syncLayout = () => {
+      const layout = header.getClientRects().length ? "desktop" : "compact";
+      // Keep any mounted editors alive when the container changes size.
+      setMountedLayouts((current) =>
+        current[layout] ? current : { ...current, [layout]: true },
+      );
+    };
+    const frame = requestAnimationFrame(syncLayout);
+    const observer = new ResizeObserver(syncLayout);
+    observer.observe(header);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [isLoading]);
   const unscheduledTrigger = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<{
     task: TaskRead;
@@ -246,7 +270,7 @@ export function TasksGanttSection({
   >({});
   const revealed = recent?.scope === visibilityScope ? recent : undefined;
   useEffect(() => {
-    if (!revealed || isLoading) return;
+    if (!revealed || isLoading || !layoutReady) return;
     const frame = requestAnimationFrame(() => {
       const row = chartRef.current?.querySelector<HTMLElement>(
         `[data-gantt-task-id="${revealed.task.id}"]`,
@@ -262,7 +286,7 @@ export function TasksGanttSection({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [chartRef, revealed, isLoading]);
+  }, [chartRef, revealed, isLoading, layoutReady]);
   const revealTask = (task: TaskRead, focusRow = false) => {
     const groupKey = rootPhaseKey(task);
     if (collapsedGroups.has(groupKey))
@@ -342,7 +366,12 @@ export function TasksGanttSection({
       lastFocusedTask.current = undefined;
       return;
     }
-    if (!targetGroup || isLoading || lastFocusedTask.current === focusTaskId)
+    if (
+      !targetGroup ||
+      isLoading ||
+      !layoutReady ||
+      lastFocusedTask.current === focusTaskId
+    )
       return;
     if (openTasksForTarget !== undefined) setClosedTasks(openTasksForTarget);
     if (openGroupForTarget !== undefined) setClosedGroups(openGroupForTarget);
@@ -369,6 +398,7 @@ export function TasksGanttSection({
     chartRef,
     focusTaskId,
     isLoading,
+    layoutReady,
     openGroupForTarget,
     openTasksForTarget,
     setClosedGroups,
@@ -700,6 +730,7 @@ export function TasksGanttSection({
           <GanttTaskRow
             phases={phases}
             task={task}
+            mountedLayouts={mountedLayouts}
             warnings={dependencyWarnings.get(task.id) ?? []}
             range={range}
             summary={summaries.get(task.id)}
@@ -1093,6 +1124,7 @@ export function TasksGanttSection({
             style={ganttGridStyle}
           >
             <div
+              ref={desktopHeader}
               className={cn(
                 "sticky left-0 z-10 hidden items-end border-r bg-muted @min-[50rem]:grid",
                 GANTT_COLUMNS,

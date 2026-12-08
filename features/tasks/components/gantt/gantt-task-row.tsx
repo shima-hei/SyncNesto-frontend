@@ -59,6 +59,7 @@ import { DropDateHighlight } from "./gantt-timeline-overlays";
 export function GanttTaskRow({
   phases,
   task,
+  mountedLayouts,
   warnings,
   range,
   summary,
@@ -91,6 +92,7 @@ export function GanttTaskRow({
 }: {
   phases: PhaseListItem[];
   task: TaskRead;
+  mountedLayouts: { desktop: boolean; compact: boolean };
   warnings: readonly GanttDependencyWarning[];
   range: DateRange;
   summary?: GanttTaskSummary;
@@ -282,41 +284,97 @@ export function GanttTaskRow({
           hasChildren && "bg-muted",
         )}
       >
-        <div
-          className={cn(
-            "hidden min-h-8 items-stretch @min-[50rem]:grid",
-            GANTT_COLUMNS,
-          )}
-        >
-          {renderCell(
-            "task",
+        {mountedLayouts.desktop && (
+          <div
+            className={cn(
+              "hidden min-h-8 items-stretch @min-[50rem]:grid",
+              GANTT_COLUMNS,
+            )}
+          >
+            {renderCell(
+              "task",
+              <GanttRowTitle
+                task={task}
+                summary={summary}
+                hasOverdueAssumption={hasOverdueAssumption}
+                selectionControl={selectionControl}
+                orderControl={orderControl}
+                addChild={addChild}
+                warnings={warnings}
+                hasChildren={hasChildren}
+                isCollapsed={isCollapsed}
+                onToggleCollapse={onToggleCollapse}
+                onOpenDetail={onOpenDetail}
+              />,
+            )}
+            {columns.includes("phase") &&
+              renderCell(
+                "phase",
+                <TaskPhaseCell
+                  task={task}
+                  phases={phases}
+                  editable={canUpdate && !planning.rows[task.id]}
+                  compact
+                />,
+              )}
+            {columns.includes("assignee") &&
+              renderCell(
+                "assignee",
+                <PlanningAssigneeCell
+                  compact
+                  task={task}
+                  planning={planning}
+                  editable={canUpdate}
+                  name={assigneeLabel}
+                  avatarUrl={assigneeAvatarUrl}
+                />,
+              )}
+            <GanttPlanningCells
+              task={task}
+              planning={planning}
+              editable={canUpdate}
+              visible={columns}
+              renderCell={renderCell}
+              onTab={onTab}
+              canEditEstimate={
+                canUpdate &&
+                estimateStandard === "simple" &&
+                task.estimated_basis === "own"
+              }
+              estimateStandard={estimateStandard}
+              estimateInput={estimateInput}
+              onOpenEstimate={onOpenEstimate}
+            />
+          </div>
+        )}
+        {mountedLayouts.compact && (
+          <div className="flex min-w-0 flex-col gap-1 @min-[50rem]:hidden">
             <GanttRowTitle
               task={task}
               summary={summary}
               hasOverdueAssumption={hasOverdueAssumption}
               selectionControl={selectionControl}
               orderControl={orderControl}
-              addChild={addChild}
+              addChild={
+                <>
+                  {canUpdate && (
+                    <TaskPhaseCell
+                      task={task}
+                      phases={phases}
+                      editable={!planning.pendingDraft && !drawnRow}
+                      compact
+                    />
+                  )}
+                  {addChild}
+                </>
+              }
               warnings={warnings}
               hasChildren={hasChildren}
               isCollapsed={isCollapsed}
               onToggleCollapse={onToggleCollapse}
               onOpenDetail={onOpenDetail}
-            />,
-          )}
-          {columns.includes("phase") &&
-            renderCell(
-              "phase",
-              <TaskPhaseCell
-                task={task}
-                phases={phases}
-                editable={canUpdate && !planning.rows[task.id]}
-                compact
-              />,
-            )}
-          {columns.includes("assignee") &&
-            renderCell(
-              "assignee",
+            />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <PlanningAssigneeCell
                 compact
                 task={task}
@@ -324,80 +382,28 @@ export function GanttTaskRow({
                 editable={canUpdate}
                 name={assigneeLabel}
                 avatarUrl={assigneeAvatarUrl}
-              />,
-            )}
-          <GanttPlanningCells
-            task={task}
-            planning={planning}
-            editable={canUpdate}
-            visible={columns}
-            renderCell={renderCell}
-            onTab={onTab}
-            canEditEstimate={
-              canUpdate &&
-              estimateStandard === "simple" &&
-              task.estimated_basis === "own"
-            }
-            estimateStandard={estimateStandard}
-            estimateInput={estimateInput}
-            onOpenEstimate={onOpenEstimate}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1 @min-[50rem]:hidden">
-          <GanttRowTitle
-            task={task}
-            summary={summary}
-            hasOverdueAssumption={hasOverdueAssumption}
-            selectionControl={selectionControl}
-            orderControl={orderControl}
-            addChild={
-              <>
-                {canUpdate && (
-                  <TaskPhaseCell
-                    task={task}
-                    phases={phases}
-                    editable={!planning.pendingDraft && !drawnRow}
-                    compact
-                  />
-                )}
-                {addChild}
-              </>
-            }
-            warnings={warnings}
-            hasChildren={hasChildren}
-            isCollapsed={isCollapsed}
-            onToggleCollapse={onToggleCollapse}
-            onOpenDetail={onOpenDetail}
-          />
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <PlanningAssigneeCell
-              compact
-              task={task}
-              planning={planning}
-              editable={canUpdate}
-              name={assigneeLabel}
-              avatarUrl={assigneeAvatarUrl}
-            />
-            <GanttStatusProgress
-              status={task.status}
-              progress={task.progress_percent}
-            />
-            {!hasPlannedDates && <span>未日程</span>}
-            {canEditPlanning ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7"
-                onClick={(event) =>
-                  planning.openEditor(task, event.currentTarget)
-                }
-              >
-                計画を編集
-              </Button>
-            ) : null}
+              />
+              <GanttStatusProgress
+                status={task.status}
+                progress={task.progress_percent}
+              />
+              {!hasPlannedDates && <span>未日程</span>}
+              {canEditPlanning ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7"
+                  onClick={(event) =>
+                    planning.openEditor(task, event.currentTarget)
+                  }
+                >
+                  計画を編集
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </div>
+        )}
       </div>
       <div
         ref={timelineRef}
