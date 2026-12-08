@@ -67,6 +67,7 @@ export function GanttTaskRow({
   phases,
   rowIndex,
   task,
+  detailHref,
   hierarchyPath,
   mountedLayouts,
   warnings,
@@ -106,6 +107,7 @@ export function GanttTaskRow({
   phases: PhaseListItem[];
   rowIndex: number;
   task: TaskRead;
+  detailHref: string;
   hierarchyPath: string;
   mountedLayouts: { desktop: boolean; compact: boolean };
   warnings: readonly GanttDependencyWarning[];
@@ -356,7 +358,7 @@ export function GanttTaskRow({
               renderCell(
                 "code",
                 <Link
-                  href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
+                  href={detailHref}
                   prefetch={false}
                   title={task.task_code}
                   className="truncate rounded-sm px-1 text-xs text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"

@@ -33,6 +33,7 @@ import { InspectorSheetContent } from "@/components/shared/detail/inspector-shee
 import { Sheet, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
 import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
+import { useListNavigation } from "@/hooks/use-list-navigation";
 import { useScrollRegionPosition } from "@/hooks/use-scroll-region-position";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
@@ -207,6 +208,8 @@ export function TasksGanttSection({
   estimateStandard,
   onMilestoneSelect,
 }: TasksGanttSectionProps) {
+  const planningPath = `/projects/joined/${projectId}/planning`;
+  const { withReturn } = useListNavigation(planningPath);
   const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
     projectId,
     "gantt-closed-groups",
@@ -979,6 +982,7 @@ export function TasksGanttSection({
     siblings: number[],
     rowIndex: number,
   ) => {
+    const taskPath = `/projects/joined/${projectId}/tasks/${task.id}`;
     const hierarchyPath = [task.title];
     const seen = new Set([task.id]);
     let ancestor = task.parent_task_id;
@@ -1017,6 +1021,7 @@ export function TasksGanttSection({
           phases={phases}
           rowIndex={rowIndex}
           task={task}
+          detailHref={withReturn(taskPath)}
           hierarchyPath={hierarchyPath.reverse().join(" / ")}
           mountedLayouts={mountedLayouts}
           warnings={dependencyWarnings.get(task.id) ?? []}
@@ -1089,17 +1094,14 @@ export function TasksGanttSection({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem asChild>
-                  <Link
-                    href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
-                    prefetch={false}
-                  >
+                  <Link href={withReturn(taskPath)} prefetch={false}>
                     タスク詳細を開く
                   </Link>
                 </DropdownMenuItem>
                 {taskIdsWithDependencies.has(task.id) && (
                   <DropdownMenuItem asChild>
                     <Link
-                      href={`/projects/joined/${task.project_id}/tasks/${task.id}#task-dependencies`}
+                      href={withReturn(`${taskPath}#task-dependencies`)}
                       prefetch={false}
                     >
                       {!showParentOwn && parentTaskIds.has(task.id)
@@ -2049,6 +2051,7 @@ export function TasksGanttSection({
         }}
       />
       <TaskDetailSheet
+        listPath={planningPath}
         planningActions={(task, editable) =>
           editable && !planning.rows[task.id] ? (
             <div className="flex flex-col items-start gap-1">

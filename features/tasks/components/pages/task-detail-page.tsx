@@ -71,10 +71,14 @@ type TaskDetailPageProps = {
 };
 
 export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
-  const { returnTo } = useListNavigation(
-    `/projects/joined/${projectId}/tasks?tab=list`,
-  );
   const params = useSearchParams();
+  const planningPath = `/projects/joined/${projectId}/planning`;
+  const fromPlanning = params.get("returnTo")?.split("?")[0] === planningPath;
+  const { returnTo } = useListNavigation(
+    fromPlanning
+      ? planningPath
+      : `/projects/joined/${projectId}/tasks?tab=list`,
+  );
   const createReturn = readTaskCreateReturn(
     projectId,
     params.get("createReturn"),
@@ -193,7 +197,11 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
       <Button asChild variant="ghost" size="sm" className="w-fit">
         <Link href={createReturn ?? returnTo}>
           <ArrowLeftIcon aria-hidden />
-          {createReturn ? "起票元へ戻る" : "タスク一覧へ戻る"}
+          {createReturn
+            ? "起票元へ戻る"
+            : fromPlanning
+              ? "計画へ戻る"
+              : "タスク一覧へ戻る"}
         </Link>
       </Button>
       <header className="flex items-start justify-between gap-3 border-b pb-4">
