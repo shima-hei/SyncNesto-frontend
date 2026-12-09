@@ -418,23 +418,44 @@ export function TasksGanttSection({
     }
     setDependencyEdgeId(id);
   };
-  const clearDependency = (restore: boolean) => {
-    const origin = dependencyOrigin.current;
-    dependencyOrigin.current = null;
-    setDependencyEdgeId(undefined);
-    setDependencyReveals([]);
-    setDependencyLocation(undefined);
-    if (restore && origin) {
-      requestAnimationFrame(() => {
-        if (origin.scope === visibilityScope)
-          chartRef.current?.scrollTo({ top: origin.top, left: origin.left });
-        (origin.trigger?.isConnected
-          ? origin.trigger
-          : chartRef.current
-        )?.focus({ preventScroll: true });
-      });
-    }
-  };
+  const clearDependency = useCallback(
+    (restore: boolean) => {
+      const origin = dependencyOrigin.current;
+      dependencyOrigin.current = null;
+      setDependencyEdgeId(undefined);
+      setDependencyReveals([]);
+      setDependencyLocation(undefined);
+      if (restore && origin) {
+        requestAnimationFrame(() => {
+          if (origin.scope === visibilityScope)
+            chartRef.current?.scrollTo({ top: origin.top, left: origin.left });
+          (origin.trigger?.isConnected
+            ? origin.trigger
+            : chartRef.current
+          )?.focus({ preventScroll: true });
+        });
+      }
+    },
+    [chartRef, visibilityScope],
+  );
+  useEffect(() => {
+    if (dependencyEdgeId === undefined) return;
+    const dismiss = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        event.key !== "Escape" ||
+        event.isComposing ||
+        !(target instanceof Element) ||
+        !chartRef.current?.contains(target) ||
+        target.closest('[role="dialog"], [role="menu"]')
+      )
+        return;
+      event.preventDefault();
+      clearDependency(true);
+    };
+    document.addEventListener("keydown", dismiss, true);
+    return () => document.removeEventListener("keydown", dismiss, true);
+  }, [chartRef, clearDependency, dependencyEdgeId]);
   const finishInspectorIntent = (intent: InspectorIntent) => {
     setInspectorIntent(undefined);
     if (intent.kind === "detail") {
@@ -2106,16 +2127,6 @@ export function TasksGanttSection({
           aria-keyshortcuts="Home End"
           tabIndex={0}
           onKeyDown={(event) => {
-            if (
-              event.key === "Escape" &&
-              inspectedEdge &&
-              !event.defaultPrevented &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              clearDependency(true);
-              return;
-            }
             if (
               event.target !== event.currentTarget ||
               event.altKey ||
