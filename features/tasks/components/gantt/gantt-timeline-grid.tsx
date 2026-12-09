@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { memo, useRef } from "react";
 
 import type {
   CalendarEventRead,
@@ -163,7 +163,7 @@ export function GanttDroppableTimeline({
   );
 }
 
-export function GanttTimelineHeader({
+export const GanttTimelineHeader = memo(function GanttTimelineHeader({
   range,
   displayUnit,
   milestones,
@@ -266,4 +266,4 @@ export function GanttTimelineHeader({
       )}
     </div>
   );
-}
+});

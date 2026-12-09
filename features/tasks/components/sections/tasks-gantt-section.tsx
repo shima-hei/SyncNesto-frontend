@@ -58,6 +58,7 @@ import { useListNavigation } from "@/hooks/use-list-navigation";
 import { useScrollRegionPosition } from "@/hooks/use-scroll-region-position";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
+  CalendarEventRead,
   GanttResponse,
   GanttPlanningConfirmation,
   MilestoneRead,
@@ -205,6 +206,7 @@ type TasksGanttSectionProps = {
 const EMPTY_TASKS: TaskRead[] = [];
 const EMPTY_DEPENDENCIES: GanttResponse["dependencies"] = [];
 const EMPTY_MILESTONES: MilestoneRead[] = [];
+const EMPTY_EVENTS: CalendarEventRead[] = [];
 const UNSCHEDULED_ROW_BATCH = 20;
 
 type InspectorIntent =
@@ -471,6 +473,45 @@ export function TasksGanttSection({
     }
     return false;
   };
+  const hasInspectorDraft =
+    selectedTaskId != null && Boolean(planning.rows[selectedTaskId]);
+  useEffect(() => {
+    if (!hasInspectorDraft) return;
+    const guardProjectSwitch = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (!link || link.download || (link.target && link.target !== "_self"))
+        return;
+      const url = new URL(link.href, window.location.href);
+      const destination = url.pathname.match(
+        /^\/projects\/joined\/(\d+)(?:\/|$)/,
+      );
+      if (
+        url.origin !== window.location.origin ||
+        !destination ||
+        Number(destination[1]) === projectId
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      setInspectorIntent({
+        kind: "detail",
+        href: url.pathname + url.search + url.hash,
+      });
+    };
+    document.addEventListener("click", guardProjectSwitch, true);
+    return () =>
+      document.removeEventListener("click", guardProjectSwitch, true);
+  }, [hasInspectorDraft, projectId]);
   const requestInspector = (intent: InspectorIntent) => {
     if (!guardInspector(intent)) finishInspectorIntent(intent);
   };
@@ -863,7 +904,7 @@ export function TasksGanttSection({
     },
     { query: { enabled: internal && !isLoading, retry: false } },
   );
-  const events = eventsQuery.data ?? [];
+  const events = eventsQuery.data ?? EMPTY_EVENTS;
   const assumptions = useListAssumptionsProjectsProjectIdGanttAssumptionsGet(
     projectId,
     { query: { enabled: internal && !isLoading, retry: false } },
@@ -874,10 +915,14 @@ export function TasksGanttSection({
       .filter((item) => isOverdueAssumption(item, today))
       .flatMap((item) => item.task_ids ?? []),
   );
-  const visibleMilestones = milestones.filter((milestone) => {
-    const date = new Date(milestone.target_date);
-    return date >= range.start && date <= range.end;
-  });
+  const visibleMilestones = useMemo(
+    () =>
+      milestones.filter((milestone) => {
+        const date = new Date(milestone.target_date);
+        return date >= range.start && date <= range.end;
+      }),
+    [milestones, range],
+  );
   const parentTaskIds = useMemo(
     () =>
       new Set(
