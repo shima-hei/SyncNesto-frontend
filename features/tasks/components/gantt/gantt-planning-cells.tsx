@@ -347,6 +347,7 @@ function PlanningCell({
   } | null>(null);
   const [hasOpened, setHasOpened] = useState(false);
   const [changes, setChanges] = useState<Changes>({});
+  const editorRef = useRef<HTMLDivElement>(null);
   const tabNext = useRef<boolean>(undefined);
   const ariaLabel = `${task.task_code}の${label} ${fullValue}`;
   const apply = (next: Changes) => {
@@ -388,6 +389,7 @@ function PlanningCell({
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
+        ref={editorRef}
         className="w-64 space-y-2"
         align="start"
         aria-label={`${task.task_code}の${label}`}
@@ -396,6 +398,14 @@ function PlanningCell({
           event.preventDefault();
           const backward = tabNext.current;
           tabNext.current = undefined;
+          // The exit animation can finish after another cell has opened.
+          const active = document.activeElement;
+          if (
+            active &&
+            active !== document.body &&
+            !editorRef.current?.contains(active)
+          )
+            return;
           moveAfterTab(backward);
         }}
       >
