@@ -1039,7 +1039,13 @@ export function TasksGanttSection({
     return { positioned, totalHeight, taskPositions };
   }, [logicalRows, compact, inlineHeight]);
   const retained = new Set<number>();
-  for (const id of [focusedRow, draggedRow, focusTaskId, recentTask?.id]) {
+  for (const id of [
+    focusedRow,
+    draggedRow,
+    focusTaskId,
+    recentTask?.id,
+    dependencyLocation?.id,
+  ]) {
     const position = id === undefined ? undefined : taskPositions.get(id);
     if (position) retained.add(position.index);
   }
