@@ -381,7 +381,9 @@ export function GanttTaskInspector({
                 type="button"
                 size="sm"
                 disabled={disabled}
-                onClick={() => void planning.save(task)}
+                onClick={() =>
+                  void planning.save(task, { inlineFeedback: true })
+                }
               >
                 保存
               </Button>

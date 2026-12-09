@@ -363,7 +363,7 @@ export function useTaskPlanning(projectId: number) {
       if (isActive()) setCheckingId(null);
     }
   };
-  const save = async (task: TaskRead) => {
+  const save = async (task: TaskRead, { inlineFeedback = false } = {}) => {
     const row = rowsRef.current[task.id];
     if (
       !isActive() ||
@@ -386,7 +386,7 @@ export function useTaskPlanning(projectId: number) {
         ...rowsRef.current,
         [task.id]: { ...row, status: "error", message: validation },
       });
-      toast.error(validation);
+      if (!inlineFeedback) toast.error(validation);
       return;
     }
     if (task.version > row.baseline.version) {
@@ -447,7 +447,7 @@ export function useTaskPlanning(projectId: number) {
             ? `「${saved.title}」の変更をやり直しました。`
             : `「${saved.title}」の変更を元に戻しました。`,
         );
-      else notifySaved(row.baseline, saved);
+      else notifySaved(row.baseline, saved, inlineFeedback);
       // 保存成功を、後続の再取得失敗で取り消さない。
       if (!progress)
         void syncGanttAfterPlanningSave(
@@ -466,7 +466,8 @@ export function useTaskPlanning(projectId: number) {
     } catch (error) {
       if (!isActive()) return;
       const current = getConflictCurrent<TaskRead>(error);
-      const knownFailure = error instanceof ApiError && error.status < 500;
+      const knownFailure =
+        error instanceof ApiError && error.status < 500 && error.status !== 408;
       if (current && row.undoDates && !pending.planningSaved) {
         const next = { ...rowsRef.current };
         delete next[task.id];
@@ -497,7 +498,7 @@ export function useTaskPlanning(projectId: number) {
       if (pending.planningSaved)
         void invalidateTaskProjectSurfaces(queryClient, projectId);
       if (current) setComparison({ draft: failed, current });
-      toast.error(failed.message);
+      if (!inlineFeedback) toast.error(failed.message);
     } finally {
       inFlight.current.delete(task.id);
       if (runNext && isActive()) void save(saved);
@@ -536,11 +537,16 @@ export function useTaskPlanning(projectId: number) {
     }
     return after;
   };
-  const notifySaved = (before: TaskRead, saved: TaskRead) => {
+  const notifySaved = (
+    before: TaskRead,
+    saved: TaskRead,
+    inlineFeedback: boolean,
+  ) => {
     appendHistory({
       kind: "single",
       rows: [historyRow(before, saved)],
     });
+    if (inlineFeedback) return;
     toast.success(`「${saved.title}」を変更しました。`, {
       position: "bottom-center",
       duration: 10000,

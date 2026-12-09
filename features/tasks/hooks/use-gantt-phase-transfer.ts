@@ -165,7 +165,12 @@ export function useGanttPhaseTransfer(projectId: number) {
       return after;
     } catch (error) {
       if (!current()) return;
-      if (!sent && error instanceof ApiError && error.status < 500) {
+      if (
+        !sent &&
+        error instanceof ApiError &&
+        error.status < 500 &&
+        error.status !== 408
+      ) {
         clear();
         if (error.status === 409)
           void invalidateTaskProjectSurfaces(queryClient, projectId);

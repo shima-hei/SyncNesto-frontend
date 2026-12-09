@@ -2666,6 +2666,11 @@ export function TasksGanttSection({
             <AlertDialogDescription>
               続行する前に変更を保存するか、入力を取り消してください。
             </AlertDialogDescription>
+            {inspectorTask && planning.rows[inspectorTask.id]?.message && (
+              <p className="text-xs text-destructive" role="status">
+                {planning.rows[inspectorTask.id].message}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>編集を続ける</AlertDialogCancel>
@@ -2695,7 +2700,9 @@ export function TasksGanttSection({
               }
               onClick={async () => {
                 if (!inspectorTask || !inspectorIntent) return;
-                if (await planning.save(inspectorTask))
+                if (
+                  await planning.save(inspectorTask, { inlineFeedback: true })
+                )
                   finishInspectorIntent(inspectorIntent);
               }}
             >
