@@ -2608,6 +2608,7 @@ export function TasksGanttSection({
               inspectorTask.estimated_basis === "own"
             }
             effortUnit={effortUnit}
+            usersById={usersById}
             assigneeLabel={
               inspectorTask.assignee_id
                 ? getTaskUserLabel(inspectorTask.assignee_id)

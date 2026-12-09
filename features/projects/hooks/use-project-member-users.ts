@@ -11,6 +11,7 @@ import {
 export function useProjectMemberUsers(
   projectId: number,
   params: ListProjectMemberUsersProjectsProjectIdMemberUsersGetParams,
+  enabled = true,
 ) {
   const q = useDebouncedValue(params.q?.trim() ?? "", SEARCH_DEBOUNCE_MS);
   const usersQuery = useListProjectMemberUsersProjectsProjectIdMemberUsersGet(
@@ -18,6 +19,7 @@ export function useProjectMemberUsers(
     { ...params, q: q || undefined },
     {
       query: {
+        enabled: enabled && Boolean(projectId),
         retry: false,
         staleTime: REFERENCE_STALE_TIME,
         placeholderData: (previousData) => previousData,

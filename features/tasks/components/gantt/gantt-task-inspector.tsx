@@ -10,6 +10,7 @@ import {
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 
+import type { SelectableUser } from "@/components/shared/forms/user-select";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -53,6 +54,7 @@ export function GanttTaskInspector({
   estimateEditable,
   effortUnit,
   assigneeLabel,
+  usersById,
   detailHref,
   focus,
   onClose,
@@ -68,6 +70,7 @@ export function GanttTaskInspector({
   estimateEditable: boolean;
   effortUnit: GanttEffortUnit;
   assigneeLabel: string;
+  usersById: ReadonlyMap<number, SelectableUser>;
   detailHref: string;
   focus: { field: GanttInspectorSection; request: number };
   onClose: () => void;
@@ -224,6 +227,8 @@ export function GanttTaskInspector({
                 projectId={task.project_id}
                 label="担当者"
                 value={values.assigneeId}
+                retainedUser={usersById.get(Number(values.assigneeId))}
+                loadUsersOnOpen
                 disabled={disabled}
                 onChange={(assigneeId) => edit({ assigneeId })}
               />
