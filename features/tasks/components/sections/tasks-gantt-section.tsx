@@ -167,6 +167,7 @@ import { GanttChildQuickRow, GanttTaskRow } from "../gantt/gantt-task-row";
 import { sheetFields, sheetLabels } from "../../lib/estimate-worksheet";
 import { positionGanttRows, windowGanttRows } from "../../lib/gantt-row-window";
 import {
+  ganttDateLabel,
   ganttEffortLabel,
   ganttEffortText,
   type GanttEffortUnit,
@@ -285,6 +286,11 @@ export function TasksGanttSection({
   const [dependencyLocation, setDependencyLocation] = useState<{
     id: number;
     date?: string | null;
+  }>();
+  const [dependencyRange, setDependencyRange] = useState<{
+    scope: string;
+    unit: GanttDisplayUnit;
+    range: DateRange;
   }>();
   const dependencyOrigin = useRef<{
     scope: string;
@@ -425,6 +431,7 @@ export function TasksGanttSection({
       setDependencyEdgeId(undefined);
       setDependencyReveals([]);
       setDependencyLocation(undefined);
+      setDependencyRange(undefined);
       if (restore && origin) {
         requestAnimationFrame(() => {
           if (origin.scope === visibilityScope)
@@ -892,21 +899,44 @@ export function TasksGanttSection({
   const panelTasks = unscheduledGroup
     ? (unscheduledByPhase.get(unscheduledGroup) ?? EMPTY_TASKS)
     : EMPTY_TASKS;
+  const rangeContextChanged =
+    dependencyRange &&
+    (dependencyRange.scope !== visibilityScope ||
+      dependencyRange.unit !== displayUnit);
+  if (rangeContextChanged) setDependencyRange(undefined);
+  const temporaryRange = rangeContextChanged
+    ? undefined
+    : dependencyRange?.range;
   const range = useMemo(
     () =>
       dragRange ??
+      temporaryRange ??
       getGanttDisplayRange(
         getDateRange(datedTasks, milestones),
         displayStart,
         displayEnd,
         getTodayGanttRange(displayUnit),
       ),
-    [dragRange, datedTasks, milestones, displayStart, displayEnd, displayUnit],
+    [
+      dragRange,
+      temporaryRange,
+      datedTasks,
+      milestones,
+      displayStart,
+      displayEnd,
+      displayUnit,
+    ],
   );
+  const rangeFromDate = (date: string) => {
+    const start = new Date(date);
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + getInclusiveDays(range) - 1);
+    return { start, end };
+  };
   const jumpToDate = (date: string) => {
-    const lastDay = new Date(date);
-    lastDay.setUTCDate(lastDay.getUTCDate() + getInclusiveDays(range) - 1);
-    onRangeChange({ startDate: date, endDate: toCalendarDateInput(lastDay) });
+    const next = rangeFromDate(date);
+    setDependencyRange(undefined);
+    onRangeChange({ startDate: date, endDate: toCalendarDateInput(next.end) });
   };
   const locateDependencyTask = (task: TaskRead, date?: string | null) => {
     if (!normallyVisible.has(task.id))
@@ -914,7 +944,11 @@ export function TasksGanttSection({
         current.includes(task.id) ? current : [...current, task.id],
       );
     if (date && (new Date(date) < range.start || new Date(date) > range.end))
-      jumpToDate(date);
+      setDependencyRange({
+        scope: visibilityScope,
+        unit: displayUnit,
+        range: rangeFromDate(date),
+      });
     setDependencyLocation({ id: task.id, date });
   };
   const eventsQuery = useListEventsProjectsProjectIdGanttEventsGet(
@@ -2102,6 +2136,13 @@ export function TasksGanttSection({
             →{" "}
             {dependencySnapshot.get(inspectedEdge.successor_task_id)
               ?.task_code ?? "後続"}
+            {temporaryRange && (
+              <>
+                {" · 一時表示 "}
+                {ganttDateLabel(toCalendarDateInput(temporaryRange.start))}〜
+                {ganttDateLabel(toCalendarDateInput(temporaryRange.end))}
+              </>
+            )}
           </span>
           <Button
             type="button"
