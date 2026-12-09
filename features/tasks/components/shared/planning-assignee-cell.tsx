@@ -58,6 +58,7 @@ export function PlanningAssigneeCell({
   name,
   avatarUrl,
   compact = false,
+  displayEmptyAsDash = false,
 }: {
   task: TaskRead;
   planning: TaskPlanningController;
@@ -65,6 +66,7 @@ export function PlanningAssigneeCell({
   name: string;
   avatarUrl?: string | null;
   compact?: boolean;
+  displayEmptyAsDash?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<TaskRead | null>(null);
   const [pending, setPending] = useState(false);
@@ -73,21 +75,26 @@ export function PlanningAssigneeCell({
     task,
   ).assigneeId;
   const label = assigned ? name || "担当者情報なし" : "未割り当て";
-  const content = compact ? (
-    <UserAvatar
-      size="sm"
-      name={assigned ? name : undefined}
-      src={assigned ? avatarUrl : undefined}
-      decorative
-    />
-  ) : (
-    <UserDisplay
-      name={assigned ? name : undefined}
-      src={assigned ? avatarUrl : undefined}
-      emptyLabel={label}
-      truncate
-    />
-  );
+  const content =
+    !assigned && displayEmptyAsDash ? (
+      <span title={label} className="text-muted-foreground">
+        —
+      </span>
+    ) : compact ? (
+      <UserAvatar
+        size="sm"
+        name={assigned ? name : undefined}
+        src={assigned ? avatarUrl : undefined}
+        decorative
+      />
+    ) : (
+      <UserDisplay
+        name={assigned ? name : undefined}
+        src={assigned ? avatarUrl : undefined}
+        emptyLabel={label}
+        truncate
+      />
+    );
   if (!editable)
     return (
       <span

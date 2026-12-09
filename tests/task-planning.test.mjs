@@ -36,6 +36,18 @@ const draft = (changes) => ({
   values: { ...planning.getTaskPlanningValues(task), ...changes },
 });
 
+test("phase input survives draft restoration without entering the date and effort payload", () => {
+  const changed = draft({ phaseAssignment: "phase:21" });
+  const restored = planning.readPlanningDrafts({ 7: changed }, 5)[7];
+  assert.deepEqual(restored.values, changed.values);
+  assert.equal(planning.isPlanningDirty(restored), true);
+  assert.deepEqual(planning.toTaskPlanningUpdate(restored), {
+    version: task.version,
+  });
+  const confirmed = { ...task, phase_scope: "phase", phase_id: 21 };
+  assert.equal(planning.isPlanningReflected(restored, confirmed), true);
+});
+
 test("planning distinguishes omission, explicit null and zero without writing actuals or basis", () => {
   assert.deepEqual(
     planning.toTaskPlanningUpdate(

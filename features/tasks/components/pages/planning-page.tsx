@@ -558,6 +558,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               displayUnit={ganttDisplayUnit}
               displayStart={ganttStartDate}
               displayEnd={ganttEndDate}
+              onRangeChange={(range) => setRange(range, true)}
               canUpdate={canUpdate}
               canReorderPhases={
                 currentProjectRole?.role?.key === "project_admin"

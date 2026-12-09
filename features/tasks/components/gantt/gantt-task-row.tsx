@@ -7,7 +7,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ChevronDownIcon, ChevronRightIcon, PencilIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -43,7 +49,12 @@ import {
   type GanttGridStyle,
 } from "../../lib/gantt-timeline";
 import type { GanttTaskSummary } from "../../lib/planning-phases";
-import type { GanttEffortUnit } from "../../lib/gantt-display";
+import { ganttDateLabel, type GanttEffortUnit } from "../../lib/gantt-display";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   getDraggedUnscheduledTaskId,
   hasDraggedUnscheduledTask,
@@ -77,6 +88,8 @@ export function GanttTaskRow({
   showActual,
   effortUnit,
   selected,
+  inspectorSelected,
+  dependencyState,
   hasOverdueAssumption,
   selectionControl,
   columns,
@@ -100,6 +113,8 @@ export function GanttTaskRow({
   onToggleCollapse,
   onDragActive,
   onOpenDetail,
+  onInspectDependency,
+  onJumpToDate,
   onDropUnscheduledTask,
   onDropDateHover,
   onDropDateClear,
@@ -117,6 +132,8 @@ export function GanttTaskRow({
   showActual: boolean;
   effortUnit: GanttEffortUnit;
   selected: boolean;
+  inspectorSelected: boolean;
+  dependencyState?: "related" | "muted";
   hasOverdueAssumption: boolean;
   selectionControl?: ReactNode;
   columns: GanttColumn[];
@@ -140,6 +157,8 @@ export function GanttTaskRow({
   onToggleCollapse: () => void;
   onDragActive: (active: boolean) => void;
   onOpenDetail: (taskId: number, trigger: HTMLButtonElement) => void;
+  onInspectDependency: (trigger: HTMLButtonElement) => void;
+  onJumpToDate: (date: string) => void;
   onDropUnscheduledTask: (task: TaskRead, dropDate: Date) => Promise<unknown>;
   onDropDateHover: (date: string | null) => void;
   onDropDateClear: () => void;
@@ -161,20 +180,29 @@ export function GanttTaskRow({
   const canDrag = canUpdate && !aggregate;
   const start = new Date(plannedStart || plannedEnd);
   const end = new Date(plannedEnd || plannedStart);
+  const reversed = Boolean(
+    plannedStart && plannedEnd && plannedStart > plannedEnd,
+  );
   const hasPlannedDates = Boolean(startDate || dueDate);
   const plannedBarStyle =
     !aggregate && (plannedStart || plannedEnd)
       ? getTimelineBarStyle(start, end, range)
       : null;
+  const aggregateStart = aggregate?.start ?? aggregate?.end;
+  const aggregateEnd = aggregate?.end ?? aggregate?.start;
   const summaryBar =
-    aggregate?.start && aggregate.end
+    aggregateStart && aggregateEnd
       ? getTimelineBarStyle(
-          new Date(aggregate.start),
-          new Date(aggregate.end),
+          new Date(aggregateStart),
+          new Date(aggregateEnd),
           range,
         )
       : null;
   const actualBarStyle = showActual ? getActualBarStyle(task, range) : null;
+  const focusedOwnBar =
+    aggregate && dependencyState === "related"
+      ? getTimelineBarStyle(start, end, range)
+      : null;
   const partialDate = plannedStart
     ? plannedEnd
       ? null
@@ -308,16 +336,20 @@ export function GanttTaskRow({
     <div
       role="row"
       aria-rowindex={rowIndex}
-      className={cn(
-        "group/gantt-row grid h-full",
-        hasChildren && "bg-muted/60",
-      )}
+      className={cn("group/gantt-row grid h-full", selected && "bg-primary/5")}
+      data-gantt-row-selected={selected || undefined}
+      data-gantt-dependency-row={dependencyState}
       style={gridStyle}
     >
       <div
         className={cn(
           "sticky left-0 z-10 min-w-0 border-r bg-background",
-          hasChildren && "bg-muted",
+          selected &&
+            "bg-[color-mix(in_oklab,var(--primary)_7%,var(--background))]",
+          inspectorSelected && "shadow-[inset_2px_0_var(--primary)]",
+          dependencyState === "related" &&
+            "bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
+          dependencyState === "muted" && "text-muted-foreground",
         )}
       >
         {mountedLayouts.desktop && (
@@ -352,6 +384,8 @@ export function GanttTaskRow({
                 isCollapsed={isCollapsed}
                 onToggleCollapse={onToggleCollapse}
                 onOpenDetail={onOpenDetail}
+                onInspectDependency={onInspectDependency}
+                inspectorSelected={inspectorSelected}
               />,
             )}
             {columns.includes("code") &&
@@ -369,18 +403,22 @@ export function GanttTaskRow({
             {columns.includes("phase") &&
               renderCell(
                 "phase",
-                <TaskPhaseCell
-                  task={task}
-                  phases={phases}
-                  editable={canUpdate && !planning.rows[task.id]}
-                  compact
-                />,
+                <button
+                  type="button"
+                  className="flex min-w-0 items-center rounded-sm px-1 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  aria-label={`${task.task_code}の工程を確認`}
+                  onClick={(event) =>
+                    onOpenDetail(task.id, event.currentTarget)
+                  }
+                >
+                  <TaskPhaseCell task={task} phases={phases} editable={false} />
+                </button>,
               )}
             {columns.includes("assignee") &&
               renderCell(
                 "assignee",
                 <PlanningAssigneeCell
-                  compact
+                  displayEmptyAsDash
                   task={task}
                   planning={planning}
                   editable={canUpdate}
@@ -404,6 +442,7 @@ export function GanttTaskRow({
               estimateInput={estimateInput}
               onOpenEstimate={onOpenEstimate}
               aggregate={aggregate}
+              referenceYear={String(range.start.getUTCFullYear())}
               effortUnit={effortUnit}
             />
           </div>
@@ -423,18 +462,13 @@ export function GanttTaskRow({
               isCollapsed={isCollapsed}
               onToggleCollapse={onToggleCollapse}
               onOpenDetail={onOpenDetail}
+              onInspectDependency={onInspectDependency}
+              inspectorSelected={inspectorSelected}
             />
             <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-              {canUpdate && (
-                <TaskPhaseCell
-                  task={task}
-                  phases={phases}
-                  editable={!planning.pendingDraft && !drawnRow}
-                  compact
-                />
-              )}
               <PlanningAssigneeCell
                 compact
+                displayEmptyAsDash
                 task={task}
                 planning={planning}
                 editable={canUpdate}
@@ -540,21 +574,90 @@ export function GanttTaskRow({
         }}
       >
         <DropDateHighlight date={highlightedDropDate} range={range} />
-        {summaryBar && (
+        {aggregate && summaryBar && (
           <div
-            data-gantt-aggregate-bar=""
-            tabIndex={0}
-            className="absolute top-1/2 h-2.5 -translate-y-1/2 border-x-2 border-t-2 border-muted-foreground/75 focus-visible:outline-2 focus-visible:outline-ring"
+            className={cn(
+              "absolute -translate-y-1/2",
+              focusedOwnBar ? "top-[19%]" : "top-1/2",
+            )}
             style={summaryBar}
-            aria-label={`${task.title}の親集約期間 ${aggregate?.start}〜${aggregate?.end}、読み取り専用`}
-            title={`親の集約期間 ${aggregate?.start}〜${aggregate?.end}・予定未確定 ${aggregate?.undated}件・完了 ${aggregate?.done}/${aggregate?.count}件`}
-          />
+          >
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-gantt-aggregate-bar=""
+                  className={cn(
+                    "block w-full overflow-hidden rounded-sm border border-muted-foreground/55 border-s-2 border-s-muted-foreground bg-muted-foreground/12 ps-2 pe-2 text-start text-[10px] leading-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                    focusedOwnBar ? "h-2" : "h-4",
+                    dependencyState === "muted" && "opacity-60",
+                  )}
+                  aria-label={`${task.title}の親の集約期間 ${ganttDateLabel(aggregate.start)}〜${ganttDateLabel(aggregate.end)}、読み取り専用`}
+                  title={`親の集約期間 ${ganttDateLabel(aggregate.start)}〜${ganttDateLabel(aggregate.end)}・予定未確定 ${aggregate.undated}件・完了 ${aggregate.done}/${aggregate.count}件`}
+                >
+                  <span className="overflow-hidden text-clip whitespace-nowrap">
+                    {!focusedOwnBar &&
+                      `集約 · 完了 ${aggregate.done}/${aggregate.count}`}
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="space-y-1 text-xs"
+                aria-label="親の集約期間"
+              >
+                <p className="font-medium">{task.title}の集約期間</p>
+                <p>
+                  {ganttDateLabel(aggregate.start)}〜
+                  {ganttDateLabel(aggregate.end)}
+                </p>
+                <p>
+                  完了 {aggregate.done}/{aggregate.count}件 · 予定未確定{" "}
+                  {aggregate.undated}件
+                </p>
+                <p className="text-muted-foreground">
+                  親と子孫の予定を集約。完了はステータスが完了のタスク。
+                </p>
+              </PopoverContent>
+            </Popover>
+            <GanttContinuation
+              start={aggregate.start}
+              end={aggregate.end}
+              range={range}
+              onJump={onJumpToDate}
+            />
+          </div>
+        )}
+        {focusedOwnBar && (
+          <span
+            data-gantt-focused-own-plan=""
+            className="pointer-events-none absolute top-1/2 block h-3 -translate-y-1/2 overflow-hidden rounded-sm border-2 border-[var(--status-info-chart)] bg-info/25 px-0.5 text-[8px] leading-2 whitespace-nowrap"
+            style={focusedOwnBar}
+            aria-label={`親の自己予定 ${ganttDateLabel(plannedStart)}〜${ganttDateLabel(plannedEnd)}`}
+            title="親の自己予定"
+          >
+            自己予定
+          </span>
+        )}
+        {reversed && (
+          <span
+            role="img"
+            className="absolute left-1 flex items-center gap-1 text-xs text-destructive"
+            aria-label={`自己予定の開始日 ${ganttDateLabel(plannedStart)} が終了日 ${ganttDateLabel(plannedEnd)} より後です`}
+            title={`開始 ${ganttDateLabel(plannedStart)} · 終了 ${ganttDateLabel(plannedEnd)}`}
+          >
+            <TriangleAlertIcon className="size-3" aria-hidden />
+            日付を確認
+          </span>
         )}
         {plannedBarStyle ? (
           <div
             className={cn(
               "group/gantt-bar relative h-3.5 rounded-sm border border-[color:var(--gantt-status-edge)] bg-[color-mix(in_oklab,var(--gantt-status-color)_48%,var(--background))] data-[editable=true]:cursor-grab data-[dragging=true]:cursor-grabbing forced-colors:border-[CanvasText]",
               partialDate && "border-dashed",
+              dependencyState === "related" &&
+                "ring-2 ring-[var(--status-info-chart)] ring-offset-1 ring-offset-background",
+              dependencyState === "muted" && "opacity-60",
             )}
             data-gantt-planned-bar=""
             data-gantt-bar-tone={getTaskStatusTone(task.status)}
@@ -577,6 +680,12 @@ export function GanttTaskRow({
               </span>
             )}
             {partialDate && <span className="sr-only">{partialDate}</span>}
+            <GanttContinuation
+              start={plannedStart}
+              end={plannedEnd}
+              range={range}
+              onJump={onJumpToDate}
+            />
             {canDrag ? (
               <>
                 {start >= range.start ? (
@@ -614,6 +723,59 @@ export function GanttTaskRow({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function GanttContinuation({
+  start,
+  end,
+  range,
+  onJump,
+}: {
+  start?: string | null;
+  end?: string | null;
+  range: DateRange;
+  onJump: (date: string) => void;
+}) {
+  const before = start && new Date(start) < range.start;
+  const after = end && new Date(end) > range.end;
+  return (
+    <>
+      {[
+        {
+          show: before,
+          date: start,
+          Icon: ChevronLeftIcon,
+          edge: "left",
+          name: "開始日",
+        },
+        {
+          show: after,
+          date: end,
+          Icon: ChevronRightIcon,
+          edge: "right",
+          name: "終了予定日",
+        },
+      ].map(({ show, date, Icon, edge, name }) =>
+        show && date ? (
+          <button
+            key={edge}
+            type="button"
+            data-gantt-continuation={edge}
+            aria-label={`表示期間外の${name} ${ganttDateLabel(date)}へ移動`}
+            title={`表示期間外の${name} ${ganttDateLabel(date)}へ移動`}
+            className={cn(
+              "absolute inset-y-0 z-10 flex min-w-3 items-center justify-center rounded-sm bg-background/80 text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+              edge === "left" ? "left-0" : "right-0",
+            )}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => onJump(date)}
+          >
+            <Icon className="size-3" aria-hidden />
+          </button>
+        ) : null,
+      )}
+    </>
   );
 }
 
@@ -681,6 +843,8 @@ function GanttRowTitle({
   isCollapsed,
   onToggleCollapse,
   onOpenDetail,
+  onInspectDependency,
+  inspectorSelected,
 }: {
   task: TaskRead;
   hierarchyPath: string;
@@ -694,6 +858,8 @@ function GanttRowTitle({
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onOpenDetail: (taskId: number, trigger: HTMLButtonElement) => void;
+  onInspectDependency: (trigger: HTMLButtonElement) => void;
+  inspectorSelected: boolean;
 }) {
   return (
     <div className="flex w-full min-w-0 items-center gap-0.5">
@@ -729,7 +895,7 @@ function GanttRowTitle({
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-haspopup="dialog"
+            aria-expanded={inspectorSelected}
             data-gantt-task-title=""
             className={cn(
               "min-w-0 flex-1 rounded-sm px-1 py-1 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
@@ -737,9 +903,7 @@ function GanttRowTitle({
             )}
             onClick={(event) => onOpenDetail(task.id, event.currentTarget)}
           >
-            <span className="block truncate text-sm font-medium">
-              {task.title}
-            </span>
+            <span className="block truncate text-sm">{task.title}</span>
             <span className="sr-only"> {task.task_code}</span>
           </button>
         </TooltipTrigger>
@@ -749,7 +913,7 @@ function GanttRowTitle({
       </Tooltip>
       {addChild}
       {orderControl && (
-        <span className="shrink-0 opacity-0 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 [@media(hover:none)]:opacity-100">
+        <span className="shrink-0 opacity-0 group-data-[gantt-row-selected=true]/gantt-row:opacity-100 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 [@media(hover:none)]:opacity-100">
           <GanttOrderHandle {...orderControl} />
         </span>
       )}
@@ -768,6 +932,7 @@ function GanttRowTitle({
         <GanttDependencyBadge
           taskLabel={task.task_code || task.title}
           warnings={warnings}
+          onInspect={onInspectDependency}
         />
       ) : null}
     </div>

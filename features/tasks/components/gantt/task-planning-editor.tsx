@@ -35,14 +35,16 @@ export function TaskPlanningDateFields({
   values,
   disabled,
   onChange,
+  compact,
 }: {
   values: TaskPlanningValues;
   disabled?: boolean;
+  compact?: boolean;
   onChange: (changes: Partial<TaskPlanningValues>) => void;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-3">
+    <div className={compact ? "grid grid-cols-2 gap-2" : "grid gap-3"}>
       {dateFields.map(([key, label]) => (
         <Field key={key}>
           <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
@@ -64,15 +66,21 @@ export function TaskProgressFields({
   originalStatus,
   disabled,
   onChange,
+  compact,
 }: {
   values: TaskPlanningValues;
   originalStatus: string;
   disabled?: boolean;
+  compact?: boolean;
   onChange: (changes: Partial<TaskPlanningValues>) => void;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-3">
+    <div
+      className={
+        compact ? "grid grid-cols-[minmax(0,1fr)_6rem] gap-2" : "grid gap-3"
+      }
+    >
       <Field>
         <FieldLabel htmlFor={`${id}-status`}>状態</FieldLabel>
         <select
@@ -112,7 +120,7 @@ export function TaskProgressFields({
         />
       </Field>
       {values.status === "returned" && originalStatus !== "returned" ? (
-        <Field>
+        <Field className={compact ? "col-span-full" : undefined}>
           <FieldLabel htmlFor={`${id}-reason`}>差し戻し理由（必須）</FieldLabel>
           <Input
             id={`${id}-reason`}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CalendarClockIcon,
   DiamondIcon,
@@ -24,6 +24,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { toCalendarDateInput } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import type {
   CalendarEventInput,
@@ -38,8 +39,10 @@ import {
 } from "@/lib/api/generated/project-schedule/project-schedule";
 import {
   getDateColumnStyle,
+  getGanttPeriodHeaders,
   getInclusiveDays,
   type DateRange,
+  type GanttDisplayUnit,
 } from "../../lib/gantt-timeline";
 
 export const calendarKinds: Record<CalendarEventInput["kind"], string> = {
@@ -57,153 +60,253 @@ const eventIcons = {
   leave: PalmtreeIcon,
   holiday: SunIcon,
 };
-type CalendarEntry =
-  | {
-      key: string;
-      label: string;
-      title: string;
-      icon: typeof DiamondIcon;
-      event: CalendarEventRead;
-    }
-  | {
-      key: string;
-      label: string;
-      title: string;
-      icon: typeof DiamondIcon;
-      milestone: MilestoneRead;
-    };
+type CalendarKind = CalendarEventInput["kind"] | "milestone";
+type CalendarEntry = {
+  key: string;
+  kind: CalendarKind;
+  title: string;
+  date: string;
+} & ({ event: CalendarEventRead } | { milestone: MilestoneRead });
+
+const calendarTypeOrder = [
+  "regular",
+  "meeting",
+  "leave",
+  "holiday",
+  "milestone",
+] as const;
+const calendarTypeLabel = { ...calendarKinds, milestone: "マイルストーン" };
+const calendarTypeIcon = { ...eventIcons, milestone: DiamondIcon };
 
 export function GanttCalendarBand({
   events,
   milestones,
   range,
+  displayUnit,
   onEdit,
   onMilestoneSelect,
 }: {
   events: readonly CalendarEventRead[];
   milestones: readonly MilestoneRead[];
   range: DateRange;
+  displayUnit: GanttDisplayUnit;
   onEdit?: (target: CalendarEditorTarget) => void;
   onMilestoneSelect?: (milestone: MilestoneRead) => void;
 }) {
-  const groups = new Map<string, CalendarEntry[]>();
-  const add = (date: string, entry: CalendarEntry) => {
-    const group = groups.get(date) ?? [];
-    group.push(entry);
-    groups.set(date, group);
-  };
-  for (const item of events) {
-    add(item.event_date, {
-      key: `event:${item.id}`,
-      label: calendarKinds[item.kind],
-      title: item.title,
-      icon: eventIcons[item.kind],
-      event: item,
-    });
-  }
-  for (const item of milestones) {
-    add(item.target_date, {
-      key: `milestone:${item.id}`,
-      label: "マイルストーン",
-      title: item.title,
-      icon: DiamondIcon,
-      milestone: item,
-    });
-  }
-  if (!groups.size) return null;
-  const days = [...groups.keys()].sort();
-  const tracks = [...groups.values()].some((items) => items.length > 1) ? 2 : 1;
-  const percent = 100 / getInclusiveDays(range);
-  const item = (entry: CalendarEntry, date: string, compact: boolean) => {
-    const { icon: Icon } = entry;
-    const activate =
-      "milestone" in entry
-        ? onMilestoneSelect && (() => onMilestoneSelect(entry.milestone))
-        : onEdit && (() => onEdit({ date, event: entry.event }));
-    const title = `${entry.label} / ${entry.title} / ${date}`;
-    const children = (
-      <>
-        <Icon className="size-3 shrink-0" aria-hidden="true" />
-        <span className="truncate">{entry.title}</span>
-      </>
-    );
-    const className = compact
-      ? "flex h-3.5 w-full items-center gap-0.5 overflow-hidden rounded-sm bg-primary/10 px-0.5 text-left text-[10px] text-foreground"
-      : "flex min-h-7 w-full items-center gap-1 rounded-sm px-1 text-left text-xs";
-    return activate ? (
-      <button
-        key={entry.key}
-        type="button"
-        className={
-          className +
-          " hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        }
-        title={title}
-        aria-label={title}
-        onClick={activate}
-      >
-        {children}
-      </button>
-    ) : (
-      <span
-        key={entry.key}
-        className={className}
-        title={title}
-        aria-label={title}
-      >
-        {children}
-      </span>
-    );
-  };
+  const [open, setOpen] = useState<string>();
+  const totalDays = getInclusiveDays(range);
+  const buckets = useMemo(() => {
+    const start = toCalendarDateInput(range.start);
+    const end = toCalendarDateInput(range.end);
+    const periods = new Map<
+      string,
+      { start: string; end: string; width: number }
+    >();
+    if (displayUnit !== "day") {
+      let offset = 0;
+      for (const { key, days } of getGanttPeriodHeaders(range, displayUnit)) {
+        const first = new Date(range.start);
+        first.setUTCDate(first.getUTCDate() + offset);
+        const last = new Date(first);
+        last.setUTCDate(last.getUTCDate() + days - 1);
+        periods.set(key, {
+          start: toCalendarDateInput(first),
+          end: toCalendarDateInput(last),
+          width: days,
+        });
+        offset += days;
+      }
+    }
+
+    const grouped = new Map<
+      string,
+      {
+        start: string;
+        end: string;
+        width: number;
+        entries: Map<string, CalendarEntry>;
+      }
+    >();
+    const add = (entry: CalendarEntry) => {
+      if (entry.date < start || entry.date > end) return;
+      const anchor = new Date(entry.date);
+      if (displayUnit === "week")
+        anchor.setUTCDate(anchor.getUTCDate() - anchor.getUTCDay());
+      if (displayUnit === "month" || displayUnit === "quarter")
+        anchor.setUTCDate(1);
+      if (displayUnit === "quarter")
+        anchor.setUTCMonth(Math.floor(anchor.getUTCMonth() / 3) * 3);
+      const key = toCalendarDateInput(anchor);
+      let bucket = grouped.get(key);
+      if (!bucket) {
+        const period =
+          displayUnit === "day"
+            ? { start: entry.date, end: entry.date, width: 1 }
+            : periods.get(key);
+        if (!period) return;
+        bucket = { ...period, entries: new Map() };
+        grouped.set(key, bucket);
+      }
+      bucket.entries.set(entry.key, entry);
+    };
+
+    for (const event of events)
+      add({
+        key: "event:" + event.id,
+        kind: event.kind,
+        title: event.title,
+        date: event.event_date,
+        event,
+      });
+    for (const milestone of milestones)
+      add({
+        key: "milestone:" + milestone.id,
+        kind: "milestone",
+        title: milestone.title,
+        date: milestone.target_date,
+        milestone,
+      });
+
+    return [...grouped.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, bucket]) => {
+        const counts = new Map<CalendarKind, number>();
+        const entries = [...bucket.entries.values()].sort(
+          (a, b) =>
+            calendarTypeOrder.indexOf(a.kind) -
+              calendarTypeOrder.indexOf(b.kind) ||
+            a.date.localeCompare(b.date) ||
+            a.title.localeCompare(b.title, "ja"),
+        );
+        for (const { kind } of entries)
+          counts.set(kind, (counts.get(kind) ?? 0) + 1);
+        return { key, ...bucket, entries, counts };
+      });
+  }, [events, milestones, range, displayUnit]);
+
+  if (!buckets.length) return null;
   return (
     <div
-      className="relative border-t bg-background/60"
+      className="relative h-4 border-t bg-background"
       aria-label="案件カレンダー・マイルストーン"
-      style={{ height: tracks * 15 + 1 }}
     >
-      {days.map((date, index) => {
-        const group = groups.get(date) ?? [];
-        const next = days[index + 1];
-        const distance = next
-          ? (new Date(next).getTime() - new Date(date).getTime()) / 86400000
-          : 4;
-        const style = getDateColumnStyle(date, range);
+      {buckets.map(({ key, start, end, width, entries, counts }) => {
+        const label = start === end ? start : `${start}〜${end}`;
+        const total = entries.length;
+        const kinds = [...counts.keys()];
+        const hasMilestone = counts.has("milestone");
+        const summary = kinds
+          .map((kind) => `${calendarTypeLabel[kind]} ${counts.get(kind)}件`)
+          .join("・");
+        const Icon = hasMilestone ? DiamondIcon : calendarTypeIcon[kinds[0]];
+        const first = entries[0];
         return (
           <div
-            key={date}
-            className="absolute top-px grid min-w-0 gap-px"
+            key={key}
+            data-gantt-event-bucket={start}
+            className="@container/period absolute top-px min-w-0 px-px"
             style={{
-              left: style.left,
-              width: `${percent * distance}%`,
-              maxWidth: "9rem",
+              left: getDateColumnStyle(start, range).left,
+              width: `${(width / totalDays) * 100}%`,
             }}
           >
-            {group
-              .slice(0, group.length > 2 ? 1 : 2)
-              .map((entry) => item(entry, date, true))}
-            {group.length > 2 && (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`${date}の予定・マイルストーン ${group.length}件を表示`}
-                    className="h-3.5 truncate rounded-sm bg-muted px-0.5 text-left text-[10px] leading-none text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    +{group.length - 1}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="max-h-72 w-72 overflow-y-auto"
-                  aria-label={`${date}の全予定`}
+            <Popover
+              open={open === key}
+              onOpenChange={(next) => setOpen(next ? key : undefined)}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  title={`${label} · ${total === 1 ? first.title : summary}`}
+                  aria-label={`${label}の予定・マイルストーン ${total}件を表示 · ${summary}`}
+                  className="flex h-3.5 w-full min-w-0 items-center justify-center gap-px overflow-hidden rounded-sm bg-primary/10 px-px text-[10px] font-medium leading-none tabular-nums hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring @min-[4rem]/period:justify-start @min-[4rem]/period:gap-1 @min-[4rem]/period:px-1"
                 >
-                  <p className="text-xs font-medium">
-                    {date}・{group.length}件
-                  </p>
-                  {group.map((entry) => item(entry, date, false))}
-                </PopoverContent>
-              </Popover>
-            )}
+                  {hasMilestone && (
+                    <Icon className="size-2 shrink-0" aria-hidden />
+                  )}
+                  <span className="truncate @min-[4rem]/period:hidden">
+                    {total}
+                  </span>
+                  <span className="hidden min-w-0 truncate @min-[4rem]/period:block">
+                    {total === 1 ? first.title : summary}
+                  </span>
+                  {total > 1 && (
+                    <span className="ms-auto hidden shrink-0 @min-[4rem]/period:inline">
+                      {total}件
+                    </span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-80 max-w-[calc(100vw-2rem)] space-y-2 p-3"
+                aria-label={`${label}の全予定`}
+              >
+                <p className="text-xs font-medium">
+                  {label}・{total}件
+                </p>
+                <ul className="max-h-64 overflow-y-auto">
+                  {entries.map((entry) => {
+                    const EntryIcon = calendarTypeIcon[entry.kind];
+                    const select =
+                      "milestone" in entry
+                        ? onMilestoneSelect &&
+                          (() => onMilestoneSelect(entry.milestone))
+                        : onEdit &&
+                          (() =>
+                            onEdit({ date: entry.date, event: entry.event }));
+                    const contents = (
+                      <>
+                        <EntryIcon className="size-3 shrink-0" aria-hidden />
+                        <span className="min-w-0 break-words">
+                          {entry.title}
+                        </span>
+                        <span className="ms-auto shrink-0 text-muted-foreground">
+                          {calendarTypeLabel[entry.kind]}
+                          {start !== end && ` · ${entry.date.slice(5)}`}
+                        </span>
+                      </>
+                    );
+                    const className =
+                      "flex min-h-7 w-full items-center gap-1 rounded-sm px-1 text-left text-xs";
+                    return (
+                      <li key={entry.key}>
+                        {select ? (
+                          <button
+                            type="button"
+                            className={
+                              className +
+                              " hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                            }
+                            onClick={() => {
+                              setOpen(undefined);
+                              select();
+                            }}
+                          >
+                            {contents}
+                          </button>
+                        ) : (
+                          <span className={className}>{contents}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {onEdit && start === end && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setOpen(undefined);
+                      onEdit({ date: start });
+                    }}
+                  >
+                    予定を追加
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
         );
       })}

@@ -17,6 +17,7 @@ type Column =
   | "phase"
   | "assignee"
   | "status"
+  | "progress"
   | "start"
   | "end"
   | "estimate"

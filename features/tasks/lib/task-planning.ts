@@ -5,6 +5,7 @@ import type {
 } from "@/lib/api/generated/model";
 
 export type TaskPlanningValues = {
+  phaseAssignment: string;
   assigneeId: string;
   startDate: string;
   dueDate: string;
@@ -20,6 +21,7 @@ export type TaskPlanningDraft = {
 };
 
 export const PLANNING_LABELS: Record<keyof TaskPlanningValues, string> = {
+  phaseAssignment: "工程",
   assigneeId: "担当者",
   startDate: "開始予定日",
   dueDate: "終了予定日",
@@ -35,9 +37,20 @@ const planningFields = [
   "dueDate",
   "estimatedMinutes",
 ] as const;
-const dailyFields = [...planningFields, "status", "progressPercent"] as const;
+const dailyFields = [
+  ...planningFields,
+  "phaseAssignment",
+  "status",
+  "progressPercent",
+] as const;
 
 export const getTaskPlanningValues = (task: TaskRead): TaskPlanningValues => ({
+  phaseAssignment:
+    task.phase_scope === "phase" && task.phase_id
+      ? `phase:${task.phase_id}`
+      : task.phase_scope === "shared"
+        ? "shared"
+        : "unclassified",
   assigneeId: task.assignee_id == null ? "" : String(task.assignee_id),
   startDate: task.start_date ?? "",
   dueDate: task.due_date ?? "",
@@ -142,6 +155,7 @@ export const rebaseAfterPlanningSave = (
   baseline: saved,
   values: {
     ...getTaskPlanningValues(saved),
+    phaseAssignment: draft.values.phaseAssignment,
     status: draft.values.status,
     progressPercent: draft.values.progressPercent,
     changeReason: draft.values.changeReason,

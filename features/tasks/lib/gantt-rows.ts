@@ -26,36 +26,45 @@ export function buildGanttRows({
   collapsed,
   collapsedGroups,
   unscheduledLimits,
-  rootPhaseKey,
   selectedAnchorId,
   inlineCreate,
+  inspectedTaskIds,
 }: {
   tasks: TaskRead[];
   phases: PhaseListItem[];
   collapsed: ReadonlySet<number>;
   collapsedGroups: ReadonlySet<string>;
   unscheduledLimits: Record<string, number>;
-  rootPhaseKey: (task: TaskRead) => string;
   selectedAnchorId?: number;
   inlineCreate?: InlineGanttCreateTarget;
+  inspectedTaskIds?: ReadonlySet<number>;
 }) {
   const visibleById = new Map(tasks.map((task) => [task.id, task]));
-  const displayedTasks = tasks.filter((task) => {
-    let parentId = task.parent_task_id;
-    const visited = new Set([task.id]);
-    while (parentId && !visited.has(parentId)) {
-      if (collapsed.has(parentId)) return false;
-      visited.add(parentId);
-      parentId = visibleById.get(parentId)?.parent_task_id;
-    }
-    return true;
-  });
-  const groups = groupPlanningTasks(displayedTasks, phases, true, rootPhaseKey);
+  const groups = groupPlanningTasks(tasks, phases, true);
+  const pinnedTaskIds = inspectedTaskIds
+    ? new Set([...collapsed, ...inspectedTaskIds])
+    : collapsed;
   const layoutGroups = groups.map((group) => {
     const limit = unscheduledLimits[group.key] ?? INITIAL_UNSCHEDULED_ROWS;
+    const displayed = group.tasks.filter((task) => {
+      let parentId = task.parent_task_id;
+      const visited = new Set([task.id]);
+      while (parentId && !visited.has(parentId)) {
+        const parent = visibleById.get(parentId);
+        if (
+          parent &&
+          getPlanningPhaseKey(parent) === group.key &&
+          collapsed.has(parentId)
+        )
+          return false;
+        visited.add(parentId);
+        parentId = parent?.parent_task_id;
+      }
+      return true;
+    });
     const rows = collapsedGroups.has(group.key)
       ? null
-      : selectGanttPhaseRows(group.tasks, limit, selectedAnchorId, collapsed);
+      : selectGanttPhaseRows(displayed, limit, selectedAnchorId, pinnedTaskIds);
     return {
       group,
       limit,

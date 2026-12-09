@@ -15,6 +15,8 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
   edges,
   hiddenParentPlans,
   selectedTaskIds,
+  focusedEdgeId,
+  onInspect,
 }: {
   rows: ReadonlyMap<number, { top: number; height: number }>;
   width: number;
@@ -24,6 +26,8 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
   edges: readonly TaskDependencyRead[];
   hiddenParentPlans?: ReadonlySet<number>;
   selectedTaskIds: ReadonlySet<number>;
+  focusedEdgeId?: number;
+  onInspect: (edge: TaskDependencyRead) => void;
 }) {
   const arrow = useId();
   if (!height || !edges.length) return null;
@@ -40,7 +44,7 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
       style={{ width: "calc(100% - var(--gantt-task-width))" }}
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
-      aria-hidden
+      aria-label="予定の依存線"
     >
       <defs>
         <marker
@@ -64,6 +68,12 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
         const x1 = position(from.due_date, true);
         const x2 = position(to.start_date);
         const label = `${from.task_code} 終了 ${from.due_date} → ${to.task_code} 開始 ${to.start_date}`;
+        const focused = focusedEdgeId === edge.id;
+        const className = focused
+          ? "group/dependency text-[var(--status-info-chart)]"
+          : focusedEdgeId !== undefined
+            ? "group/dependency text-muted-foreground/30 hover:text-foreground"
+            : "group/dependency text-muted-foreground/65 hover:text-foreground";
         const clipX = (x: number) => Math.max(1, Math.min(width - 1, x));
         if (!fromRow || !toRow) {
           const row = fromRow ?? toRow!;
@@ -76,7 +86,9 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
               r="3"
               fill="var(--background)"
               stroke="currentColor"
-              className="pointer-events-auto"
+              data-gantt-dependency-focused={focused || undefined}
+              className={className + " pointer-events-auto cursor-pointer"}
+              onClick={() => onInspect(edge)}
             >
               <title>{label}（相手の行は表示範囲外）</title>
             </circle>
@@ -97,11 +109,8 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
         return (
           <g
             key={edge.id}
-            className={
-              selected
-                ? "group/dependency text-foreground"
-                : "group/dependency hover:text-foreground"
-            }
+            className={className}
+            onClick={() => onInspect(edge)}
           >
             <title>
               {`${label}${fromOwn || toOwn ? "（親の自己予定）" : ""}${clipped ? "（表示期間外の端点あり）" : ""}`}
@@ -111,11 +120,14 @@ export const GanttDependencyLines = memo(function GanttDependencyLines({
               d={path}
               fill="none"
               stroke="currentColor"
-              strokeWidth={selected ? "2" : "1"}
-              strokeDasharray={fromOwn || toOwn || clipped ? "3 2" : undefined}
+              data-gantt-dependency-focused={focused || undefined}
+              strokeWidth={focused ? "3" : selected ? "2" : "1"}
+              strokeDasharray={
+                clipped || (!focused && (fromOwn || toOwn)) ? "3 2" : undefined
+              }
               vectorEffect="non-scaling-stroke"
               markerEnd={`url(#${arrow})`}
-              className="pointer-events-stroke group-hover/dependency:stroke-2"
+              className="pointer-events-stroke cursor-pointer group-hover/dependency:stroke-2"
             />
             {(fromOwn || x1 !== first) && (
               <circle

@@ -219,6 +219,7 @@ export function GanttTimelineHeader({
         events={events ?? []}
         milestones={milestones}
         range={range}
+        displayUnit={displayUnit}
         onEdit={onCalendarEdit}
         onMilestoneSelect={canUpdate ? onMilestoneSelect : undefined}
       />
