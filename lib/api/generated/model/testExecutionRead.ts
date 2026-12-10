@@ -19,6 +19,7 @@ export interface TestExecutionRead {
   source: TestExecutionReadSource;
   executed_by: number | null;
   executed_by_name: string | null;
+  executed_by_avatar_url?: string | null;
   executed_at: string;
   evidence_count: number;
 }

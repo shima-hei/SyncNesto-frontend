@@ -497,6 +497,7 @@ export function CaseExecutionHistory({
           <p className="text-xs text-muted-foreground">
             <UserDisplay
               name={execution.executed_by_name}
+              src={execution.executed_by_avatar_url}
               emptyLabel="実行者不明"
             />{" "}
             · {formatDateTime(execution.executed_at)}
