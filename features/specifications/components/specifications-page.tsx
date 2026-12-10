@@ -3883,6 +3883,43 @@ function DesignBrowser({
                           const collectionName =
                             sets.find((item) => item.id === node.collection_id)
                               ?.name ?? "未所属";
+                          const renderTitle = (editable: boolean) => {
+                            const pastedTitle =
+                              editable && paste.single?.id === node.id
+                                ? paste.single
+                                : undefined;
+                            return (
+                              <div className="flex min-w-0 flex-wrap items-start gap-1">
+                                {!pastedTitle && (
+                                  <Link
+                                    href={detailHref(node.id)}
+                                    prefetch={false}
+                                    onNavigate={(event) =>
+                                      rememberGrid(event, node.id)
+                                    }
+                                    className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    <ResultText value={node.title} wide />
+                                  </Link>
+                                )}
+                                {editable && (
+                                  <QuickTitle
+                                    projectId={projectId}
+                                    node={node}
+                                    pasteEdit={pastedTitle}
+                                    onPasteClose={paste.closeSingle}
+                                    onSave={reflectSavedTitle}
+                                    onTab={(backward) =>
+                                      listGrid.moveFocusByTab(
+                                        { id: node.id, column: "title" },
+                                        backward,
+                                      )
+                                    }
+                                  />
+                                )}
+                              </div>
+                            );
+                          };
                           if (kind === "api") {
                             const apiCells = {
                               id: (
@@ -3894,39 +3931,7 @@ function DesignBrowser({
                                   }
                                 />
                               ),
-                              title: (
-                                <div className="flex min-w-0 flex-wrap items-start gap-1">
-                                  <Link
-                                    href={detailHref(node.id)}
-                                    prefetch={false}
-                                    onNavigate={(event) =>
-                                      rememberGrid(event, node.id)
-                                    }
-                                    className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                  >
-                                    <ResultText value={node.title} wide />
-                                  </Link>
-                                  {canEdit && (
-                                    <QuickTitle
-                                      projectId={projectId}
-                                      node={node}
-                                      pasteEdit={
-                                        paste.single?.id === node.id
-                                          ? paste.single
-                                          : undefined
-                                      }
-                                      onPasteClose={paste.closeSingle}
-                                      onSave={reflectSavedTitle}
-                                      onTab={(backward) =>
-                                        listGrid.moveFocusByTab(
-                                          { id: node.id, column: "title" },
-                                          backward,
-                                        )
-                                      }
-                                    />
-                                  )}
-                                </div>
-                              ),
+                              title: renderTitle(canEdit),
                               method: <>{node.subtype || "未確定"}</>,
                               path: (
                                 <>
@@ -3984,39 +3989,7 @@ function DesignBrowser({
                                 }
                               />
                             ),
-                            title: (
-                              <div className="flex min-w-0 flex-wrap items-start gap-1">
-                                <Link
-                                  href={detailHref(node.id)}
-                                  prefetch={false}
-                                  onNavigate={(event) =>
-                                    rememberGrid(event, node.id)
-                                  }
-                                  className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                >
-                                  <ResultText value={node.title} wide />
-                                </Link>
-                                {canEdit && view === "list" && (
-                                  <QuickTitle
-                                    projectId={projectId}
-                                    node={node}
-                                    pasteEdit={
-                                      paste.single?.id === node.id
-                                        ? paste.single
-                                        : undefined
-                                    }
-                                    onPasteClose={paste.closeSingle}
-                                    onSave={reflectSavedTitle}
-                                    onTab={(backward) =>
-                                      listGrid.moveFocusByTab(
-                                        { id: node.id, column: "title" },
-                                        backward,
-                                      )
-                                    }
-                                  />
-                                )}
-                              </div>
-                            ),
+                            title: renderTitle(canEdit && view === "list"),
                             physical: (
                               <code className="text-xs">
                                 <ResultText value={node.identifier} />
@@ -4444,7 +4417,15 @@ function QuickTitle({
   }
   return (
     <form
-      className={cn("relative py-1", pasteEdit && "w-52 max-w-full")}
+      className={cn("relative py-1", pasteEdit && "w-full")}
+      style={
+        pasteEdit
+          ? {
+              maxInlineSize:
+                "min(13rem, max(7rem, calc(100dvi - var(--design-list-fixed-offset, 0px) - 4rem)))",
+            }
+          : undefined
+      }
       onSubmit={(event) => {
         event.preventDefault();
         if (save.isPending || check.isPending) return;

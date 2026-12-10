@@ -63,6 +63,7 @@ export function DesignResults({
   const orderDrag = useGridColumnDrag<number>((from, to) =>
     onMoveColumn?.(from, to),
   );
+  const fixedOffset = pinSelectionAndId && widths ? widths[0] + widths[1] : 0;
   return (
     <>
       {copy && (
@@ -74,6 +75,12 @@ export function DesignResults({
         label={label}
         viewport={{
           ...viewport,
+          style: {
+            ...viewport?.style,
+            scrollPaddingInlineStart:
+              fixedOffset || viewport?.style?.scrollPaddingInlineStart,
+            "--design-list-fixed-offset": `${fixedOffset}px`,
+          } as CSSProperties,
           className: cn(
             viewport?.className,
             "max-h-[65dvh] [&_[data-grid-selected=true]]:bg-accent",
