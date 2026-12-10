@@ -1,7 +1,7 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PaperclipIcon, UploadCloudIcon } from "lucide-react";
@@ -25,6 +25,9 @@ import {
 } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import { fileUploadMetadata, uploadWithPlan } from "@/lib/api/file-upload";
 import { formatDateTime } from "@/lib/format/date";
+import type { TestEvidenceRead } from "@/lib/api/generated/model";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
 import { getCaseDesignSummary, type CaseSource } from "../../lib/case-diff";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
@@ -53,9 +56,14 @@ const allowedTypes = new Set([
 type PendingFile = {
   id: string;
   file: File;
-  state: "pending" | "uploading" | "failed";
+  state: "pending" | "uploading" | "failed" | "unknown";
   error?: string;
+  attempt?: UploadAttempt;
+  matches?: TestEvidenceRead[];
 };
+
+type UploadAttempt =
+  { mode: "direct"; token: string } | { mode: "server"; knownIds: Set<string> };
 
 function EvidenceThumbnail({
   projectId,
@@ -133,6 +141,7 @@ function EvidenceFiles({
   caseId,
   executionId,
   editable,
+  current = true,
   onPendingChange,
 }: {
   projectId: number;
@@ -140,14 +149,18 @@ function EvidenceFiles({
   caseId: string;
   executionId: string;
   editable: boolean;
+  current?: boolean;
   onPendingChange?: (value: boolean) => void;
 }) {
   const client = useQueryClient();
+  const { user } = useAuth();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const fileInput = useRef<HTMLInputElement>(null);
+  const writing = useRef(false);
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hasUnknown = pending.some(({ state }) => state === "unknown");
   useEffect(() => {
     onPendingChange?.(pending.length > 0 || busy);
     return () => onPendingChange?.(false);
@@ -157,6 +170,18 @@ function EvidenceFiles({
     queryKey: key,
     queryFn: () => listEvidence(projectId, designId, caseId, executionId),
   });
+  const readEvidence = () =>
+    listEvidence(projectId, designId, caseId, executionId);
+  const complete = (upload_token: string) =>
+    completeEvidenceUpload(projectId, designId, caseId, executionId, {
+      upload_token,
+    });
+  const updatePending = (id: string, update: Partial<PendingFile>) =>
+    setPending((current) =>
+      current.map((item) => (item.id === id ? { ...item, ...update } : item)),
+    );
+  const removePending = (id: string) =>
+    setPending((current) => current.filter((item) => item.id !== id));
   async function refresh() {
     await client.invalidateQueries({ queryKey: key });
     await client.invalidateQueries({
@@ -164,6 +189,8 @@ function EvidenceFiles({
     });
   }
   async function run(action: () => Promise<unknown>) {
+    if (writing.current) return;
+    writing.current = true;
     setBusy(true);
     try {
       await action();
@@ -175,10 +202,12 @@ function EvidenceFiles({
           : "エビデンスを操作できませんでした",
       );
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
   function addFiles(files: File[]) {
+    if (!current || writing.current || hasUnknown) return;
     const available = MAX_FILES - (query.data?.length ?? 0) - pending.length;
     if (files.length > available) {
       toast.error(`1回の実行に添付できるファイルは${MAX_FILES}件までです`);
@@ -200,57 +229,90 @@ function EvidenceFiles({
     ]);
   }
   async function uploadPending() {
-    const targets = pending.filter((item) => item.state !== "uploading");
-    if (!targets.length) return;
+    if (!current || writing.current || !pending.length || hasUnknown) return;
+    writing.current = true;
     setBusy(true);
-    for (const item of targets) {
-      setPending((current) =>
-        current.map((entry) =>
-          entry.id === item.id ? { ...entry, state: "uploading" } : entry,
-        ),
-      );
-      try {
-        const plan = await planEvidenceUpload(
-          projectId,
-          designId,
-          caseId,
-          executionId,
-          fileUploadMetadata(item.file, item.file.name),
-        );
-        await uploadWithPlan(
-          item.file,
-          plan,
-          () =>
-            uploadEvidence(projectId, designId, caseId, executionId, {
-              file: item.file,
-            }),
-          (upload_token) =>
-            completeEvidenceUpload(projectId, designId, caseId, executionId, {
-              upload_token,
-            }),
-        );
-        setPending((current) =>
-          current.filter((entry) => entry.id !== item.id),
-        );
-      } catch (error) {
-        setPending((current) =>
-          current.map((entry) =>
-            entry.id === item.id
-              ? {
-                  ...entry,
-                  state: "failed",
-                  error:
-                    error instanceof Error
-                      ? error.message
-                      : "アップロードできませんでした",
-                }
-              : entry,
-          ),
-        );
+    try {
+      let serverKnownIds: Set<string> | undefined;
+      for (const item of pending) {
+        updatePending(item.id, { state: "uploading" });
+        let attempt: UploadAttempt | undefined;
+        try {
+          const plan = await planEvidenceUpload(
+            projectId,
+            designId,
+            caseId,
+            executionId,
+            fileUploadMetadata(item.file, item.file.name),
+          );
+          const saved = await uploadWithPlan(
+            item.file,
+            plan,
+            async () => {
+              serverKnownIds ??= new Set(
+                (await readEvidence()).map(({ id }) => id),
+              );
+              attempt = { mode: "server", knownIds: serverKnownIds };
+              return uploadEvidence(projectId, designId, caseId, executionId, {
+                file: item.file,
+              });
+            },
+            (token) => {
+              attempt = { mode: "direct", token };
+              return complete(token);
+            },
+          );
+          serverKnownIds?.add(saved.id);
+          removePending(item.id);
+        } catch (error) {
+          if (attempt && mutationFailure(error) === "unknown") {
+            updatePending(item.id, {
+              state: "unknown",
+              attempt,
+              matches: undefined,
+            });
+            break;
+          }
+          updatePending(item.id, {
+            state: "failed",
+            error:
+              error instanceof Error
+                ? error.message
+                : "アップロードできませんでした",
+          });
+        }
       }
+      await refresh();
+    } finally {
+      writing.current = false;
+      setBusy(false);
     }
-    await refresh();
-    setBusy(false);
+  }
+  async function reconcile(item: PendingFile) {
+    const attempt = item.attempt;
+    if (!attempt) return;
+    await run(async () => {
+      if (attempt.mode === "direct") {
+        // 同じトークンで確定を照合すると、既存の証跡IDが返る。
+        const saved = await complete(attempt.token);
+        if (saved.execution_id !== executionId)
+          throw new Error("実行IDを確認できませんでした。");
+        removePending(item.id);
+        return;
+      }
+      const rows = await readEvidence();
+      updatePending(item.id, {
+        matches: rows.filter(
+          (row) =>
+            !attempt.knownIds.has(row.id) &&
+            row.execution_id === executionId &&
+            row.filename === item.file.name.trim() &&
+            row.uploaded_by === user?.id &&
+            row.content_type === item.file.type &&
+            row.byte_size === item.file.size,
+        ),
+      });
+    });
   }
   return (
     <div className="space-y-2 border-t pt-2 text-sm">
@@ -304,11 +366,11 @@ function EvidenceFiles({
             · {evidence.uploaded_by_name ?? `ユーザー ${evidence.uploaded_by}`}{" "}
             · {formatDateTime(evidence.uploaded_at)}
           </span>
-          {editable && (
+          {editable && current && (
             <Button
               size="sm"
               variant="outline"
-              disabled={busy}
+              disabled={busy || hasUnknown}
               onClick={() =>
                 confirm({
                   title: "エビデンスを削除しますか？",
@@ -333,17 +395,23 @@ function EvidenceFiles({
           )}
         </div>
       ))}
-      {editable && (
+      {editable && current && (
         <div
-          tabIndex={0}
+          tabIndex={busy || hasUnknown ? -1 : 0}
           role="button"
+          aria-disabled={busy || hasUnknown}
           aria-label="エビデンスを追加。クリック、ドロップ、または画像を貼り付け"
           className={`space-y-2 rounded-lg border-2 border-dashed p-5 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring ${dragging ? "border-primary bg-accent" : "border-muted-foreground/40"}`}
           onClick={(event) => {
-            if (event.target !== fileInput.current) fileInput.current?.click();
+            if (!busy && !hasUnknown && event.target !== fileInput.current)
+              fileInput.current?.click();
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
+            if (
+              !busy &&
+              !hasUnknown &&
+              (event.key === "Enter" || event.key === " ")
+            ) {
               event.preventDefault();
               fileInput.current?.click();
             }
@@ -397,6 +465,7 @@ function EvidenceFiles({
             aria-label="エビデンスを選択"
             className="sr-only"
             multiple
+            disabled={busy || hasUnknown}
             accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.json,.zip"
             onChange={(event) => {
               addFiles(Array.from(event.target.files ?? []));
@@ -416,26 +485,59 @@ function EvidenceFiles({
                   ? "アップロード中"
                   : item.state === "failed"
                     ? `失敗: ${item.error}`
-                    : "添付前"}
+                    : item.state === "unknown"
+                      ? "添付結果不明"
+                      : "添付前"}
               </span>
-              {!busy && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setPending((current) =>
-                      current.filter((entry) => entry.id !== item.id),
-                    )
-                  }
-                >
-                  取り消す
-                </Button>
+              {item.state === "unknown" ? (
+                <div className="w-full space-y-2">
+                  <p role="status">
+                    添付結果を照合するまで再送とケース移動を停止しています。
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void reconcile(item)}
+                  >
+                    添付結果を照合
+                  </Button>
+                  {item.matches && (
+                    <div className="space-y-2">
+                      <p role="status">
+                        {item.matches.length
+                          ? `同じ情報の新しい証跡が${item.matches.length}件あります。一覧でファイルを開いて確認してください。`
+                          : "同じ情報の新しい証跡をまだ確認できません。"}
+                      </p>
+                      {item.matches.length === 1 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => removePending(item.id)}
+                        >
+                          ファイルを確認して完了
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                !busy && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => removePending(item.id)}
+                  >
+                    取り消す
+                  </Button>
+                )
               )}
             </div>
           ))}
           <Button
             size="sm"
-            disabled={busy}
+            disabled={!current || busy || hasUnknown}
             onClick={() => void uploadPending()}
           >
             {busy ? "添付中…" : "まとめて添付"}
@@ -523,6 +625,14 @@ export function CaseExecutionHistory({
   onPendingChange?: (value: boolean) => void;
 }) {
   const [history, setHistory] = useState<{ target?: string; open: boolean }>();
+  const [attachmentPending, setAttachmentPending] = useState(false);
+  const handleAttachmentPending = useCallback(
+    (pending: boolean) => {
+      setAttachmentPending(pending);
+      onPendingChange?.(pending);
+    },
+    [onPendingChange],
+  );
   const historyOpen =
     history?.target === initialExecutionId
       ? (history?.open ?? !!initialExecutionId)
@@ -545,27 +655,38 @@ export function CaseExecutionHistory({
   const latest = query.data?.[0];
   const matchesDisplayedCase =
     !!latest && latest.executed_at === caseExecutedAt;
+  // 別の実行が追加されても、照合中は開始時の実行IDを保持する。
+  const target = matchesDisplayedCase
+    ? latest
+    : attachmentPending
+      ? query.data?.find(({ executed_at }) => executed_at === caseExecutedAt)
+      : undefined;
+  const evidenceHeading =
+    target && !matchesDisplayedCase ? "確認中の実行の証跡" : "最新の実行の証跡";
   return (
     <>
-      <section
-        aria-label="最新の実行の証跡"
-        className="space-y-2 border-t pt-3"
-      >
-        <h4 className="text-sm font-semibold">最新の実行の証跡</h4>
-        {latest && matchesDisplayedCase ? (
+      <section aria-label={evidenceHeading} className="space-y-2 border-t pt-3">
+        <h4 className="text-sm font-semibold">{evidenceHeading}</h4>
+        {target ? (
           <>
             <p className="text-xs text-muted-foreground">
-              保存済みの実行 #{latest.run_number} ·{" "}
-              {formatDateTime(latest.executed_at)}
+              保存済みの実行 #{target.run_number} ·{" "}
+              {formatDateTime(target.executed_at)}
             </p>
+            {!matchesDisplayedCase && (
+              <p role="status" className="text-sm">
+                新しい実行が追加されました。表示中の実行の添付結果を確認し、未送信のファイルは取り消してください。
+              </p>
+            )}
             <EvidenceFiles
-              key={latest.id}
+              key={target.id}
               projectId={projectId}
               designId={designId}
               caseId={caseId}
-              executionId={latest.id}
+              executionId={target.id}
               editable={editable}
-              onPendingChange={onPendingChange}
+              current={matchesDisplayedCase}
+              onPendingChange={handleAttachmentPending}
             />
           </>
         ) : (
