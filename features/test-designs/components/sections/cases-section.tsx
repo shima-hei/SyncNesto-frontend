@@ -1002,7 +1002,6 @@ export function CasesSection({
                 initialExecutionId={
                   selected.id === initialCaseId ? initialExecutionId : undefined
                 }
-                showCurrentEvidence
                 caseExecutedAt={selected.executed_at}
                 onPendingChange={setEvidencePending}
               />

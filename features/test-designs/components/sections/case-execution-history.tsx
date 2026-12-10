@@ -475,6 +475,34 @@ function ExecutionSpecification({ snapshot }: { snapshot: unknown }) {
   );
 }
 
+function PastExecutionEvidence({
+  count,
+  initiallyOpen,
+  ...identity
+}: {
+  count: number;
+  initiallyOpen: boolean;
+  projectId: number;
+  designId: number;
+  caseId: string;
+  executionId: string;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  if (count === 0)
+    return <p className="text-xs text-muted-foreground">証跡 0件</p>;
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        証跡 {count}件
+      </summary>
+      {open && <EvidenceFiles {...identity} editable={false} />}
+    </details>
+  );
+}
+
 export function CaseExecutionHistory({
   projectId,
   designId,
@@ -482,7 +510,6 @@ export function CaseExecutionHistory({
   version,
   editable,
   initialExecutionId,
-  showCurrentEvidence = false,
   caseExecutedAt,
   onPendingChange,
 }: {
@@ -492,16 +519,21 @@ export function CaseExecutionHistory({
   version: number;
   editable: boolean;
   initialExecutionId?: string;
-  showCurrentEvidence?: boolean;
   caseExecutedAt?: string | null;
   onPendingChange?: (value: boolean) => void;
 }) {
+  const [history, setHistory] = useState<{ target?: string; open: boolean }>();
+  const historyOpen =
+    history?.target === initialExecutionId
+      ? (history?.open ?? !!initialExecutionId)
+      : !!initialExecutionId;
   const query = useQuery({
     queryKey: ["test-executions", projectId, designId, caseId, version],
     queryFn: () => listExecutions(projectId, designId, caseId),
   });
   useEffect(() => {
     if (
+      !historyOpen ||
       !initialExecutionId ||
       !query.data?.some((row) => row.id === initialExecutionId)
     )
@@ -509,49 +541,53 @@ export function CaseExecutionHistory({
     document
       .getElementById(`test-execution-${initialExecutionId}`)
       ?.scrollIntoView({ block: "center" });
-  }, [initialExecutionId, query.data]);
+  }, [historyOpen, initialExecutionId, query.data]);
   const latest = query.data?.[0];
   const matchesDisplayedCase =
     !!latest && latest.executed_at === caseExecutedAt;
   return (
     <>
-      {showCurrentEvidence && (
-        <section
-          aria-label="最新の実行の証跡"
-          className="space-y-2 border-t pt-3"
-        >
-          <h4 className="text-sm font-semibold">最新の実行の証跡</h4>
-          {latest && matchesDisplayedCase ? (
-            <>
-              <p className="text-xs text-muted-foreground">
-                保存済みの実行 #{latest.run_number} ·{" "}
-                {formatDateTime(latest.executed_at)}
-              </p>
-              <EvidenceFiles
-                key={latest.id}
-                projectId={projectId}
-                designId={designId}
-                caseId={caseId}
-                executionId={latest.id}
-                editable={editable}
-                onPendingChange={onPendingChange}
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {query.isPending
-                ? "最新の実行を読み込み中…"
-                : query.isError
-                  ? "最新の実行を取得できませんでした。"
-                  : latest
-                    ? "実行履歴が更新されています。ケース一覧から開き直してください。"
-                    : "実行結果を保存すると証跡を添付できます。"}
+      <section
+        aria-label="最新の実行の証跡"
+        className="space-y-2 border-t pt-3"
+      >
+        <h4 className="text-sm font-semibold">最新の実行の証跡</h4>
+        {latest && matchesDisplayedCase ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              保存済みの実行 #{latest.run_number} ·{" "}
+              {formatDateTime(latest.executed_at)}
             </p>
-          )}
-        </section>
-      )}
+            <EvidenceFiles
+              key={latest.id}
+              projectId={projectId}
+              designId={designId}
+              caseId={caseId}
+              executionId={latest.id}
+              editable={editable}
+              onPendingChange={onPendingChange}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {query.isPending
+              ? "最新の実行を読み込み中…"
+              : query.isError
+                ? "最新の実行を取得できませんでした。"
+                : latest
+                  ? "実行履歴が更新されています。ケース一覧から開き直してください。"
+                  : "実行結果を保存すると証跡を添付できます。"}
+          </p>
+        )}
+      </section>
       <details
-        open={!showCurrentEvidence || !!initialExecutionId}
+        open={historyOpen}
+        onToggle={(event) =>
+          setHistory({
+            target: initialExecutionId,
+            open: event.currentTarget.open,
+          })
+        }
         className="border-t pt-3"
       >
         <summary className="cursor-pointer rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
@@ -569,42 +605,45 @@ export function CaseExecutionHistory({
               実行結果を保存すると履歴が作成されます。
             </p>
           )}
-          {query.data?.map((execution, index) => (
-            <div
-              key={execution.id}
-              id={`test-execution-${execution.id}`}
-              className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
-            >
-              <p className="font-medium">
-                実行 #{execution.run_number} ·{" "}
-                {labels[execution.status] ?? execution.status}
-                {index === 0 ? " · 最新" : " · 過去"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                <UserDisplay
-                  name={execution.executed_by_name}
-                  emptyLabel="実行者不明"
-                />{" "}
-                · {formatDateTime(execution.executed_at)}
-              </p>
-              <p className="whitespace-pre-wrap">
-                実際の結果: {execution.actual_result || "－"}
-              </p>
-              {execution.notes && (
-                <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
-              )}
-              <ExecutionSpecification snapshot={execution.source} />
-              {(!showCurrentEvidence || index !== 0) && (
-                <EvidenceFiles
-                  projectId={projectId}
-                  designId={designId}
-                  caseId={caseId}
-                  executionId={execution.id}
-                  editable={editable && index === 0}
-                />
-              )}
-            </div>
-          ))}
+          {historyOpen &&
+            query.data?.map((execution, index) => (
+              <div
+                key={execution.id}
+                id={`test-execution-${execution.id}`}
+                className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
+              >
+                <p className="font-medium">
+                  実行 #{execution.run_number} ·{" "}
+                  {labels[execution.status] ?? execution.status}
+                  {index === 0 ? " · 最新" : " · 過去"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <UserDisplay
+                    name={execution.executed_by_name}
+                    emptyLabel="実行者不明"
+                  />{" "}
+                  · {formatDateTime(execution.executed_at)}
+                </p>
+                <p className="whitespace-pre-wrap">
+                  実際の結果: {execution.actual_result || "－"}
+                </p>
+                {execution.notes && (
+                  <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
+                )}
+                <ExecutionSpecification snapshot={execution.source} />
+                {index > 0 && (
+                  <PastExecutionEvidence
+                    key={initialExecutionId}
+                    count={execution.evidence_count}
+                    initiallyOpen={initialExecutionId === execution.id}
+                    projectId={projectId}
+                    designId={designId}
+                    caseId={caseId}
+                    executionId={execution.id}
+                  />
+                )}
+              </div>
+            ))}
         </section>
       </details>
     </>
