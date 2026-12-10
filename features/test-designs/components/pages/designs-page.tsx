@@ -307,6 +307,24 @@ export function DesignsPage({
           title="title"
           rows={visibleDesigns ?? []}
           getHref={designHref}
+          clipboardValue={(design, column) => {
+            switch (column) {
+              case "id":
+                return design.id;
+              case "title":
+                return design.name;
+              case "description":
+                return design.description;
+              case "version":
+                return `v${design.version}`;
+              case "items":
+                return design.item_count;
+              case "cases":
+                return design.expanded_case_count;
+              case "updated":
+                return formatDateTime(design.updated_at);
+            }
+          }}
           emptyMessage="条件に一致するテスト設計書がありません。"
           rowActions={
             permissions.delete

@@ -560,6 +560,7 @@ function ReviewableRequirementText({
         showTargetAction && "group/requirement-field flex items-center gap-1",
       )}
       data-requirement-review-anchor-key={anchorKey}
+      data-grid-native-selection={onSelectReviewAnchor ? "" : undefined}
       onMouseUp={handleMouseUp}
     >
       <div

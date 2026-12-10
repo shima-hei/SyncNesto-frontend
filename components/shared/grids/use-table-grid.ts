@@ -29,6 +29,7 @@ export function useTableGrid<
   regionRef,
   scope,
   revealRow,
+  selectOnClick = true,
 }: {
   rows: readonly Row[];
   columns: readonly Column[];
@@ -41,6 +42,7 @@ export function useTableGrid<
   regionRef?: RefObject<HTMLDivElement | null>;
   scope: string;
   revealRow?: (id: Row) => boolean;
+  selectOnClick?: boolean;
 }) {
   type Address = GridAddress<Row, Column>;
   const localRegion = useRef<HTMLDivElement>(null);
@@ -185,9 +187,10 @@ export function useTableGrid<
   function onClickCapture(event: MouseEvent<HTMLDivElement>) {
     if (
       interceptDragClick(event) ||
+      (!selectOnClick && !event.shiftKey) ||
       !(event.target instanceof Element) ||
       event.target.closest(
-        "a,button,input,textarea,select,label,[contenteditable],[role=dialog]",
+        "a,button,input,textarea,select,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
       )
     )
       return;
@@ -217,7 +220,7 @@ export function useTableGrid<
     if (
       !(event.target instanceof Element) ||
       event.target.closest("input,textarea,[contenteditable]") ||
-      (window.getSelection()?.toString() && !rect)
+      window.getSelection()?.toString()
     )
       return;
     const current = getAddress(event.target);

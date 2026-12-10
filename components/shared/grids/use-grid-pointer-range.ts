@@ -35,7 +35,7 @@ export function useGridPointerRange<Row, Column>({
       event.shiftKey ||
       !(event.target instanceof Element) ||
       event.target.closest(
-        "a,button,input,select,textarea,label,[contenteditable],[role=dialog]",
+        "a,button,input,select,textarea,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
       )
     )
       return;

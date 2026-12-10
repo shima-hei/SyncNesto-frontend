@@ -87,6 +87,18 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
               title="title"
               rows={items}
               getHref={(document) => documentsHref(projectId, document.id)}
+              clipboardValue={(document, column) => {
+                switch (column) {
+                  case "id":
+                    return document.id;
+                  case "title":
+                    return document.title;
+                  case "version":
+                    return document.version;
+                  case "updated":
+                    return formatDateTime(document.updated_at);
+                }
+              }}
               emptyMessage={
                 q
                   ? "条件に一致するドキュメントがありません。"

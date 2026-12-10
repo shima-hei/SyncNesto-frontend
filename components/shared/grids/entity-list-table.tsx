@@ -118,6 +118,7 @@ export function EntityListTable<
     rows: rowIds,
     columns: grid.visible,
     regionRef: contentRef,
+    selectOnClick: false,
     scope: JSON.stringify([projectId, preference, rowIds, grid.visible]),
     value: ({ id, column }) => {
       const row = byId.get(String(id));
@@ -199,11 +200,12 @@ export function EntityListTable<
         <div
           ref={contentRef}
           className="min-w-0 rounded-md border [&_[data-grid-selected=true]]:bg-accent"
-          onCopy={clipboardValue ? cells.viewport.onCopy : undefined}
-          onPaste={onPaste ? cells.viewport.onPaste : undefined}
+          {...(clipboardValue && cells.viewport)}
         >
           <Table
             aria-label={label}
+            role={clipboardValue ? "grid" : undefined}
+            aria-multiselectable={clipboardValue ? true : undefined}
             className="table-fixed"
             style={{ width: totalWidth }}
           >
