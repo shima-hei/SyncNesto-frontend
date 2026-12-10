@@ -32,7 +32,6 @@ export function useGridPointerRange<Row, Column>({
       disabled ||
       event.button !== 0 ||
       event.pointerType === "touch" ||
-      event.shiftKey ||
       !(event.target instanceof Element) ||
       event.target.closest(
         "a,button,input,select,textarea,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
@@ -40,14 +39,19 @@ export function useGridPointerRange<Row, Column>({
     )
       return;
     const anchor = getAddress(event.target);
-    if (anchor)
-      pointer.current = {
-        anchor,
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        moved: false,
-      };
+    if (!anchor) return;
+    if (event.shiftKey) {
+      // The click handler extends the range from the cell focused before this press.
+      event.preventDefault();
+      return;
+    }
+    pointer.current = {
+      anchor,
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+    };
   }
 
   function onPointerMove(event: PointerEvent<HTMLElement>) {
