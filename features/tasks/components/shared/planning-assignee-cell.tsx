@@ -14,7 +14,10 @@ import {
 import { AssigneeChoices } from "@/components/shared/forms/assignee-choices";
 import { useProjectMemberUsers } from "@/features/projects";
 import type { TaskRead } from "@/lib/api/generated/model";
-import type { TaskPlanningController } from "../../hooks/use-task-planning";
+import {
+  displayedPlanningValues,
+  type TaskPlanningController,
+} from "../../hooks/use-task-planning";
 
 function Choices({
   projectId,
@@ -65,8 +68,10 @@ export function PlanningAssigneeCell({
 }) {
   const [snapshot, setSnapshot] = useState<TaskRead | null>(null);
   const [pending, setPending] = useState(false);
-  const assigned =
-    planning.rows[task.id]?.values.assigneeId ?? task.assignee_id;
+  const assigned = displayedPlanningValues(
+    planning.rows[task.id],
+    task,
+  ).assigneeId;
   const label = assigned ? name || "担当者情報なし" : "未割り当て";
   const content = compact ? (
     <UserAvatar
@@ -106,7 +111,7 @@ export function PlanningAssigneeCell({
           disabled={
             pending ||
             Boolean(planning.pendingDraft) ||
-            ["pending", "unknown", "conflict"].includes(
+            ["unknown", "conflict"].includes(
               planning.rows[task.id]?.status ?? "",
             )
           }

@@ -63,33 +63,71 @@ export function GanttMilestoneHeaderMarkers({
   canUpdate: boolean;
   onSelect: (milestone: MilestoneRead) => void;
 }) {
+  const byDate = new Map<string, MilestoneRead[]>();
+  for (const milestone of milestones) {
+    const items = byDate.get(milestone.target_date) ?? [];
+    items.push(milestone);
+    byDate.set(milestone.target_date, items);
+  }
+  const laneCount = Math.min(
+    3,
+    Math.max(1, ...Array.from(byDate.values(), (items) => items.length)),
+  );
   return (
-    <>
-      <GanttMilestoneLines milestones={milestones} range={range} />
-      {milestones.map((milestone) => {
-        const title = getMilestoneTitle(milestone);
-
-        return (
-          <button
-            key={milestone.id}
-            type="button"
-            className="absolute top-1 -translate-x-1/2"
-            style={{ left: getMilestoneLeft(milestone, range) }}
-            title={title}
-            aria-label={title}
-            disabled={!canUpdate}
-            onClick={() => onSelect(milestone)}
-          >
-            <span
-              className={cn(
-                "block size-2.5 rotate-45 rounded-[2px]",
-                getMilestoneMarkerClassName(milestone.status),
-              )}
-            />
-          </button>
-        );
-      })}
-    </>
+    <div
+      className="relative border-t bg-background/60"
+      aria-label="マイルストーン"
+      style={{ height: laneCount * 22 + 2 }}
+    >
+      {Array.from(byDate, ([date, items]) => (
+        <div
+          key={date}
+          className="absolute top-0.5 grid gap-0.5"
+          style={{ left: getMilestoneLeft(items[0], range) }}
+        >
+          {items.slice(0, items.length > 3 ? 2 : 3).map((milestone) => (
+            <button
+              key={milestone.id}
+              type="button"
+              className="flex h-5 max-w-28 items-center gap-1 overflow-hidden rounded-sm bg-muted px-1 text-[10px] text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              title={getMilestoneTitle(milestone)}
+              aria-label={getMilestoneTitle(milestone)}
+              disabled={!canUpdate}
+              onClick={() => onSelect(milestone)}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rotate-45",
+                  getMilestoneMarkerClassName(milestone.status),
+                )}
+              />
+              <span className="truncate">{milestone.title}</span>
+            </button>
+          ))}
+          {items.length > 3 && (
+            <details className="relative z-20 text-[10px] text-foreground">
+              <summary className="cursor-pointer rounded-sm bg-muted px-1 py-0.5">
+                +{items.length - 2} 件
+              </summary>
+              <div className="absolute min-w-36 space-y-1 rounded-md border bg-popover p-1 shadow-md">
+                {items.slice(2).map((milestone) => (
+                  <button
+                    key={milestone.id}
+                    type="button"
+                    className="block w-full rounded-sm p-1 text-left hover:bg-accent"
+                    disabled={!canUpdate}
+                    onClick={() => onSelect(milestone)}
+                  >
+                    {milestone.title}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -163,7 +201,7 @@ export function WeekendBands({ range }: { range: DateRange }) {
           key={band.key}
           className="absolute top-0 bottom-0 bg-muted/40"
           style={{ left: band.left, width: band.width }}
-          title="休日"
+          title="土日"
         />
       ))}
     </>

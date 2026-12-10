@@ -25,14 +25,14 @@ export function GanttDependencyBadge({
         <Badge
           asChild
           variant="outline"
-          className="cursor-pointer border-amber-300 bg-amber-50 px-1.5 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+          className="shrink-0 cursor-pointer border-amber-300 bg-amber-50 px-1 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
         >
           <button
             type="button"
             aria-label={`${taskLabel}の依存警告 ${warnings.length}件`}
+            title={`依存警告 ${warnings.length}件`}
           >
             <TriangleAlertIcon aria-hidden />
-            <span>依存警告</span>
           </button>
         </Badge>
       </PopoverTrigger>
