@@ -49,6 +49,7 @@ import { TaskCommentsSection } from "./task-comments-section";
 type TaskDetailSheetProps = {
   onEstimate?: (task: TaskRead) => void;
   planningActions?: (task: TaskRead, canUpdate: boolean) => React.ReactNode;
+  listPath?: string;
   projectId: number;
   taskId: number | null;
   open: boolean;
@@ -59,6 +60,7 @@ type TaskDetailSheetProps = {
 export function TaskDetailSheet({
   onEstimate,
   planningActions,
+  listPath,
   projectId,
   taskId,
   open,
@@ -66,7 +68,7 @@ export function TaskDetailSheet({
   onOpenChange,
 }: TaskDetailSheetProps) {
   const { withReturn } = useListNavigation(
-    `/projects/joined/${projectId}/tasks`,
+    listPath ?? `/projects/joined/${projectId}/tasks`,
   );
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { getTaskUserLabel } = useTaskUserMap(projectId);

@@ -35,6 +35,11 @@ const controls = await import(
     "@/lib/format/date": dateModule,
   })
 );
+const display = await import(
+  loadUrl("../features/tasks/lib/gantt-display.ts", {
+    "./task-estimate": loadUrl("../features/tasks/lib/task-estimate.ts"),
+  })
+);
 
 const timelineElement = {
   getBoundingClientRect: () => ({ left: 0, width: 400 }),
@@ -226,6 +231,56 @@ test("explicit display bounds retain dates beyond the last task and clip bars to
     fallback,
   );
   assert.equal(toCalendarDateInput(defaultRange.end), fallback.endDate);
+});
+
+test("year-spanning labels retain both years and a clipped bar uses the original endpoints", () => {
+  const range = {
+    start: new Date("2027-01-01"),
+    end: new Date("2027-02-28"),
+  };
+  const start = new Date("2026-12-03");
+  const end = new Date("2027-11-26");
+  assert.deepEqual(timeline.getTimelineBarStyle(start, end, range), {
+    left: "0%",
+    width: "100%",
+  });
+  assert.equal(timeline.getTimelineBarStyle(end, start, range), null);
+  assert.equal(toCalendarDateInput(start), "2026-12-03");
+  assert.equal(toCalendarDateInput(end), "2027-11-26");
+
+  const fullYear = display.ganttDatesNeedYear(
+    "2026-12-03",
+    "2027-11-26",
+    "2027",
+  );
+  assert.equal(fullYear, true);
+  assert.equal(display.ganttDateLabel("2026-12-03", fullYear), "2026/12/03");
+  assert.equal(display.ganttDateLabel("2027-11-26", fullYear), "2027/11/26");
+  assert.equal(display.ganttDatesNeedYear("2028-02-29", null, "2028"), false);
+  assert.equal(display.ganttDateLabel("2028-02-29", false), "02/29");
+  assert.equal(display.ganttDateLabel(null), "—");
+});
+
+test("rounded WBS effort leaves the editable and copied values reversible", () => {
+  for (const [minutes, label] of [
+    [8450, "140.83"],
+    [127, "2.12"],
+    [0, "0"],
+  ]) {
+    assert.equal(display.ganttEffortDisplay(minutes, "hours"), label);
+    assert.equal(
+      display.parseGanttEffort(
+        display.ganttEffortText(minutes, "hours"),
+        "hours",
+      ),
+      minutes,
+    );
+    assert.equal(
+      display.ganttEffortDisplay(minutes, "minutes"),
+      String(minutes),
+    );
+  }
+  assert.equal(display.ganttEffortDisplay(null, "hours"), "");
 });
 
 test("day and week calendars expose three months on an empty project or with one date bound", () => {

@@ -12,6 +12,60 @@ const {
   summarizeGanttTree,
 } = load("planning-phases");
 const { getPlanningHref } = load("planning-route");
+const { buildGanttRows } = load("gantt-rows");
+
+test("追加入力を選んだ親の子孫末尾に一行だけ挿入する", () => {
+  const tasks = [
+    { id: 1, start_date: "2026-12-01" },
+    { id: 2, parent_task_id: 1, start_date: "2026-12-02" },
+    { id: 3, parent_task_id: 2, start_date: "2026-12-02" },
+    { id: 4, start_date: "2026-12-03" },
+    { id: 5, parent_task_id: 4, start_date: "2026-12-03" },
+  ];
+  const options = {
+    tasks,
+    phases: [],
+    collapsed: new Set(),
+    collapsedGroups: new Set(),
+    unscheduledLimits: {},
+    rootPhaseKey: () => "unclassified",
+  };
+  const keys = (input) =>
+    buildGanttRows(input).logicalRows.map((row) => row.key);
+  assert.deepEqual(keys(options), ["unclassified", 1, 2, 3, 4, 5]);
+  const inlineCreate = { anchorId: 1, parentTaskId: 1 };
+  assert.deepEqual(keys({ ...options, inlineCreate }), [
+    "unclassified",
+    1,
+    2,
+    3,
+    "create",
+    4,
+    5,
+  ]);
+  assert.deepEqual(
+    keys({ ...options, inlineCreate, collapsed: new Set([1]) }),
+    ["unclassified", 1, 4, 5],
+  );
+});
+
+test("日付変更で当該行と祖先を集約し直し、別の枝を再利用する", () => {
+  const tasks = [
+    { id: 1, start_date: "2026-12-01" },
+    { id: 2, parent_task_id: 1, due_date: "2026-12-05" },
+    { id: 3, start_date: "2026-12-03" },
+  ];
+  const before = summarizeGanttTree(tasks);
+  const after = summarizeGanttTree([
+    tasks[0],
+    { ...tasks[1], due_date: "2026-12-09" },
+    tasks[2],
+  ]);
+  assert.equal(after.get(1).end, "2026-12-09");
+  assert.notEqual(after.get(1), before.get(1));
+  assert.notEqual(after.get(2), before.get(2));
+  assert.equal(after.get(3), before.get(3));
+});
 
 test("ガントの順序で親タスクと配下の行をまとめる", () => {
   const tasks = [

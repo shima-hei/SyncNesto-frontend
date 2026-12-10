@@ -21,6 +21,12 @@ export type GanttOrderControl = {
   previous?: number;
   next?: number;
   disabled: boolean;
+  phaseMove?: {
+    source: string;
+    open: (trigger: HTMLButtonElement) => void;
+    onTarget: (phase: string | null | undefined) => void;
+    save: (destination: string, trigger: HTMLButtonElement | null) => void;
+  };
   save: (
     move: GanttOrderMove,
     label: string,
@@ -35,15 +41,17 @@ type Drag = {
   y: number;
   x: number;
   region: HTMLElement;
-  rows: HTMLElement[];
   active: boolean;
   frame: number;
   target?: Target;
+  phaseTarget?: HTMLElement;
+  phaseKey?: string | null;
 };
 
 function clearDrag(drag: Drag) {
   cancelAnimationFrame(drag.frame);
   drag.target?.row.removeAttribute("data-gantt-drop");
+  drag.phaseTarget?.removeAttribute("data-gantt-phase-active");
   delete drag.region.dataset.ganttReordering;
 }
 
@@ -54,6 +62,7 @@ export function GanttOrderHandle({
   previous,
   next,
   disabled,
+  phaseMove,
   save,
 }: GanttOrderControl) {
   const [open, setOpen] = useState(false);
@@ -70,39 +79,54 @@ export function GanttOrderHandle({
   );
 
   const clear = () => {
+    if (drag.current?.active) phaseMove?.onTarget(undefined);
     if (drag.current) clearDrag(drag.current);
     drag.current = null;
   };
 
   const findTarget = (current: Drag) => {
-    const bounds = current.region.getBoundingClientRect();
-    const firstRow = current.rows[0]?.getBoundingClientRect();
-    const lastRow = current.rows.at(-1)?.getBoundingClientRect();
+    const hit = document.elementFromPoint(current.x, current.y);
+    const heading = phaseMove
+      ? hit?.closest<HTMLElement>("[data-gantt-phase-drop]")
+      : undefined;
+    const destination =
+      heading && current.region.contains(heading)
+        ? (heading.dataset.ganttPhaseDrop ?? null)
+        : null;
+    if (current.phaseKey !== destination) {
+      current.phaseKey = destination;
+      current.phaseTarget?.removeAttribute("data-gantt-phase-active");
+      current.phaseTarget = heading ?? undefined;
+      if (destination && heading)
+        heading.dataset.ganttPhaseActive =
+          destination === phaseMove?.source ||
+          heading.dataset.ganttPhaseArchived === "true"
+            ? "disabled"
+            : "true";
+      phaseMove?.onTarget(destination);
+    }
+    if (destination || (!previous && !next)) {
+      current.target?.row.removeAttribute("data-gantt-drop");
+      current.target = undefined;
+      return;
+    }
+    const row = hit?.closest<HTMLElement>("[data-gantt-order-group]");
     let target: Target | undefined;
     if (
-      firstRow &&
-      lastRow &&
-      current.x >= bounds.left &&
-      current.x <= bounds.right &&
-      current.y >= Math.max(bounds.top, firstRow.top - 4) &&
-      current.y <= Math.min(bounds.bottom, lastRow.bottom + 4)
+      row &&
+      row.dataset.ganttOrderGroup === group &&
+      current.region.contains(row)
     ) {
-      const y = current.y;
-      for (const row of current.rows) {
-        const rect = row.getBoundingClientRect();
-        target = {
-          row,
-          placement: y < rect.top + rect.height / 2 ? "before" : "after",
-        };
-        if (y < rect.top + rect.height / 2) break;
-      }
-      const anchor = Number(target?.row.dataset.ganttOrderId);
+      const rect = row.getBoundingClientRect();
+      const placement =
+        current.y < rect.top + rect.height / 2 ? "before" : "after";
+      const anchor = Number(row.dataset.ganttOrderId);
       if (
-        anchor === id ||
-        (anchor === previous && target?.placement === "after") ||
-        (anchor === next && target?.placement === "before")
+        anchor !== id &&
+        !(anchor === previous && placement === "after") &&
+        !(anchor === next && placement === "before")
       )
-        target = undefined;
+        target = { row, placement };
     }
     if (
       current.target?.row === target?.row &&
@@ -149,6 +173,7 @@ export function GanttOrderHandle({
     );
     if (!region) return;
     ignoreClick.current = false;
+    event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       pointer: event.pointerId,
@@ -156,11 +181,6 @@ export function GanttOrderHandle({
       y: event.clientY,
       x: event.clientX,
       region,
-      rows: Array.from(
-        region.querySelectorAll<HTMLElement>(
-          `[data-gantt-order-group="${CSS.escape(group)}"]`,
-        ),
-      ),
       active: false,
       frame: 0,
     };
@@ -196,8 +216,13 @@ export function GanttOrderHandle({
     if (!current || current.pointer !== event.pointerId) return;
     if (current.active) move(event);
     const target = current.target;
+    const destination =
+      current.phaseTarget?.dataset.ganttPhaseActive === "true"
+        ? current.phaseKey
+        : undefined;
     clear();
-    if (target)
+    if (destination && !disabled) phaseMove?.save(destination, trigger.current);
+    else if (target)
       commit(Number(target.row.dataset.ganttOrderId), target.placement);
   };
 
@@ -209,8 +234,8 @@ export function GanttOrderHandle({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={`「${label}」を並べ替え`}
-          title="並べ替え"
+          aria-label={`「${label}」を${previous || next ? "並べ替え" : "工程間で移動"}`}
+          title={phaseMove ? "行を移動（工程の見出しで所属変更）" : "並べ替え"}
           aria-disabled={disabled}
           className="size-7 shrink-0 touch-none select-none text-muted-foreground enabled:cursor-grab active:cursor-grabbing"
           onPointerDown={start}
@@ -219,7 +244,13 @@ export function GanttOrderHandle({
           onPointerCancel={clear}
           onLostPointerCapture={clear}
           onClickCapture={(event) => {
-            if ((event.detail > 0 && ignoreClick.current) || disabled) {
+            if (
+              (event.detail > 0 && ignoreClick.current) ||
+              disabled ||
+              (!previous && !next)
+            ) {
+              if (!ignoreClick.current && !disabled && !previous && !next)
+                phaseMove?.open(event.currentTarget);
               ignoreClick.current = false;
               event.preventDefault();
               event.stopPropagation();
@@ -256,6 +287,19 @@ export function GanttOrderHandle({
         >
           下へ移動
         </Button>
+        {phaseMove && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setOpen(false);
+              if (trigger.current) phaseMove.open(trigger.current);
+            }}
+          >
+            工程を変更
+          </Button>
+        )}
       </PopoverContent>
     </Popover>
   );

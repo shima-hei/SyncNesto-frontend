@@ -33,15 +33,20 @@ export function useGridColumnPreferences<Id extends string>(
   projectId: number,
   key: string,
   definitions: GridColumns<Id>,
+  fallback = "",
 ) {
   const [raw, store] = useProjectViewPreference<string>(projectId, key, "");
+  const source = raw || fallback;
   const values = useMemo(
-    () => readPreferences(raw, definitions),
-    [raw, definitions],
+    () => readPreferences(source, definitions),
+    [source, definitions],
   );
   function save(id: Id, value: number | "hidden" | undefined) {
     store((current) =>
-      JSON.stringify({ ...readPreferences(current, definitions), [id]: value }),
+      JSON.stringify({
+        ...readPreferences(current || fallback, definitions),
+        [id]: value,
+      }),
     );
   }
   const columns = (Object.keys(definitions) as Id[]).map((id) => ({
@@ -71,6 +76,6 @@ export function useGridColumnPreferences<Id extends string>(
             : undefined
           : "hidden",
       ),
-    reset: () => store(""),
+    reset: () => store(fallback ? "{}" : ""),
   };
 }

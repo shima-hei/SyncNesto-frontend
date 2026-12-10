@@ -1,93 +1,50 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { memo, useId } from "react";
 import type { TaskDependencyRead, TaskRead } from "@/lib/api/generated/model";
 import { getInclusiveDays, type DateRange } from "../../lib/gantt-timeline";
 
 const DAY = 86_400_000;
 
-export function GanttDependencyLines({
+export const GanttDependencyLines = memo(function GanttDependencyLines({
   rows,
   width,
+  height,
   range,
   tasks,
   edges,
+  hiddenParentPlans,
+  selectedTaskIds,
+  focusedEdgeId,
+  onInspect,
 }: {
-  rows: number[];
+  rows: ReadonlyMap<number, { top: number; height: number }>;
   width: number;
+  height: number;
   range: DateRange;
   tasks: ReadonlyMap<number, TaskRead>;
-  edges: TaskDependencyRead[];
+  edges: readonly TaskDependencyRead[];
+  hiddenParentPlans?: ReadonlySet<number>;
+  selectedTaskIds: ReadonlySet<number>;
+  focusedEdgeId?: number;
+  onInspect: (edge: TaskDependencyRead) => void;
 }) {
   const arrow = useId();
-  const overlay = useRef<SVGSVGElement>(null);
-  const [paths, setPaths] = useState<{ id: number; path: string }[]>([]);
-  useLayoutEffect(() => {
-    const body = overlay.current?.parentElement;
-    if (!body || edges.length === 0) return;
-    const visible = new Set(rows);
-    const dayWidth = width / getInclusiveDays(range);
-    const position = (day: string) =>
-      ((new Date(day).getTime() - range.start.getTime()) / DAY) * dayWidth;
-    const measure = () => {
-      const bounds = body.getBoundingClientRect();
-      const timelines = new Map(
-        Array.from(
-          body.querySelectorAll<HTMLElement>("[data-gantt-timeline]"),
-          (timeline) => [Number(timeline.dataset.ganttTimeline), timeline],
-        ),
-      );
-      const ordinate = new Map<number, number>();
-      const y = (id: number) => {
-        if (!ordinate.has(id)) {
-          const rect = timelines.get(id)?.getBoundingClientRect();
-          if (rect)
-            ordinate.set(
-              id,
-              Math.round(rect.top + rect.height / 2 - bounds.top),
-            );
-        }
-        return ordinate.get(id);
-      };
-      const next = edges.flatMap((edge) => {
-        const start = tasks.get(edge.successor_task_id)?.start_date;
-        const end = tasks.get(edge.predecessor_task_id)?.due_date;
-        if (
-          !start ||
-          !end ||
-          !visible.has(edge.predecessor_task_id) ||
-          !visible.has(edge.successor_task_id)
-        )
-          return [];
-        const x1 = Math.round(position(end) + dayWidth);
-        const x2 = Math.round(position(start));
-        if (x1 < 0 || x1 > width || x2 < 0 || x2 > width) return [];
-        const y1 = y(edge.predecessor_task_id);
-        const y2 = y(edge.successor_task_id);
-        if (y1 === undefined || y2 === undefined) return [];
-        const bend = Math.round((y1 + y2) / 2);
-        const path = `M${x1},${y1} H${x1 + 5} V${bend} H${Math.max(0, x2 - 6)} V${y2} H${x2}`;
-        return [{ id: edge.id, path }];
-      });
-      setPaths((previous) =>
-        previous.length === next.length &&
-        previous.every(
-          (item, i) => item.id === next[i].id && item.path === next[i].path,
-        )
-          ? previous
-          : next,
-      );
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(body);
-    return () => observer.disconnect();
-  }, [edges, rows, range, tasks, width]);
+  if (!height || !edges.length) return null;
+  const dayWidth = width / getInclusiveDays(range);
+  const position = (day: string, next = false) =>
+    Math.round(
+      ((Date.parse(day) - range.start.getTime()) / DAY + Number(next)) *
+        dayWidth,
+    );
+
   return (
     <svg
-      ref={overlay}
-      className="pointer-events-none absolute inset-y-0 right-0 z-[1] h-full overflow-hidden text-muted-foreground"
-      style={{ width }}
-      aria-hidden
+      className="pointer-events-none absolute inset-y-0 right-0 left-[var(--gantt-task-width)] z-[1] h-full overflow-hidden text-muted-foreground"
+      style={{ width: "calc(100% - var(--gantt-task-width))" }}
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      aria-label="予定の依存線"
     >
       <defs>
         <marker
@@ -101,18 +58,98 @@ export function GanttDependencyLines({
           <path d="M0 0 5 2.5 0 5Z" fill="currentColor" />
         </marker>
       </defs>
-      {edges.length > 0 &&
-        paths.map(({ id, path }) => (
-          <path
-            key={id}
-            data-gantt-dependency={id}
-            d={path}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            markerEnd={`url(#${arrow})`}
-          />
-        ))}
+      {edges.map((edge) => {
+        const from = tasks.get(edge.predecessor_task_id);
+        const to = tasks.get(edge.successor_task_id);
+        const fromRow = rows.get(edge.predecessor_task_id);
+        const toRow = rows.get(edge.successor_task_id);
+        if (!from?.due_date || !to?.start_date || (!fromRow && !toRow))
+          return null;
+        const x1 = position(from.due_date, true);
+        const x2 = position(to.start_date);
+        const label = `${from.task_code} 終了 ${from.due_date} → ${to.task_code} 開始 ${to.start_date}`;
+        const focused = focusedEdgeId === edge.id;
+        const className = focused
+          ? "group/dependency text-[var(--status-info-chart)]"
+          : focusedEdgeId !== undefined
+            ? "group/dependency text-muted-foreground/30 hover:text-foreground"
+            : "group/dependency text-muted-foreground/65 hover:text-foreground";
+        const clipX = (x: number) => Math.max(1, Math.min(width - 1, x));
+        if (!fromRow || !toRow) {
+          const row = fromRow ?? toRow!;
+          return (
+            <circle
+              key={edge.id}
+              data-gantt-dependency-hidden-endpoint={edge.id}
+              cx={clipX(fromRow ? x1 : x2)}
+              cy={row.top + row.height / 2}
+              r="3"
+              fill="var(--background)"
+              stroke="currentColor"
+              data-gantt-dependency-focused={focused || undefined}
+              className={className + " pointer-events-auto cursor-pointer"}
+              onClick={() => onInspect(edge)}
+            >
+              <title>{label}（相手の行は表示範囲外）</title>
+            </circle>
+          );
+        }
+        if ((x1 < 0 && x2 < 0) || (x1 > width && x2 > width)) return null;
+        const y1 = Math.round(fromRow.top + fromRow.height / 2);
+        const y2 = Math.round(toRow.top + toRow.height / 2);
+        const center = Math.round((y1 + y2) / 2);
+        const first = clipX(x1);
+        const last = clipX(x2);
+        const clipped = x1 !== first || x2 !== last;
+        const fromOwn = hiddenParentPlans?.has(from.id);
+        const toOwn = hiddenParentPlans?.has(to.id);
+        const selected =
+          selectedTaskIds.has(from.id) || selectedTaskIds.has(to.id);
+        const path = `M${first},${y1} H${clipX(first + 5)} V${center} H${clipX(last - 6)} V${y2} H${last}`;
+        return (
+          <g
+            key={edge.id}
+            className={className}
+            onClick={() => onInspect(edge)}
+          >
+            <title>
+              {`${label}${fromOwn || toOwn ? "（親の自己予定）" : ""}${clipped ? "（表示期間外の端点あり）" : ""}`}
+            </title>
+            <path
+              data-gantt-dependency={edge.id}
+              d={path}
+              fill="none"
+              stroke="currentColor"
+              data-gantt-dependency-focused={focused || undefined}
+              strokeWidth={focused ? "3" : selected ? "2" : "1"}
+              strokeDasharray={
+                clipped || (!focused && (fromOwn || toOwn)) ? "3 2" : undefined
+              }
+              vectorEffect="non-scaling-stroke"
+              markerEnd={`url(#${arrow})`}
+              className="pointer-events-stroke cursor-pointer group-hover/dependency:stroke-2"
+            />
+            {(fromOwn || x1 !== first) && (
+              <circle
+                cx={first}
+                cy={y1}
+                r="2.5"
+                fill="var(--background)"
+                stroke="currentColor"
+              />
+            )}
+            {(toOwn || x2 !== last) && (
+              <circle
+                cx={last}
+                cy={y2}
+                r="2.5"
+                fill="var(--background)"
+                stroke="currentColor"
+              />
+            )}
+          </g>
+        );
+      })}
     </svg>
   );
-}
+});

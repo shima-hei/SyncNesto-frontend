@@ -15,10 +15,16 @@ import { TASK_STATUS_OPTIONS } from "../../constants/task-options";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { effortBasisLabel } from "../../lib/task-effort";
 import {
+  ganttEffortLabel,
+  ganttEffortText,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
+import {
   getTaskPlanningValues,
   type TaskPlanningValues,
 } from "../../lib/task-planning";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
+import { GanttEffortInput } from "./gantt-effort-input";
 
 const dateFields = [
   ["startDate", "開始予定日"],
@@ -29,14 +35,16 @@ export function TaskPlanningDateFields({
   values,
   disabled,
   onChange,
+  compact,
 }: {
   values: TaskPlanningValues;
   disabled?: boolean;
+  compact?: boolean;
   onChange: (changes: Partial<TaskPlanningValues>) => void;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-3">
+    <div className={compact ? "grid grid-cols-2 gap-2" : "grid gap-3"}>
       {dateFields.map(([key, label]) => (
         <Field key={key}>
           <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
@@ -58,15 +66,21 @@ export function TaskProgressFields({
   originalStatus,
   disabled,
   onChange,
+  compact,
 }: {
   values: TaskPlanningValues;
   originalStatus: string;
   disabled?: boolean;
+  compact?: boolean;
   onChange: (changes: Partial<TaskPlanningValues>) => void;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-3">
+    <div
+      className={
+        compact ? "grid grid-cols-[minmax(0,1fr)_6rem] gap-2" : "grid gap-3"
+      }
+    >
       <Field>
         <FieldLabel htmlFor={`${id}-status`}>状態</FieldLabel>
         <select
@@ -106,7 +120,7 @@ export function TaskProgressFields({
         />
       </Field>
       {values.status === "returned" && originalStatus !== "returned" ? (
-        <Field>
+        <Field className={compact ? "col-span-full" : undefined}>
           <FieldLabel htmlFor={`${id}-reason`}>差し戻し理由（必須）</FieldLabel>
           <Input
             id={`${id}-reason`}
@@ -124,9 +138,13 @@ export function TaskProgressFields({
 export function TaskPlanningFields({
   task,
   planning,
+  effortUnit,
+  editableEstimate,
 }: {
   task: TaskRead;
   planning: TaskPlanningController;
+  effortUnit: GanttEffortUnit;
+  editableEstimate: boolean;
 }) {
   const row = planning.rows[task.id];
   const values = row?.values ?? getTaskPlanningValues(task);
@@ -158,18 +176,27 @@ export function TaskPlanningFields({
       />
       <Field>
         <FieldLabel htmlFor={`planning-sheet-${task.id}-estimate`}>
-          見積入力（分）
+          見積工数（{ganttEffortLabel(effortUnit)}）
         </FieldLabel>
-        <Input
-          id={`planning-sheet-${task.id}-estimate`}
-          inputMode="numeric"
-          value={values.estimatedMinutes}
-          disabled={disabled}
-          placeholder="未設定"
-          onChange={(event) =>
-            planning.edit(task, { estimatedMinutes: event.target.value })
-          }
-        />
+        {editableEstimate ? (
+          <GanttEffortInput
+            id={`planning-sheet-${task.id}-estimate`}
+            unit={effortUnit}
+            minutes={values.estimatedMinutes}
+            disabled={disabled}
+            placeholder="未設定"
+            onChange={(estimatedMinutes) =>
+              planning.edit(task, { estimatedMinutes })
+            }
+          />
+        ) : (
+          <Input
+            id={`planning-sheet-${task.id}-estimate`}
+            value={ganttEffortText(values.estimatedMinutes, effortUnit)}
+            placeholder="未設定"
+            readOnly
+          />
+        )}
         <FieldDescription>
           {effortBasisLabel(task.estimated_basis)}
         </FieldDescription>

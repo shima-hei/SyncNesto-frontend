@@ -29,6 +29,7 @@ export function useTableGrid<
   onPasteCells,
   regionRef,
   scope,
+  revealRow,
 }: {
   rows: readonly Row[];
   columns: readonly Column[];
@@ -41,6 +42,7 @@ export function useTableGrid<
   ) => void;
   regionRef?: RefObject<HTMLDivElement | null>;
   scope: string;
+  revealRow?: (id: Row) => boolean;
 }) {
   type Address = GridAddress<Row, Column>;
   const localRegion = useRef<HTMLDivElement>(null);
@@ -76,11 +78,18 @@ export function useTableGrid<
   }
 
   function focus(address: Address) {
-    const cell = region.current?.querySelector<HTMLElement>(
-      `[data-grid-row="${CSS.escape(String(address.id))}"][data-grid-column="${CSS.escape(address.column)}"]`,
-    );
-    cell?.focus();
-    return Boolean(cell);
+    const selector = `[data-grid-row="${CSS.escape(String(address.id))}"][data-grid-column="${CSS.escape(address.column)}"]`;
+    const cell = region.current?.querySelector<HTMLElement>(selector);
+    if (cell) {
+      cell.focus();
+      return true;
+    }
+    if (!revealRow?.(address.id)) return false;
+    requestAnimationFrame(() => {
+      const revealed = region.current?.querySelector<HTMLElement>(selector);
+      (revealed ?? region.current)?.focus({ preventScroll: true });
+    });
+    return true;
   }
 
   function moveFocusByTab(address: Address, backward: boolean) {

@@ -21,6 +21,7 @@ type TaskUserSelectFieldProps = {
   showLabel?: boolean;
   assigneeDisplay?: boolean;
   retainedUser?: SelectableUser;
+  loadUsersOnOpen?: boolean;
   disabled?: boolean;
   error?: string;
   onChange: (value: string) => void;
@@ -34,6 +35,7 @@ export function TaskUserSelectField({
   showLabel = true,
   assigneeDisplay = false,
   retainedUser,
+  loadUsersOnOpen = false,
   disabled = false,
   error,
   onChange,
@@ -42,15 +44,18 @@ export function TaskUserSelectField({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<SelectableUser | null>(null);
-  const { users, isLoading } = useProjectMemberUsers(projectId, {
-    q: search.trim() || undefined,
-    limit: 20,
-  });
+  const userId = Number(value);
+  const pickedUser = selectedUser?.id === userId ? selectedUser : undefined;
+  const existingUser = retainedUser?.id === userId ? retainedUser : undefined;
+  const { users, isLoading } = useProjectMemberUsers(
+    projectId,
+    { q: search.trim() || undefined, limit: 20 },
+    !loadUsersOnOpen ||
+      open ||
+      (Boolean(value) && !pickedUser && !existingUser),
+  );
   const resolvedUser =
-    selectedUser?.id === Number(value)
-      ? selectedUser
-      : (users.find((user) => String(user.id) === value) ??
-        (retainedUser?.id === Number(value) ? retainedUser : undefined));
+    pickedUser ?? users.find((user) => user.id === userId) ?? existingUser;
   const selectedValue = resolvedUser ?? getFallbackSelectedUser(value);
 
   const handleSelect = (user: SelectableUser) => {

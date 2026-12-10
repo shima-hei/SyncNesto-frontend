@@ -156,9 +156,11 @@ export const getGanttPeriodHeaders = (
 
     const month = periodStart.getUTCMonth() + 1;
     const year = periodStart.getUTCFullYear();
+    const showWeekYear =
+      !headers.length || !headers.at(-1)?.key.startsWith(`${year}-`);
     const label =
       displayUnit === "week"
-        ? `${month}/${periodStart.getUTCDate()}の週`
+        ? `${showWeekYear ? `${year}年 ` : ""}${month}/${periodStart.getUTCDate()}の週`
         : displayUnit === "month"
           ? `${year}年${month}月`
           : `${year}年 第${Math.floor((month - 1) / 3) + 1}四半期`;
@@ -275,7 +277,14 @@ export const getTimelineBarStyle = (
   range: DateRange,
 ) => {
   const totalDays = getInclusiveDays(range);
-  if (end < range.start || start > range.end) return null;
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    start > end ||
+    end < range.start ||
+    start > range.end
+  )
+    return null;
   const clippedStart = start < range.start ? range.start : start;
   const clippedEnd = end > range.end ? range.end : end;
   const offset = daysBetween(range.start, clippedStart);

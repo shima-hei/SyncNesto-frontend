@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -11,6 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { GanttResponse, MilestoneRead } from "@/lib/api/generated/model";
 
 import { GANTT_DISPLAY_OPTIONS } from "../../../constants/task-view-options";
@@ -37,6 +42,7 @@ export function GanttControls({
   onSearchChange,
   onOpenMilestoneList,
   onOpenMilestoneCreate,
+  filterCount = 0,
 }: {
   canUpdate: boolean;
   startDate: string;
@@ -56,92 +62,121 @@ export function GanttControls({
   onSearchChange: (value: string) => void;
   onOpenMilestoneList: () => void;
   onOpenMilestoneCreate: () => void;
+  filterCount?: number;
 }) {
-  const [filterOpen, setFilterOpen] = useState(false);
   const move = (direction: -1 | 1) => {
     const range = getCurrentGanttRange(startDate, endDate, displayUnit);
     onRangeChange(moveGanttRange(range, displayUnit, direction), customRange);
   };
 
+  const periodNavigation = (
+    <div
+      className="flex shrink-0 items-center gap-0.5"
+      role="group"
+      aria-label="表示期間"
+    >
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        aria-label="前の期間"
+        onClick={() => move(-1)}
+      >
+        <ChevronLeftIcon />
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => onRangeChange(getTodayGanttRange(displayUnit))}
+      >
+        今日
+      </Button>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        aria-label="次の期間"
+        onClick={() => move(1)}
+      >
+        <ChevronRightIcon />
+      </Button>
+    </div>
+  );
+  const zoom = (
+    <select
+      aria-label="表示単位"
+      className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+      value={displayUnit}
+      onChange={(event) => onDisplayUnitChange(event.target.value)}
+    >
+      {GANTT_DISPLAY_OPTIONS.map(({ value, label }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+
   return (
-    <section aria-label="ガントの表示設定" className="min-w-0">
-      <div className="rounded-lg border bg-card px-2 py-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div
-            className="flex items-center gap-0.5"
-            role="group"
-            aria-label="表示期間"
-          >
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label="前の期間"
-              onClick={() => move(-1)}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onRangeChange(getTodayGanttRange(displayUnit))}
-            >
-              今日
-            </Button>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label="次の期間"
-              onClick={() => move(1)}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </div>
-          <select
-            aria-label="表示単位"
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
-            value={displayUnit}
-            onChange={(event) => onDisplayUnitChange(event.target.value)}
-          >
-            {GANTT_DISPLAY_OPTIONS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <div className="relative min-w-40 flex-1">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              aria-label="タスクを検索"
-              placeholder="タスク名・ID・担当者"
-              className="h-8 pl-8"
-              value={search}
-              onChange={(event) => onSearchChange(event.target.value)}
-            />
-          </div>
+    <section
+      aria-label="ガントの表示設定"
+      className="flex min-w-0 flex-1 items-center gap-1.5"
+    >
+      <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        {periodNavigation}
+        {zoom}
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="shrink-0 sm:hidden"
+        onClick={() => onRangeChange(getTodayGanttRange(displayUnit))}
+      >
+        今日
+      </Button>
+      <div className="relative min-w-16 flex-1">
+        <SearchIcon
+          aria-hidden
+          className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          aria-label="タスクを検索"
+          placeholder="タスク名・ID・担当者"
+          className="h-8 pl-8"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+        />
+      </div>
+      {actions}
+      <Popover>
+        <PopoverTrigger asChild>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            aria-expanded={filterOpen}
-            aria-controls="gantt-filter-fields"
-            onClick={() => setFilterOpen(!filterOpen)}
+            aria-label={
+              filterCount ? `フィルター ${filterCount}件が適用中` : "フィルター"
+            }
           >
-            <ListFilterIcon data-icon="inline-start" /> フィルター
+            <ListFilterIcon data-icon="inline-start" />
+            <span className="hidden sm:inline">フィルター</span>
+            {filterCount ? (
+              <span className="text-xs tabular-nums">{filterCount}</span>
+            ) : null}
           </Button>
-          {actions}
-        </div>
-        <div
-          id="gantt-filter-fields"
-          hidden={!filterOpen}
-          className="mt-2 space-y-3 border-t pt-2"
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="max-h-[min(75dvh,36rem)] w-[min(34rem,calc(100vw-1.5rem))] space-y-3 overflow-y-auto"
+          aria-label="ガントのフィルターと期間"
         >
+          <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
+            {periodNavigation}
+            {zoom}
+          </div>
           {filterFields}
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -220,8 +255,8 @@ export function GanttControls({
               PDF出力
             </Button>
           </div>
-        </div>
-      </div>
+        </PopoverContent>
+      </Popover>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { GridColumnResizeHandle } from "./grid-column-resize-handle";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {

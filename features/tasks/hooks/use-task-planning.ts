@@ -21,10 +21,12 @@ import {
 } from "@/lib/draft/draft-storage";
 
 import {
+  invalidateTaskChangeLogs,
   invalidateTaskProjectSurfaces,
   setTaskDetailCache,
   syncGanttAfterPlanningSave,
 } from "../lib/task-cache";
+import { toPhaseAssignment } from "../lib/task-mappers";
 import {
   getPlanningDraftScope,
   getPlanningValidation,
@@ -41,6 +43,7 @@ import {
 } from "../lib/task-planning";
 
 import { useGanttBatchPlanning } from "./use-gantt-batch-planning";
+import { useGanttPhaseTransfer } from "./use-gantt-phase-transfer";
 
 export type PlanningRow = TaskPlanningDraft & {
   status: "draft" | "pending" | "error" | "conflict" | "unknown";
@@ -78,7 +81,7 @@ type PlanningHistoryRow = {
 };
 type PlanningHistory =
   | { kind: "single"; rows: [PlanningHistoryRow] }
-  | { kind: "batch"; rows: PlanningHistoryRow[] };
+  | { kind: "batch" | "phase"; rows: PlanningHistoryRow[] };
 type HistoryDirection = "undo" | "redo";
 
 function historyBatchChange(
@@ -136,9 +139,9 @@ function rebaseHistory(
       ? { ...row, current, [edge]: current.version }
       : row;
   };
-  return entry.kind === "batch"
-    ? { kind: "batch", rows: entry.rows.map(rebase) }
-    : { kind: "single", rows: [rebase(entry.rows[0])] };
+  return entry.kind === "single"
+    ? { kind: "single", rows: [rebase(entry.rows[0])] }
+    : { kind: entry.kind, rows: entry.rows.map(rebase) };
 }
 
 const EMPTY_ROWS: Record<number, PlanningRow> = {};
@@ -154,6 +157,7 @@ export function useTaskPlanning(projectId: number) {
     session ? key : null,
     !user?.demo,
   );
+  const phaseTransfer = useGanttPhaseTransfer(projectId);
   const [state, setState] = useState({
     key,
     rows: {} as Record<number, PlanningRow>,
@@ -284,7 +288,12 @@ export function useTaskPlanning(projectId: number) {
     persistRows(next);
   };
   const edit = (task: TaskRead, changes: Partial<TaskPlanningValues>) => {
-    if (pendingDraft || batch.isBlocked() || inFlight.current.has(task.id))
+    if (
+      pendingDraft ||
+      batch.isBlocked() ||
+      phaseTransfer.isBlocked() ||
+      inFlight.current.has(task.id)
+    )
       return;
     const previous = rowsRef.current[task.id];
     if (previous?.status === "unknown" || previous?.status === "conflict")
@@ -354,12 +363,13 @@ export function useTaskPlanning(projectId: number) {
       if (isActive()) setCheckingId(null);
     }
   };
-  const save = async (task: TaskRead) => {
+  const save = async (task: TaskRead, { inlineFeedback = false } = {}) => {
     const row = rowsRef.current[task.id];
     if (
       !isActive() ||
       !row ||
       batch.isBlocked() ||
+      phaseTransfer.isBlocked() ||
       inFlight.current.has(task.id) ||
       row.status === "unknown" ||
       row.status === "conflict"
@@ -376,7 +386,7 @@ export function useTaskPlanning(projectId: number) {
         ...rowsRef.current,
         [task.id]: { ...row, status: "error", message: validation },
       });
-      toast.error(validation);
+      if (!inlineFeedback) toast.error(validation);
       return;
     }
     if (task.version > row.baseline.version) {
@@ -407,10 +417,17 @@ export function useTaskPlanning(projectId: number) {
         persistRows({ ...rowsRef.current, [task.id]: { ...pending, queued } });
       }
       const progress = toTaskProgressUpdate(pending);
-      if (progress)
+      const phaseChanged =
+        pending.values.phaseAssignment !==
+        getTaskPlanningValues(pending.baseline).phaseAssignment;
+      if (progress || phaseChanged)
         saved = await updateTaskTasksTaskIdPatch(task.id, {
+          version: pending.baseline.version,
           ...progress,
           ...pending.undoDates,
+          ...(phaseChanged && {
+            phase_assignment: toPhaseAssignment(pending.values.phaseAssignment),
+          }),
         });
       if (!isActive()) return;
       setTaskDetailCache(queryClient, saved.id, saved);
@@ -430,7 +447,7 @@ export function useTaskPlanning(projectId: number) {
             ? `「${saved.title}」の変更をやり直しました。`
             : `「${saved.title}」の変更を元に戻しました。`,
         );
-      else notifySaved(row.baseline, saved);
+      else notifySaved(row.baseline, saved, inlineFeedback);
       // 保存成功を、後続の再取得失敗で取り消さない。
       if (!progress)
         void syncGanttAfterPlanningSave(
@@ -441,14 +458,16 @@ export function useTaskPlanning(projectId: number) {
         );
       void invalidateTaskProjectSurfaces(queryClient, projectId, {
         includeBoard: true,
-        includePhaseList: Boolean(progress),
+        includePhaseList: Boolean(progress) || phaseChanged,
         refreshGantt: Boolean(progress),
       });
+      if (phaseChanged) void invalidateTaskChangeLogs(queryClient, task.id);
       return saved;
     } catch (error) {
       if (!isActive()) return;
       const current = getConflictCurrent<TaskRead>(error);
-      const knownFailure = error instanceof ApiError && error.status < 500;
+      const knownFailure =
+        error instanceof ApiError && error.status < 500 && error.status !== 408;
       if (current && row.undoDates && !pending.planningSaved) {
         const next = { ...rowsRef.current };
         delete next[task.id];
@@ -472,14 +491,14 @@ export function useTaskPlanning(projectId: number) {
         queued: knownFailure ? undefined : queued,
         status: current ? "conflict" : knownFailure ? "error" : "unknown",
         message: pending.planningSaved
-          ? `担当・日程などの計画項目は保存済みです。進捗の更新について ${message}`
+          ? `担当・日程などの計画項目は保存済みです。${message}`
           : message,
       };
       persistRows({ ...rowsRef.current, [task.id]: failed });
       if (pending.planningSaved)
         void invalidateTaskProjectSurfaces(queryClient, projectId);
       if (current) setComparison({ draft: failed, current });
-      toast.error(failed.message);
+      if (!inlineFeedback) toast.error(failed.message);
     } finally {
       inFlight.current.delete(task.id);
       if (runNext && isActive()) void save(saved);
@@ -500,11 +519,34 @@ export function useTaskPlanning(projectId: number) {
     });
     if (rows.length) appendHistory({ kind: "batch", rows });
   };
-  const notifySaved = (before: TaskRead, saved: TaskRead) => {
+  const movePhaseTasks = async (before: TaskRead[], destination: string) => {
+    if (
+      pendingDraft ||
+      batch.isBlocked() ||
+      inFlight.current.size ||
+      before.some(({ id }) => rowsRef.current[id])
+    )
+      return;
+    const after = await phaseTransfer.save(before, destination);
+    if (after && isActive()) {
+      appendHistory({
+        kind: "phase",
+        rows: before.map((task, index) => historyRow(task, after[index])),
+      });
+      toast.success(`${after.length}件の所属工程を変更しました。`);
+    }
+    return after;
+  };
+  const notifySaved = (
+    before: TaskRead,
+    saved: TaskRead,
+    inlineFeedback: boolean,
+  ) => {
     appendHistory({
       kind: "single",
       rows: [historyRow(before, saved)],
     });
+    if (inlineFeedback) return;
     toast.success(`「${saved.title}」を変更しました。`, {
       position: "bottom-center",
       duration: 10000,
@@ -517,7 +559,13 @@ export function useTaskPlanning(projectId: number) {
     });
   };
   const applyHistory = async (direction: HistoryDirection) => {
-    if (!isActive() || batch.isBlocked() || inFlight.current.size) return;
+    if (
+      !isActive() ||
+      batch.isBlocked() ||
+      phaseTransfer.isBlocked() ||
+      inFlight.current.size
+    )
+      return;
     if (direction === "undo") {
       const draft = Object.values(rowsRef.current).findLast(
         (row) => row.status === "draft",
@@ -572,6 +620,16 @@ export function useTaskPlanning(projectId: number) {
         };
       });
     };
+    if (entry.kind === "phase") {
+      const first = entry.rows[0];
+      const target = direction === "undo" ? first.before : first.after;
+      const after = await phaseTransfer.save(
+        entry.rows.map(({ current }) => current),
+        getTaskPlanningValues(target).phaseAssignment,
+      );
+      if (after) transfer(after);
+      return;
+    }
     if (entry.kind === "batch") {
       const changes = entry.rows.map((row) =>
         historyBatchChange(row, direction),
@@ -614,13 +672,18 @@ export function useTaskPlanning(projectId: number) {
   const isSavingRow = Object.values(rows).some(
     (row) => row.status === "pending",
   );
-  const isSaving = batch.isPending || isSavingRow;
+  const isSaving = batch.isPending || isSavingRow || phaseTransfer.busy;
   const canUndo =
     !isSaving &&
     !batch.unknown &&
+    !phaseTransfer.uncertain &&
     (Object.values(rows).some((row) => row.status === "draft") ||
       history.undo.length > 0);
-  const canRedo = !isSaving && !batch.unknown && history.redo.length > 0;
+  const canRedo =
+    !isSaving &&
+    !batch.unknown &&
+    !phaseTransfer.uncertain &&
+    history.redo.length > 0;
   useLayoutEffect(() => {
     historyActions.current = {
       undo: canUndo ? () => void applyHistory("undo") : undefined,
@@ -655,13 +718,19 @@ export function useTaskPlanning(projectId: number) {
       toast.info("下書きを更新しました。「編集中の計画」から保存できます。");
       return;
     }
-    await save(task);
+    return save(task);
   };
 
   return {
     projectId,
     rows,
     batch,
+    phaseTransfer: {
+      busy: phaseTransfer.busy,
+      uncertain: phaseTransfer.uncertain,
+      check: phaseTransfer.check,
+      move: movePhaseTasks,
+    },
     isSavingRow,
     recordBatch,
     edit,

@@ -2,12 +2,22 @@ import type { GanttPlanningChange, TaskRead } from "@/lib/api/generated/model";
 import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
 import { planGridPaste } from "@/lib/tables/grid-paste";
 import { toCalendarDateInput } from "@/lib/format/date";
+import {
+  ganttEffortLabel,
+  ganttEffortText,
+  parseGanttEffort,
+  type GanttEffortUnit,
+} from "./gantt-display";
 
 type Column =
+  | "selection"
+  | "wbs"
   | "task"
+  | "code"
   | "phase"
   | "assignee"
   | "status"
+  | "progress"
   | "start"
   | "end"
   | "estimate"
@@ -39,6 +49,8 @@ export function pasteGanttPlans({
   range,
   getTask,
   allowEstimate,
+  allowDates = () => true,
+  effortUnit = "minutes",
   assigneeId,
 }: {
   text: string;
@@ -48,6 +60,8 @@ export function pasteGanttPlans({
   range?: GridRange<number, Column>;
   getTask: (id: number) => TaskRead | undefined;
   allowEstimate: (task: TaskRead) => boolean;
+  allowDates?: (task: TaskRead) => boolean;
+  effortUnit?: GanttEffortUnit;
   assigneeId: (label: string) => number | undefined;
 }) {
   const changes = new Map<number, GanttPlanningChange>();
@@ -66,17 +80,19 @@ export function pasteGanttPlans({
     if (
       !task ||
       !field ||
+      ((field === "start_date" || field === "due_date") && !allowDates(task)) ||
       (field === "estimated_minutes" && !allowEstimate(task))
     )
       throw new Error(`${target} の ${address.column} は貼り付けできません。`);
     const input = value.trim();
     let next: Atom = input || null;
     if (input && field === "estimated_minutes") {
-      if (!/^\d+$/.test(input) || Number(input) > 2147483647)
+      const amount = parseGanttEffort(input, effortUnit);
+      if (amount === null)
         throw new Error(
-          `${target} の見積には0以上の整数（分）を入力してください。`,
+          `${target} の見積には0以上の数値（${ganttEffortLabel(effortUnit)}）を入力してください。`,
         );
-      next = Number(input);
+      next = amount;
     } else if (input && field === "assignee_id") {
       const id = assigneeId(input);
       if (!id)
@@ -100,12 +116,21 @@ export function pasteGanttPlans({
       version: task.version,
     };
     changes.set(task.id, { ...row, [field]: next });
+    const effort = field === "estimated_minutes";
     preview.push({
       key: `${task.id}:${field}`,
-      label: `${target} ${labels[field]}`,
-      before: String(task[field] ?? ""),
+      label: `${target} ${effort ? `見積（${ganttEffortLabel(effortUnit)}）` : labels[field]}`,
+      before: effort
+        ? ganttEffortText(task.estimated_minutes, effortUnit)
+        : String(task[field] ?? ""),
       after:
-        next === null ? "解除" : field === "assignee_id" ? input : String(next),
+        next === null
+          ? "解除"
+          : field === "assignee_id"
+            ? input
+            : effort
+              ? ganttEffortText(next, effortUnit)
+              : String(next),
     });
   }
   for (const [id, change] of changes) {
