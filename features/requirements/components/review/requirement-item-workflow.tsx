@@ -48,6 +48,15 @@ const reviewTones: Record<
   restricted: "neutral",
 };
 
+export function getRequirementItemReviewLabel(
+  review: RequirementItemWorkflowState["review"],
+  pending = false,
+) {
+  return review === "not_reviewed" && pending
+    ? "確認待ち"
+    : reviewLabels[review];
+}
+
 export function RequirementItemReviewBadge({
   review,
   pending = false,
@@ -58,7 +67,7 @@ export function RequirementItemReviewBadge({
   const waiting = review === "not_reviewed" && pending;
   return (
     <StatusIndicator tone={waiting ? "info" : reviewTones[review]}>
-      {waiting ? "確認待ち" : reviewLabels[review]}
+      {getRequirementItemReviewLabel(review, pending)}
     </StatusIndicator>
   );
 }

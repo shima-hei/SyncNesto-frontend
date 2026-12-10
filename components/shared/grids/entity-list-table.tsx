@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
@@ -29,6 +30,7 @@ import { GridDensityButton, useGridDensity } from "./grid-density";
 import { GridToolbar } from "./grid-toolbar";
 import { OrderedGridColumnSettings } from "./ordered-grid-column-settings";
 import { useGridColumnDrag } from "./use-grid-column-drag";
+import { useTableGrid, type GridValue } from "./use-table-grid";
 
 type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
   [key: `data-${string}`]: string | number | undefined;
@@ -48,6 +50,7 @@ export function EntityListTable<
   getHref,
   renderCell,
   getRowProps,
+  clipboardValue,
   onNavigate,
   rowActions,
   emptyMessage,
@@ -62,6 +65,7 @@ export function EntityListTable<
   getHref: (row: Row) => string;
   renderCell: (row: Row, column: Column) => ReactNode;
   getRowProps?: (row: Row) => EntityListRowProps;
+  clipboardValue?: (row: Row, column: Column) => GridValue;
   onNavigate?: (row: Row) => void;
   rowActions?: (row: Row) => ReactNode;
   emptyMessage: string;
@@ -101,6 +105,17 @@ export function EntityListTable<
     actionsWidth,
   );
   const byId = new Map(rows.map((row) => [String(row.id), row]));
+  const rowIds = clipboardValue ? rows.map(({ id }) => id) : [];
+  const cells = useTableGrid({
+    rows: rowIds,
+    columns: grid.visible,
+    regionRef: contentRef,
+    scope: JSON.stringify([projectId, preference, rowIds, grid.visible]),
+    value: ({ id, column }) => {
+      const row = byId.get(String(id));
+      return row && clipboardValue?.(row, column);
+    },
+  });
   const cellPosition = (id: Column): CSSProperties => ({
     left: offsets.get(id),
     width: grid.widths[id],
@@ -119,18 +134,44 @@ export function EntityListTable<
         targetFrom={(element) => {
           if (element.closest("input,textarea,button,select,[contenteditable]"))
             return;
-          const row = element.closest<HTMLElement>("[data-entity-list-id]");
-          return row ? byId.get(row.dataset.entityListId ?? "") : undefined;
+          const elementRow = element.closest<HTMLElement>(
+            "[data-entity-list-id]",
+          );
+          const row =
+            elementRow && byId.get(elementRow.dataset.entityListId ?? "");
+          if (row)
+            return {
+              row,
+              address: clipboardValue ? cells.getAddress(element) : undefined,
+              selected: element.closest("[data-grid-selected=true]") !== null,
+            };
         }}
-        actions={(row) => (
-          <GridContextMenuItem asChild>
-            <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
-              詳細を開く
-            </Link>
-          </GridContextMenuItem>
+        actions={({ row, address, selected }) => (
+          <>
+            <GridContextMenuItem asChild>
+              <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
+                詳細を開く
+              </Link>
+            </GridContextMenuItem>
+            {address && (
+              <GridContextMenuItem
+                onSelect={() => {
+                  void navigator.clipboard
+                    .writeText(cells.clipboardText(address, selected))
+                    .catch(() => toast.error("コピーできませんでした"));
+                }}
+              >
+                {selected ? "選択範囲をコピー" : "セルをコピー"}
+              </GridContextMenuItem>
+            )}
+          </>
         )}
       >
-        <div ref={contentRef} className="min-w-0 rounded-md border">
+        <div
+          ref={contentRef}
+          className="min-w-0 rounded-md border [&_[data-grid-selected=true]]:bg-accent"
+          onCopy={clipboardValue ? cells.viewport.onCopy : undefined}
+        >
           <Table
             aria-label={label}
             className="table-fixed"
@@ -197,20 +238,40 @@ export function EntityListTable<
                       if (!event.defaultPrevented) props?.onClick?.(event);
                     }}
                   >
-                    {grid.visible.map((id) => (
-                      <TableCell
-                        key={id}
-                        style={cellPosition(id)}
-                        className={cn(
-                          "overflow-hidden px-2 py-1 align-middle",
-                          standard ? "h-11 text-sm" : "h-8 text-xs",
-                          offsets.has(id) &&
-                            "sticky z-10 bg-background group-hover:bg-muted/95 group-data-[state=selected]:bg-muted",
-                        )}
-                      >
-                        {renderCell(row, id)}
-                      </TableCell>
-                    ))}
+                    {grid.visible.map((id) => {
+                      const cell = clipboardValue
+                        ? cells.cell(row.id, id, {
+                            editControl: "[data-grid-edit]",
+                            activateControl: "a,[data-grid-edit]",
+                          })
+                        : undefined;
+                      return (
+                        <TableCell
+                          key={id}
+                          {...cell}
+                          onKeyDown={
+                            cell &&
+                            ((event) => {
+                              cell.onKeyDown(event);
+                              if (
+                                event.target === event.currentTarget &&
+                                (event.key === "Enter" || event.key === " ")
+                              )
+                                event.stopPropagation();
+                            })
+                          }
+                          style={cellPosition(id)}
+                          className={cn(
+                            "overflow-hidden px-2 py-1 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                            standard ? "h-11 text-sm" : "h-8 text-xs",
+                            offsets.has(id) &&
+                              "sticky z-10 bg-background group-hover:bg-muted/95 group-data-[state=selected]:bg-muted",
+                          )}
+                        >
+                          {renderCell(row, id)}
+                        </TableCell>
+                      );
+                    })}
                     {rowActions && <TableCell>{rowActions(row)}</TableCell>}
                   </ClickableTableRow>
                 );

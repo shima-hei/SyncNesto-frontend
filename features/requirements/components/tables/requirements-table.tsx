@@ -39,7 +39,10 @@ import {
 } from "../../constants/requirement-options";
 import { useUpdateRequirementListItem } from "../../hooks/use-update-requirement-list-item";
 import { useRequirementItemWorkflow } from "../../hooks/use-requirement-item-workflow";
-import { RequirementItemReviewBadge } from "../review/requirement-item-workflow";
+import {
+  getRequirementItemReviewLabel,
+  RequirementItemReviewBadge,
+} from "../review/requirement-item-workflow";
 import {
   RequirementPriorityBadge,
   RequirementTypeBadge,
@@ -144,6 +147,38 @@ export function RequirementsTable({
       title="title"
       rows={requirements}
       getHref={hrefFor}
+      clipboardValue={(row, column) => {
+        const state = states.get(row.id);
+        switch (column) {
+          case "code":
+            return row.requirement_code;
+          case "title":
+            return row.title;
+          case "type":
+            return getRequirementTypeLabel(row.requirement_type);
+          case "priority":
+            return getRequirementPriorityLabel(row.priority);
+          case "review":
+            return (
+              state &&
+              getRequirementItemReviewLabel(
+                state.review,
+                Boolean(state.review_request_id),
+              )
+            );
+          case "owner":
+            return (
+              row.owner?.name ??
+              (row.owner_id ? "担当者情報なし" : "未割り当て")
+            );
+          case "coverage":
+            return coverageState === "ready"
+              ? (coverageByRequirement[row.id] ?? 0)
+              : undefined;
+          case "updated":
+            return formatDateTime(row.updated_at);
+        }
+      }}
       emptyMessage="条件に一致する要件がありません。"
       onNavigate={onNavigateRequirement}
       getRowProps={(requirement) => ({
@@ -506,6 +541,7 @@ function RequirementInlineSelect({
           size="sm"
           className="h-auto gap-1 border-0 bg-transparent p-0 shadow-none dark:bg-transparent"
           aria-label={ariaLabel}
+          data-grid-edit=""
         >
           <RequirementPriorityBadge priority={value} />
         </SelectTrigger>

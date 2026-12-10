@@ -7,6 +7,7 @@ import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import type { RequirementDocumentRead } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 
+import { getRequirementDocumentStatusLabel } from "../../constants/requirement-options";
 import { RequirementDocumentStatusBadge } from "../shared/requirement-badges";
 
 type Column = "code" | "title" | "status" | "system" | "updated";
@@ -49,6 +50,20 @@ export function RequirementDocumentsTable({
       title="title"
       rows={documents}
       getHref={href}
+      clipboardValue={(document, column) => {
+        switch (column) {
+          case "code":
+            return document.document_code;
+          case "title":
+            return document.title;
+          case "status":
+            return getRequirementDocumentStatusLabel(document.status);
+          case "system":
+            return document.target_system_name;
+          case "updated":
+            return formatDateTime(document.updated_at);
+        }
+      }}
       emptyMessage={emptyMessage}
       renderCell={(document, column) => {
         switch (column) {
