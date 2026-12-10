@@ -12,7 +12,7 @@ export type GanttGridStyle = {
 };
 
 export type GanttDisplayUnit = "day" | "week" | "month" | "quarter";
-export type GanttDragMode = "move" | "start" | "end";
+export type GanttDragMode = "draw" | "move" | "start" | "end";
 
 export type GanttDragState = {
   mode: GanttDragMode;
@@ -223,9 +223,17 @@ export const getDraggedDateRange = (
   state: GanttDragState,
   pointedDate: Date,
 ) => {
+  if (state.mode === "draw") {
+    return {
+      startDate: minDateInput(pointedDate, state.anchorDate),
+      dueDate: maxDateInput(pointedDate, state.anchorDate),
+    };
+  }
   if (state.mode === "start") {
     return {
-      startDate: minDateInput(pointedDate, state.originalDueDate),
+      startDate: state.originalDueDate
+        ? minDateInput(pointedDate, state.originalDueDate)
+        : toCalendarDateInput(pointedDate),
       dueDate: state.originalDueDate,
     };
   }
@@ -233,15 +241,21 @@ export const getDraggedDateRange = (
   if (state.mode === "end") {
     return {
       startDate: state.originalStartDate,
-      dueDate: maxDateInput(pointedDate, state.originalStartDate),
+      dueDate: state.originalStartDate
+        ? maxDateInput(pointedDate, state.originalStartDate)
+        : toCalendarDateInput(pointedDate),
     };
   }
 
   const deltaDays = daysBetween(new Date(state.anchorDate), pointedDate);
 
   return {
-    startDate: shiftDateInput(state.originalStartDate, deltaDays),
-    dueDate: shiftDateInput(state.originalDueDate, deltaDays),
+    startDate: state.originalStartDate
+      ? shiftDateInput(state.originalStartDate, deltaDays)
+      : "",
+    dueDate: state.originalDueDate
+      ? shiftDateInput(state.originalDueDate, deltaDays)
+      : "",
   };
 };
 

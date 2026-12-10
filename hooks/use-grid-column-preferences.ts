@@ -6,7 +6,7 @@ import { useProjectViewPreference } from "./use-project-view-preference";
 
 export type GridColumns<Id extends string> = Record<
   Id,
-  { label: string; width: number; required?: boolean }
+  { label: string; width: number; required?: boolean; defaultVisible?: boolean }
 >;
 
 type Preference<Id extends string> = Partial<Record<Id, number | "hidden">>;
@@ -48,7 +48,10 @@ export function useGridColumnPreferences<Id extends string>(
     id,
     ...definitions[id],
     width: typeof values[id] === "number" ? values[id] : definitions[id].width,
-    visible: values[id] !== "hidden",
+    visible:
+      values[id] !== "hidden" &&
+      (typeof values[id] === "number" ||
+        definitions[id].defaultVisible !== false),
   }));
   return {
     columns,
@@ -60,7 +63,14 @@ export function useGridColumnPreferences<Id extends string>(
       .map((column) => column.id),
     onWidth: (id: Id, width: number) => save(id, width),
     onVisibility: (id: Id, visible: boolean) =>
-      save(id, visible ? undefined : "hidden"),
+      save(
+        id,
+        visible
+          ? definitions[id].defaultVisible === false
+            ? definitions[id].width
+            : undefined
+          : "hidden",
+      ),
     reset: () => store(""),
   };
 }

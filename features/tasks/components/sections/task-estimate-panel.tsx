@@ -264,18 +264,22 @@ export function EstimatePanel({
   );
 }
 
-function EstimateForm({
+export function EstimateForm({
   initialMethod,
+  lockMethod = false,
   projectId,
   taskId,
   detail,
   refresh,
+  onSaved,
 }: {
   projectId: number;
   taskId: number;
   detail: TaskEstimateRead;
   initialMethod?: EstimateMethod;
+  lockMethod?: boolean;
   refresh: () => Promise<TaskEstimateRead | undefined>;
+  onSaved?: () => void;
 }) {
   const client = useQueryClient();
   const changingMethod =
@@ -315,6 +319,7 @@ function EstimateForm({
       setDraft(undefined);
       setVersion(undefined);
       toast.success("見積を保存しました。");
+      onSaved?.();
     },
   });
   const conflict = getConflictCurrent<TaskRead>(save.error);
@@ -337,28 +342,30 @@ function EstimateForm({
       }}
     >
       <fieldset className="space-y-3 text-sm" disabled={save.isPending}>
-        <label className="grid gap-1">
-          見積手法
-          <select
-            aria-label="見積手法"
-            className="h-8 rounded-md border bg-background px-2"
-            value={three ? "three" : values.method}
-            onChange={(e) =>
-              edit({
-                method:
-                  e.target.value === "three"
-                    ? "pert"
-                    : (e.target.value as typeof values.method),
-              })
-            }
-          >
-            <option value="simple">単純見積</option>
-            <option value="three">3点見積</option>
-            <option value="parametric">パラメトリック見積</option>
-            <option value="analogous">類推見積</option>
-          </select>
-        </label>
-        {three && (
+        {!lockMethod && (
+          <label className="grid gap-1">
+            見積手法
+            <select
+              aria-label="見積手法"
+              className="h-8 rounded-md border bg-background px-2"
+              value={three ? "three" : values.method}
+              onChange={(e) =>
+                edit({
+                  method:
+                    e.target.value === "three"
+                      ? "pert"
+                      : (e.target.value as typeof values.method),
+                })
+              }
+            >
+              <option value="simple">単純見積</option>
+              <option value="three">3点見積</option>
+              <option value="parametric">パラメトリック見積</option>
+              <option value="analogous">類推見積</option>
+            </select>
+          </label>
+        )}
+        {three && !lockMethod && (
           <fieldset className="grid gap-1.5 rounded-md bg-muted/40 p-2">
             <legend className="px-1 text-xs text-muted-foreground">
               計算方式

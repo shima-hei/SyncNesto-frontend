@@ -48,6 +48,7 @@ import { TaskCommentsSection } from "./task-comments-section";
 
 type TaskDetailSheetProps = {
   onEstimate?: (task: TaskRead) => void;
+  planningActions?: (task: TaskRead, canUpdate: boolean) => React.ReactNode;
   projectId: number;
   taskId: number | null;
   open: boolean;
@@ -57,6 +58,7 @@ type TaskDetailSheetProps = {
 
 export function TaskDetailSheet({
   onEstimate,
+  planningActions,
   projectId,
   taskId,
   open,
@@ -146,6 +148,7 @@ export function TaskDetailSheet({
                   詳細ページ
                 </Link>
               </Button>
+              {planningActions?.(task, canUpdate)}
             </SheetHeader>
             <Tabs
               defaultValue="overview"

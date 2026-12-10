@@ -1,6 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import type { TaskRead } from "@/lib/api/generated/model";
+import type {
+  GanttResponse,
+  ReadGanttProjectsProjectIdGanttGetParams,
+  TaskRead,
+} from "@/lib/api/generated/model";
 import {
   getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryKey,
   getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryKey,
@@ -114,7 +118,11 @@ export const invalidateTaskDetail = (
 export const invalidateTaskProjectSurfaces = (
   queryClient: QueryClient,
   projectId: number,
-  options: { includeBoard?: boolean; includePhaseList?: boolean } = {},
+  options: {
+    includeBoard?: boolean;
+    includePhaseList?: boolean;
+    refreshGantt?: boolean;
+  } = {},
 ) => {
   const invalidations = [
     queryClient.invalidateQueries({
@@ -150,9 +158,11 @@ export const invalidateTaskProjectSurfaces = (
       },
     }),
     invalidateTaskList(queryClient, projectId),
-    invalidateGantt(queryClient, projectId),
   ];
 
+  if (options.refreshGantt !== false) {
+    invalidations.push(invalidateGantt(queryClient, projectId));
+  }
   if (options.includeBoard) {
     invalidations.push(invalidateBoardList(queryClient, projectId));
   }
@@ -167,6 +177,67 @@ export const invalidateTaskProjectSurfaces = (
 
   return Promise.all(invalidations);
 };
+
+export function syncGanttAfterPlanningSave(
+  queryClient: QueryClient,
+  projectId: number,
+  before: TaskRead[],
+  saved: TaskRead[],
+) {
+  const projectKey = getGanttKey(projectId);
+  const beforeById = new Map(before.map((row) => [row.id, row]));
+  const savedById = new Map(saved.map((row) => [row.id, row]));
+  const needsRefetch = new Set<string>();
+  const queries = queryClient.getQueryCache().findAll({ queryKey: projectKey });
+  const includes = (
+    task: TaskRead,
+    params: ReadGanttProjectsProjectIdGanttGetParams,
+  ) =>
+    (params.assignee_id == null || params.assignee_id === task.assignee_id) &&
+    (!params.start_date ||
+      !task.due_date ||
+      task.due_date >= params.start_date) &&
+    (!params.end_date ||
+      !task.start_date ||
+      task.start_date <= params.end_date);
+  for (const query of queries) {
+    if (query.state.fetchStatus === "fetching")
+      needsRefetch.add(query.queryHash);
+    const params = (query.queryKey[1] ??
+      {}) as ReadGanttProjectsProjectIdGanttGetParams;
+    queryClient.setQueryData<GanttResponse>(query.queryKey, (current) => {
+      if (!current) return current;
+      const updatedIds = new Set<number>();
+      let changed = false;
+      const tasks = current.tasks.flatMap((task) => {
+        const next = savedById.get(task.id);
+        if (!next) return [task];
+        updatedIds.add(task.id);
+        if (task.version > next.version) return [task];
+        changed = true;
+        return includes(next, params) ? [next] : [];
+      });
+      // New range membership needs the server's persisted sibling ordering.
+      if (
+        saved.some((task) => {
+          const previous = beforeById.get(task.id);
+          return (
+            !updatedIds.has(task.id) &&
+            previous &&
+            includes(task, params) &&
+            !includes(previous, params)
+          );
+        })
+      )
+        needsRefetch.add(query.queryHash);
+      return changed ? { ...current, tasks } : current;
+    });
+  }
+  return queryClient.invalidateQueries({
+    queryKey: projectKey,
+    predicate: (query) => needsRefetch.has(query.queryHash),
+  });
+}
 
 export const setTaskDetailCache = (
   queryClient: QueryClient,

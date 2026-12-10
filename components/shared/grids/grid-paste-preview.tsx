@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +28,8 @@ export function GridPastePreview({
   onClose,
   onApply,
   restoreFocus,
+  feedback,
+  approveDisabled,
 }: {
   title?: string;
   description: string;
@@ -36,6 +39,8 @@ export function GridPastePreview({
   onClose: () => void;
   onApply: () => void;
   restoreFocus?: () => void;
+  feedback?: ReactNode;
+  approveDisabled?: boolean;
 }) {
   return (
     <Dialog
@@ -95,6 +100,7 @@ export function GridPastePreview({
           </table>
         </div>
         <DialogFooter>
+          {feedback}
           {pending && <MutationFeedback state="pending" />}
           <Button
             type="button"
@@ -106,7 +112,7 @@ export function GridPastePreview({
           </Button>
           <Button
             type="button"
-            disabled={!rows?.length || pending}
+            disabled={!rows?.length || pending || approveDisabled}
             onClick={onApply}
           >
             {applyLabel}
