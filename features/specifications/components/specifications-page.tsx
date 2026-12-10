@@ -479,7 +479,7 @@ function DesignBrowser({
     },
     [],
   );
-  const inspectorEnter = useRef<HTMLElement>(null);
+  const inspectorEnter = useRef<HTMLElement | SVGElement>(null);
   const inspectorTitle = useRef<HTMLHeadingElement>(null);
   const inspectorScroll = useRef<HTMLDivElement>(null);
   const relationList = useRef<HTMLUListElement>(null);
@@ -497,7 +497,7 @@ function DesignBrowser({
     );
   }
   const relationReturn = useRef<{
-    focus: HTMLElement | null;
+    focus: HTMLElement | SVGElement | null;
     focusKey?: string;
     restore?: () => void;
     scroll?: number;
@@ -939,9 +939,11 @@ function DesignBrowser({
   });
   const openEdge = (item: DesignEdge) => {
     if (!allowInspectorDeparture()) return;
+    const activeElement = document.activeElement;
     const focus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
+      activeElement instanceof HTMLElement ||
+      activeElement instanceof SVGElement
+        ? activeElement
         : null;
     inspectorEnter.current = focus;
     if (!edge)
@@ -960,7 +962,7 @@ function DesignBrowser({
       inspectorTitle.current?.focus({ preventScroll: true }),
     );
   };
-  function focusDiagramOrigin(origin?: HTMLElement | null) {
+  function focusDiagramOrigin(origin?: HTMLElement | SVGElement | null) {
     requestAnimationFrame(() => {
       const canvas = document.querySelector<HTMLElement>(
         '[aria-label="設計図キャンバス"]',

@@ -26,7 +26,7 @@ export function GridContextMenu<T>({
   actions: (target: T) => ReactNode;
 }) {
   const [target, setTarget] = useState<T>();
-  const focusOrigin = useRef<HTMLElement | null>(null);
+  const focusOrigin = useRef<HTMLElement | SVGElement | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
   const onDismiss = useRef<(() => void) | null>(null);
   function open(element: EventTarget, at?: { x: number; y: number }) {
@@ -34,7 +34,7 @@ export function GridContextMenu<T>({
     const match = targetFrom(element);
     if (match === undefined) return false;
     focusOrigin.current =
-      element.closest<HTMLElement>("a,button,[tabindex]") ??
+      element.closest<HTMLElement | SVGElement>("a,button,[tabindex]") ??
       element.closest<HTMLElement>("[data-grid-row]");
     setTarget(match);
     const anchor = element.getBoundingClientRect();

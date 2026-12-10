@@ -757,6 +757,7 @@ export function DesignCanvas({
               strokeWidth={active ? 3 : related ? 2 : 1.3}
               strokeDasharray={edge.kind === "logical" ? "5 4" : undefined}
               markerEnd={`url(#${markerId})`}
+              aria-hidden
             />
             <path
               d={path}
@@ -1837,7 +1838,9 @@ export function DesignCanvas({
               className="pointer-events-none absolute inset-0 overflow-visible text-muted-foreground"
               width={width}
               height={height}
-              aria-hidden={editor ? undefined : true}
+              aria-hidden={
+                editor || databasePaths.length > 0 ? undefined : true
+              }
             >
               <defs>
                 <marker
