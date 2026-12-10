@@ -128,6 +128,10 @@ export type ListGuestProjectsSharedProjectsGetQueryResult = NonNullable<
 export type ListGuestProjectsSharedProjectsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在参加している案件だけを取得する。
+ * @summary List Guest Projects
+ */
 export function useListGuestProjectsSharedProjectsGet<
   TData = Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -155,6 +159,10 @@ export function useListGuestProjectsSharedProjectsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在参加している案件だけを取得する。
+ * @summary List Guest Projects
+ */
 export function useListGuestProjectsSharedProjectsGet<
   TData = Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -182,6 +190,10 @@ export function useListGuestProjectsSharedProjectsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在参加している案件だけを取得する。
+ * @summary List Guest Projects
+ */
 export function useListGuestProjectsSharedProjectsGet<
   TData = Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -202,9 +214,9 @@ export function useListGuestProjectsSharedProjectsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在参加している案件だけを取得する。
  * @summary List Guest Projects
  */
-
 export function useListGuestProjectsSharedProjectsGet<
   TData = Awaited<ReturnType<typeof listGuestProjectsSharedProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -319,6 +331,10 @@ export type GetGuestProjectSharedProjectsParticipationIdGetQueryResult =
 export type GetGuestProjectSharedProjectsParticipationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 公開用に設定した項目だけを取得する。
+ * @summary Get Guest Project
+ */
 export function useGetGuestProjectSharedProjectsParticipationIdGet<
   TData = Awaited<
     ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>
@@ -354,6 +370,10 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開用に設定した項目だけを取得する。
+ * @summary Get Guest Project
+ */
 export function useGetGuestProjectSharedProjectsParticipationIdGet<
   TData = Awaited<
     ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>
@@ -389,6 +409,10 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開用に設定した項目だけを取得する。
+ * @summary Get Guest Project
+ */
 export function useGetGuestProjectSharedProjectsParticipationIdGet<
   TData = Awaited<
     ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>
@@ -413,9 +437,9 @@ export function useGetGuestProjectSharedProjectsParticipationIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 公開用に設定した項目だけを取得する。
  * @summary Get Guest Project
  */
-
 export function useGetGuestProjectSharedProjectsParticipationIdGet<
   TData = Awaited<
     ReturnType<typeof getGuestProjectSharedProjectsParticipationIdGet>

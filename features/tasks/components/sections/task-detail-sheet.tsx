@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import Link from "next/link";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
-  SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -47,20 +47,28 @@ import {
 import { TaskCommentsSection } from "./task-comments-section";
 
 type TaskDetailSheetProps = {
+  onEstimate?: (task: TaskRead) => void;
+  planningActions?: (task: TaskRead, canUpdate: boolean) => React.ReactNode;
+  listPath?: string;
   projectId: number;
   taskId: number | null;
   open: boolean;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   onOpenChange: (open: boolean) => void;
 };
 
 export function TaskDetailSheet({
+  onEstimate,
+  planningActions,
+  listPath,
   projectId,
   taskId,
   open,
+  triggerRef,
   onOpenChange,
 }: TaskDetailSheetProps) {
   const { withReturn } = useListNavigation(
-    `/projects/joined/${projectId}/tasks`,
+    listPath ?? `/projects/joined/${projectId}/tasks`,
   );
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { getTaskUserLabel } = useTaskUserMap(projectId);
@@ -71,7 +79,17 @@ export function TaskDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[min(96vw,720px)] gap-0 overflow-hidden p-0 sm:max-w-none">
+      <InspectorSheetContent
+        preference="task-detail"
+        className="p-0"
+        onCloseAutoFocus={(event) => {
+          const trigger = triggerRef.current;
+          if (trigger?.isConnected) {
+            event.preventDefault();
+            trigger.focus({ preventScroll: true });
+          }
+        }}
+      >
         {isLoading ? (
           <>
             <SheetHeader className="border-b p-4 pr-14">
@@ -97,7 +115,9 @@ export function TaskDetailSheet({
             <SheetHeader className="border-b p-4 pr-14">
               <div className="flex min-w-0 flex-col gap-2">
                 <SheetDescription>{task.task_code}</SheetDescription>
-                <SheetTitle className="truncate">{task.title}</SheetTitle>
+                <SheetTitle className="line-clamp-2 wrap-anywhere">
+                  {task.title}
+                </SheetTitle>
                 <div className="flex flex-wrap gap-2">
                   <TaskTypeBadge
                     type={task.task_type}
@@ -111,6 +131,15 @@ export function TaskDetailSheet({
                   />
                 </div>
               </div>
+              {onEstimate && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEstimate(task)}
+                >
+                  このタスクの工数見積
+                </Button>
+              )}
               <Button variant="outline" size="sm" asChild>
                 <Link
                   href={withReturn(
@@ -121,6 +150,7 @@ export function TaskDetailSheet({
                   詳細ページ
                 </Link>
               </Button>
+              {planningActions?.(task, canUpdate)}
             </SheetHeader>
             <Tabs
               defaultValue="overview"
@@ -154,7 +184,7 @@ export function TaskDetailSheet({
             </Tabs>
           </>
         )}
-      </SheetContent>
+      </InspectorSheetContent>
     </Sheet>
   );
 }
@@ -237,6 +267,14 @@ function TaskSheetOverview({
           <TaskInfo
             label="親タスク"
             value={getTaskReferenceLabel(parentTask, task.parent_task_id)}
+          />
+          <TaskInfo
+            label="登録日時"
+            value={
+              <time dateTime={task.created_at}>
+                {formatDateTime(task.created_at)}
+              </time>
+            }
           />
           <TaskInfo label="更新日時" value={formatDateTime(task.updated_at)} />
         </CardContent>
@@ -345,7 +383,7 @@ function TaskSheetQuickEdit({
   );
 }
 
-function TaskInfo({ label, value }: { label: string; value: string | number }) {
+function TaskInfo({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>

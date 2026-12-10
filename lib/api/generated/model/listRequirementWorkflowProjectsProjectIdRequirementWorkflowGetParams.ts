@@ -12,9 +12,7 @@ export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams
   {
     document_id?: number | null;
     view?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetView;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1
@@ -24,8 +22,6 @@ export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams
     kind?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetKind;
     status?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetStatus;
     q?: string | null;
-    /**
-     * 依頼時の対象版に含まれる個別要件ID
-     */
+    /** 依頼時の対象版に含まれる個別要件ID */
     requirement_id?: number | null;
   };

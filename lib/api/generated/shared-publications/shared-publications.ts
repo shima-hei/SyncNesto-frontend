@@ -54,6 +54,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -156,6 +186,10 @@ export type SharedPublicationsSharedPublicationsGetQueryResult = NonNullable<
 export type SharedPublicationsSharedPublicationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 認証済み本人へ現在許可された集合だけを返す。
+ * @summary Shared Publications
+ */
 export function useSharedPublicationsSharedPublicationsGet<
   TData = Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -183,6 +217,10 @@ export function useSharedPublicationsSharedPublicationsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 認証済み本人へ現在許可された集合だけを返す。
+ * @summary Shared Publications
+ */
 export function useSharedPublicationsSharedPublicationsGet<
   TData = Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -210,6 +248,10 @@ export function useSharedPublicationsSharedPublicationsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 認証済み本人へ現在許可された集合だけを返す。
+ * @summary Shared Publications
+ */
 export function useSharedPublicationsSharedPublicationsGet<
   TData = Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -230,9 +272,9 @@ export function useSharedPublicationsSharedPublicationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 認証済み本人へ現在許可された集合だけを返す。
  * @summary Shared Publications
  */
-
 export function useSharedPublicationsSharedPublicationsGet<
   TData = Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -383,6 +425,7 @@ export type SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryResul
 export type SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   TData = Awaited<
     ReturnType<
@@ -426,6 +469,7 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   TData = Awaited<
     ReturnType<
@@ -469,6 +513,7 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   TData = Awaited<
     ReturnType<
@@ -496,10 +541,7 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Shared Publication Link Titles
- */
-
+/** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   TData = Awaited<
     ReturnType<
@@ -634,6 +676,10 @@ export type SharedPublicationSharedPublicationsPublicationIdGetQueryResult =
 export type SharedPublicationSharedPublicationsPublicationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 内部originや他人の許可を含まない固定内容を返す。
+ * @summary Shared Publication
+ */
 export function useSharedPublicationSharedPublicationsPublicationIdGet<
   TData = Awaited<
     ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
@@ -673,6 +719,10 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 内部originや他人の許可を含まない固定内容を返す。
+ * @summary Shared Publication
+ */
 export function useSharedPublicationSharedPublicationsPublicationIdGet<
   TData = Awaited<
     ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
@@ -712,6 +762,10 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 内部originや他人の許可を含まない固定内容を返す。
+ * @summary Shared Publication
+ */
 export function useSharedPublicationSharedPublicationsPublicationIdGet<
   TData = Awaited<
     ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
@@ -736,9 +790,9 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 内部originや他人の許可を含まない固定内容を返す。
  * @summary Shared Publication
  */
-
 export function useSharedPublicationSharedPublicationsPublicationIdGet<
   TData = Awaited<
     ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
@@ -904,6 +958,10 @@ export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryRe
 export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
+ */
 export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -950,6 +1008,10 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
+ */
 export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -994,6 +1056,10 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の本人・sessionに結び付いた本文ページを返す。
+ * @summary Shared Publication Nodes
+ */
 export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -1023,9 +1089,9 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の本人・sessionに結び付いた本文ページを返す。
  * @summary Shared Publication Nodes
  */
-
 export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -1217,6 +1283,10 @@ export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdM
 export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
 export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -1263,6 +1333,10 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
 export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -1309,6 +1383,10 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
+ * @summary Shared Design Mockup Preview
+ */
 export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -1340,9 +1418,9 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の共有許可に束縛した固定モックのプレビューを取得する。
  * @summary Shared Design Mockup Preview
  */
-
 export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -1492,6 +1570,10 @@ export type SharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryRe
 export type SharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 公開添付の一覧だけを返す。新しいDL経路は含めない。
+ * @summary Shared Publication Files
+ */
 export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet<
   TData = Awaited<
     ReturnType<
@@ -1535,6 +1617,10 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開添付の一覧だけを返す。新しいDL経路は含めない。
+ * @summary Shared Publication Files
+ */
 export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet<
   TData = Awaited<
     ReturnType<
@@ -1578,6 +1664,10 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開添付の一覧だけを返す。新しいDL経路は含めない。
+ * @summary Shared Publication Files
+ */
 export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet<
   TData = Awaited<
     ReturnType<
@@ -1606,9 +1696,9 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 公開添付の一覧だけを返す。新しいDL経路は含めない。
  * @summary Shared Publication Files
  */
-
 export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet<
   TData = Awaited<
     ReturnType<
@@ -1666,27 +1756,6 @@ export const downloadSharedPublicationFileSharedPublicationsPublicationIdFilesFi
     sharedFileDownloadRequest: SharedFileDownloadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedFileDownload> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedFileDownload>(
       getDownloadSharedPublicationFileSharedPublicationsPublicationIdFilesFileIdDownloadPostUrl(
         publicationId,
@@ -1695,10 +1764,10 @@ export const downloadSharedPublicationFileSharedPublicationsPublicationIdFilesFi
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(sharedFileDownloadRequest),
       },
     );
@@ -1784,6 +1853,7 @@ export type DownloadSharedPublicationFileSharedPublicationsPublicationIdFilesFil
   };
 
 /**
+ * 現在許可された保全添付に限り、配信専用の短期URLを発行する。
  * @summary Download Shared Publication File
  */
 export const useDownloadSharedPublicationFileSharedPublicationsPublicationIdFilesFileIdDownloadPost =
@@ -1958,6 +2028,10 @@ export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFile
 export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
 export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -2003,6 +2077,10 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
 export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -2048,6 +2126,10 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
+ * @summary Shared Publication File Content
+ */
 export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -2078,9 +2160,9 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 毎回認可し、採用済み固定ファイルの内容だけを返す。
  * @summary Shared Publication File Content
  */
-
 export function useSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -2254,6 +2336,10 @@ export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQ
 export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
+ */
 export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -2300,6 +2386,10 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
+ */
 export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -2344,6 +2434,10 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な閲覧許可で固定版の共有コメントを読む。
+ * @summary Shared Publication Comments
+ */
 export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -2373,9 +2467,9 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 有効な閲覧許可で固定版の共有コメントを読む。
  * @summary Shared Publication Comments
  */
-
 export function useSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -2434,27 +2528,6 @@ export const addSharedPublicationCommentSharedPublicationsPublicationIdCommentsP
     sharedPublicationCommentCreate: SharedPublicationCommentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedPublicationCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedPublicationCommentRead>(
       getAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPostUrl(
         publicationId,
@@ -2462,10 +2535,10 @@ export const addSharedPublicationCommentSharedPublicationsPublicationIdCommentsP
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(sharedPublicationCommentCreate),
       },
     );
@@ -2546,6 +2619,7 @@ export type AddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPo
   { publicationId: string; data: BodyType<SharedPublicationCommentCreate> };
 
 /**
+ * 現在の投稿許可がある本人の投稿または返信を保存する。
  * @summary Add Shared Publication Comment
  */
 export const useAddSharedPublicationCommentSharedPublicationsPublicationIdCommentsPost =
@@ -2708,6 +2782,7 @@ export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdComment
 export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2754,6 +2829,7 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2798,6 +2874,7 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2826,10 +2903,7 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Shared Comment Mention Candidates
- */
-
+/** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2887,27 +2961,6 @@ export const planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPl
     fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FileUploadPlan> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FileUploadPlan>(
       getPlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostUrl(
         publicationId,
@@ -2915,10 +2968,10 @@ export const planSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPl
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadRequest),
       },
     );
@@ -2998,9 +3051,7 @@ export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPla
 export type PlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPostMutationVariables =
   { publicationId: string; data: BodyType<FileUploadRequest> };
 
-/**
- * @summary Plan Shared Comment File
- */
+/** @summary Plan Shared Comment File */
 export const usePlanSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPlanPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3048,27 +3099,6 @@ export const completeSharedCommentFileSharedPublicationsPublicationIdCommentsFil
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedCommentFileRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedCommentFileRead>(
       getCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostUrl(
         publicationId,
@@ -3076,10 +3106,10 @@ export const completeSharedCommentFileSharedPublicationsPublicationIdCommentsFil
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadComplete),
       },
     );
@@ -3159,9 +3189,7 @@ export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFile
 export type CompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePostMutationVariables =
   { publicationId: string; data: BodyType<FileUploadComplete> };
 
-/**
- * @summary Complete Shared Comment File
- */
+/** @summary Complete Shared Comment File */
 export const useCompleteSharedCommentFileSharedPublicationsPublicationIdCommentsFilesCompletePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3308,9 +3336,7 @@ export type UploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesP
     data: BodyType<BodyUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost>;
   };
 
-/**
- * @summary Upload Shared Comment File
- */
+/** @summary Upload Shared Comment File */
 export const useUploadSharedCommentFileSharedPublicationsPublicationIdCommentsFilesPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3443,9 +3469,7 @@ export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFiles
 export type DiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
   { publicationId: string; fileId: string };
 
-/**
- * @summary Discard Shared Comment File
- */
+/** @summary Discard Shared Comment File */
 export const useDiscardSharedCommentFileSharedPublicationsPublicationIdCommentsFilesFileIdDelete =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3626,6 +3650,7 @@ export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsComme
 export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -3674,6 +3699,7 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -3720,6 +3746,7 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -3750,10 +3777,7 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Shared Comment File Content
- */
-
+/** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<

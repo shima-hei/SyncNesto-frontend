@@ -1,8 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { memo, useRef } from "react";
 
-import type { MilestoneRead, TaskRead } from "@/lib/api/generated/model";
+import type {
+  CalendarEventRead,
+  MilestoneRead,
+  TaskRead,
+} from "@/lib/api/generated/model";
+import { toCalendarDateInput } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
 import {
@@ -11,7 +16,9 @@ import {
   type GanttGridStyle,
   getClientDate,
   getDateCells,
-  toDateInputValue,
+  getGanttPeriodHeaders,
+  getInclusiveDays,
+  getTimelineWidth,
 } from "../../lib/gantt-timeline";
 import {
   getDraggedUnscheduledTaskId,
@@ -19,11 +26,11 @@ import {
 } from "../../lib/task-gantt-dnd";
 import {
   DropDateHighlight,
-  GanttMilestoneHeaderMarkers,
   GanttMilestoneLines,
   TodayLine,
   WeekendBands,
 } from "./gantt-timeline-overlays";
+import { GanttCalendarBand, type CalendarEditorTarget } from "./gantt-calendar";
 
 export function GanttUnscheduledDropLane({
   tasks,
@@ -49,7 +56,7 @@ export function GanttUnscheduledDropLane({
   return (
     <div className="grid border-b bg-muted/10" style={gridStyle}>
       <div className="sticky left-0 z-10 border-r bg-muted/10 px-3 py-2 text-xs text-muted-foreground">
-        未配置タスクをドロップ
+        未日程タスクをドロップ
       </div>
       <GanttDroppableTimeline
         className={cn("py-3", isDragging && "bg-primary/5")}
@@ -114,7 +121,7 @@ export function GanttDroppableTimeline({
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
         onDropDateHover?.(
-          toDateInputValue(
+          toCalendarDateInput(
             getClientDate(event.clientX, range, timelineRef.current) ??
               range.start,
           ),
@@ -156,10 +163,12 @@ export function GanttDroppableTimeline({
   );
 }
 
-export function GanttTimelineHeader({
+export const GanttTimelineHeader = memo(function GanttTimelineHeader({
   range,
   displayUnit,
   milestones,
+  events,
+  onCalendarEdit,
   highlightedDropDate,
   canUpdate,
   onMilestoneSelect,
@@ -167,75 +176,94 @@ export function GanttTimelineHeader({
   range: DateRange;
   displayUnit: GanttDisplayUnit;
   milestones: MilestoneRead[];
+  events?: CalendarEventRead[];
+  onCalendarEdit?: (target: CalendarEditorTarget) => void;
   highlightedDropDate: string | null;
   canUpdate: boolean;
   onMilestoneSelect: (milestone: MilestoneRead) => void;
 }) {
-  if (displayUnit !== "day") {
-    return (
-      <div
-        className="relative grid py-5"
-        style={{
-          gridTemplateColumns: `repeat(${range.labels.length}, minmax(0, 1fr))`,
-        }}
-      >
-        <DropDateHighlight date={highlightedDropDate} range={range} />
-        <GanttMilestoneHeaderMarkers
-          milestones={milestones}
-          range={range}
-          canUpdate={canUpdate}
-          onSelect={onMilestoneSelect}
-        />
-        {range.labels.map((label) => (
-          <span key={label} className="relative">
-            {label}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  const dates = getDateCells(range);
+  const dayCount = getInclusiveDays(range);
+  const showDays =
+    displayUnit === "day" ||
+    (displayUnit === "week" &&
+      getTimelineWidth(range, displayUnit) / dayCount >= 20);
+  const dates = showDays ? getDateCells(range) : [];
+  const periods = getGanttPeriodHeaders(
+    range,
+    displayUnit === "day" ? "month" : displayUnit,
+  );
 
   return (
-    <div className="relative py-2">
+    <div className="relative">
       <DropDateHighlight date={highlightedDropDate} range={range} />
-      <GanttMilestoneHeaderMarkers
-        milestones={milestones}
-        range={range}
-        canUpdate={canUpdate}
-        onSelect={onMilestoneSelect}
-      />
       <div
         className="grid text-center"
         style={{
-          gridTemplateColumns: `repeat(${dates.length}, minmax(28px, 1fr))`,
+          gridTemplateColumns: showDays
+            ? `repeat(${dayCount}, minmax(0, 1fr))`
+            : periods.map(({ days }) => `minmax(0, ${days}fr)`).join(" "),
         }}
       >
-        {dates.map((date) => (
+        {periods.map((period) => (
           <div
-            key={`month-${date.key}`}
-            className={cn(
-              "min-w-0 border-l border-border/60 px-1 pb-1 text-[11px]",
-              date.isMonthStart && "font-medium text-foreground",
-            )}
+            key={period.key}
+            style={showDays ? { gridColumn: `span ${period.days}` } : undefined}
+            className="min-w-0 truncate border-l border-border/60 px-1.5 text-left text-[11px] font-medium leading-4 text-foreground"
+            title={period.label}
           >
-            {date.showMonthLabel ? `${date.date.getMonth() + 1}月` : ""}
-          </div>
-        ))}
-        {dates.map((date) => (
-          <div
-            key={`day-${date.key}`}
-            className={cn(
-              "min-w-0 border-l border-border/60 px-1 pt-1 text-xs",
-              date.isWeekend && "bg-muted/60",
-              date.isToday && "font-semibold text-foreground",
-            )}
-          >
-            {date.date.getDate()}
+            {period.label}
           </div>
         ))}
       </div>
+      <GanttCalendarBand
+        events={events ?? []}
+        milestones={milestones}
+        range={range}
+        displayUnit={displayUnit}
+        onEdit={onCalendarEdit}
+        onMilestoneSelect={canUpdate ? onMilestoneSelect : undefined}
+      />
+      {showDays && (
+        <div
+          className="grid border-t text-center"
+          style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))` }}
+        >
+          {dates.map((date) => {
+            const className = cn(
+              "min-w-0 border-l border-border/60 text-[11px] leading-3 tabular-nums",
+              date.isWeekend && "bg-foreground/5",
+              date.isToday && "bg-primary/10 font-semibold text-primary",
+            );
+            const label = (
+              <time
+                dateTime={date.key}
+                aria-label={date.isToday ? `今日 ${date.key}` : date.key}
+              >
+                {date.date.getUTCDate()}
+                <span className="block text-[10px]">
+                  {"日月火水木金土"[date.date.getUTCDay()]}
+                </span>
+              </time>
+            );
+            return onCalendarEdit ? (
+              <button
+                key={date.key}
+                type="button"
+                tabIndex={-1}
+                className={cn(className, "hover:bg-accent")}
+                title={`${date.key}の予定を追加`}
+                onClick={() => onCalendarEdit({ date: date.key })}
+              >
+                {label}
+              </button>
+            ) : (
+              <span key={date.key} title={date.key} className={className}>
+                {label}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
-}
+});

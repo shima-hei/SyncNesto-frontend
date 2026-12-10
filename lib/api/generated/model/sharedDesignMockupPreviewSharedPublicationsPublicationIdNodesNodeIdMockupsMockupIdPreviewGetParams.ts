@@ -7,8 +7,6 @@
 
 export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams =
   {
-    /**
-     * @pattern ^[a-f0-9]{64}$
-     */
+    /** @pattern ^[a-f0-9]{64}$ */
     revision: string;
   };

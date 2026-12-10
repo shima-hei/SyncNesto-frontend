@@ -7,8 +7,11 @@ import {
   UserSelect,
 } from "@/components/shared/forms/user-select";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { useProjectMemberUsers } from "@/features/projects";
+
+import { TaskAssignee } from "../shared/task-assignee";
+import { TaskFieldError } from "./task-form-fields";
 
 type TaskUserSelectFieldProps = {
   projectId: number;
@@ -16,6 +19,9 @@ type TaskUserSelectFieldProps = {
   value: string;
   placeholder?: string;
   showLabel?: boolean;
+  assigneeDisplay?: boolean;
+  retainedUser?: SelectableUser;
+  loadUsersOnOpen?: boolean;
   disabled?: boolean;
   error?: string;
   onChange: (value: string) => void;
@@ -27,6 +33,9 @@ export function TaskUserSelectField({
   value,
   placeholder,
   showLabel = true,
+  assigneeDisplay = false,
+  retainedUser,
+  loadUsersOnOpen = false,
   disabled = false,
   error,
   onChange,
@@ -35,15 +44,19 @@ export function TaskUserSelectField({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<SelectableUser | null>(null);
-  const { users, isLoading } = useProjectMemberUsers(projectId, {
-    q: search.trim() || undefined,
-    limit: 20,
-  });
-  const selectedValue = getSelectedValue({
-    value,
-    users,
-    selectedUser,
-  });
+  const userId = Number(value);
+  const pickedUser = selectedUser?.id === userId ? selectedUser : undefined;
+  const existingUser = retainedUser?.id === userId ? retainedUser : undefined;
+  const { users, isLoading } = useProjectMemberUsers(
+    projectId,
+    { q: search.trim() || undefined, limit: 20 },
+    !loadUsersOnOpen ||
+      open ||
+      (Boolean(value) && !pickedUser && !existingUser),
+  );
+  const resolvedUser =
+    pickedUser ?? users.find((user) => user.id === userId) ?? existingUser;
+  const selectedValue = resolvedUser ?? getFallbackSelectedUser(value);
 
   const handleSelect = (user: SelectableUser) => {
     setSelectedUser(user);
@@ -63,8 +76,20 @@ export function TaskUserSelectField({
         <div className="min-w-0 flex-1">
           <UserSelect
             triggerId={triggerId}
+            triggerInvalid={Boolean(error)}
+            triggerDescriptionId={error ? `${triggerId}-error` : undefined}
             users={users}
             selectedUser={selectedValue}
+            renderTriggerUser={
+              assigneeDisplay
+                ? () => (
+                    <TaskAssignee
+                      user={resolvedUser}
+                      userId={value ? Number(value) : null}
+                    />
+                  )
+                : undefined
+            }
             open={open}
             search={search}
             isLoading={isLoading}
@@ -85,7 +110,7 @@ export function TaskUserSelectField({
           解除
         </Button>
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      <TaskFieldError id={triggerId} error={error} />
     </Field>
   );
 }
@@ -99,32 +124,9 @@ const getFallbackSelectedUser = (value: string): SelectableUser | null => {
 
   return {
     id: userId,
-    name: `ユーザーID: ${userId}`,
+    name: "ユーザー情報なし",
     email: "ユーザー情報未取得",
     user_type: "internal",
     is_active: true,
   };
-};
-
-const getSelectedValue = ({
-  value,
-  users,
-  selectedUser,
-}: {
-  value: string;
-  users: SelectableUser[];
-  selectedUser: SelectableUser | null;
-}) => {
-  if (!value) {
-    return null;
-  }
-
-  if (selectedUser?.id === Number(value)) {
-    return selectedUser;
-  }
-
-  return (
-    users.find((user) => String(user.id) === value) ??
-    getFallbackSelectedUser(value)
-  );
 };

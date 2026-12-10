@@ -1,20 +1,31 @@
 "use client";
 
+import { useRef } from "react";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
+import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Sheet,
-  SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { getTaskStatusLabel } from "../../constants/task-options";
 import { getConflictFields } from "@/lib/api/conflict";
+import type {
+  ProjectEstimateStandard,
+  TaskRead,
+} from "@/lib/api/generated/model";
 import { useReadTaskTasksTaskIdGet } from "@/lib/api/generated/tasks/tasks";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import {
+  ganttEffortLabel,
+  ganttEffortText,
+  type GanttEffortUnit,
+} from "../../lib/gantt-display";
 import {
   getTaskPlanningValues,
   mergePlanningValues,
@@ -28,10 +39,17 @@ import {
 export function TaskPlanningWorkspace({
   planning,
   canUpdate,
+  effortUnit,
+  estimateStandard,
+  onOpenEstimate,
 }: {
   planning: TaskPlanningController;
   canUpdate: boolean;
+  effortUnit: GanttEffortUnit;
+  estimateStandard?: ProjectEstimateStandard["method"];
+  onOpenEstimate: (task: TaskRead) => void;
 }) {
+  const focusFallback = useRef<HTMLDivElement>(null);
   const selected = planning.editorTask;
   const { getTaskUserLabel } = useTaskUserMap(planning.projectId);
   const query = useReadTaskTasksTaskIdGet(selected?.id ?? 0, {
@@ -40,8 +58,23 @@ export function TaskPlanningWorkspace({
   const selectedTask =
     query.data?.project_id === selected?.project_id ? query.data : selected;
   const comparison = planning.comparison;
+  const editableEstimate =
+    estimateStandard === "simple" && selectedTask?.estimated_basis === "own";
   return (
     <>
+      <div
+        ref={focusFallback}
+        tabIndex={-1}
+        aria-label="計画の保存状況"
+        role="status"
+        className="sr-only"
+      >
+        {planning.lastSaved ? (
+          <span key={planning.lastSaved.revision}>
+            「{planning.lastSaved.task.title}」の計画を保存しました。
+          </span>
+        ) : null}
+      </div>
       <DraftRestoreDialog
         open={Boolean(planning.pendingDraft)}
         updatedAt={planning.pendingDraft?.updatedAt}
@@ -57,17 +90,14 @@ export function TaskPlanningWorkspace({
         </Alert>
       ) : null}
       {Object.keys(planning.rows).length ? (
-        <section
-          className="flex flex-col gap-2 rounded-lg border p-3"
+        <details
+          className="rounded-lg border px-3 py-1.5"
           aria-label="編集中の計画"
         >
-          <h2 className="text-sm font-medium">
+          <summary className="cursor-pointer text-sm font-medium">
             編集中の計画 {Object.keys(planning.rows).length}件
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            ドラッグも未保存の編集です。各行で保存してください。絞り込み外・未配置の行もここから開けます。
-          </p>
-          <ul className="flex flex-wrap gap-2">
+          </summary>
+          <ul className="mt-2 flex flex-wrap gap-2">
             {Object.values(planning.rows).map((row) => (
               <li key={row.baseline.id}>
                 <Button
@@ -75,7 +105,9 @@ export function TaskPlanningWorkspace({
                   variant="outline"
                   size="sm"
                   className="h-auto max-w-full whitespace-normal text-left"
-                  onClick={() => planning.openEditor(row.baseline)}
+                  onClick={(event) =>
+                    planning.openEditor(row.baseline, event.currentTarget)
+                  }
                 >
                   {row.baseline.title} ·{" "}
                   {row.status === "pending"
@@ -89,7 +121,7 @@ export function TaskPlanningWorkspace({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ) : null}
       <Sheet
         open={Boolean(selected)}
@@ -97,15 +129,24 @@ export function TaskPlanningWorkspace({
           if (!open) planning.closeEditor();
         }}
       >
-        <SheetContent className="overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
+        <InspectorSheetContent
+          preference="task-planning"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (!planning.restoreEditorFocus())
+              focusFallback.current?.focus({ preventScroll: true });
+          }}
+        >
+          <SheetHeader className="border-b pe-14">
             <SheetTitle>{selectedTask?.title ?? "計画を編集"}</SheetTitle>
             <SheetDescription>
-              担当・予定日・見積入力だけを更新します。実績・状態・工数の根拠は変わりません。
+              {selectedTask?.has_children
+                ? "親タスク自身の担当・進捗・予定日・見積を保存します。"
+                : "担当・進捗・予定日・見積を行単位で保存します。"}
             </SheetDescription>
           </SheetHeader>
           {selectedTask ? (
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
               {query.isError ? (
                 <p className="text-sm text-destructive">
                   最新情報を取得できません。保存には取得済みの版を使い、競合時は比較します。
@@ -113,7 +154,29 @@ export function TaskPlanningWorkspace({
               ) : null}
               {canUpdate ? (
                 <>
-                  <TaskPlanningFields task={selectedTask} planning={planning} />
+                  <TaskPlanningFields
+                    task={selectedTask}
+                    planning={planning}
+                    effortUnit={effortUnit}
+                    editableEstimate={editableEstimate}
+                  />
+                  {!editableEstimate && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={() => onOpenEstimate(selectedTask)}
+                    >
+                      このタスクの工数見積
+                    </Button>
+                  )}
+                  <p role="status" className="text-sm empty:sr-only">
+                    {planning.lastSaved?.task.id === selectedTask.id &&
+                    !planning.rows[selectedTask.id]
+                      ? "この行の計画を保存しました。"
+                      : null}
+                  </p>
                   <TaskPlanningActions
                     task={selectedTask}
                     planning={planning}
@@ -124,7 +187,7 @@ export function TaskPlanningWorkspace({
               )}
             </div>
           ) : null}
-        </SheetContent>
+        </InspectorSheetContent>
       </Sheet>
       {comparison ? (
         <ConflictResolutionDialog
@@ -140,10 +203,16 @@ export function TaskPlanningWorkspace({
             comparison.current,
           )}
           currentValues={getTaskPlanningValues(comparison.current)}
-          fieldLabels={PLANNING_LABELS}
+          fieldLabels={{
+            ...PLANNING_LABELS,
+            estimatedMinutes: `見積工数（${ganttEffortLabel(effortUnit)}）`,
+          }}
           valueFormatters={{
+            status: (value) => getTaskStatusLabel(String(value ?? "")),
             assigneeId: (value) =>
               getTaskUserLabel(value ? Number(value) : null),
+            estimatedMinutes: (value) =>
+              ganttEffortText(String(value ?? ""), effortUnit) || "未設定",
           }}
           title="計画の入力と現在値を比較"
           description="元の値・自分の入力・現在値を確認してください。選択後も自動送信せず、行の保存で確定します。"

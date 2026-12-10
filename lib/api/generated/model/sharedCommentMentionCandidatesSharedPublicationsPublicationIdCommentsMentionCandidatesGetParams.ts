@@ -7,8 +7,6 @@
 
 export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams =
   {
-    /**
-     * @maxLength 255
-     */
+    /** @maxLength 255 */
     q?: string;
   };

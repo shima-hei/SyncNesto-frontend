@@ -21,8 +21,6 @@ export interface SharedRequirementFormalApprovalRead {
   created_at: string;
   expires_at: string;
   responded: boolean;
-  public_project_name?: string | null;
-  captured_at?: string | null;
   note: string | null;
   version: number;
   can_decide: boolean;

@@ -3771,7 +3771,6 @@ export const getListRequirementsProjectsProjectIdRequirementsGetUrl = (
  *     page_size: 1ページあたりの取得件数。
  *     document_id: 絞り込み対象の要件定義書ID。
  *     section_id: 絞り込み対象の要件定義セクションID。
- *     unclassified: 章に属さない要件に絞り込む。
  *     q: 検索キーワード。
  *     status: 絞り込み対象のステータス。
  *     requirement_type: 絞り込み対象の要件種別。
@@ -4122,6 +4121,10 @@ export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocume
 export type ReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
 export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
   TData = Awaited<
     ReturnType<
@@ -4166,6 +4169,10 @@ export function useReadRequirementItemCountsProjectsProjectIdRequirementDocument
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
 export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
   TData = Awaited<
     ReturnType<
@@ -4210,6 +4217,10 @@ export function useReadRequirementItemCountsProjectsProjectIdRequirementDocument
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 定義書の章別・未分類の要件件数を取得する。
+ * @summary Read Requirement Item Counts
+ */
 export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
   TData = Awaited<
     ReturnType<
@@ -4239,9 +4250,9 @@ export function useReadRequirementItemCountsProjectsProjectIdRequirementDocument
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 定義書の章別・未分類の要件件数を取得する。
  * @summary Read Requirement Item Counts
  */
-
 export function useReadRequirementItemCountsProjectsProjectIdRequirementDocumentsDocumentIdItemCountsGet<
   TData = Awaited<
     ReturnType<
@@ -5638,7 +5649,6 @@ export const getListOpenIssuesProjectsProjectIdOpenIssuesGetUrl = (
  *     document_id: 絞り込み対象の要件定義書ID。
  *     q: 検索キーワード。
  *     status: 絞り込み対象のステータス。
- *     resolved: 解決済みかどうかで絞り込む。
  *     assignee_id: 絞り込み対象の担当者ID。
  *     due_date_from: 期限の開始日。
  *     due_date_to: 期限の終了日。

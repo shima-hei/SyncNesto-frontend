@@ -30,6 +30,8 @@ function load(file) {
   return loaded.exports;
 }
 const clipboard = load("features/test-designs/lib/clipboard.ts");
+const tabularText = load("lib/tables/tabular-text.ts");
+const { parseTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
 const sheets = load("features/test-designs/lib/sheets.ts");
 const matrix = load("features/test-designs/lib/matrix.ts");
@@ -516,4 +518,33 @@ test("生成上限まで登録済みでも再生成は重複しない", () => {
   domain.generatePatterns(d);
   assert.equal(d.patterns.length, 10000);
   assert.equal(d.values.length, 10000);
+});
+test("タスクの一括登録はCSVの引用・改行、行番号、行数制限を維持する", () => {
+  const input =
+    '\uFEFFタスク名,説明\r\n"タスク, A","一行目\r\n二行目"\r\nタスクB,';
+  assert.deepEqual(parseTaskBatch(input, ","), [
+    { line: 2, title: "タスク, A", description: "一行目\r\n二行目" },
+    { line: 4, title: "タスクB", description: "" },
+  ]);
+  assert.throws(
+    () => parseTaskBatch("タスク名\n" + "追加\n".repeat(21), "\t"),
+    /20行/,
+  );
+  assert.throws(
+    () => parseTaskBatch("タスク名\nタスク\t追加情報", "\t"),
+    /2行目/,
+  );
+});
+
+test("一覧のTSVは式風の文字列をテキストにし、負数の工数は数値のまま扱う", () => {
+  const serialized = tabularText.toSpreadsheetTsv([
+    ["値", "工数"],
+    ["  ＝TEST", -5],
+    ["一行目\t二行目", 0],
+  ]);
+  assert.deepEqual(clipboard.parseTsv(serialized), [
+    ["値", "工数"],
+    ["'  ＝TEST", "-5"],
+    ["一行目\t二行目", "0"],
+  ]);
 });

@@ -139,6 +139,10 @@ export type ReadHomeRequirementWorkHomeRequirementWorkGetQueryResult =
 export type ReadHomeRequirementWorkHomeRequirementWorkGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
+ * @summary Read Home Requirement Work
+ */
 export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   TData = Awaited<
     ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
@@ -174,6 +178,10 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
+ * @summary Read Home Requirement Work
+ */
 export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   TData = Awaited<
     ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
@@ -209,6 +217,10 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
+ * @summary Read Home Requirement Work
+ */
 export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   TData = Awaited<
     ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
@@ -233,9 +245,9 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
  * @summary Read Home Requirement Work
  */
-
 export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   TData = Awaited<
     ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>
@@ -350,6 +362,10 @@ export type ReadHomeTasksHomeTasksGetQueryResult = NonNullable<
 export type ReadHomeTasksHomeTasksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 参加案件内の本人の未完了タスクと件数を返す。
+ * @summary Read Home Tasks
+ */
 export function useReadHomeTasksHomeTasksGet<
   TData = Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -377,6 +393,10 @@ export function useReadHomeTasksHomeTasksGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件内の本人の未完了タスクと件数を返す。
+ * @summary Read Home Tasks
+ */
 export function useReadHomeTasksHomeTasksGet<
   TData = Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -404,6 +424,10 @@ export function useReadHomeTasksHomeTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件内の本人の未完了タスクと件数を返す。
+ * @summary Read Home Tasks
+ */
 export function useReadHomeTasksHomeTasksGet<
   TData = Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -424,9 +448,9 @@ export function useReadHomeTasksHomeTasksGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 参加案件内の本人の未完了タスクと件数を返す。
  * @summary Read Home Tasks
  */
-
 export function useReadHomeTasksHomeTasksGet<
   TData = Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -540,6 +564,10 @@ export type ReadHomeProjectsHomeProjectsGetQueryResult = NonNullable<
 export type ReadHomeProjectsHomeProjectsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 参加案件の総数と権限のあるタスク集計を返す。
+ * @summary Read Home Projects
+ */
 export function useReadHomeProjectsHomeProjectsGet<
   TData = Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -567,6 +595,10 @@ export function useReadHomeProjectsHomeProjectsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件の総数と権限のあるタスク集計を返す。
+ * @summary Read Home Projects
+ */
 export function useReadHomeProjectsHomeProjectsGet<
   TData = Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -594,6 +626,10 @@ export function useReadHomeProjectsHomeProjectsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参加案件の総数と権限のあるタスク集計を返す。
+ * @summary Read Home Projects
+ */
 export function useReadHomeProjectsHomeProjectsGet<
   TData = Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -614,9 +650,9 @@ export function useReadHomeProjectsHomeProjectsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 参加案件の総数と権限のあるタスク集計を返す。
  * @summary Read Home Projects
  */
-
 export function useReadHomeProjectsHomeProjectsGet<
   TData = Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,

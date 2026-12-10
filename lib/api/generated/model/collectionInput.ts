@@ -8,7 +8,7 @@ import type { CollectionInputConfiguration } from "./collectionInputConfiguratio
 import type { CollectionInputKind } from "./collectionInputKind";
 
 /**
- * グループ・仕様セット・DBモデル・利用者区分の設定。
+ * グループ・仕様セット・DBモデルの設定。
  */
 export interface CollectionInput {
   kind: CollectionInputKind;

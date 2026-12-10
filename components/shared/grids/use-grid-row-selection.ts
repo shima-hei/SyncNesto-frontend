@@ -6,10 +6,12 @@ export function useGridRowSelection<Row>({
   rows,
   scope,
   onSelectRows,
+  persisted,
 }: {
   rows: readonly Row[];
   scope: string;
   onSelectRows?: () => void;
+  persisted?: { ids: readonly Row[]; onChange: (ids: Row[]) => void };
 }) {
   const [selection, setSelection] = useState<{
     scope: string;
@@ -17,16 +19,20 @@ export function useGridRowSelection<Row>({
     anchor?: Row;
   }>();
   const checked =
-    selection?.scope === scope ? selection.checked : new Set<Row>();
+    selection?.scope === scope ? selection.checked : new Set(persisted?.ids);
   const anchor = selection?.scope === scope ? selection.anchor : undefined;
   const selected = rows.filter((id) => checked.has(id));
   const hasAll = rows.length > 0 && selected.length === rows.length;
+  function setChecked(next: Set<Row>, anchor?: Row) {
+    setSelection({ scope, checked: next, anchor });
+    persisted?.onChange([...next]);
+  }
   function clear() {
-    setSelection(undefined);
+    setChecked(new Set());
   }
   function selectAll(value: boolean) {
     if (value) onSelectRows?.();
-    setSelection({ scope, checked: value ? new Set(rows) : new Set() });
+    setChecked(value ? new Set(rows) : new Set());
   }
   function toggle(id: Row, value: boolean, extend: boolean) {
     const index = rows.indexOf(id);
@@ -44,18 +50,11 @@ export function useGridRowSelection<Row>({
       value ? next.add(target) : next.delete(target),
     );
     if (next.size) onSelectRows?.();
-    setSelection({
-      scope,
-      checked: next,
-      anchor: extend && anchorIndex >= 0 ? anchor : id,
-    });
+    setChecked(next, extend && anchorIndex >= 0 ? anchor : id);
   }
   function restore(ids: readonly Row[]) {
     const visible = new Set(rows);
-    setSelection({
-      scope,
-      checked: new Set(ids.filter((id) => visible.has(id))),
-    });
+    setChecked(new Set(ids.filter((id) => visible.has(id))));
   }
   return { checked, selected, hasAll, clear, selectAll, toggle, restore };
 }

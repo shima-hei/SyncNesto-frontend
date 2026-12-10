@@ -8,9 +8,7 @@ import type { SharedApprovalRequestsSharedPublicationsApprovalRequestsGetStatus 
 
 export type SharedApprovalRequestsSharedPublicationsApprovalRequestsGetParams =
   {
-    /**
-     * @maxLength 200
-     */
+    /** @maxLength 200 */
     q?: string;
     status?: SharedApprovalRequestsSharedPublicationsApprovalRequestsGetStatus;
     publication_id?: string | null;

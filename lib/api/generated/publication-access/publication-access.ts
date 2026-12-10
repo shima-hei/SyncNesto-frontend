@@ -56,6 +56,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -202,6 +232,10 @@ export type PublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsR
 export type PublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
+ * @summary Publication Recipient Candidates
+ */
 export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -248,6 +282,10 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
+ * @summary Publication Recipient Candidates
+ */
 export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -292,6 +330,10 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
+ * @summary Publication Recipient Candidates
+ */
 export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -321,9 +363,9 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
  * @summary Publication Recipient Candidates
  */
-
 export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -383,27 +425,6 @@ export const publishArtifactPublicationProjectsProjectIdArtifactPublicationsPubl
     publicationPublish: PublicationPublish,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getPublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPostUrl(
         projectId,
@@ -412,10 +433,10 @@ export const publishArtifactPublicationProjectsProjectIdArtifactPublicationsPubl
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(publicationPublish),
       },
     );
@@ -501,6 +522,7 @@ export type PublishArtifactPublicationProjectsProjectIdArtifactPublicationsPubli
   };
 
 /**
+ * 全文と相手を確認した固定版を初めて公開する。
  * @summary Publish Artifact Publication
  */
 export const usePublishArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdPublishPost =
@@ -552,27 +574,6 @@ export const withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPub
     publicationRevoke: PublicationRevoke,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPostUrl(
         projectId,
@@ -581,10 +582,10 @@ export const withdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPub
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(publicationRevoke),
       },
     );
@@ -670,6 +671,7 @@ export type WithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPubl
   };
 
 /**
+ * 公開全体を停止し、同じ版を再公開しない。
  * @summary Withdraw Artifact Publication
  */
 export const useWithdrawArtifactPublicationProjectsProjectIdArtifactPublicationsPublicationIdWithdrawPost =
@@ -844,6 +846,10 @@ export type PublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdG
 export type PublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全構成を読める内部本人に許可履歴を返す。
+ * @summary Publication Grants
+ */
 export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -891,6 +897,10 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全構成を読める内部本人に許可履歴を返す。
+ * @summary Publication Grants
+ */
 export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -936,6 +946,10 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全構成を読める内部本人に許可履歴を返す。
+ * @summary Publication Grants
+ */
 export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -966,9 +980,9 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全構成を読める内部本人に許可履歴を返す。
  * @summary Publication Grants
  */
-
 export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -1030,27 +1044,6 @@ export const addPublicationGrantsProjectsProjectIdArtifactPublicationsPublicatio
     publicationPublish: PublicationPublish,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getAddPublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsPostUrl(
         projectId,
@@ -1059,10 +1052,10 @@ export const addPublicationGrantsProjectsProjectIdArtifactPublicationsPublicatio
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(publicationPublish),
       },
     );
@@ -1148,6 +1141,7 @@ export type AddPublicationGrantsProjectsProjectIdArtifactPublicationsPublication
   };
 
 /**
+ * 公開済み固定版へ本人別許可を明示的に追加する。
  * @summary Add Publication Grants
  */
 export const useAddPublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsPost =
@@ -1200,27 +1194,6 @@ export const revokePublicationGrantProjectsProjectIdArtifactPublicationsPublicat
     publicationRevoke: PublicationRevoke,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getRevokePublicationGrantProjectsProjectIdArtifactPublicationsPublicationIdGrantsGrantIdRevokePostUrl(
         projectId,
@@ -1230,10 +1203,10 @@ export const revokePublicationGrantProjectsProjectIdArtifactPublicationsPublicat
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(publicationRevoke),
       },
     );
@@ -1321,6 +1294,7 @@ export type RevokePublicationGrantProjectsProjectIdArtifactPublicationsPublicati
   };
 
 /**
+ * 他本人を変えず、指定許可だけを失効する。
  * @summary Revoke Publication Grant
  */
 export const useRevokePublicationGrantProjectsProjectIdArtifactPublicationsPublicationIdGrantsGrantIdRevokePost =
@@ -1495,6 +1469,10 @@ export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdE
 export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
 export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -1542,6 +1520,10 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
 export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -1587,6 +1569,10 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 公開と失効の業務証跡を返す。
+ * @summary Publication Events
+ */
 export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -1617,9 +1603,9 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 公開と失効の業務証跡を返す。
  * @summary Publication Events
  */
-
 export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -1793,6 +1779,10 @@ export type ProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetQue
 export type ProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 内部管理者に参加世代・状態だけを返す。
+ * @summary Project Guest Participations
+ */
 export function useProjectGuestParticipationsProjectsProjectIdGuestParticipationsGet<
   TData = Awaited<
     ReturnType<
@@ -1839,6 +1829,10 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 内部管理者に参加世代・状態だけを返す。
+ * @summary Project Guest Participations
+ */
 export function useProjectGuestParticipationsProjectsProjectIdGuestParticipationsGet<
   TData = Awaited<
     ReturnType<
@@ -1883,6 +1877,10 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 内部管理者に参加世代・状態だけを返す。
+ * @summary Project Guest Participations
+ */
 export function useProjectGuestParticipationsProjectsProjectIdGuestParticipationsGet<
   TData = Awaited<
     ReturnType<
@@ -1912,9 +1910,9 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 内部管理者に参加世代・状態だけを返す。
  * @summary Project Guest Participations
  */
-
 export function useProjectGuestParticipationsProjectsProjectIdGuestParticipationsGet<
   TData = Awaited<
     ReturnType<
@@ -1974,27 +1972,6 @@ export const revokeProjectGuestParticipationProjectsProjectIdGuestParticipations
     publicationRevoke: PublicationRevoke,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePostUrl(
         projectId,
@@ -2003,10 +1980,10 @@ export const revokeProjectGuestParticipationProjectsProjectIdGuestParticipations
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(publicationRevoke),
       },
     );
@@ -2092,6 +2069,7 @@ export type RevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsP
   };
 
 /**
+ * 参加世代と、その世代の全公開許可を失効する。
  * @summary Revoke Project Guest Participation
  */
 export const useRevokeProjectGuestParticipationProjectsProjectIdGuestParticipationsParticipationIdRevokePost =
@@ -2143,27 +2121,6 @@ export const updateGuestParticipationExpiryProjectsProjectIdGuestParticipationsP
     guestParticipationExpiry: GuestParticipationExpiry,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PublicationOperationResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PublicationOperationResult>(
       getUpdateGuestParticipationExpiryProjectsProjectIdGuestParticipationsParticipationIdExpiryPutUrl(
         projectId,
@@ -2172,10 +2129,10 @@ export const updateGuestParticipationExpiryProjectsProjectIdGuestParticipationsP
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(guestParticipationExpiry),
       },
     );
@@ -2261,6 +2218,7 @@ export type UpdateGuestParticipationExpiryProjectsProjectIdGuestParticipationsPa
   };
 
 /**
+ * 確認した版の参加期限を変更する。
  * @summary Update Guest Participation Expiry
  */
 export const useUpdateGuestParticipationExpiryProjectsProjectIdGuestParticipationsParticipationIdExpiryPut =
@@ -2435,6 +2393,10 @@ export type ListGuestParticipationGrantsProjectsProjectIdGuestParticipationsPart
 export type ListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在読める固定版の共有許可を参加者別に確認する。
+ * @summary List Guest Participation Grants
+ */
 export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -2482,6 +2444,10 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める固定版の共有許可を参加者別に確認する。
+ * @summary List Guest Participation Grants
+ */
 export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -2527,6 +2493,10 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める固定版の共有許可を参加者別に確認する。
+ * @summary List Guest Participation Grants
+ */
 export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -2557,9 +2527,9 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在読める固定版の共有許可を参加者別に確認する。
  * @summary List Guest Participation Grants
  */
-
 export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet<
   TData = Awaited<
     ReturnType<
@@ -2744,6 +2714,10 @@ export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsP
 export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
 export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
   TData = Awaited<
     ReturnType<
@@ -2791,6 +2765,10 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
 export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
   TData = Awaited<
     ReturnType<
@@ -2836,6 +2814,10 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
+ * @summary List Guest Participation Decisions
+ */
 export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
   TData = Awaited<
     ReturnType<
@@ -2866,9 +2848,9 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
  * @summary List Guest Participation Decisions
  */
-
 export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet<
   TData = Awaited<
     ReturnType<
@@ -3052,6 +3034,7 @@ export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicat
 export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -3099,6 +3082,7 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -3144,6 +3128,7 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -3173,10 +3158,7 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Publication Comment Mention Candidates
- */
-
+/** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -3237,27 +3219,6 @@ export const planPublicationCommentFileProjectsProjectIdArtifactPublicationsPubl
     fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FileUploadPlan> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FileUploadPlan>(
       getPlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPostUrl(
         projectId,
@@ -3266,10 +3227,10 @@ export const planPublicationCommentFileProjectsProjectIdArtifactPublicationsPubl
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadRequest),
       },
     );
@@ -3354,9 +3315,7 @@ export type PlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPubli
     data: BodyType<FileUploadRequest>;
   };
 
-/**
- * @summary Plan Publication Comment File
- */
+/** @summary Plan Publication Comment File */
 export const usePlanPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPlanPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3405,27 +3364,6 @@ export const completePublicationCommentFileProjectsProjectIdArtifactPublications
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedCommentFileRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedCommentFileRead>(
       getCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePostUrl(
         projectId,
@@ -3434,10 +3372,10 @@ export const completePublicationCommentFileProjectsProjectIdArtifactPublications
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadComplete),
       },
     );
@@ -3522,9 +3460,7 @@ export type CompletePublicationCommentFileProjectsProjectIdArtifactPublicationsP
     data: BodyType<FileUploadComplete>;
   };
 
-/**
- * @summary Complete Publication Comment File
- */
+/** @summary Complete Publication Comment File */
 export const useCompletePublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesCompletePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3675,9 +3611,7 @@ export type UploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPub
     data: BodyType<BodyUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost>;
   };
 
-/**
- * @summary Upload Publication Comment File
- */
+/** @summary Upload Publication Comment File */
 export const useUploadPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -3813,9 +3747,7 @@ export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPu
 export type DiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDeleteMutationVariables =
   { projectId: number; publicationId: string; fileId: string };
 
-/**
- * @summary Discard Publication Comment File
- */
+/** @summary Discard Publication Comment File */
 export const useDiscardPublicationCommentFileProjectsProjectIdArtifactPublicationsPublicationIdCommentsFilesFileIdDelete =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -4005,6 +3937,7 @@ export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPu
 export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -4054,6 +3987,7 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -4101,6 +4035,7 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -4132,10 +4067,7 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Publication Comment File Content
- */
-
+/** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
   TData = Awaited<
     ReturnType<
@@ -4324,6 +4256,10 @@ export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublic
 export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
 export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -4371,6 +4307,10 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
 export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -4416,6 +4356,10 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
+ * @summary Publication Shared Comments
+ */
 export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -4446,9 +4390,9 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 社内の固定版閲覧画面へ共有スレッドを表示する。
  * @summary Publication Shared Comments
  */
-
 export function usePublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -4510,27 +4454,6 @@ export const addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPub
     sharedPublicationCommentCreate: SharedPublicationCommentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedPublicationCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedPublicationCommentRead>(
       getAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPostUrl(
         projectId,
@@ -4539,10 +4462,10 @@ export const addPublicationSharedCommentProjectsProjectIdArtifactPublicationsPub
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(sharedPublicationCommentCreate),
       },
     );
@@ -4628,6 +4551,7 @@ export type AddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPubl
   };
 
 /**
+ * 社内担当者が明示的に選んだ本文を共有スレッドに投稿する。
  * @summary Add Publication Shared Comment
  */
 export const useAddPublicationSharedCommentProjectsProjectIdArtifactPublicationsPublicationIdCommentsPost =

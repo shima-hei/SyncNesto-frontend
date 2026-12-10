@@ -48,6 +48,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -182,6 +212,10 @@ export type ListSharedRequirementReviewsSharedPublicationsRequirementReviewsGetQ
 export type ListSharedRequirementReviewsSharedPublicationsRequirementReviewsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 有効な許可で本人に届いたレビューを一覧する。
+ * @summary List Shared Requirement Reviews
+ */
 export function useListSharedRequirementReviewsSharedPublicationsRequirementReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -227,6 +261,10 @@ export function useListSharedRequirementReviewsSharedPublicationsRequirementRevi
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な許可で本人に届いたレビューを一覧する。
+ * @summary List Shared Requirement Reviews
+ */
 export function useListSharedRequirementReviewsSharedPublicationsRequirementReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -270,6 +308,10 @@ export function useListSharedRequirementReviewsSharedPublicationsRequirementRevi
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な許可で本人に届いたレビューを一覧する。
+ * @summary List Shared Requirement Reviews
+ */
 export function useListSharedRequirementReviewsSharedPublicationsRequirementReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -298,9 +340,9 @@ export function useListSharedRequirementReviewsSharedPublicationsRequirementRevi
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 有効な許可で本人に届いたレビューを一覧する。
  * @summary List Shared Requirement Reviews
  */
-
 export function useListSharedRequirementReviewsSharedPublicationsRequirementReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -455,6 +497,10 @@ export type ReadSharedRequirementReviewSharedPublicationsPublicationIdRequiremen
 export type ReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の本人確認状況と固定対象を取得する。
+ * @summary Read Shared Requirement Review
+ */
 export function useReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -499,6 +545,10 @@ export function useReadSharedRequirementReviewSharedPublicationsPublicationIdReq
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の本人確認状況と固定対象を取得する。
+ * @summary Read Shared Requirement Review
+ */
 export function useReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -543,6 +593,10 @@ export function useReadSharedRequirementReviewSharedPublicationsPublicationIdReq
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の本人確認状況と固定対象を取得する。
+ * @summary Read Shared Requirement Review
+ */
 export function useReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -572,9 +626,9 @@ export function useReadSharedRequirementReviewSharedPublicationsPublicationIdReq
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の本人確認状況と固定対象を取得する。
  * @summary Read Shared Requirement Review
  */
-
 export function useReadSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -757,6 +811,10 @@ export type ReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequi
 export type ReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 指定された範囲の公開DTOと個別確認を取得する。
+ * @summary Read Shared Requirement Review Nodes
+ */
 export function useReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -804,6 +862,10 @@ export function useReadSharedRequirementReviewNodesSharedPublicationsPublication
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定された範囲の公開DTOと個別確認を取得する。
+ * @summary Read Shared Requirement Review Nodes
+ */
 export function useReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -849,6 +911,10 @@ export function useReadSharedRequirementReviewNodesSharedPublicationsPublication
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定された範囲の公開DTOと個別確認を取得する。
+ * @summary Read Shared Requirement Review Nodes
+ */
 export function useReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -879,9 +945,9 @@ export function useReadSharedRequirementReviewNodesSharedPublicationsPublication
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 指定された範囲の公開DTOと個別確認を取得する。
  * @summary Read Shared Requirement Review Nodes
  */
-
 export function useReadSharedRequirementReviewNodesSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -944,27 +1010,6 @@ export const confirmSharedRequirementReviewNodeSharedPublicationsPublicationIdRe
     requirementReviewConfirmationInput: RequirementReviewConfirmationInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedRequirementReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedRequirementReviewRead>(
       getConfirmSharedRequirementReviewNodeSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesNodeIdPutUrl(
         publicationId,
@@ -974,10 +1019,10 @@ export const confirmSharedRequirementReviewNodeSharedPublicationsPublicationIdRe
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewConfirmationInput),
       },
     );
@@ -1065,6 +1110,7 @@ export type ConfirmSharedRequirementReviewNodeSharedPublicationsPublicationIdReq
   };
 
 /**
+ * 公開要件を本人が確認または取消する。
  * @summary Confirm Shared Requirement Review Node
  */
 export const useConfirmSharedRequirementReviewNodeSharedPublicationsPublicationIdRequirementReviewsRequestIdNodesNodeIdPut =
@@ -1116,27 +1162,6 @@ export const submitSharedRequirementReviewSharedPublicationsPublicationIdRequire
     requirementReviewSubmitInput: RequirementReviewSubmitInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedRequirementReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedRequirementReviewRead>(
       getSubmitSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdSubmissionPostUrl(
         publicationId,
@@ -1145,10 +1170,10 @@ export const submitSharedRequirementReviewSharedPublicationsPublicationIdRequire
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewSubmitInput),
       },
     );
@@ -1234,6 +1259,7 @@ export type SubmitSharedRequirementReviewSharedPublicationsPublicationIdRequirem
   };
 
 /**
+ * 本人の結果を提出し、全担当の回答を集計する。
  * @summary Submit Shared Requirement Review
  */
 export const useSubmitSharedRequirementReviewSharedPublicationsPublicationIdRequirementReviewsRequestIdSubmissionPost =
@@ -1408,6 +1434,10 @@ export type ListSharedRequirementReviewThreadsSharedPublicationsPublicationIdReq
 export type ListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 指定箇所に本人が投稿した指摘を取得する。
+ * @summary List Shared Requirement Review Threads
+ */
 export function useListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGet<
   TData = Awaited<
     ReturnType<
@@ -1453,6 +1483,10 @@ export function useListSharedRequirementReviewThreadsSharedPublicationsPublicati
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定箇所に本人が投稿した指摘を取得する。
+ * @summary List Shared Requirement Review Threads
+ */
 export function useListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGet<
   TData = Awaited<
     ReturnType<
@@ -1498,6 +1532,10 @@ export function useListSharedRequirementReviewThreadsSharedPublicationsPublicati
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定箇所に本人が投稿した指摘を取得する。
+ * @summary List Shared Requirement Review Threads
+ */
 export function useListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGet<
   TData = Awaited<
     ReturnType<
@@ -1528,9 +1566,9 @@ export function useListSharedRequirementReviewThreadsSharedPublicationsPublicati
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 指定箇所に本人が投稿した指摘を取得する。
  * @summary List Shared Requirement Review Threads
  */
-
 export function useListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGet<
   TData = Awaited<
     ReturnType<
@@ -1592,27 +1630,6 @@ export const addSharedRequirementReviewThreadSharedPublicationsPublicationIdRequ
     requirementReviewThreadCreate: RequirementReviewThreadCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedRequirementReviewThread> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedRequirementReviewThread>(
       getAddSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsPostUrl(
         publicationId,
@@ -1621,10 +1638,10 @@ export const addSharedRequirementReviewThreadSharedPublicationsPublicationIdRequ
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewThreadCreate),
       },
     );
@@ -1710,6 +1727,7 @@ export type AddSharedRequirementReviewThreadSharedPublicationsPublicationIdRequi
   };
 
 /**
+ * 公開箇所へ本人のコメントまたは修正指摘を登録する。
  * @summary Add Shared Requirement Review Thread
  */
 export const useAddSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsPost =
@@ -1893,6 +1911,10 @@ export type ReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdReq
 export type ReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の指摘への返信をページ取得する。
+ * @summary Read Shared Requirement Review Replies
+ */
 export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGet<
   TData = Awaited<
     ReturnType<
@@ -1941,6 +1963,10 @@ export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicati
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の指摘への返信をページ取得する。
+ * @summary Read Shared Requirement Review Replies
+ */
 export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGet<
   TData = Awaited<
     ReturnType<
@@ -1987,6 +2013,10 @@ export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicati
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の指摘への返信をページ取得する。
+ * @summary Read Shared Requirement Review Replies
+ */
 export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGet<
   TData = Awaited<
     ReturnType<
@@ -2018,9 +2048,9 @@ export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicati
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の指摘への返信をページ取得する。
  * @summary Read Shared Requirement Review Replies
  */
-
 export function useReadSharedRequirementReviewRepliesSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdRepliesGet<
   TData = Awaited<
     ReturnType<
@@ -2085,27 +2115,6 @@ export const actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRe
     requirementReviewThreadActionInput: RequirementReviewThreadActionInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedRequirementReviewThread> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedRequirementReviewThread>(
       getActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPostUrl(
         publicationId,
@@ -2115,10 +2124,10 @@ export const actOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewThreadActionInput),
       },
     );
@@ -2206,6 +2215,7 @@ export type ActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdReq
   };
 
 /**
+ * 本人の指摘に返信・再確認を記録する。
  * @summary Act On Shared Requirement Review Thread
  */
 export const useActOnSharedRequirementReviewThreadSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsThreadIdActionsPost =
@@ -2357,6 +2367,10 @@ export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovals
 export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
 export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
   TData = Awaited<
     ReturnType<
@@ -2402,6 +2416,10 @@ export function useListSharedRequirementApprovalsSharedPublicationsRequirementAp
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
 export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
   TData = Awaited<
     ReturnType<
@@ -2445,6 +2463,10 @@ export function useListSharedRequirementApprovalsSharedPublicationsRequirementAp
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 有効な許可で本人に届いた正式承認を一覧する。
+ * @summary List Shared Requirement Approvals
+ */
 export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
   TData = Awaited<
     ReturnType<
@@ -2473,9 +2495,9 @@ export function useListSharedRequirementApprovalsSharedPublicationsRequirementAp
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 有効な許可で本人に届いた正式承認を一覧する。
  * @summary List Shared Requirement Approvals
  */
-
 export function useListSharedRequirementApprovalsSharedPublicationsRequirementApprovalsGet<
   TData = Awaited<
     ReturnType<
@@ -2630,6 +2652,10 @@ export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirem
 export type ReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
 export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -2674,6 +2700,10 @@ export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdR
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
 export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -2718,6 +2748,10 @@ export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdR
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
+ * @summary Read Shared Requirement Approval
+ */
 export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -2747,9 +2781,9 @@ export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdR
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の正式承認と現在閲覧できる承認済みの比較版を取得する。
  * @summary Read Shared Requirement Approval
  */
-
 export function useReadSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -2932,6 +2966,10 @@ export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublication
 export type ReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
 export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
   TData = Awaited<
     ReturnType<
@@ -2979,6 +3017,10 @@ export function useReadSharedRequirementApprovalComparisonSharedPublicationsPubl
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
 export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
   TData = Awaited<
     ReturnType<
@@ -3024,6 +3066,10 @@ export function useReadSharedRequirementApprovalComparisonSharedPublicationsPubl
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
+ * @summary Read Shared Requirement Approval Comparison
+ */
 export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
   TData = Awaited<
     ReturnType<
@@ -3054,9 +3100,9 @@ export function useReadSharedRequirementApprovalComparisonSharedPublicationsPubl
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 承認対象の公開版と本人が閲覧できる前回承認版の差分を返す。
  * @summary Read Shared Requirement Approval Comparison
  */
-
 export function useReadSharedRequirementApprovalComparisonSharedPublicationsPublicationIdRequirementApprovalsRequestIdComparisonGet<
   TData = Awaited<
     ReturnType<
@@ -3118,27 +3164,6 @@ export const decideSharedRequirementApprovalSharedPublicationsPublicationIdRequi
     sharedRequirementFormalApprovalDecision: SharedRequirementFormalApprovalDecision,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SharedRequirementFormalApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SharedRequirementFormalApprovalRead>(
       getDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPostUrl(
         publicationId,
@@ -3147,10 +3172,10 @@ export const decideSharedRequirementApprovalSharedPublicationsPublicationIdRequi
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(sharedRequirementFormalApprovalDecision),
       },
     );
@@ -3236,6 +3261,7 @@ export type DecideSharedRequirementApprovalSharedPublicationsPublicationIdRequir
   };
 
 /**
+ * 本人の承認・差し戻しを不変の文書全体に記録する。
  * @summary Decide Shared Requirement Approval
  */
 export const useDecideSharedRequirementApprovalSharedPublicationsPublicationIdRequirementApprovalsRequestIdDecisionPost =

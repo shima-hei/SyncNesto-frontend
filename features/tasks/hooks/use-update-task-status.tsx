@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TaskReturnReasonDialog } from "../components/shared/task-return-reason-dialog";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type { TaskRead } from "@/lib/api/generated/model";
+import { apiClient } from "@/lib/api/client";
 import {
   useMoveTaskBoardsBoardIdTasksTaskIdMovePost,
   useUpdateTaskTasksTaskIdPatch,
@@ -21,6 +22,14 @@ type TaskStatusUpdateOptions = {
   boardId?: number | null;
   sortOrder?: number;
   changeReason?: string;
+  placement?: TaskBoardPlacement;
+  onBegin?: () => void;
+  onCommitted?: (task: TaskRead) => void;
+};
+
+export type TaskBoardPlacement = {
+  anchorTaskId?: number;
+  afterAnchor?: boolean;
 };
 
 export function useUpdateTaskStatus(projectId: number) {
@@ -37,27 +46,29 @@ export function useUpdateTaskStatus(projectId: number) {
     [],
   );
   const queryClient = useQueryClient();
-  const handleSuccess = async (task: TaskRead) => {
-    setTaskDetailCache(queryClient, task.id, task);
-    await invalidateTaskProjectSurfaces(queryClient, projectId, {
-      includeBoard: true,
-    });
-    toast.success(TASK_MESSAGES.task.statusUpdateSuccess);
-  };
-  const handleError = () => {
-    toast.error(TASK_MESSAGES.task.statusUpdateError);
-  };
-  const updateTaskMutation = useUpdateTaskTasksTaskIdPatch({
-    mutation: {
-      onSuccess: handleSuccess,
-      onError: handleError,
-    },
-  });
-  const moveTaskMutation = useMoveTaskBoardsBoardIdTasksTaskIdMovePost({
-    mutation: {
-      onSuccess: handleSuccess,
-      onError: handleError,
-    },
+  const updateTaskMutation = useUpdateTaskTasksTaskIdPatch();
+  const moveTaskMutation = useMoveTaskBoardsBoardIdTasksTaskIdMovePost();
+  const placeTaskMutation = useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: number;
+      data: {
+        version: number;
+        status: string;
+        change_reason?: string;
+        anchor_task_id?: number;
+        after_anchor?: boolean;
+      };
+    }) =>
+      apiClient<TaskRead>(
+        `/projects/${projectId}/tasks/${id}/board-placement`,
+        {
+          method: "POST",
+          body: JSON.stringify(data),
+        },
+      ),
   });
 
   const updateTaskStatus = async (
@@ -75,32 +86,66 @@ export function useUpdateTaskStatus(projectId: number) {
       if (!reason) return task;
       changeReason = reason;
     }
-    if (options.boardId) {
-      return moveTaskMutation.mutateAsync({
-        boardId: options.boardId,
-        taskId: task.id,
-        data: {
-          status,
-          sort_order: options.sortOrder ?? task.sort_order ?? 0,
-          version: task.version,
-          ...(changeReason ? { change_reason: changeReason } : {}),
-        },
-      });
-    }
-
-    return updateTaskMutation.mutateAsync({
-      taskId: task.id,
-      data: {
+    options.onBegin?.();
+    let saved: TaskRead;
+    try {
+      const state = {
         version: task.version,
         status,
         ...(changeReason ? { change_reason: changeReason } : {}),
-        ...(status === "done" ? { progress_percent: 100 } : {}),
-      },
+      };
+      if (options.placement) {
+        saved = await placeTaskMutation.mutateAsync({
+          id: task.id,
+          data: {
+            ...state,
+            anchor_task_id: options.placement.anchorTaskId,
+            after_anchor: options.placement.afterAnchor,
+          },
+        });
+      } else if (options.boardId) {
+        saved = await moveTaskMutation.mutateAsync({
+          boardId: options.boardId,
+          taskId: task.id,
+          data: {
+            ...state,
+            sort_order: options.sortOrder ?? task.sort_order ?? 0,
+          },
+        });
+      } else {
+        saved = await updateTaskMutation.mutateAsync({
+          taskId: task.id,
+          data: {
+            ...state,
+            ...(status === "done" ? { progress_percent: 100 } : {}),
+          },
+        });
+      }
+    } catch (error) {
+      if (!options.onBegin) toast.error(TASK_MESSAGES.task.statusUpdateError);
+      throw error;
+    }
+    setTaskDetailCache(queryClient, saved.id, saved);
+    options.onCommitted?.(saved);
+    // 工程一覧は所属件数・予定期間・完了件数を集計する。
+    const phaseSummaryChanged =
+      (task.phase_id != null || saved.phase_id != null) &&
+      (task.phase_id !== saved.phase_id ||
+        task.start_date !== saved.start_date ||
+        task.due_date !== saved.due_date ||
+        (task.status === "done") !== (saved.status === "done"));
+    await invalidateTaskProjectSurfaces(queryClient, projectId, {
+      includeBoard: !options.onCommitted,
+      includePhaseList: !options.onCommitted || phaseSummaryChanged,
     });
+    if (!options.onCommitted)
+      toast.success(TASK_MESSAGES.task.statusUpdateSuccess);
+    return saved;
   };
 
   return {
     updateTaskStatus,
+    isAwaitingReason: Boolean(returnTask),
     returnDialog: returnTask ? (
       <TaskReturnReasonDialog
         title={returnTask.title}
@@ -119,6 +164,7 @@ export function useUpdateTaskStatus(projectId: number) {
     isPending:
       Boolean(returnTask) ||
       updateTaskMutation.isPending ||
-      moveTaskMutation.isPending,
+      moveTaskMutation.isPending ||
+      placeTaskMutation.isPending,
   };
 }

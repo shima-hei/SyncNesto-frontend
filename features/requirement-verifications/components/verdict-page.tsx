@@ -1,5 +1,6 @@
 "use client";
 
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -137,7 +138,8 @@ function VerdictHistory({
         .map((e) => (
           <section key={e.id} className="flex flex-col gap-1">
             <p className="font-medium">
-              {verdictLabels[e.event]} · {e.actor_name}
+              {verdictLabels[e.event]} ·{" "}
+              <UserDisplay name={e.actor_name} emptyLabel="操作者不明" />
             </p>
             <p className="text-sm text-muted-foreground">
               {formatDateTime(e.created_at)}
@@ -452,7 +454,11 @@ function VerdictBody({
             <div className="flex flex-col gap-3 py-3">
               {["description", "acceptance_criteria"].map((key) =>
                 label(subject[key]) ? (
-                  <MarkdownPreview key={key} value={label(subject[key])} />
+                  <MarkdownPreview
+                    liveLinks={false}
+                    key={key}
+                    value={label(subject[key])}
+                  />
                 ) : null,
               )}
             </div>
@@ -478,12 +484,19 @@ function VerdictBody({
                       </AlertDescription>
                     </Alert>
                   ) : null}
-                  <MarkdownPreview value={label(entry.reason)} />
+                  <MarkdownPreview
+                    liveLinks={false}
+                    value={label(entry.reason)}
+                  />
                   {label(entry.checked_content) ? (
-                    <MarkdownPreview value={label(entry.checked_content)} />
+                    <MarkdownPreview
+                      liveLinks={false}
+                      value={label(entry.checked_content)}
+                    />
                   ) : null}
                   {label(execution.actual_result ?? entry.actual_result) ? (
                     <MarkdownPreview
+                      liveLinks={false}
                       value={label(
                         execution.actual_result ?? entry.actual_result,
                       )}

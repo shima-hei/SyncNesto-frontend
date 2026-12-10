@@ -1,9 +1,10 @@
 import type { MilestoneRead, TaskRead } from "@/lib/api/generated/model";
+import { toCalendarDate, toCalendarDateInput } from "@/lib/format/date";
 
+// ガント内の Date は暦日の UTC 0時として保持する。
 export type DateRange = {
   start: Date;
   end: Date;
-  labels: string[];
 };
 
 export type GanttGridStyle = {
@@ -11,7 +12,7 @@ export type GanttGridStyle = {
 };
 
 export type GanttDisplayUnit = "day" | "week" | "month" | "quarter";
-export type GanttDragMode = "move" | "start" | "end";
+export type GanttDragMode = "draw" | "move" | "start" | "end";
 
 export type GanttDragState = {
   mode: GanttDragMode;
@@ -25,7 +26,6 @@ export const GANTT_TASK_COLUMN_WIDTH = 320;
 export const getDateRange = (
   tasks: TaskRead[],
   milestones: MilestoneRead[],
-  displayUnit: GanttDisplayUnit,
 ): DateRange | null => {
   const taskTimestamps = tasks
     .flatMap((task) => [
@@ -47,30 +47,41 @@ export const getDateRange = (
 
   const start = new Date(Math.min(...timestamps));
   const end = new Date(Math.max(...timestamps));
-  const labels = getDateLabels(start, end, displayUnit);
-
-  return { start, end, labels };
+  return { start, end };
 };
 
-export const getFallbackDateRange = (
-  displayUnit: GanttDisplayUnit,
+export const getGanttDisplayRange = (
+  observed: DateRange | null,
+  startDate: string,
+  endDate: string,
+  fallback: { startDate: string; endDate: string },
 ): DateRange => {
-  const start = getLocalToday();
-  const end = new Date(start);
-  const days = {
-    day: 30,
-    week: 84,
-    month: 180,
-    quarter: 365,
-  }[displayUnit];
-
-  end.setDate(start.getDate() + days);
-
-  return {
-    start,
-    end,
-    labels: getDateLabels(start, end, displayUnit),
+  const parse = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) &&
+      toCalendarDateInput(date) === value
+      ? date
+      : null;
   };
+  const fallbackStart = new Date(fallback.startDate);
+  const fallbackEnd = new Date(fallback.endDate);
+  const requestedStart = parse(startDate);
+  const requestedEnd = parse(endDate);
+  const span = fallbackEnd.getTime() - fallbackStart.getTime();
+  let start =
+    requestedStart ??
+    (observed && observed.start < fallbackStart
+      ? observed.start
+      : fallbackStart);
+  let end =
+    requestedEnd ??
+    (observed && observed.end > fallbackEnd ? observed.end : fallbackEnd);
+  if (requestedStart && !requestedEnd)
+    end = new Date(Math.max(end.getTime(), start.getTime() + span));
+  if (requestedEnd && !requestedStart)
+    start = new Date(Math.min(start.getTime(), end.getTime() - span));
+  return { start, end: end < start ? start : end };
 };
 
 export const getTimelineWidth = (
@@ -85,7 +96,7 @@ export const getTimelineWidth = (
     case "month":
       return Math.max(640, Math.ceil(days / 30) * 160);
     case "week":
-      return Math.max(640, Math.ceil(days / 7) * 120);
+      return Math.max(640, days * 22);
     case "day":
     default:
       return Math.max(640, days * 28);
@@ -102,31 +113,74 @@ export const getDateCells = (range: DateRange) => {
     isToday: boolean;
   }> = [];
   const date = new Date(range.start);
-  const today = getLocalToday();
+  const today = toCalendarDate(new Date());
 
   while (date <= range.end) {
     const cellDate = new Date(date);
-    const isMonthStart = cellDate.getDate() === 1;
+    const isMonthStart = cellDate.getUTCDate() === 1;
 
     cells.push({
-      key: toDateInputValue(cellDate),
+      key: toCalendarDateInput(cellDate),
       date: cellDate,
       isMonthStart,
       showMonthLabel: isMonthStart || cells.length === 0,
-      isWeekend: cellDate.getDay() === 0 || cellDate.getDay() === 6,
-      isToday: toDateInputValue(cellDate) === toDateInputValue(today),
+      isWeekend: cellDate.getUTCDay() === 0 || cellDate.getUTCDay() === 6,
+      isToday: toCalendarDateInput(cellDate) === toCalendarDateInput(today),
     });
 
-    date.setDate(date.getDate() + 1);
+    date.setUTCDate(date.getUTCDate() + 1);
   }
 
   return cells;
 };
 
+export const getGanttPeriodHeaders = (
+  range: DateRange,
+  displayUnit: Exclude<GanttDisplayUnit, "day">,
+) => {
+  const headers: { key: string; label: string; days: number }[] = [];
+  let cursor = new Date(range.start);
+  while (cursor <= range.end) {
+    const periodStart = new Date(cursor);
+    if (displayUnit === "week") {
+      periodStart.setUTCDate(cursor.getUTCDate() - cursor.getUTCDay());
+    } else {
+      periodStart.setUTCDate(1);
+      if (displayUnit === "quarter")
+        periodStart.setUTCMonth(Math.floor(cursor.getUTCMonth() / 3) * 3);
+    }
+    const next = new Date(periodStart);
+    if (displayUnit === "week") next.setUTCDate(next.getUTCDate() + 7);
+    else
+      next.setUTCMonth(next.getUTCMonth() + (displayUnit === "month" ? 1 : 3));
+
+    const month = periodStart.getUTCMonth() + 1;
+    const year = periodStart.getUTCFullYear();
+    const showWeekYear =
+      !headers.length || !headers.at(-1)?.key.startsWith(`${year}-`);
+    const label =
+      displayUnit === "week"
+        ? `${showWeekYear ? `${year}年 ` : ""}${month}/${periodStart.getUTCDate()}の週`
+        : displayUnit === "month"
+          ? `${year}年${month}月`
+          : `${year}年 第${Math.floor((month - 1) / 3) + 1}四半期`;
+    headers.push({
+      key: toCalendarDateInput(periodStart),
+      label,
+      days: Math.min(
+        daysBetween(cursor, next),
+        daysBetween(cursor, range.end) + 1,
+      ),
+    });
+    cursor = next;
+  }
+  return headers;
+};
+
 export const daysBetween = (start: Date, end: Date) => {
   const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
-  return Math.round((end.getTime() - start.getTime()) / millisecondsPerDay);
+  return (end.getTime() - start.getTime()) / millisecondsPerDay;
 };
 
 export const getInclusiveDays = (range: DateRange) => {
@@ -155,12 +209,14 @@ export const getClientDate = (
   }
 
   const rect = timeline.getBoundingClientRect();
+  if (rect.width <= 0) return null;
+
   const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
   const totalDays = getInclusiveDays(range);
   const dayOffset = Math.min(Math.floor(ratio * totalDays), totalDays - 1);
   const date = new Date(range.start);
 
-  date.setDate(range.start.getDate() + dayOffset);
+  date.setUTCDate(range.start.getUTCDate() + dayOffset);
 
   return date;
 };
@@ -169,9 +225,17 @@ export const getDraggedDateRange = (
   state: GanttDragState,
   pointedDate: Date,
 ) => {
+  if (state.mode === "draw") {
+    return {
+      startDate: minDateInput(pointedDate, state.anchorDate),
+      dueDate: maxDateInput(pointedDate, state.anchorDate),
+    };
+  }
   if (state.mode === "start") {
     return {
-      startDate: minDateInput(pointedDate, state.originalDueDate),
+      startDate: state.originalDueDate
+        ? minDateInput(pointedDate, state.originalDueDate)
+        : toCalendarDateInput(pointedDate),
       dueDate: state.originalDueDate,
     };
   }
@@ -179,15 +243,21 @@ export const getDraggedDateRange = (
   if (state.mode === "end") {
     return {
       startDate: state.originalStartDate,
-      dueDate: maxDateInput(pointedDate, state.originalStartDate),
+      dueDate: state.originalStartDate
+        ? maxDateInput(pointedDate, state.originalStartDate)
+        : toCalendarDateInput(pointedDate),
     };
   }
 
   const deltaDays = daysBetween(new Date(state.anchorDate), pointedDate);
 
   return {
-    startDate: shiftDateInput(state.originalStartDate, deltaDays),
-    dueDate: shiftDateInput(state.originalDueDate, deltaDays),
+    startDate: state.originalStartDate
+      ? shiftDateInput(state.originalStartDate, deltaDays)
+      : "",
+    dueDate: state.originalDueDate
+      ? shiftDateInput(state.originalDueDate, deltaDays)
+      : "",
   };
 };
 
@@ -201,22 +271,24 @@ export const isScheduleDirty = (
   );
 };
 
-export const toDateInputValue = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
-
 export const getTimelineBarStyle = (
   start: Date,
   end: Date,
   range: DateRange,
 ) => {
   const totalDays = getInclusiveDays(range);
-  const offset = Math.max(daysBetween(range.start, start), 0);
-  const duration = Math.max(daysBetween(start, end) + 1, 1);
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    start > end ||
+    end < range.start ||
+    start > range.end
+  )
+    return null;
+  const clippedStart = start < range.start ? range.start : start;
+  const clippedEnd = end > range.end ? range.end : end;
+  const offset = daysBetween(range.start, clippedStart);
+  const duration = Math.max(daysBetween(clippedStart, clippedEnd) + 1, 1);
 
   return {
     left: `${Math.min((offset / totalDays) * 100, 100)}%`,
@@ -247,11 +319,11 @@ export const getWeekendBands = (range: DateRange) => {
   const date = new Date(range.start);
 
   while (date <= range.end) {
-    const day = date.getDay();
+    const day = date.getUTCDay();
 
     if (day === 0 || day === 6) {
       const offset = Math.max(daysBetween(range.start, date), 0);
-      const key = toDateInputValue(date);
+      const key = toCalendarDateInput(date);
 
       bands.push({
         key,
@@ -260,7 +332,7 @@ export const getWeekendBands = (range: DateRange) => {
       });
     }
 
-    date.setDate(date.getDate() + 1);
+    date.setUTCDate(date.getUTCDate() + 1);
   }
 
   return bands;
@@ -281,7 +353,7 @@ export const getDateColumnStyle = (dateInput: string, range: DateRange) => {
 };
 
 export const getTodayLeft = (range: DateRange) => {
-  const today = new Date();
+  const today = toCalendarDate(new Date());
 
   if (today < range.start || today > range.end) {
     return null;
@@ -307,76 +379,19 @@ export const getMilestoneLeft = (
 const shiftDateInput = (dateInput: string, days: number) => {
   const date = new Date(dateInput);
 
-  date.setDate(date.getDate() + days);
+  date.setUTCDate(date.getUTCDate() + days);
 
-  return toDateInputValue(date);
+  return toCalendarDateInput(date);
 };
 
 const minDateInput = (date: Date, maxDateInput: string) => {
   const maxDate = new Date(maxDateInput);
 
-  return toDateInputValue(date > maxDate ? maxDate : date);
+  return toCalendarDateInput(date > maxDate ? maxDate : date);
 };
 
 const maxDateInput = (date: Date, minDateInput: string) => {
   const minDate = new Date(minDateInput);
 
-  return toDateInputValue(date < minDate ? minDate : date);
-};
-
-const getLocalToday = () => {
-  const today = new Date();
-
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate());
-};
-
-const getDateLabels = (
-  start: Date,
-  end: Date,
-  displayUnit: GanttDisplayUnit,
-) => {
-  const labelCount = getLabelCount(displayUnit);
-  const rangeDays = Math.max(daysBetween(start, end), 1);
-
-  return Array.from({ length: labelCount }).map((_, index) => {
-    const date = new Date(start);
-    date.setDate(
-      start.getDate() +
-        Math.round((rangeDays / Math.max(labelCount - 1, 1)) * index),
-    );
-
-    switch (displayUnit) {
-      case "week":
-        return `${date.getFullYear()}/W${getWeekNumber(date)}`;
-      case "month":
-        return `${date.getFullYear()}/${date.getMonth() + 1}`;
-      case "quarter":
-        return `${date.getFullYear()}/Q${Math.floor(date.getMonth() / 3) + 1}`;
-      case "day":
-      default:
-        return `${date.getMonth() + 1}/${date.getDate()}`;
-    }
-  });
-};
-
-const getLabelCount = (displayUnit: GanttDisplayUnit) => {
-  switch (displayUnit) {
-    case "month":
-      return 6;
-    case "quarter":
-      return 4;
-    case "week":
-    case "day":
-    default:
-      return 7;
-  }
-};
-
-const getWeekNumber = (date: Date) => {
-  const firstDay = new Date(date.getFullYear(), 0, 1);
-  const days = Math.floor(
-    (date.getTime() - firstDay.getTime()) / (24 * 60 * 60 * 1000),
-  );
-
-  return Math.ceil((days + firstDay.getDay() + 1) / 7);
+  return toCalendarDateInput(date < minDate ? minDate : date);
 };

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -34,10 +36,12 @@ export function SystemTenantsList({
   onWelcome: (tenant: SystemTenantRead) => void;
   disabled: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const [input, setInput] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("all");
+  const [page, setPage] = useUrlFilterState("page", 1);
+  const [q, setQ] = useUrlFilterState("q", "");
+  const [input, setInput] = useListSearchInput(q);
+  const [rawStatus, setStatus] = useUrlFilterState("status", "all");
+  const status =
+    rawStatus === "active" || rawStatus === "suspended" ? rawStatus : "all";
   const params: ListSystemTenantsSystemTenantsGetParams = {
     page,
     page_size: PAGE_SIZE,
@@ -53,9 +57,10 @@ export function SystemTenantsList({
         searchLabel="組織を検索"
         searchValue={input}
         searchPlaceholder="組織名・識別子で検索"
+        searchMaxLength={200}
         onSearchValueChange={setInput}
         onSearch={() => {
-          setQ(input.trim());
+          setQ(input.trim().slice(0, 200));
           setPage(1);
         }}
       >
@@ -69,9 +74,11 @@ export function SystemTenantsList({
         />
       </SearchFilterBar>
       {query.isPending ? (
-        <Skeleton className="h-40" />
+        <TableListSkeleton />
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="組織"
           onRetry={() => void query.refetch()}
         />
@@ -92,15 +99,11 @@ export function SystemTenantsList({
                 query.data.items.map((tenant) => (
                   <TableRow key={tenant.id}>
                     <TableCell>
-                      <Link
+                      <TableDetailLink
                         href={`/system/tenants/${tenant.id}`}
-                        className="font-medium text-primary underline underline-offset-4"
-                      >
-                        {tenant.name}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {tenant.slug}
-                      </p>
+                        label={tenant.name}
+                        secondary={tenant.slug}
+                      />
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -152,7 +155,11 @@ export function SystemTenantsList({
               ) : (
                 <TableEmptyRow
                   colSpan={5}
-                  message="条件に一致する組織がありません。"
+                  message={
+                    q || status !== "all"
+                      ? "条件に一致する組織がありません。"
+                      : "組織はまだ登録されていません。"
+                  }
                 />
               )}
             </TableBody>

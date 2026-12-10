@@ -6,7 +6,7 @@ import { useProjectViewPreference } from "./use-project-view-preference";
 
 export type GridColumns<Id extends string> = Record<
   Id,
-  { label: string; width: number; required?: boolean }
+  { label: string; width: number; required?: boolean; defaultVisible?: boolean }
 >;
 
 type Preference<Id extends string> = Partial<Record<Id, number | "hidden">>;
@@ -33,22 +33,30 @@ export function useGridColumnPreferences<Id extends string>(
   projectId: number,
   key: string,
   definitions: GridColumns<Id>,
+  fallback = "",
 ) {
   const [raw, store] = useProjectViewPreference<string>(projectId, key, "");
+  const source = raw || fallback;
   const values = useMemo(
-    () => readPreferences(raw, definitions),
-    [raw, definitions],
+    () => readPreferences(source, definitions),
+    [source, definitions],
   );
   function save(id: Id, value: number | "hidden" | undefined) {
     store((current) =>
-      JSON.stringify({ ...readPreferences(current, definitions), [id]: value }),
+      JSON.stringify({
+        ...readPreferences(current || fallback, definitions),
+        [id]: value,
+      }),
     );
   }
   const columns = (Object.keys(definitions) as Id[]).map((id) => ({
     id,
     ...definitions[id],
     width: typeof values[id] === "number" ? values[id] : definitions[id].width,
-    visible: values[id] !== "hidden",
+    visible:
+      values[id] !== "hidden" &&
+      (typeof values[id] === "number" ||
+        definitions[id].defaultVisible !== false),
   }));
   return {
     columns,
@@ -60,7 +68,14 @@ export function useGridColumnPreferences<Id extends string>(
       .map((column) => column.id),
     onWidth: (id: Id, width: number) => save(id, width),
     onVisibility: (id: Id, visible: boolean) =>
-      save(id, visible ? undefined : "hidden"),
-    reset: () => store(""),
+      save(
+        id,
+        visible
+          ? definitions[id].defaultVisible === false
+            ? definitions[id].width
+            : undefined
+          : "hidden",
+      ),
+    reset: () => store(fallback ? "{}" : ""),
   };
 }

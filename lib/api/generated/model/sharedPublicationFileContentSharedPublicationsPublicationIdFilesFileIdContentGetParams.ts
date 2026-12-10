@@ -7,9 +7,7 @@
 
 export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams =
   {
-    /**
-     * @pattern ^[a-f0-9]{64}$
-     */
+    /** @pattern ^[a-f0-9]{64}$ */
     revision: string;
     inline?: boolean;
   };

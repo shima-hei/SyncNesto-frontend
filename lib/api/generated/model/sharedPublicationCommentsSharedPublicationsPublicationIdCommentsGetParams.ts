@@ -8,9 +8,7 @@
 export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams =
   {
     parent_id?: string | null;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

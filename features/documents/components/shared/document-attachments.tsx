@@ -1,10 +1,14 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -39,6 +43,7 @@ export function DocumentAttachments({
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [attachmentsChecked, setAttachmentsChecked] = useState(false);
   const [deleting, setDeleting] = useState<DocumentAttachmentRead | null>(null);
   const cache = useQueryClient();
   const key = [...documentKeys.detail(projectId, documentId), "attachments"];
@@ -46,7 +51,20 @@ export function DocumentAttachments({
     queryKey: key,
     queryFn: () => listAttachments(projectId, documentId),
   });
+  const loaded = Boolean(query.data);
+  useEffect(() => {
+    if (!loaded) return;
+    const reveal = () => {
+      const id = window.location.hash.slice(1);
+      if (id.startsWith("attachment-"))
+        document.getElementById(id)?.scrollIntoView({ block: "nearest" });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [loaded]);
   const upload = useMutation({
+    retry: false,
     mutationFn: async (original: File) => {
       const kind =
         DOCUMENT_FILE_TYPES[
@@ -72,9 +90,13 @@ export function DocumentAttachments({
       setFile(null);
       if (input.current) input.current.value = "";
       await cache.invalidateQueries({ queryKey: key });
-      toast.success("ファイルを添付しました。");
     },
   });
+  const outcomeUnknown =
+    upload.isError &&
+    upload.error.message !== "FILE_INVALID" &&
+    mutationFailure(upload.error) === "unknown";
+  const canUpload = !!file && !upload.isPending && !outcomeUnknown;
   const download = useMutation({
     mutationFn: (id: string) => downloadAttachment(projectId, documentId, id),
     onSuccess: ({ url }) => window.location.assign(url),
@@ -95,7 +117,7 @@ export function DocumentAttachments({
           className="flex flex-wrap items-end gap-3 max-w-2xl"
           onSubmit={(event) => {
             event.preventDefault();
-            if (file) upload.mutate(file);
+            if (canUpload && file) upload.mutate(file);
           }}
         >
           <Field className="min-w-0 flex-1">
@@ -105,9 +127,10 @@ export function DocumentAttachments({
               id={inputId}
               type="file"
               accept={DOCUMENT_FILE_ACCEPT}
-              disabled={upload.isPending}
+              disabled={upload.isPending || outcomeUnknown}
               onChange={(event) => {
                 setFile(event.target.files?.[0] ?? null);
+                setAttachmentsChecked(false);
                 upload.reset();
               }}
             />
@@ -115,13 +138,59 @@ export function DocumentAttachments({
               PDF・PNG・JPEG・WebP・TXT・Markdown・CSV・JSON。1件20MBまで、デモでは5MBまで。1文書20件まで。
             </FieldDescription>
           </Field>
-          <Button type="submit" disabled={!file || upload.isPending}>
-            {upload.isPending ? "添付中…" : "添付する"}
+          <Button type="submit" disabled={!canUpload}>
+            添付する
           </Button>
+          <div className="flex w-full flex-wrap items-center gap-x-2">
+            <MutationFeedback
+              state={
+                upload.isPending
+                  ? "pending"
+                  : outcomeUnknown
+                    ? "unknown"
+                    : upload.isSuccess
+                      ? "success"
+                      : "idle"
+              }
+              label={
+                upload.isPending
+                  ? "添付中…"
+                  : outcomeUnknown
+                    ? "添付結果を確認してください。"
+                    : upload.isSuccess
+                      ? "ファイルを添付しました。"
+                      : undefined
+              }
+            />
+            {outcomeUnknown && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={query.isFetching}
+                onClick={async () => {
+                  if (!attachmentsChecked) {
+                    const checked = await query.refetch();
+                    setAttachmentsChecked(checked.isSuccess);
+                    return;
+                  }
+                  setFile(null);
+                  if (input.current) input.current.value = "";
+                  setAttachmentsChecked(false);
+                  upload.reset();
+                  requestAnimationFrame(() => input.current?.focus());
+                }}
+              >
+                {attachmentsChecked
+                  ? "確認してファイルを選び直す"
+                  : "添付一覧を更新"}
+              </Button>
+            )}
+          </div>
         </form>
       ) : null}
       <FormApiError
-        error={upload.error}
+        error={outcomeUnknown ? undefined : upload.error}
         fallbackMessage="許可された形式と容量を確認して、再度お試しください。"
       />
       <FormApiError error={download.error ?? remove.error} />
@@ -138,7 +207,8 @@ export function DocumentAttachments({
           {query.data.map((attachment) => (
             <li
               key={attachment.id}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3"
+              id={`attachment-${attachment.id}`}
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3 scroll-mt-24 target:bg-muted/45"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-all">{attachment.filename}</p>

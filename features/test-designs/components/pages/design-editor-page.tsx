@@ -1,16 +1,22 @@
 "use client";
+
+import { SaveStatus } from "@/components/shared/forms/save-status";
+import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
+import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 import { VerificationReturn } from "@/features/requirement-verifications/components/verification-return";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
-import { Activity, useMemo, useState } from "react";
+import { Activity, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
+import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
+import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Input } from "@/components/ui/input";
@@ -79,16 +85,22 @@ export function DesignEditorPage({
 
 function Editor({ initial }: { initial: Design }) {
   const params = useSearchParams();
-  const state = useDesignEditor(initial);
+  const permissions = useDesignPermissions(initial.project_id);
+  const state = useDesignEditor(initial, permissions.edit);
   const { confirm, confirmDialogProps } = useConfirmAction();
   const { design, change } = state;
-  const permissions = useDesignPermissions(design.project_id);
   const [sheet, setSheet] = useUrlTabState({
     values: sheets,
     defaultValue: "items",
   });
   const grid = useMemo(() => gridData(design, "items"), [design]);
-  const readOnly = !permissions.edit || state.saving;
+  const readOnly =
+    !permissions.edit ||
+    state.loadingDraft ||
+    state.saving ||
+    state.pendingSave;
+  const canSave = !readOnly && state.dirty && !state.saveForbidden;
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [selectedItem, setSelectedItem] = useState(
     params.get("item") ?? initial.items[0]?.id ?? "",
   );
@@ -97,6 +109,7 @@ function Editor({ initial }: { initial: Design }) {
   const [activeItemId, setActiveItemId] = useState(selectedItem);
   const [commentTarget, setCommentTarget] =
     useState<DesignCommentTarget | null>(null);
+  const [internalCommentRequest, setInternalCommentRequest] = useState(0);
   const [commentTargetLabel, setCommentTargetLabel] =
     useState("テスト設計書全体");
   const activeItem = design.items.find(
@@ -149,8 +162,18 @@ function Editor({ initial }: { initial: Design }) {
     });
     setCommentTargetLabel(`パターン表 · ${table?.name ?? "新規パターン"}`);
   };
+  const openInternalComments = () => {
+    setInternalCommentRequest((request) => request + 1);
+    setInspector("comments");
+  };
   const commentsPanel = (
-    <div className="min-w-0 scroll-mt-4">
+    <SourceCommentTabs
+      projectId={design.project_id}
+      sourceKind="test_design"
+      sourceId={design.id}
+      internalRequest={internalCommentRequest}
+      className="scroll-mt-4"
+    >
       <DesignCommentsPanel
         projectId={design.project_id}
         designId={design.id}
@@ -227,7 +250,7 @@ function Editor({ initial }: { initial: Design }) {
           setCommentTargetLabel(label);
         }}
       />
-    </div>
+    </SourceCommentTabs>
   );
   const manager = (
     <PatternTablesManager
@@ -253,9 +276,7 @@ function Editor({ initial }: { initial: Design }) {
         setCommentTarget(target);
         setCommentTargetLabel(label);
       }}
-      onOpenComments={() => {
-        setInspector("comments");
-      }}
+      onOpenComments={openInternalComments}
       comments={commentsQuery.data ?? []}
       tab={patternTab}
       onTabChange={setPatternTab}
@@ -268,7 +289,7 @@ function Editor({ initial }: { initial: Design }) {
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
-          if (!readOnly) void state.save();
+          if (canSave) void state.save();
         }
       }}
     >
@@ -291,49 +312,86 @@ function Editor({ initial }: { initial: Design }) {
               sourceId={design.id}
               version={design.version}
             />
-            <Button
-              disabled={readOnly || !state.dirty}
-              onClick={() => void state.save()}
-            >
-              保存
-            </Button>
+            <ArtifactPublicationLink
+              projectId={design.project_id}
+              kind="test_design"
+              id={design.id}
+              version={design.version}
+              dirty={state.dirty}
+            />
+            {permissions.edit && (
+              <Button
+                ref={saveButton}
+                type="button"
+                aria-disabled={!canSave || undefined}
+                tabIndex={state.dirty ? undefined : -1}
+                className="aria-disabled:opacity-50"
+                onClick={() => {
+                  if (canSave) void state.save();
+                }}
+              >
+                保存
+              </Button>
+            )}
           </>
         }
       />
       <div className="flex flex-wrap items-center gap-3 border-y py-2">
-        <span
-          className={`text-sm ${state.dirty ? "text-[var(--status-warning-fg)]" : "text-muted-foreground"}`}
-          role="status"
-        >
-          {state.saving
-            ? "保存中…"
-            : state.dirty
-              ? "未保存の変更あり"
-              : `保存済み v${design.version}`}
-        </span>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <SaveStatus
+          readOnly={!permissions.edit}
+          saving={state.saving}
+          conflict={Boolean(state.conflict)}
+          unknown={
+            state.checkFailed
+              ? "保存結果を取得できませんでした。入力を保持しています。"
+              : state.pendingSave
+          }
+          failed={state.saveFailed}
+          dirty={state.dirty}
+          version={design.version}
+        />
+        {permissions.edit && state.pendingSave && (
           <Button
+            type="button"
             size="sm"
             variant="outline"
-            disabled={readOnly || !state.canUndo}
-            onClick={state.undo}
+            aria-disabled={state.checkingSave || undefined}
+            className="aria-disabled:opacity-50"
+            onClick={({ currentTarget }) =>
+              void state.reconcileSave(() => {
+                if (document.activeElement === currentTarget)
+                  saveButton.current?.focus();
+              })
+            }
           >
-            元に戻す
+            {state.checkingSave ? "確認中…" : "保存結果を確認"}
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={readOnly || !state.canRedo}
-            onClick={state.redo}
-          >
-            やり直す
-          </Button>
-          <Button size="sm" variant="outline" onClick={state.exportDraft}>
-            編集内容を退避
-          </Button>
-        </div>
+        )}
+        {permissions.edit && (
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly || !state.canUndo}
+              onClick={state.undo}
+            >
+              元に戻す
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly || !state.canRedo}
+              onClick={state.redo}
+            >
+              やり直す
+            </Button>
+            <Button size="sm" variant="outline" onClick={state.exportDraft}>
+              編集内容を退避
+            </Button>
+          </div>
+        )}
       </div>
-      {state.recovery && (
+      {permissions.edit && state.recovery && (
         <div
           role="status"
           className="flex flex-wrap items-center gap-3 rounded-md border p-3"
@@ -362,7 +420,7 @@ function Editor({ initial }: { initial: Design }) {
           </Button>
         </div>
       )}
-      {state.draftError && (
+      {permissions.edit && state.draftError && (
         <p role="alert" className="text-sm">
           ブラウザへの下書き保存ができません。保存または「編集内容を退避」を使用してください。
         </p>
@@ -393,7 +451,8 @@ function Editor({ initial }: { initial: Design }) {
               id="design-name"
               value={design.name}
               maxLength={200}
-              disabled={readOnly}
+              disabled={!permissions.edit}
+              readOnly={readOnly}
               onChange={(e) =>
                 change((d) => {
                   d.name = e.target.value;
@@ -403,16 +462,27 @@ function Editor({ initial }: { initial: Design }) {
           </Field>
           <Field>
             <FieldLabel htmlFor="design-description">説明</FieldLabel>
-            <Input
-              id="design-description"
-              value={design.description ?? ""}
-              disabled={readOnly}
-              onChange={(e) =>
-                change((d) => {
-                  d.description = e.target.value;
-                })
-              }
-            />
+            {!permissions.edit ? (
+              <div
+                id="design-description"
+                className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
+              >
+                <MarkdownBodyText value={design.description || "未入力"} />
+              </div>
+            ) : (
+              <LinkTextarea
+                id="design-description"
+                images={{ projectId: design.project_id, kind: "test_design" }}
+                value={design.description ?? ""}
+                rows={2}
+                readOnly={readOnly}
+                onValueChange={(value) =>
+                  change((d) => {
+                    d.description = value;
+                  })
+                }
+              />
+            )}
           </Field>
         </FieldGroup>
       </details>
@@ -516,7 +586,7 @@ function Editor({ initial }: { initial: Design }) {
                   }),
                 ) ?? 0
               }
-              onCellComment={() => setInspector("comments")}
+              onCellComment={openInternalComments}
               renderCell={(row, column) => {
                 if (column.key !== "pattern_table_id") return undefined;
                 const item = design.items.find((i) => i.id === row.id);
@@ -674,7 +744,7 @@ function Editor({ initial }: { initial: Design }) {
         </DesignInspector>
       </div>
       <Dialog
-        open={!!state.conflict}
+        open={permissions.edit && !!state.conflict}
         onOpenChange={(open) => {
           if (!open) state.dismissConflict();
         }}

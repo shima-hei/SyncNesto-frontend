@@ -11,88 +11,6 @@ import {
   getWeekendBands,
 } from "../../lib/gantt-timeline";
 
-export function GanttMilestoneMarker({
-  milestone,
-  range,
-  showLabel,
-  canUpdate,
-  onSelect,
-}: {
-  milestone: MilestoneRead;
-  range: DateRange;
-  showLabel: boolean;
-  canUpdate: boolean;
-  onSelect: (milestone: MilestoneRead) => void;
-}) {
-  const left = getMilestoneLeft(milestone, range);
-  const title = getMilestoneTitle(milestone);
-
-  return (
-    <button
-      type="button"
-      className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
-      style={{ left }}
-      title={title}
-      aria-label={title}
-      disabled={!canUpdate}
-      onClick={() => onSelect(milestone)}
-    >
-      <span
-        className={cn(
-          "size-3 rotate-45 rounded-[2px]",
-          getMilestoneMarkerClassName(milestone.status),
-        )}
-      />
-      {showLabel ? (
-        <span className="max-w-28 truncate text-xs text-muted-foreground">
-          {milestone.title}
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-export function GanttMilestoneHeaderMarkers({
-  milestones,
-  range,
-  canUpdate,
-  onSelect,
-}: {
-  milestones: MilestoneRead[];
-  range: DateRange;
-  canUpdate: boolean;
-  onSelect: (milestone: MilestoneRead) => void;
-}) {
-  return (
-    <>
-      <GanttMilestoneLines milestones={milestones} range={range} />
-      {milestones.map((milestone) => {
-        const title = getMilestoneTitle(milestone);
-
-        return (
-          <button
-            key={milestone.id}
-            type="button"
-            className="absolute top-1 -translate-x-1/2"
-            style={{ left: getMilestoneLeft(milestone, range) }}
-            title={title}
-            aria-label={title}
-            disabled={!canUpdate}
-            onClick={() => onSelect(milestone)}
-          >
-            <span
-              className={cn(
-                "block size-2.5 rotate-45 rounded-[2px]",
-                getMilestoneMarkerClassName(milestone.status),
-              )}
-            />
-          </button>
-        );
-      })}
-    </>
-  );
-}
-
 export function GanttMilestoneLines({
   milestones,
   range,
@@ -163,7 +81,7 @@ export function WeekendBands({ range }: { range: DateRange }) {
           key={band.key}
           className="absolute top-0 bottom-0 bg-muted/40"
           style={{ left: band.left, width: band.width }}
-          title="休日"
+          title="土日"
         />
       ))}
     </>
@@ -172,15 +90,6 @@ export function WeekendBands({ range }: { range: DateRange }) {
 
 const getMilestoneTitle = (milestone: MilestoneRead) => {
   return `${milestone.title} / ${formatDate(milestone.target_date)} / ${getMilestoneStatusLabel(milestone.status)}`;
-};
-
-const getMilestoneMarkerClassName = (status?: string | null) => {
-  return cn(
-    "bg-[var(--status-warning-fg)]",
-    status === "achieved" && "bg-[var(--status-success-fg)]",
-    status === "missed" && "bg-[var(--status-danger-fg)]",
-    status === "cancelled" && "bg-[var(--status-neutral-fg)]",
-  );
 };
 
 const getMilestoneLineClassName = (status?: string | null) => {

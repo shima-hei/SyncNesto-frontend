@@ -36,10 +36,10 @@ const kindLabels: Record<string, string> = {
   section: "セクション",
   requirement: "要件",
   requirement_detail: "種別別の詳細",
-  specification: "画面・API設計",
+  specification: "設計",
 };
 
-function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
+export function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
   const content = node.payload.content;
   const structured =
     node.node_kind === "specification" &&
@@ -77,6 +77,7 @@ function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
                   <dt className="text-xs text-muted-foreground">{label}</dt>
                   <dd className="text-sm">
                     <MarkdownPreview
+                      liveLinks={false}
                       className="min-h-0"
                       value={String(node.payload[key])}
                     />
@@ -102,9 +103,11 @@ function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
 export function SnapshotContent({
   projectId,
   releaseId,
+  onReady,
 }: {
   projectId: number;
   releaseId: string;
+  onReady?: (ready: boolean) => void;
 }) {
   const query = useInfiniteQuery({
     queryKey: ["artifact-nodes", projectId, releaseId],
@@ -126,6 +129,8 @@ export function SnapshotContent({
   useEffect(() => {
     if (hasGraph && hasNextPage && !isFetching && !error) void fetchNextPage();
   }, [hasGraph, hasNextPage, isFetching, error, fetchNextPage]);
+  const ready = query.isSuccess && !query.hasNextPage && nodes.length > 0;
+  useEffect(() => onReady?.(ready), [onReady, ready]);
   if (query.isPending) return <Skeleton className="h-24" />;
   if (query.error)
     return (

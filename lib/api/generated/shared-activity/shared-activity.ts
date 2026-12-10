@@ -131,6 +131,10 @@ export type ListGuestActivitySharedActivityGetQueryResult = NonNullable<
 export type ListGuestActivitySharedActivityGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在閲覧できる通知を返す。コメント通知に絞り込める。
+ * @summary List Guest Activity
+ */
 export function useListGuestActivitySharedActivityGet<
   TData = Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -158,6 +162,10 @@ export function useListGuestActivitySharedActivityGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在閲覧できる通知を返す。コメント通知に絞り込める。
+ * @summary List Guest Activity
+ */
 export function useListGuestActivitySharedActivityGet<
   TData = Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -185,6 +193,10 @@ export function useListGuestActivitySharedActivityGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在閲覧できる通知を返す。コメント通知に絞り込める。
+ * @summary List Guest Activity
+ */
 export function useListGuestActivitySharedActivityGet<
   TData = Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -205,9 +217,9 @@ export function useListGuestActivitySharedActivityGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在閲覧できる通知を返す。コメント通知に絞り込める。
  * @summary List Guest Activity
  */
-
 export function useListGuestActivitySharedActivityGet<
   TData = Awaited<ReturnType<typeof listGuestActivitySharedActivityGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -325,6 +337,7 @@ export type MarkGuestActivityReadSharedActivityNoticeIdReadPostMutationVariables
   { noticeId: string };
 
 /**
+ * 現在も受け取り済みの共有版にアクセス可能な本人だけが既読にする。
  * @summary Mark Guest Activity Read
  */
 export const useMarkGuestActivityReadSharedActivityNoticeIdReadPost = <

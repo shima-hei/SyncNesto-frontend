@@ -19,17 +19,11 @@ export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams = {
   dictionary_columns?: boolean;
   unclassified?: boolean;
   state?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetState;
-  /**
-   * @maxLength 63
-   */
+  /** @maxLength 63 */
   namespace?: string;
-  /**
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   q?: string;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1

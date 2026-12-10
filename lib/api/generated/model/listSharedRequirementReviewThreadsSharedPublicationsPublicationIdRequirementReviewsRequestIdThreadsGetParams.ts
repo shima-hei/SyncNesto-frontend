@@ -8,9 +8,7 @@
 export type ListSharedRequirementReviewThreadsSharedPublicationsPublicationIdRequirementReviewsRequestIdThreadsGetParams =
   {
     node_id: string;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

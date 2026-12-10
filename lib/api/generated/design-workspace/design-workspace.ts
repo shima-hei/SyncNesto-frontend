@@ -33,8 +33,6 @@ import type {
   DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetParams,
   DesignDiagram,
   DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
-  DesignExplorerNode,
-  DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
   DesignImpactRead,
   DesignImpactUpdate,
   DesignOverview,
@@ -52,7 +50,6 @@ import type {
   GroupRemovalImpact,
   HTTPValidationError,
   HtmlMockup,
-  ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
   ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
   MembershipUpdate,
   MockupPreviewRead,
@@ -77,6 +74,7 @@ import type {
   ScreenListGroupCreate,
   ScreenListImport,
   ScreenListImportResult,
+  ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
   ScreenListMember,
   ScreenListRead,
   ScreenListRow,
@@ -94,6 +92,36 @@ import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(
   query: T,
@@ -240,6 +268,7 @@ export type ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagr
 export type ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -286,6 +315,7 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -330,6 +360,7 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -358,10 +389,7 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary List Screen Diagram Comments
- */
-
+/** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -419,27 +447,6 @@ export const postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagr
     screenDiagramCommentCreate: ScreenDiagramCommentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenDiagramCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenDiagramCommentRead>(
       getPostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostUrl(
         projectId,
@@ -447,10 +454,10 @@ export const postScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagr
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenDiagramCommentCreate),
       },
     );
@@ -530,9 +537,7 @@ export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagra
 export type PostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPostMutationVariables =
   { projectId: number; data: BodyType<ScreenDiagramCommentCreate> };
 
-/**
- * @summary Post Screen Diagram Comment
- */
+/** @summary Post Screen Diagram Comment */
 export const usePostScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -581,27 +586,6 @@ export const resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDi
     specificationCommentUpdate: SpecificationCommentUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenDiagramCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenDiagramCommentRead>(
       getResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatchUrl(
         projectId,
@@ -610,10 +594,10 @@ export const resolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDi
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(specificationCommentUpdate),
       },
     );
@@ -698,9 +682,7 @@ export type ResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDia
     data: BodyType<SpecificationCommentUpdate>;
   };
 
-/**
- * @summary Resolve Screen Diagram Comment
- */
+/** @summary Resolve Screen Diagram Comment */
 export const useResolveScreenDiagramCommentProjectsProjectIdDesignWorkspaceScreenDiagramCommentsCommentIdPatch =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -862,6 +844,10 @@ export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQueryRe
 export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 案件の画面を関連、担当、表示条件とともに取得する。
+ * @summary Design Screen List
+ */
 export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet<
   TData = Awaited<
     ReturnType<
@@ -908,6 +894,10 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 案件の画面を関連、担当、表示条件とともに取得する。
+ * @summary Design Screen List
+ */
 export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet<
   TData = Awaited<
     ReturnType<
@@ -952,6 +942,10 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 案件の画面を関連、担当、表示条件とともに取得する。
+ * @summary Design Screen List
+ */
 export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet<
   TData = Awaited<
     ReturnType<
@@ -981,9 +975,9 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 案件の画面を関連、担当、表示条件とともに取得する。
  * @summary Design Screen List
  */
-
 export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet<
   TData = Awaited<
     ReturnType<
@@ -1159,6 +1153,7 @@ export type DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQue
 export type DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
   TData = Awaited<
     ReturnType<
@@ -1203,6 +1198,7 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
   TData = Awaited<
     ReturnType<
@@ -1247,6 +1243,7 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
   TData = Awaited<
     ReturnType<
@@ -1275,10 +1272,7 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Design Screen Rows
- */
-
+/** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
   TData = Awaited<
     ReturnType<
@@ -1336,27 +1330,6 @@ export const createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGrou
     screenListGroupCreate: ScreenListGroupCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CollectionRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<CollectionRead>(
       getCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostUrl(
         projectId,
@@ -1364,10 +1337,10 @@ export const createScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGrou
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenListGroupCreate),
       },
     );
@@ -1447,9 +1420,7 @@ export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroup
 export type CreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPostMutationVariables =
   { projectId: number; data: BodyType<ScreenListGroupCreate> };
 
-/**
- * @summary Create Screen List Group
- */
+/** @summary Create Screen List Group */
 export const useCreateScreenListGroupProjectsProjectIdDesignWorkspaceScreenListGroupsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1513,27 +1484,6 @@ export const importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPos
     params?: ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenListImportResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenListImportResult>(
       getImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostUrl(
         projectId,
@@ -1542,10 +1492,10 @@ export const importScreenListProjectsProjectIdDesignWorkspaceScreenListImportPos
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenListImport),
       },
     );
@@ -1630,9 +1580,7 @@ export type ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost
     params?: ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams;
   };
 
-/**
- * @summary Import Screen List
- */
+/** @summary Import Screen List */
 export const useImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1681,27 +1629,6 @@ export const duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSou
     screenListDuplicate: ScreenListDuplicate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenListSaved> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenListSaved>(
       getDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostUrl(
         projectId,
@@ -1710,10 +1637,10 @@ export const duplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSou
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenListDuplicate),
       },
     );
@@ -1794,9 +1721,7 @@ export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSour
 export type DuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePostMutationVariables =
   { projectId: number; sourceId: number; data: BodyType<ScreenListDuplicate> };
 
-/**
- * @summary Duplicate Screen List Row
- */
+/** @summary Duplicate Screen List Row */
 export const useDuplicateScreenListRowProjectsProjectIdDesignWorkspaceScreenListSourceIdDuplicatePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1934,6 +1859,10 @@ export type DesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMem
 export type DesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 画面の担当者に指定できる案件内のメンバーを取得する。
+ * @summary Design Screen List Members
+ */
 export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet<
   TData = Awaited<
     ReturnType<
@@ -1977,6 +1906,10 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 画面の担当者に指定できる案件内のメンバーを取得する。
+ * @summary Design Screen List Members
+ */
 export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet<
   TData = Awaited<
     ReturnType<
@@ -2020,6 +1953,10 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 画面の担当者に指定できる案件内のメンバーを取得する。
+ * @summary Design Screen List Members
+ */
 export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet<
   TData = Awaited<
     ReturnType<
@@ -2048,9 +1985,9 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 画面の担当者に指定できる案件内のメンバーを取得する。
  * @summary Design Screen List Members
  */
-
 export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet<
   TData = Awaited<
     ReturnType<
@@ -2107,27 +2044,6 @@ export const editDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEdits
     screenListBatch: ScreenListBatch,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenListSaved[]> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenListSaved[]>(
       getEditDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEditsPostUrl(
         projectId,
@@ -2135,10 +2051,10 @@ export const editDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEdits
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenListBatch),
       },
     );
@@ -2219,6 +2135,7 @@ export type EditDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEditsP
   { projectId: number; data: BodyType<ScreenListBatch> };
 
 /**
+ * 対象版と権限を照合して、新規行と既存行をまとめて保存する。
  * @summary Edit Design Screen List
  */
 export const useEditDesignScreenListProjectsProjectIdDesignWorkspaceScreenListEditsPost =
@@ -2382,6 +2299,10 @@ export type DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGe
 export type DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 自分宛て、または自分が依頼したレビュー・承認を取得する。
+ * @summary Design Review Requests
+ */
 export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -2428,6 +2349,10 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 自分宛て、または自分が依頼したレビュー・承認を取得する。
+ * @summary Design Review Requests
+ */
 export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -2472,6 +2397,10 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 自分宛て、または自分が依頼したレビュー・承認を取得する。
+ * @summary Design Review Requests
+ */
 export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -2501,9 +2430,9 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 自分宛て、または自分が依頼したレビュー・承認を取得する。
  * @summary Design Review Requests
  */
-
 export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -2562,27 +2491,6 @@ export const createDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequ
     designReviewCreate: DesignReviewCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<DesignReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<DesignReviewRead>(
       getCreateDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsPostUrl(
         projectId,
@@ -2590,10 +2498,10 @@ export const createDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequ
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(designReviewCreate),
       },
     );
@@ -2674,6 +2582,7 @@ export type CreateDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewReque
   { projectId: number; data: BodyType<DesignReviewCreate> };
 
 /**
+ * 対象の版を照合して、まとめて1件の依頼にする。
  * @summary Create Design Review Request
  */
 export const useCreateDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsPost =
@@ -2813,6 +2722,10 @@ export type DesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequests
 export type DesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * レビューと設計編集権限を持つ案件内の依頼先を返す。
+ * @summary Design Review Candidates
+ */
 export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2856,6 +2769,10 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * レビューと設計編集権限を持つ案件内の依頼先を返す。
+ * @summary Design Review Candidates
+ */
 export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2899,6 +2816,10 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * レビューと設計編集権限を持つ案件内の依頼先を返す。
+ * @summary Design Review Candidates
+ */
 export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2927,9 +2848,9 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * レビューと設計編集権限を持つ案件内の依頼先を返す。
  * @summary Design Review Candidates
  */
-
 export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2987,27 +2908,6 @@ export const decideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequ
     designReviewDecision: DesignReviewDecision,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<DesignReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<DesignReviewRead>(
       getDecideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsRequestIdDecisionPostUrl(
         projectId,
@@ -3016,10 +2916,10 @@ export const decideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequ
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(designReviewDecision),
       },
     );
@@ -3105,6 +3005,7 @@ export type DecideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewReque
   };
 
 /**
+ * 指定された依頼先が固定した設計を確認・承認する。
  * @summary Decide Design Review Request
  */
 export const useDecideDesignReviewRequestProjectsProjectIdDesignWorkspaceReviewRequestsRequestIdDecisionPost =
@@ -3240,6 +3141,10 @@ export type DesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryResult
 export type DesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 設計の件数、機能グループと最近の更新を取得する。
+ * @summary Design Overview
+ */
 export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   TData = Awaited<
     ReturnType<typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet>
@@ -3281,6 +3186,10 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の件数、機能グループと最近の更新を取得する。
+ * @summary Design Overview
+ */
 export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   TData = Awaited<
     ReturnType<typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet>
@@ -3322,6 +3231,10 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の件数、機能グループと最近の更新を取得する。
+ * @summary Design Overview
+ */
 export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   TData = Awaited<
     ReturnType<typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet>
@@ -3348,9 +3261,9 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 設計の件数、機能グループと最近の更新を取得する。
  * @summary Design Overview
  */
-
 export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   TData = Awaited<
     ReturnType<typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet>
@@ -3518,6 +3431,10 @@ export type DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQuery
 export type DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 機能グループ・API仕様セット・DBモデルを取得する。
+ * @summary Design Collections
+ */
 export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet<
   TData = Awaited<
     ReturnType<
@@ -3564,6 +3481,10 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 機能グループ・API仕様セット・DBモデルを取得する。
+ * @summary Design Collections
+ */
 export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet<
   TData = Awaited<
     ReturnType<
@@ -3608,6 +3529,10 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 機能グループ・API仕様セット・DBモデルを取得する。
+ * @summary Design Collections
+ */
 export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet<
   TData = Awaited<
     ReturnType<
@@ -3637,9 +3562,9 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 機能グループ・API仕様セット・DBモデルを取得する。
  * @summary Design Collections
  */
-
 export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet<
   TData = Awaited<
     ReturnType<
@@ -3698,27 +3623,6 @@ export const createDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPo
     collectionInput: CollectionInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CollectionRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<CollectionRead>(
       getCreateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPostUrl(
         projectId,
@@ -3726,10 +3630,10 @@ export const createDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPo
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(collectionInput),
       },
     );
@@ -3810,6 +3714,7 @@ export type CreateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPos
   { projectId: number; data: BodyType<CollectionInput> };
 
 /**
+ * 機能グループ・API仕様セット・DBモデルを作成する。
  * @summary Create Design Collection
  */
 export const useCreateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsPost =
@@ -3984,6 +3889,10 @@ export type DesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCo
 export type DesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 共通コンポーネントを参照するAPIと版を返す。
+ * @summary Design Api Component Usage
+ */
 export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet<
   TData = Awaited<
     ReturnType<
@@ -4029,6 +3938,10 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 共通コンポーネントを参照するAPIと版を返す。
+ * @summary Design Api Component Usage
+ */
 export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet<
   TData = Awaited<
     ReturnType<
@@ -4074,6 +3987,10 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 共通コンポーネントを参照するAPIと版を返す。
+ * @summary Design Api Component Usage
+ */
 export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet<
   TData = Awaited<
     ReturnType<
@@ -4104,9 +4021,9 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 共通コンポーネントを参照するAPIと版を返す。
  * @summary Design Api Component Usage
  */
-
 export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet<
   TData = Awaited<
     ReturnType<
@@ -4168,27 +4085,6 @@ export const updateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCo
     collectionInput: CollectionInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CollectionRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<CollectionRead>(
       getUpdateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCollectionIdPatchUrl(
         projectId,
@@ -4197,10 +4093,10 @@ export const updateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCo
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(collectionInput),
       },
     );
@@ -4282,6 +4178,7 @@ export type UpdateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCol
   { projectId: number; collectionId: string; data: BodyType<CollectionInput> };
 
 /**
+ * 既存コレクションを版付きで更新する。
  * @summary Update Design Collection
  */
 export const useUpdateDesignCollectionProjectsProjectIdDesignWorkspaceCollectionsCollectionIdPatch =
@@ -4429,6 +4326,7 @@ export type DesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupI
 export type DesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
   TData = Awaited<
     ReturnType<
@@ -4473,6 +4371,7 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
   TData = Awaited<
     ReturnType<
@@ -4517,6 +4416,7 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
   TData = Awaited<
     ReturnType<
@@ -4545,10 +4445,7 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Design Group Removal Impact
- */
-
+/** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
   TData = Awaited<
     ReturnType<
@@ -4714,9 +4611,7 @@ export type RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete
     params: RemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDeleteParams;
   };
 
-/**
- * @summary Remove Design Group
- */
+/** @summary Remove Design Group */
 export const useRemoveDesignGroupProjectsProjectIdDesignWorkspaceGroupsGroupIdDelete =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -4863,6 +4758,10 @@ export type ReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpec
 export type ReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 設計の現在版と同じ案件の所属グループを返す。
+ * @summary Read Design Memberships
+ */
 export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -4907,6 +4806,10 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の現在版と同じ案件の所属グループを返す。
+ * @summary Read Design Memberships
+ */
 export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -4951,6 +4854,10 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の現在版と同じ案件の所属グループを返す。
+ * @summary Read Design Memberships
+ */
 export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -4980,9 +4887,9 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 設計の現在版と同じ案件の所属グループを返す。
  * @summary Read Design Memberships
  */
-
 export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -5042,27 +4949,6 @@ export const updateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsS
     membershipUpdate: MembershipUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<SpecificationRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<SpecificationRead>(
       getUpdateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdPutUrl(
         projectId,
@@ -5071,10 +4957,10 @@ export const updateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsS
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(membershipUpdate),
       },
     );
@@ -5160,6 +5046,7 @@ export type UpdateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSp
   };
 
 /**
+ * 設計書の機能グループへの所属を変更する。
  * @summary Update Design Memberships
  */
 export const useUpdateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdPut =
@@ -5195,287 +5082,6 @@ export const useUpdateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershi
       queryClient,
     );
   };
-export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetUrl = (
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/projects/${projectId}/design-workspace/explorer?${stringifiedParams}`
-    : `/projects/${projectId}/design-workspace/explorer`;
-};
-
-/**
- * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
- * @summary Design Explorer
- */
-export const designExplorerProjectsProjectIdDesignWorkspaceExplorerGet = async (
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<DesignExplorerNode[]> => {
-  return apiClient<DesignExplorerNode[]>(
-    getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetUrl(
-      projectId,
-      params,
-    ),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryKey =
-  (
-    projectId: number,
-    params?: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  ) => {
-    return [
-      `/projects/${projectId}/design-workspace/explorer`,
-      ...(params ? [params] : []),
-    ] as const;
-  };
-
-export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    projectId: number,
-    params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryKey(
-        projectId,
-        params,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-        >
-      >
-    > = ({ signal }) =>
-      designExplorerProjectsProjectIdDesignWorkspaceExplorerGet(
-        projectId,
-        params,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled: projectId !== null && projectId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-      >
-    >
-  >;
-export type DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
-  TData = Awaited<
-    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
-  TData = Awaited<
-    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
-  TData = Awaited<
-    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * @summary Design Explorer
- */
-
-export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
-  TData = Awaited<
-    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  projectId: number,
-  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions(
-      projectId,
-      params,
-      options,
-    );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetUrl = (
   projectId: number,
   params: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
@@ -5598,6 +5204,10 @@ export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryResult =
 export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 図と一覧の共通データを本文なしで取得する。
+ * @summary Design Diagram
+ */
 export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   TData = Awaited<
     ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
@@ -5640,6 +5250,10 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 図と一覧の共通データを本文なしで取得する。
+ * @summary Design Diagram
+ */
 export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   TData = Awaited<
     ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
@@ -5682,6 +5296,10 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 図と一覧の共通データを本文なしで取得する。
+ * @summary Design Diagram
+ */
 export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   TData = Awaited<
     ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
@@ -5709,9 +5327,9 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 図と一覧の共通データを本文なしで取得する。
  * @summary Design Diagram
  */
-
 export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   TData = Awaited<
     ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
@@ -5768,27 +5386,6 @@ export const updateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPut
     placementUpdate: PlacementUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PlacementRead[]> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PlacementRead[]>(
       getUpdateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPutUrl(
         projectId,
@@ -5796,10 +5393,10 @@ export const updateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPut
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(placementUpdate),
       },
     );
@@ -5880,6 +5477,7 @@ export type UpdateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPutM
   { projectId: number; data: BodyType<PlacementUpdate> };
 
 /**
+ * 配置変更をまとめて保存する。
  * @summary Update Design Placements
  */
 export const useUpdateDesignPlacementsProjectsProjectIdDesignWorkspacePlacementsPut =
@@ -5930,27 +5528,6 @@ export const updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdge
     screenEdgePlacementUpdate: ScreenEdgePlacementUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ScreenEdgePlacementRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ScreenEdgePlacementRead>(
       getUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPutUrl(
         projectId,
@@ -5958,10 +5535,10 @@ export const updateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdge
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(screenEdgePlacementUpdate),
       },
     );
@@ -6042,6 +5619,7 @@ export type UpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgeP
   { projectId: number; data: BodyType<ScreenEdgePlacementUpdate> };
 
 /**
+ * 遷移仕様を変更せず、共有図の経路を保存する。
  * @summary Update Screen Edge Placement
  */
 export const useUpdateScreenEdgePlacementProjectsProjectIdDesignWorkspaceScreenEdgePlacementPut =
@@ -6213,6 +5791,7 @@ export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQ
 export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -6259,6 +5838,7 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -6303,6 +5883,7 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -6331,10 +5912,7 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Design Api Candidates
- */
-
+/** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -6516,6 +6094,7 @@ export type DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryRes
 export type DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   TData = Awaited<
     ReturnType<
@@ -6563,6 +6142,7 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   TData = Awaited<
     ReturnType<
@@ -6608,6 +6188,7 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   TData = Awaited<
     ReturnType<
@@ -6637,10 +6218,7 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Design Api Uses
- */
-
+/** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   TData = Awaited<
     ReturnType<
@@ -6813,6 +6391,7 @@ export type PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPrevie
 export type PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -6857,6 +6436,7 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -6901,6 +6481,7 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -6929,10 +6510,7 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Preview Design Api Merge
- */
-
+/** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
   TData = Awaited<
     ReturnType<
@@ -6990,27 +6568,6 @@ export const applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost =
     apiMergeApply: ApiMergeApply,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ApiMergePlan> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ApiMergePlan>(
       getApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostUrl(
         projectId,
@@ -7018,10 +6575,10 @@ export const applyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(apiMergeApply),
       },
     );
@@ -7101,9 +6658,7 @@ export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMuta
 export type ApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPostMutationVariables =
   { projectId: number; data: BodyType<ApiMergeApply> };
 
-/**
- * @summary Apply Design Api Merge
- */
+/** @summary Apply Design Api Merge */
 export const useApplyDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -7275,6 +6830,7 @@ export type DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsL
 export type DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
   TData = Awaited<
     ReturnType<
@@ -7322,6 +6878,7 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
   TData = Awaited<
     ReturnType<
@@ -7367,6 +6924,7 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
   TData = Awaited<
     ReturnType<
@@ -7396,10 +6954,7 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Design Shared Layout Uses
- */
-
+/** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
   TData = Awaited<
     ReturnType<
@@ -7459,27 +7014,6 @@ export const createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraf
     relatedDraftCreate: RelatedDraftCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RelatedDraftRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RelatedDraftRead>(
       getCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostUrl(
         projectId,
@@ -7487,10 +7021,10 @@ export const createRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraf
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(relatedDraftCreate),
       },
     );
@@ -7570,9 +7104,7 @@ export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraft
 export type CreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPostMutationVariables =
   { projectId: number; data: BodyType<RelatedDraftCreate> };
 
-/**
- * @summary Create Related Design Draft
- */
+/** @summary Create Related Design Draft */
 export const useCreateRelatedDesignDraftProjectsProjectIdDesignWorkspaceRelatedDraftsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -7621,27 +7153,6 @@ export const previewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPos
     htmlMockup: HtmlMockup,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<MockupPreviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<MockupPreviewRead>(
       getPreviewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPostUrl(
         projectId,
@@ -7649,10 +7160,10 @@ export const previewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPos
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(htmlMockup),
       },
     );
@@ -7733,6 +7244,7 @@ export type PreviewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPost
   { projectId: number; data: BodyType<HtmlMockup> };
 
 /**
+ * 下書き原本を許可リストで変換し、iframe専用文書を返す。
  * @summary Preview Design Mockup
  */
 export const usePreviewDesignMockupProjectsProjectIdDesignWorkspaceMockupPreviewPost =
@@ -7870,6 +7382,10 @@ export type DesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGe
 export type DesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 案件の共通部品一覧を取得する。
+ * @summary Design Wireframe Parts
+ */
 export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet<
   TData = Awaited<
     ReturnType<
@@ -7913,6 +7429,10 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 案件の共通部品一覧を取得する。
+ * @summary Design Wireframe Parts
+ */
 export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet<
   TData = Awaited<
     ReturnType<
@@ -7956,6 +7476,10 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 案件の共通部品一覧を取得する。
+ * @summary Design Wireframe Parts
+ */
 export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet<
   TData = Awaited<
     ReturnType<
@@ -7984,9 +7508,9 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 案件の共通部品一覧を取得する。
  * @summary Design Wireframe Parts
  */
-
 export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet<
   TData = Awaited<
     ReturnType<
@@ -8043,27 +7567,6 @@ export const createDesignWireframePartProjectsProjectIdDesignWorkspaceWireframeP
     wireframePartCreate: WireframePartCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<WireframePartRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<WireframePartRead>(
       getCreateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPostUrl(
         projectId,
@@ -8071,10 +7574,10 @@ export const createDesignWireframePartProjectsProjectIdDesignWorkspaceWireframeP
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(wireframePartCreate),
       },
     );
@@ -8155,6 +7658,7 @@ export type CreateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePa
   { projectId: number; data: BodyType<WireframePartCreate> };
 
 /**
+ * 選んだレイアウトを案件共通部品として登録する。
  * @summary Create Design Wireframe Part
  */
 export const useCreateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPost =
@@ -8329,6 +7833,10 @@ export type ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePart
 export type ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 共通部品の最新または指定の固定版を取得する。
+ * @summary Read Design Wireframe Part
+ */
 export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet<
   TData = Awaited<
     ReturnType<
@@ -8376,6 +7884,10 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 共通部品の最新または指定の固定版を取得する。
+ * @summary Read Design Wireframe Part
+ */
 export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet<
   TData = Awaited<
     ReturnType<
@@ -8421,6 +7933,10 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 共通部品の最新または指定の固定版を取得する。
+ * @summary Read Design Wireframe Part
+ */
 export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet<
   TData = Awaited<
     ReturnType<
@@ -8451,9 +7967,9 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 共通部品の最新または指定の固定版を取得する。
  * @summary Read Design Wireframe Part
  */
-
 export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet<
   TData = Awaited<
     ReturnType<
@@ -8515,27 +8031,6 @@ export const updateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframeP
     wireframePartUpdate: WireframePartUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<WireframePartRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<WireframePartRead>(
       getUpdateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdPatchUrl(
         projectId,
@@ -8544,10 +8039,10 @@ export const updateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframeP
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(wireframePartUpdate),
       },
     );
@@ -8629,6 +8124,7 @@ export type UpdateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePa
   { projectId: number; partId: string; data: BodyType<WireframePartUpdate> };
 
 /**
+ * 共通部品の新しい版を作成する。
  * @summary Update Design Wireframe Part
  */
 export const useUpdateDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdPatch =
@@ -8679,27 +8175,6 @@ export const importDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPos
     openApiImport: OpenApiImport,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<OpenApiResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<OpenApiResult>(
       getImportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPostUrl(
         projectId,
@@ -8707,10 +8182,10 @@ export const importDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPos
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(openApiImport),
       },
     );
@@ -8791,6 +8266,7 @@ export type ImportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPost
   { projectId: number; data: BodyType<OpenApiImport> };
 
 /**
+ * 仕様セットの差分を取得し、選択した操作だけを取り込む。
  * @summary Import Design Openapi
  */
 export const useImportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiImportPost =
@@ -8954,6 +8430,10 @@ export type ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQueryRe
 export type ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
+ * @summary Export Design Openapi
+ */
 export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet<
   TData = Awaited<
     ReturnType<
@@ -9000,6 +8480,10 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
+ * @summary Export Design Openapi
+ */
 export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet<
   TData = Awaited<
     ReturnType<
@@ -9044,6 +8528,10 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
+ * @summary Export Design Openapi
+ */
 export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet<
   TData = Awaited<
     ReturnType<
@@ -9073,9 +8561,9 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
  * @summary Export Design Openapi
  */
-
 export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet<
   TData = Awaited<
     ReturnType<
@@ -9236,6 +8724,10 @@ export type ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryResult =
 export type ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * PostgreSQL向けDDLを生成し、実DBには接続しない。
+ * @summary Export Design Ddl
+ */
 export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   TData = Awaited<
     ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
@@ -9279,6 +8771,10 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * PostgreSQL向けDDLを生成し、実DBには接続しない。
+ * @summary Export Design Ddl
+ */
 export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   TData = Awaited<
     ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
@@ -9321,6 +8817,10 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * PostgreSQL向けDDLを生成し、実DBには接続しない。
+ * @summary Export Design Ddl
+ */
 export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   TData = Awaited<
     ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
@@ -9348,9 +8848,9 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * PostgreSQL向けDDLを生成し、実DBには接続しない。
  * @summary Export Design Ddl
  */
-
 export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   TData = Awaited<
     ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
@@ -9531,6 +9031,10 @@ export type ReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationI
 export type ReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 設計の版を比較し、関連先への確認候補を返す。
+ * @summary Read Design Impact
+ */
 export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -9578,6 +9082,10 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の版を比較し、関連先への確認候補を返す。
+ * @summary Read Design Impact
+ */
 export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -9623,6 +9131,10 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 設計の版を比較し、関連先への確認候補を返す。
+ * @summary Read Design Impact
+ */
 export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -9653,9 +9165,9 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 設計の版を比較し、関連先への確認候補を返す。
  * @summary Read Design Impact
  */
-
 export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet<
   TData = Awaited<
     ReturnType<
@@ -9717,27 +9229,6 @@ export const updateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificati
     designImpactUpdate: DesignImpactUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<DesignImpactRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<DesignImpactRead>(
       getUpdateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdPutUrl(
         projectId,
@@ -9746,10 +9237,10 @@ export const updateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificati
       {
         ...options,
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(designImpactUpdate),
       },
     );
@@ -9835,6 +9326,7 @@ export type UpdateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificatio
   };
 
 /**
+ * 影響の確認状態だけを更新する。
  * @summary Update Design Impact
  */
 export const useUpdateDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdPut =

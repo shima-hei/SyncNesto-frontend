@@ -127,6 +127,10 @@ export type ListGuestCommentsSharedCommentsGetQueryResult = NonNullable<
 export type ListGuestCommentsSharedCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本人が閲覧できる固定版の共有コメントを集約する。
+ * @summary List Guest Comments
+ */
 export function useListGuestCommentsSharedCommentsGet<
   TData = Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -154,6 +158,10 @@ export function useListGuestCommentsSharedCommentsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人が閲覧できる固定版の共有コメントを集約する。
+ * @summary List Guest Comments
+ */
 export function useListGuestCommentsSharedCommentsGet<
   TData = Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -181,6 +189,10 @@ export function useListGuestCommentsSharedCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人が閲覧できる固定版の共有コメントを集約する。
+ * @summary List Guest Comments
+ */
 export function useListGuestCommentsSharedCommentsGet<
   TData = Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -201,9 +213,9 @@ export function useListGuestCommentsSharedCommentsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人が閲覧できる固定版の共有コメントを集約する。
  * @summary List Guest Comments
  */
-
 export function useListGuestCommentsSharedCommentsGet<
   TData = Awaited<ReturnType<typeof listGuestCommentsSharedCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,

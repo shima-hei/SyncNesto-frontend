@@ -11,9 +11,7 @@ import type { DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetStatu
 
 export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams =
   {
-    /**
-     * @maxLength 200
-     */
+    /** @maxLength 200 */
     q?: string;
     group_id?: string | null;
     filter_group_id?: string | null;
@@ -23,9 +21,7 @@ export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams 
     assignee_id?: number | null;
     sort?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetSort;
     direction?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetDirection;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

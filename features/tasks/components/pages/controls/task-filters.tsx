@@ -1,28 +1,26 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import {
-  CircleHelpIcon,
-  SearchIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
-
-import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
+import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
-  PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-
+import {
+  GridFilterPopover,
+  stagedGridFilter,
+  type GridFilterCondition,
+} from "@/components/shared/grids/grid-filter-popover";
 import { TASK_PRIORITY_OPTIONS } from "../../../constants/task-options";
 import {
   ALL_OVERDUE,
   ALL_PRIORITIES,
   ALL_TYPES,
+  BOARD_ORDER_OPTION,
   SORT_OPTIONS,
 } from "../../../constants/task-view-options";
 import { TaskFilterSelect } from "./task-filter-select";
@@ -40,21 +38,19 @@ export function TaskFilters({
   startDateFrom,
   dueDateTo,
   sort,
+  board = false,
   onSearchInputChange,
   onSearch,
   onStatusChange,
   onPriorityChange,
   onTaskTypeChange,
   onTagChange,
-  onStartDateFromChange,
-  onDueDateToChange,
+  onDatesChange,
   onOverdueChange,
   onSortChange,
-  basicExtra,
-  advancedExtra,
-  extraAdvancedCount = 0,
-  compact = false,
-  help,
+  extraConditions,
+  count,
+  toolbarAction,
 }: {
   searchInput: string;
   status: TaskStatusFilter;
@@ -65,209 +61,260 @@ export function TaskFilters({
   startDateFrom: string;
   dueDateTo: string;
   sort: string;
+  board?: boolean;
   onSearchInputChange: (value: string) => void;
   onSearch: () => void;
   onStatusChange: (value: TaskStatusFilter) => void;
   onPriorityChange: (value: string) => void;
   onTaskTypeChange: (value: string) => void;
   onTagChange: (value: string) => void;
-  onStartDateFromChange: (value: string) => void;
-  onDueDateToChange: (value: string) => void;
+  onDatesChange: (start: string, due: string) => void;
   onOverdueChange: (value: string) => void;
   onSortChange: (value: string) => void;
-  basicExtra?: ReactNode;
-  advancedExtra?: ReactNode;
-  extraAdvancedCount?: number;
-  compact?: boolean;
-  help?: ReactNode;
+  extraConditions: GridFilterCondition[];
+  count: number;
+  toolbarAction?: ReactNode;
 }) {
-  const advancedId = useId();
   const taskTypes = useTaskTypes();
-  const keywordId = useId();
-  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
-  const advancedCount =
-    [
-      priority !== ALL_PRIORITIES,
-      taskType !== ALL_TYPES,
-      overdue !== ALL_OVERDUE,
-      Boolean(tag),
-      Boolean(startDateFrom),
-      Boolean(dueDateTo),
-    ].filter(Boolean).length + extraAdvancedCount;
-
-  const advancedTrigger = (
-    <Button
-      type="button"
-      variant={compact ? "outline" : "ghost"}
-      size="sm"
-      aria-expanded={isAdvancedOpen}
-      aria-controls={advancedId}
-      onClick={() => setIsAdvancedOpen((current) => !current)}
-    >
-      <SlidersHorizontalIcon data-icon="inline-start" aria-hidden="true" />
-      {compact ? "絞り込み" : "詳細条件"}
-      {advancedCount
-        ? compact
-          ? `（詳細${advancedCount}件）`
-          : `（${advancedCount}件適用中）`
-        : ""}
-    </Button>
-  );
-
   return (
-    <div
-      className="flex flex-col gap-2"
-      onKeyDown={(event) => {
-        if (compact && event.key === "Enter" && event.nativeEvent.isComposing)
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <form
+        className="flex min-w-0 max-w-md flex-1 basis-56 items-center gap-1"
+        aria-label="キーワード検索"
+        onSubmit={(event) => {
           event.preventDefault();
+          onSearch();
+        }}
+      >
+        <Input
+          aria-label="キーワード"
+          className="h-8"
+          value={searchInput}
+          placeholder="コード・名称・説明で検索"
+          onChange={(event) => onSearchInputChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              (event.nativeEvent.isComposing || event.keyCode === 229)
+            )
+              event.preventDefault();
+          }}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          size="icon-sm"
+          aria-label="検索"
+          title="検索"
+        >
+          <SearchIcon />
+        </Button>
+      </form>
+      <GridFilterPopover
+        count={count}
+        conditions={[
+          stagedGridFilter(
+            "ステータス",
+            status,
+            onStatusChange,
+            (value, change) => (
+              <TaskStatusFilterControl value={value} onChange={change} />
+            ),
+          ),
+          ...extraConditions,
+          stagedGridFilter(
+            "優先度",
+            priority,
+            onPriorityChange,
+            (value, change) => (
+              <TaskFilterSelect
+                label="優先度"
+                value={value}
+                placeholder="優先度を選択"
+                allValue={ALL_PRIORITIES}
+                allLabel="すべての優先度"
+                options={TASK_PRIORITY_OPTIONS}
+                onValueChange={change}
+              />
+            ),
+          ),
+          stagedGridFilter(
+            "種別",
+            taskType,
+            onTaskTypeChange,
+            (value, change) => (
+              <TaskFilterSelect
+                label="種別"
+                value={value}
+                placeholder="種別を選択"
+                allValue={ALL_TYPES}
+                allLabel="すべての種別"
+                options={taskTypes.options(
+                  value === ALL_TYPES ? undefined : value,
+                  true,
+                )}
+                onValueChange={change}
+              />
+            ),
+          ),
+          stagedGridFilter(
+            "期限超過",
+            overdue,
+            onOverdueChange,
+            (value, change) => (
+              <TaskFilterSelect
+                label="期限"
+                value={value}
+                placeholder="期限を選択"
+                allValue={ALL_OVERDUE}
+                allLabel="すべての期限"
+                options={[{ value: "overdue", label: "期限超過" }]}
+                onValueChange={change}
+              />
+            ),
+          ),
+          {
+            label: "開始日・終了予定日",
+            controls: (close) => (
+              <TaskDateConditions
+                start={startDateFrom}
+                due={dueDateTo}
+                onCancel={close}
+                onApply={(s, d) => {
+                  onDatesChange(s, d);
+                  close();
+                }}
+              />
+            ),
+          },
+          {
+            label: "タグ",
+            controls: (close) => (
+              <TagCondition
+                value={tag}
+                onCancel={close}
+                onApply={(next) => {
+                  onTagChange(next);
+                  close();
+                }}
+              />
+            ),
+          },
+        ]}
+      />
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" size="sm">
+            並び順
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start">
+          <TaskFilterSelect
+            label="並び順"
+            value={sort}
+            placeholder="並び順を選択"
+            options={
+              board ? [BOARD_ORDER_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS
+            }
+            onValueChange={onSortChange}
+          />
+        </PopoverContent>
+      </Popover>
+      {toolbarAction}
+    </div>
+  );
+}
+
+function TaskDateConditions({
+  start,
+  due,
+  onApply,
+  onCancel,
+}: {
+  start: string;
+  due: string;
+  onApply: (start: string, due: string) => void;
+  onCancel: () => void;
+}) {
+  const id = useId();
+  const [startDraft, setStart] = useState(start);
+  const [dueDraft, setDue] = useState(due);
+  return (
+    <form
+      className="grid gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply(startDraft, dueDraft);
       }}
     >
-      {compact ? (
-        <>
-          <form
-            aria-label="キーワード検索"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSearch();
-            }}
-          >
-            <FieldGroup className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-              <Field>
-                <FieldLabel htmlFor={keywordId}>キーワード</FieldLabel>
-                <Input
-                  id={keywordId}
-                  value={searchInput}
-                  placeholder="コード・名称・説明で検索"
-                  onChange={(event) => onSearchInputChange(event.target.value)}
-                />
-              </Field>
-              <Button type="submit" variant="outline">
-                <SearchIcon data-icon="inline-start" />
-                検索
-              </Button>
-              {advancedTrigger}
-              {help ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="絞り込みの使い方"
-                    >
-                      <CircleHelpIcon />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="end"
-                    className="w-80 max-w-[calc(100vw-2rem)]"
-                  >
-                    <PopoverTitle>検索・絞り込みの使い方</PopoverTitle>
-                    {help}
-                  </PopoverContent>
-                </Popover>
-              ) : null}
-            </FieldGroup>
-          </form>
-          <FieldGroup className="grid gap-2 sm:grid-cols-2">
-            <TaskStatusFilterControl value={status} onChange={onStatusChange} />
-            {basicExtra}
-          </FieldGroup>
-        </>
-      ) : (
-        <SearchFilterBar
-          searchValue={searchInput}
-          searchLabel="キーワード"
-          searchPlaceholder="コード・名称・説明で検索"
-          variant="compact"
-          onSearchValueChange={onSearchInputChange}
-          onSearch={onSearch}
-        >
-          <TaskStatusFilterControl value={status} onChange={onStatusChange} />
-          {basicExtra}
-          {!compact ? (
-            <TaskFilterSelect
-              label="並び順"
-              value={sort}
-              placeholder="並び順を選択"
-              options={SORT_OPTIONS}
-              onValueChange={onSortChange}
-            />
-          ) : null}
-        </SearchFilterBar>
-      )}
-      {!compact ? <div className="self-start">{advancedTrigger}</div> : null}
-      <FieldGroup
-        id={advancedId}
-        className={
-          isAdvancedOpen
-            ? compact
-              ? "grid gap-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              : "grid gap-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-            : "hidden"
-        }
-      >
-        {advancedExtra}
-        <TaskFilterSelect
-          label="優先度"
-          value={priority}
-          placeholder="優先度を選択"
-          allValue={ALL_PRIORITIES}
-          allLabel="すべての優先度"
-          options={TASK_PRIORITY_OPTIONS}
-          onValueChange={onPriorityChange}
+      <Field>
+        <FieldLabel htmlFor={`${id}-start`}>開始日（以降）</FieldLabel>
+        <Input
+          id={`${id}-start`}
+          type="date"
+          value={startDraft}
+          onChange={(event) => setStart(event.target.value)}
         />
-        <TaskFilterSelect
-          label="種別"
-          value={taskType}
-          placeholder="種別を選択"
-          allValue={ALL_TYPES}
-          allLabel="すべての種別"
-          options={taskTypes.options(
-            taskType === ALL_TYPES ? undefined : taskType,
-            true,
-          )}
-          onValueChange={onTaskTypeChange}
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${id}-due`}>終了予定日（まで）</FieldLabel>
+        <Input
+          id={`${id}-due`}
+          type="date"
+          value={dueDraft}
+          onChange={(event) => setDue(event.target.value)}
         />
-        <TaskFilterSelect
-          label="期限"
-          value={overdue}
-          placeholder="期限を選択"
-          allValue={ALL_OVERDUE}
-          allLabel="すべての期限"
-          options={[{ value: "overdue", label: "期限超過" }]}
-          onValueChange={onOverdueChange}
-        />
-        <Field>
-          <FieldLabel htmlFor="task-list-tag-filter">タグ</FieldLabel>
-          <Input
-            id="task-list-tag-filter"
-            value={tag}
-            placeholder="タグで絞り込み"
-            onChange={(event) => onTagChange(event.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="task-list-start-date-filter">開始日</FieldLabel>
-          <Input
-            id="task-list-start-date-filter"
-            type="date"
-            value={startDateFrom}
-            onChange={(event) => onStartDateFromChange(event.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="task-list-due-date-filter">
-            終了予定日
-          </FieldLabel>
-          <Input
-            id="task-list-due-date-filter"
-            type="date"
-            value={dueDateTo}
-            onChange={(event) => onDueDateToChange(event.target.value)}
-          />
-        </Field>
-      </FieldGroup>
-    </div>
+      </Field>
+      <div className="flex justify-end gap-1">
+        <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+          取消
+        </Button>
+        <Button type="submit" size="sm">
+          適用
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function TagCondition({
+  value,
+  onApply,
+  onCancel,
+}: {
+  value: string;
+  onApply: (value: string) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <form
+      className="grid gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply(draft.trim());
+      }}
+    >
+      <Input
+        aria-label="タグ"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            (event.nativeEvent.isComposing || event.keyCode === 229)
+          )
+            event.preventDefault();
+        }}
+      />
+      <div className="flex justify-end gap-1">
+        <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+          取消
+        </Button>
+        <Button type="submit" size="sm">
+          適用
+        </Button>
+      </div>
+    </form>
   );
 }

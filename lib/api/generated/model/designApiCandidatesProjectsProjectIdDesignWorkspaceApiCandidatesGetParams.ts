@@ -8,15 +8,11 @@ import type { DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGe
 
 export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams =
   {
-    /**
-     * @maxLength 200
-     */
+    /** @maxLength 200 */
     q?: string;
     group_id?: string | null;
     maturity?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetMaturity;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

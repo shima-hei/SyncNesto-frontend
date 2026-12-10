@@ -36,6 +36,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -66,36 +96,15 @@ export const resolveSmartLinksSearchSmartLinksResolvePost = async (
   smartLinkResolve: SmartLinkResolve,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<SmartLinkRead[]> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<SmartLinkRead[]>(
     getResolveSmartLinksSearchSmartLinksResolvePostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(smartLinkResolve),
     },
   );
@@ -156,6 +165,7 @@ export type ResolveSmartLinksSearchSmartLinksResolvePostMutationVariables = {
 };
 
 /**
+ * 公開情報とは分離し、認可済みのタイトルまたは概要を返す。
  * @summary Resolve Smart Links
  */
 export const useResolveSmartLinksSearchSmartLinksResolvePost = <
@@ -264,6 +274,10 @@ export type FindSmartLinksSearchSmartLinksGetQueryResult = NonNullable<
 export type FindSmartLinksSearchSmartLinksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
 export function useFindSmartLinksSearchSmartLinksGet<
   TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -291,6 +305,10 @@ export function useFindSmartLinksSearchSmartLinksGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
 export function useFindSmartLinksSearchSmartLinksGet<
   TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -318,6 +336,10 @@ export function useFindSmartLinksSearchSmartLinksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
+ * @summary Find Smart Links
+ */
 export function useFindSmartLinksSearchSmartLinksGet<
   TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -338,9 +360,9 @@ export function useFindSmartLinksSearchSmartLinksGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 文章に挿入できる成果物を名称と表示IDで検索する。
  * @summary Find Smart Links
  */
-
 export function useFindSmartLinksSearchSmartLinksGet<
   TData = Awaited<ReturnType<typeof findSmartLinksSearchSmartLinksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -449,6 +471,10 @@ export type SearchResourcesSearchGetQueryResult = NonNullable<
 >;
 export type SearchResourcesSearchGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
 export function useSearchResourcesSearchGet<
   TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -476,6 +502,10 @@ export function useSearchResourcesSearchGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
 export function useSearchResourcesSearchGet<
   TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -503,6 +533,10 @@ export function useSearchResourcesSearchGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
+ * @summary Search Resources
+ */
 export function useSearchResourcesSearchGet<
   TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -523,9 +557,9 @@ export function useSearchResourcesSearchGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 所属内の種類別閲覧権限を満たす業務データを検索する。
  * @summary Search Resources
  */
-
 export function useSearchResourcesSearchGet<
   TData = Awaited<ReturnType<typeof searchResourcesSearchGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -636,6 +670,10 @@ export type SearchProjectsSearchProjectsGetQueryResult = NonNullable<
 export type SearchProjectsSearchProjectsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
 export function useSearchProjectsSearchProjectsGet<
   TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -663,6 +701,10 @@ export function useSearchProjectsSearchProjectsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
 export function useSearchProjectsSearchProjectsGet<
   TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -690,6 +732,10 @@ export function useSearchProjectsSearchProjectsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 検索できる案件を名前・コードで選択する候補を返す。
+ * @summary Search Projects
+ */
 export function useSearchProjectsSearchProjectsGet<
   TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -710,9 +756,9 @@ export function useSearchProjectsSearchProjectsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 検索できる案件を名前・コードで選択する候補を返す。
  * @summary Search Projects
  */
-
 export function useSearchProjectsSearchProjectsGet<
   TData = Awaited<ReturnType<typeof searchProjectsSearchProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,

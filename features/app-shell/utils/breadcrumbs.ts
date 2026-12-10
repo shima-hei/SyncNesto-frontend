@@ -1,8 +1,29 @@
 export type BreadcrumbItem = {
   label: string;
   href?: string;
-  dynamicType?: "project";
+  dynamicType?: "project" | (typeof RESOURCE_SEGMENTS)[string]["type"];
   dynamicId?: number;
+};
+
+const RESOURCE_SEGMENTS: Record<
+  string,
+  {
+    label: string;
+    type:
+      | "task"
+      | "requirement-document"
+      | "requirement"
+      | "specification"
+      | "test-design"
+      | "document";
+  }
+> = {
+  tasks: { label: "タスク詳細", type: "task" },
+  requirements: { label: "要件定義書詳細", type: "requirement-document" },
+  items: { label: "要件詳細", type: "requirement" },
+  specifications: { label: "設計書詳細", type: "specification" },
+  "test-designs": { label: "テスト設計書詳細", type: "test-design" },
+  documents: { label: "ドキュメント詳細", type: "document" },
 };
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -13,16 +34,18 @@ const SEGMENT_LABELS: Record<string, string> = {
   "fixed-approvals": "合意・承認",
   "audit-logs": "監査ログ",
   documents: "ドキュメント",
-  specifications: "画面・API設計",
+  specifications: "設計",
   forbidden: "アクセス権限なし",
   help: "ヘルプ",
   joined: "プロジェクト",
   management: "プロジェクト管理",
   members: "メンバー",
+  navigation: "案件メニュー設定",
   notifications: "通知",
   organization: "組織",
   tenants: "全体の組織管理",
   projects: "プロジェクト",
+  planning: "計画",
   requirements: "要件定義書",
   search: "横断検索",
   system: "システム管理",
@@ -35,6 +58,7 @@ const SEGMENT_LABELS: Record<string, string> = {
 
 const TECHNICAL_SEGMENTS = new Set([
   "items",
+  "requirement-workflow",
   "requirement-verifications",
   "requirement-verdicts",
 ]);
@@ -105,6 +129,12 @@ const getBreadcrumbItemForSegment = ({
     return getDynamicBreadcrumbItem({ segment, previousSegment, href });
   }
   if (
+    previousSegment === "requirement-workflow" &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(segment)
+  ) {
+    return { label: "レビュー" };
+  }
+  if (
     previousSegment === "requirement-verifications" &&
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(segment)
   ) {
@@ -160,28 +190,14 @@ const getDynamicBreadcrumbItem = ({
     return { label: "組織詳細", href };
   }
 
-  if (previousSegment === "requirements") {
+  const resource = previousSegment && RESOURCE_SEGMENTS[previousSegment];
+  if (resource) {
     return {
-      label: "要件定義書詳細",
+      label: resource.label,
       href,
+      dynamicType: resource.type,
+      dynamicId: id,
     };
-  }
-
-  if (previousSegment === "items") {
-    return {
-      label: `要件 #${id}`,
-      href,
-    };
-  }
-
-  const labels: Record<string, string> = {
-    tasks: "タスク",
-    specifications: "設計書",
-    "test-designs": "テスト設計書",
-    documents: "ドキュメント",
-  };
-  if (previousSegment && labels[previousSegment]) {
-    return { label: `${labels[previousSegment]} #${id}`, href };
   }
   return null;
 };

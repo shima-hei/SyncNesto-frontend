@@ -10,9 +10,7 @@ export type ListSharedRequirementApprovalsSharedPublicationsRequirementApprovals
     publication_id?: string | null;
     participation_id?: string | null;
     responded?: boolean | null;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1
