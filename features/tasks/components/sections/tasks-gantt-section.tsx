@@ -434,12 +434,24 @@ export function TasksGanttSection({
       setDependencyRange(undefined);
       if (restore && origin) {
         requestAnimationFrame(() => {
+          const chart = chartRef.current;
+          if (!chart) return;
           if (origin.scope === visibilityScope)
-            chartRef.current?.scrollTo({ top: origin.top, left: origin.left });
-          (origin.trigger?.isConnected
-            ? origin.trigger
-            : chartRef.current
-          )?.focus({ preventScroll: true });
+            chart.scrollTo({ top: origin.top, left: origin.left });
+          if (origin.trigger?.getClientRects().length) {
+            origin.trigger.focus({ preventScroll: true });
+            return;
+          }
+          // 外枠の幅によって同じ行が通常表示とコンパクト表示で切り替わる。
+          const task = origin.trigger?.dataset.ganttDependencyTrigger;
+          const replacement = task
+            ? Array.from(
+                chart.querySelectorAll<HTMLButtonElement>(
+                  `[data-gantt-dependency-trigger="${CSS.escape(task)}"]`,
+                ),
+              ).find((button) => button.getClientRects().length > 0)
+            : undefined;
+          (replacement ?? chart).focus({ preventScroll: true });
         });
       }
     },
