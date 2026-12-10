@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 
-export interface DesignColumnOption<Id extends string> {
+export interface OrderedGridColumnOption<Id extends string> {
   id: Id;
   label: string;
   width: number;
@@ -22,7 +22,7 @@ export interface DesignColumnOption<Id extends string> {
   canMove?: boolean;
 }
 
-export function DesignColumnSettings<Id extends string>({
+export function OrderedGridColumnSettings<Id extends string>({
   columns,
   onVisibility,
   onWidth,
@@ -31,7 +31,7 @@ export function DesignColumnSettings<Id extends string>({
   reset,
   widthLimited = false,
 }: {
-  columns: DesignColumnOption<Id>[];
+  columns: OrderedGridColumnOption<Id>[];
   onVisibility: (id: Id, visible: boolean) => void;
   onWidth: (id: Id, width: number) => void;
   onFixed: (id: Id, fixed: boolean) => void;

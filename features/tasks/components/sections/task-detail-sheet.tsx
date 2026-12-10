@@ -5,17 +5,11 @@ import Link from "next/link";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
-import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
+import { ResponsiveInspector } from "@/components/shared/detail/responsive-inspector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -78,114 +72,111 @@ export function TaskDetailSheet({
   const canUpdate = canUpdateTask(currentProjectRole);
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <InspectorSheetContent
-        preference="task-detail"
-        className="p-0"
-        onCloseAutoFocus={(event) => {
-          const trigger = triggerRef.current;
-          if (trigger?.isConnected) {
-            event.preventDefault();
-            trigger.focus({ preventScroll: true });
-          }
-        }}
-      >
-        {isLoading ? (
-          <>
-            <SheetHeader className="border-b p-4 pr-14">
-              <SheetTitle>タスク詳細</SheetTitle>
-              <SheetDescription>タスクを読み込み中です。</SheetDescription>
-            </SheetHeader>
-            <TaskDetailSheetSkeleton />
-          </>
-        ) : error || !task ? (
-          <>
-            <SheetHeader className="border-b p-4 pr-14">
-              <SheetTitle>タスク詳細</SheetTitle>
-              <SheetDescription>
-                タスクを取得できませんでした。
-              </SheetDescription>
-            </SheetHeader>
-            <div className="p-6 text-sm text-muted-foreground">
+    <ResponsiveInspector
+      projectId={projectId}
+      preference="task-board"
+      title="タスク詳細"
+      open={open}
+      trigger={triggerRef}
+      onOpenChange={onOpenChange}
+    >
+      {isLoading ? (
+        <>
+          <header className="flex flex-col gap-2 border-b p-4 pr-14">
+            <h2 className="font-semibold">タスク詳細</h2>
+            <p className="text-sm text-muted-foreground">
+              タスクを読み込み中です。
+            </p>
+          </header>
+          <TaskDetailSheetSkeleton />
+        </>
+      ) : error || !task ? (
+        <>
+          <header className="flex flex-col gap-2 border-b p-4 pr-14">
+            <h2 className="font-semibold">タスク詳細</h2>
+            <p className="text-sm text-muted-foreground">
               タスクを取得できませんでした。
-            </div>
-          </>
-        ) : (
-          <>
-            <SheetHeader className="border-b p-4 pr-14">
-              <div className="flex min-w-0 flex-col gap-2">
-                <SheetDescription>{task.task_code}</SheetDescription>
-                <SheetTitle className="line-clamp-2 wrap-anywhere">
-                  {task.title}
-                </SheetTitle>
-                <div className="flex flex-wrap gap-2">
-                  <TaskTypeBadge
-                    type={task.task_type}
-                    name={task.task_type_name}
-                  />
-                  <TaskStatusBadge status={task.status} />
-                  <TaskPriorityBadge priority={task.priority} />
-                  <TaskFlagBadges
-                    isOverdue={task.is_overdue}
-                    isBlocked={task.is_blocked}
-                  />
-                </div>
+            </p>
+          </header>
+          <div className="p-6 text-sm text-muted-foreground">
+            タスクを取得できませんでした。
+          </div>
+        </>
+      ) : (
+        <>
+          <header className="flex flex-col gap-2 border-b p-4 pr-14">
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-sm text-muted-foreground">{task.task_code}</p>
+              <h2 className="line-clamp-2 font-semibold wrap-anywhere">
+                {task.title}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <TaskTypeBadge
+                  type={task.task_type}
+                  name={task.task_type_name}
+                />
+                <TaskStatusBadge status={task.status} />
+                <TaskPriorityBadge priority={task.priority} />
+                <TaskFlagBadges
+                  isOverdue={task.is_overdue}
+                  isBlocked={task.is_blocked}
+                />
               </div>
-              {onEstimate && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onEstimate(task)}
-                >
-                  このタスクの工数見積
-                </Button>
-              )}
-              <Button variant="outline" size="sm" asChild>
-                <Link
-                  href={withReturn(
-                    `/projects/joined/${projectId}/tasks/${task.id}`,
-                  )}
-                >
-                  <ExternalLinkIcon data-icon="inline-start" />
-                  詳細ページ
-                </Link>
+            </div>
+            {onEstimate && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onEstimate(task)}
+              >
+                このタスクの工数見積
               </Button>
-              {planningActions?.(task, canUpdate)}
-            </SheetHeader>
-            <Tabs
-              defaultValue="overview"
-              className="min-h-0 flex-1 overflow-hidden p-4"
-            >
-              <TabsList>
-                <TabsTrigger value="overview">概要</TabsTrigger>
-                <TabsTrigger value="comments">コメント</TabsTrigger>
-              </TabsList>
-              <TabsContent value="overview" className="min-h-0 overflow-y-auto">
-                <TaskSheetOverview
-                  projectId={projectId}
-                  task={task}
-                  parentTask={parentTask}
-                  canUpdate={canUpdate}
-                  assigneeLabel={getTaskUserLabel(task.assignee_id)}
-                  reporterLabel={getTaskUserLabel(task.reporter_id)}
-                />
-              </TabsContent>
-              <TabsContent value="comments" className="min-h-0 overflow-hidden">
-                <TaskCommentsSection
-                  projectId={projectId}
-                  task={task}
-                  taskId={task.id}
-                  canComment={canComment}
-                  canUpdateStatus={canUpdate}
-                  className="flex h-full flex-col border-0 shadow-none"
-                  contentClassName="max-h-none min-h-0 flex-1"
-                />
-              </TabsContent>
-            </Tabs>
-          </>
-        )}
-      </InspectorSheetContent>
-    </Sheet>
+            )}
+            <Button variant="outline" size="sm" asChild>
+              <Link
+                href={withReturn(
+                  `/projects/joined/${projectId}/tasks/${task.id}`,
+                )}
+              >
+                <ExternalLinkIcon data-icon="inline-start" />
+                詳細ページ
+              </Link>
+            </Button>
+            {planningActions?.(task, canUpdate)}
+          </header>
+          <Tabs
+            defaultValue="overview"
+            className="min-h-0 flex-1 overflow-hidden p-4"
+          >
+            <TabsList>
+              <TabsTrigger value="overview">概要</TabsTrigger>
+              <TabsTrigger value="comments">コメント</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="min-h-0 overflow-y-auto">
+              <TaskSheetOverview
+                projectId={projectId}
+                task={task}
+                parentTask={parentTask}
+                canUpdate={canUpdate}
+                assigneeLabel={getTaskUserLabel(task.assignee_id)}
+                reporterLabel={getTaskUserLabel(task.reporter_id)}
+              />
+            </TabsContent>
+            <TabsContent value="comments" className="min-h-0 overflow-hidden">
+              <TaskCommentsSection
+                projectId={projectId}
+                task={task}
+                taskId={task.id}
+                canComment={canComment}
+                canUpdateStatus={canUpdate}
+                className="flex h-full flex-col border-0 shadow-none"
+                contentClassName="max-h-none min-h-0 flex-1"
+              />
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
+    </ResponsiveInspector>
   );
 }
 

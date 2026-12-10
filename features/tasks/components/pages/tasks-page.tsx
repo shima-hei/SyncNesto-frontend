@@ -22,8 +22,12 @@ import {
   taskGridColumnDefinitions,
 } from "../../lib/task-list-columns";
 import { stagedGridFilter } from "@/components/shared/grids/grid-filter-popover";
-import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
-import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import {
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { TaskBatchCreate } from "../forms/task-batch-create";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -108,11 +112,24 @@ export function TasksPage({ projectId }: TasksPageProps) {
   const quickCreate = useRef<TaskQuickCreateHandle>(null);
   const boardDisplay = useTaskBoardDisplaySettings(projectId);
   const [columnSetting, setColumnSetting] = useUrlFilterState("columns", "");
-  const columns = readTaskListColumns(columnSetting);
-  const layout = useGridColumnPreferences(
+  const legacyColumns = columnSetting
+    ? readTaskListColumns(columnSetting)
+    : null;
+  const layout = useOrderedGridColumns<keyof typeof taskGridColumnDefinitions>(
     projectId,
     "task-list-widths",
     taskGridColumnDefinitions,
+    "id",
+    "title",
+    { titleFixedByDefault: true, keepTitleSecond: true },
+  );
+  const [standardDensity, setDensity] = useGridDensity(projectId, "task-list");
+  const columns = layout.columns.flatMap(({ id, visible }) =>
+    id !== "id" &&
+    id !== "title" &&
+    (legacyColumns ? legacyColumns.includes(id) : visible)
+      ? [id]
+      : [],
   );
   const [activeTab, setActiveTab] = useUrlTabState({
     values: TASK_TABS,
@@ -482,7 +499,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
           toolbarAction={
             activeTab === "list" ? (
               <div className="flex flex-wrap gap-2">
-                <GridColumnSettings
+                <OrderedGridColumnSettings
                   {...layout}
                   columns={layout.columns.map((column) => ({
                     ...column,
@@ -493,15 +510,22 @@ export function TasksPage({ projectId }: TasksPageProps) {
                   }))}
                   onVisibility={(id, visible) => {
                     if (id === "id" || id === "title") return;
-                    const next = visible
-                      ? [...columns, id]
-                      : columns.filter((column) => column !== id);
-                    setColumnSetting(next.join(",") || "none");
+                    layout.onVisibility(id, visible);
+                    if (legacyColumns) {
+                      const next = visible
+                        ? [...columns, id]
+                        : columns.filter((column) => column !== id);
+                      setColumnSetting(next.join(",") || "none");
+                    }
                   }}
                   reset={() => {
                     layout.reset();
                     setColumnSetting("");
                   }}
+                />
+                <GridDensityButton
+                  standard={standardDensity}
+                  onChange={setDensity}
                 />
                 {canCreateHere && (
                   <TaskBatchCreate
@@ -631,7 +655,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
           <TaskListWorkbench
             renderCreate={renderCreate}
             columns={columns}
-            widths={layout.widths}
+            columnLayout={layout}
+            standardDensity={standardDensity}
             selectionResetRef={listSelectionResetRef}
             enabled={
               activeTab === "list" &&

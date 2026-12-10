@@ -458,221 +458,228 @@ export function TasksBoardSection({
           )}
         </div>
       )}
-      <div className="flex flex-col gap-5">
-        {swimlanes.map((lane) => (
-          <section key={lane.key} className="flex flex-col gap-2">
-            {swimlane !== "none" ? (
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="min-w-0 break-words text-sm font-semibold">
-                  {lane.label}
-                </h3>
-                <span className="text-xs text-muted-foreground">
-                  表示 {lane.tasks.length}件
-                </span>
-              </div>
-            ) : null}
-            <div className="overflow-x-auto pb-2">
-              <div className="grid auto-cols-[minmax(280px,320px)] grid-flow-col gap-3">
-                {visibleStatuses.map((status) => {
-                  const page = columns.find(
-                    (column) => column.value === status.value,
-                  );
-                  const columnTasks = lane.tasks.filter(
-                    (task) => task.status === status.value,
-                  );
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {swimlanes.map((lane) => (
+            <section key={lane.key} className="flex flex-col gap-2">
+              {swimlane !== "none" ? (
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="min-w-0 break-words text-sm font-semibold">
+                    {lane.label}
+                  </h3>
+                  <span className="text-xs text-muted-foreground">
+                    表示 {lane.tasks.length}件
+                  </span>
+                </div>
+              ) : null}
+              <div className="overflow-x-auto pb-2">
+                <div className="grid auto-cols-[minmax(280px,320px)] grid-flow-col gap-3">
+                  {visibleStatuses.map((status) => {
+                    const page = columns.find(
+                      (column) => column.value === status.value,
+                    );
+                    const columnTasks = lane.tasks.filter(
+                      (task) => task.status === status.value,
+                    );
 
-                  return (
-                    <div
-                      key={`${lane.key}-${status.value}`}
-                      className={cn(
-                        "flex h-[clamp(30rem,calc(100vh-14rem),52rem)] min-w-0 flex-col overflow-hidden rounded-lg border",
-                        "bg-muted/30",
-                      )}
-                    >
-                      <div className="flex items-center justify-between border-b border-current/20 px-3 py-2">
-                        <h4
-                          className={cn(
-                            "rounded px-1.5 py-0.5 text-sm font-semibold",
-                            getBoardStatusClassName(status.value),
-                          )}
-                        >
-                          {status.label}
-                        </h4>
-                        <span className="rounded-full border border-current/20 bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground">
-                          {page?.total === undefined
-                            ? "…"
-                            : swimlane === "none"
-                              ? Math.max(
-                                  0,
-                                  page.total + (counts.get(status.value) ?? 0),
-                                )
-                              : columnTasks.length}
-                        </span>
-                        {onQuickCreate &&
-                          swimlane === "none" &&
-                          !["returned", "done", "cancelled"].includes(
-                            status.value,
-                          ) && (
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={`${status.label}にタスクを追加`}
-                              onClick={(event) =>
-                                onQuickCreate(status.value, event.currentTarget)
-                              }
-                            >
-                              <PlusIcon />
-                            </Button>
-                          )}
-                      </div>
+                    return (
                       <div
-                        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2"
-                        onDragOver={(event) => {
-                          if (canUpdate && !isAwaitingReason) {
-                            event.preventDefault();
-                          }
-                        }}
-                        onDrop={(event) => handleDrop(event, status.value)}
+                        key={`${lane.key}-${status.value}`}
+                        className={cn(
+                          "flex h-[clamp(30rem,calc(100vh-14rem),52rem)] min-w-0 flex-col overflow-hidden rounded-lg border",
+                          "bg-muted/30",
+                        )}
                       >
-                        {columnTasks.length ? (
-                          columnTasks.map((task, index) => (
-                            <TaskBoardCard
-                              key={task.id}
-                              projectId={projectId}
-                              task={task}
-                              childCount={
-                                page?.childCounts[task.id] ??
-                                columns.find(
-                                  ({ value }) =>
-                                    value === moves[task.id]?.task.status,
-                                )?.childCounts[task.id]
-                              }
-                              displayFields={displayFields}
-                              canUpdate={canUpdate}
-                              isPending={moves[task.id]?.state === "pending"}
-                              canMove={!moves[task.id]?.forbidden}
-                              feedback={moves[task.id]?.state}
-                              onReconcile={async () => {
-                                const move = moves[task.id];
-                                if (move) await reconcileMove(move);
-                              }}
-                              moveStatuses={TASK_STATUS_OPTIONS}
-                              assignee={
-                                <TaskAssignee
-                                  userId={task.assignee_id}
-                                  user={
-                                    task.assignee_id == null
-                                      ? undefined
-                                      : usersById.get(task.assignee_id)
-                                  }
-                                />
-                              }
-                              onMove={(targetStatus) =>
-                                moveTask(task, targetStatus, true)
-                              }
-                              reorder={
-                                canPlaceCards && swimlane === "none"
-                                  ? [
-                                      {
-                                        anchor: columnTasks[index - 1],
-                                        label: "1つ上へ",
-                                        afterAnchor: false,
-                                      },
-                                      {
-                                        anchor: columnTasks[index + 1],
-                                        label: "1つ下へ",
-                                        afterAnchor: true,
-                                      },
-                                    ].flatMap(
-                                      ({ anchor, label, afterAnchor }) =>
-                                        anchor
-                                          ? [
-                                              {
-                                                label,
-                                                move: () =>
-                                                  moveTask(
-                                                    task,
-                                                    status.value,
-                                                    true,
-                                                    {
-                                                      anchorTaskId: anchor.id,
-                                                      afterAnchor,
-                                                    },
-                                                  ),
-                                              },
-                                            ]
-                                          : [],
-                                    )
-                                  : []
-                              }
-                              onOpenDetail={(taskId, trigger) => {
-                                detailTrigger.current = trigger;
-                                setSelectedTaskId(taskId);
-                              }}
-                              onBrowseChildren={onBrowseChildren}
+                        <div className="flex items-center justify-between border-b border-current/20 px-3 py-2">
+                          <h4
+                            className={cn(
+                              "rounded px-1.5 py-0.5 text-sm font-semibold",
+                              getBoardStatusClassName(status.value),
+                            )}
+                          >
+                            {status.label}
+                          </h4>
+                          <span className="rounded-full border border-current/20 bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground">
+                            {page?.total === undefined
+                              ? "…"
+                              : swimlane === "none"
+                                ? Math.max(
+                                    0,
+                                    page.total +
+                                      (counts.get(status.value) ?? 0),
+                                  )
+                                : columnTasks.length}
+                          </span>
+                          {onQuickCreate &&
+                            swimlane === "none" &&
+                            !["returned", "done", "cancelled"].includes(
+                              status.value,
+                            ) && (
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={`${status.label}にタスクを追加`}
+                                onClick={(event) =>
+                                  onQuickCreate(
+                                    status.value,
+                                    event.currentTarget,
+                                  )
+                                }
+                              >
+                                <PlusIcon />
+                              </Button>
+                            )}
+                        </div>
+                        <div
+                          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2"
+                          onDragOver={(event) => {
+                            if (canUpdate && !isAwaitingReason) {
+                              event.preventDefault();
+                            }
+                          }}
+                          onDrop={(event) => handleDrop(event, status.value)}
+                        >
+                          {columnTasks.length ? (
+                            columnTasks.map((task, index) => (
+                              <TaskBoardCard
+                                key={task.id}
+                                projectId={projectId}
+                                task={task}
+                                childCount={
+                                  page?.childCounts[task.id] ??
+                                  columns.find(
+                                    ({ value }) =>
+                                      value === moves[task.id]?.task.status,
+                                  )?.childCounts[task.id]
+                                }
+                                displayFields={displayFields}
+                                canUpdate={canUpdate}
+                                isPending={moves[task.id]?.state === "pending"}
+                                canMove={!moves[task.id]?.forbidden}
+                                feedback={moves[task.id]?.state}
+                                onReconcile={async () => {
+                                  const move = moves[task.id];
+                                  if (move) await reconcileMove(move);
+                                }}
+                                moveStatuses={TASK_STATUS_OPTIONS}
+                                assignee={
+                                  <TaskAssignee
+                                    userId={task.assignee_id}
+                                    user={
+                                      task.assignee_id == null
+                                        ? undefined
+                                        : usersById.get(task.assignee_id)
+                                    }
+                                  />
+                                }
+                                onMove={(targetStatus) =>
+                                  moveTask(task, targetStatus, true)
+                                }
+                                reorder={
+                                  canPlaceCards && swimlane === "none"
+                                    ? [
+                                        {
+                                          anchor: columnTasks[index - 1],
+                                          label: "1つ上へ",
+                                          afterAnchor: false,
+                                        },
+                                        {
+                                          anchor: columnTasks[index + 1],
+                                          label: "1つ下へ",
+                                          afterAnchor: true,
+                                        },
+                                      ].flatMap(
+                                        ({ anchor, label, afterAnchor }) =>
+                                          anchor
+                                            ? [
+                                                {
+                                                  label,
+                                                  move: () =>
+                                                    moveTask(
+                                                      task,
+                                                      status.value,
+                                                      true,
+                                                      {
+                                                        anchorTaskId: anchor.id,
+                                                        afterAnchor,
+                                                      },
+                                                    ),
+                                                },
+                                              ]
+                                            : [],
+                                      )
+                                    : []
+                                }
+                                onOpenDetail={(taskId, trigger) => {
+                                  detailTrigger.current = trigger;
+                                  setSelectedTaskId(taskId);
+                                }}
+                                onBrowseChildren={onBrowseChildren}
+                              />
+                            ))
+                          ) : page?.pending || page?.error ? null : (
+                            <div className="rounded-lg border border-dashed border-current/25 bg-background/60 p-3 text-xs text-foreground">
+                              タスクはありません。
+                            </div>
+                          )}
+                          {page?.error && (
+                            <DataLoadError
+                              resourceName={`${status.label}のカード`}
+                              onRetry={page.retry}
                             />
-                          ))
-                        ) : page?.pending || page?.error ? null : (
-                          <div className="rounded-lg border border-dashed border-current/25 bg-background/60 p-3 text-xs text-foreground">
-                            タスクはありません。
-                          </div>
-                        )}
-                        {page?.error && (
-                          <DataLoadError
-                            resourceName={`${status.label}のカード`}
-                            onRetry={page.retry}
-                          />
-                        )}
-                        {page?.pending && (
-                          <p
-                            role="status"
-                            className="p-2 text-xs text-muted-foreground"
-                          >
-                            読み込み中…
-                          </p>
-                        )}
-                        {page?.stalePages ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={page.pending}
-                            onClick={page.reset}
-                          >
-                            列を再取得
-                          </Button>
-                        ) : (
-                          page?.hasMore &&
-                          !page.error && (
+                          )}
+                          {page?.pending && (
+                            <p
+                              role="status"
+                              className="p-2 text-xs text-muted-foreground"
+                            >
+                              読み込み中…
+                            </p>
+                          )}
+                          {page?.stalePages ? (
                             <Button
                               size="sm"
                               variant="outline"
                               disabled={page.pending}
-                              onClick={page.next}
+                              onClick={page.reset}
                             >
-                              さらに表示（{page.tasks.length} / {page.total}件）
+                              列を再取得
                             </Button>
-                          )
-                        )}
+                          ) : (
+                            page?.hasMore &&
+                            !page.error && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={page.pending}
+                                onClick={page.next}
+                              >
+                                さらに表示（{page.tasks.length} / {page.total}
+                                件）
+                              </Button>
+                            )
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          ))}
+        </div>
+        <TaskDetailSheet
+          projectId={projectId}
+          taskId={selectedTaskId}
+          triggerRef={detailTrigger}
+          open={Boolean(selectedTaskId)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedTaskId(null);
+            }
+          }}
+        />
       </div>
-      <TaskDetailSheet
-        projectId={projectId}
-        taskId={selectedTaskId}
-        triggerRef={detailTrigger}
-        open={Boolean(selectedTaskId)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedTaskId(null);
-          }
-        }}
-      />
     </div>
   );
 }

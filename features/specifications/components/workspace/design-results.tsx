@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, GripVerticalIcon } from "lucide-react";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -28,6 +29,8 @@ export function DesignResults({
   widths,
   stretchColumn,
   resize,
+  canMoveColumn,
+  onMoveColumn,
   pinSelectionAndId = false,
   pinTitle = false,
   copy,
@@ -46,6 +49,8 @@ export function DesignResults({
         onPreview: (width?: number) => void;
       }
     | undefined;
+  canMoveColumn?: (index: number) => boolean;
+  onMoveColumn?: (from: number, to: number) => void;
   pinSelectionAndId?: boolean;
   pinTitle?: boolean;
   copy?: ComponentProps<typeof TableCopyButton>;
@@ -53,6 +58,9 @@ export function DesignResults({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const orderDrag = useGridColumnDrag<number>((from, to) =>
+    onMoveColumn?.(from, to),
+  );
   return (
     <>
       {copy && (
@@ -104,17 +112,31 @@ export function DesignResults({
           <tr>
             {headers.map((header, index) => {
               const handle = resize?.(index);
+              const movable = handle && canMoveColumn?.(index);
               return (
                 <th
                   scope="col"
                   key={index}
-                  className="relative h-9 px-2 text-nowrap"
+                  className="group/column relative h-9 px-2 text-nowrap"
+                  {...(movable ? orderDrag.target(index) : {})}
                 >
-                  {header}
+                  <div className="flex min-w-0 items-center gap-0.5">
+                    {movable && (
+                      <span
+                        aria-hidden
+                        className="cursor-grab opacity-40 hover:opacity-100"
+                        {...orderDrag.handle(index, handle.label)}
+                      >
+                        <GripVerticalIcon className="size-3" />
+                      </span>
+                    )}
+                    {header}
+                  </div>
                   {handle && widths && (
                     <GridColumnResizeHandle
                       {...handle}
                       width={widths[index]}
+                      autoSize
                       clamp={clampGridColumnWidth}
                     />
                   )}

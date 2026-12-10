@@ -3,16 +3,26 @@
 import {
   Activity,
   useEffect,
+  useId,
   useRef,
   useSyncExternalStore,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 import { XIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import {
+  CommentPaneResizeHandle,
+  useResizablePaneWidth,
+} from "@/components/shared/comments/comment-pane-resize";
+
 import {
   Sheet,
   SheetContent,
+  SheetClose,
   SheetHeader,
   SheetTitle,
   SheetDescription,
@@ -26,20 +36,33 @@ const subscribe = (notify: () => void) => {
 const snapshot = () => window.matchMedia("(max-width: 1199px)").matches;
 const serverSnapshot = () => false;
 
+const paneWidths = { initial: 384, min: 320, max: 560 };
+
 export function DesignInspector({
   active,
+  projectId,
+  targetLabel,
   onClose,
   onChange,
   children,
 }: {
+  projectId: number;
+  targetLabel?: string;
   active: "patterns" | "comments" | "requirements" | null;
   onClose: () => void;
   onChange: (value: "patterns" | "comments" | "requirements") => void;
   children: ReactNode;
 }) {
   const overlay = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  const opener = useRef<HTMLElement | null>(null);
+  const { user } = useAuth();
+  const { tenant } = useTenant();
+  const paneId = useId();
+  const width = useResizablePaneWidth(
+    `syncnesto:test-design-inspector:${user?.demo?.id ?? "normal"}:${user?.id}:${tenant?.id}:${projectId}`,
+    paneWidths,
+  );
   const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!active || overlay) return;
     const focused = document.activeElement;
@@ -49,7 +72,7 @@ export function DesignInspector({
     const frame = requestAnimationFrame(() =>
       panel.current
         ?.querySelector<HTMLButtonElement>(
-          'button[aria-label="Inspectorを閉じる"]',
+          'button[aria-label="補助ペインを閉じる"]',
         )
         ?.focus({ preventScroll: true }),
     );
@@ -97,16 +120,31 @@ export function DesignInspector({
         >
           <SheetContent
             className="data-[side=right]:w-[min(640px,95vw)] data-[side=right]:sm:max-w-none"
+            showCloseButton={false}
             onOpenAutoFocus={() => {
               opener.current = document.activeElement as HTMLElement;
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              opener.current?.focus();
+              opener.current?.focus({ preventScroll: true });
             }}
           >
-            <SheetHeader>
-              <SheetTitle>{title}</SheetTitle>
+            <SheetClose asChild>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label="補助ペインを閉じる"
+                className="absolute top-3 right-3"
+              >
+                <XIcon aria-hidden />
+              </Button>
+            </SheetClose>
+            <SheetHeader className="pe-12">
+              <SheetTitle>
+                {title}
+                {targetLabel ? ` · ${targetLabel}` : ""}
+              </SheetTitle>
               <SheetDescription>
                 選択した対象の情報を確認・編集します。
               </SheetDescription>
@@ -122,9 +160,11 @@ export function DesignInspector({
   return (
     <aside
       ref={panel}
+      id={paneId}
       aria-label={title}
       hidden={!active}
-      className="sticky top-2 ml-3 max-h-[calc(100dvh-5rem)] w-[min(42vw,640px)] shrink-0 overflow-auto border-l pl-3"
+      style={{ "--inspector-width": `${width.width}px` } as CSSProperties}
+      className="sticky top-2 ml-2 w-[var(--inspector-width)] max-w-[45%] shrink-0 border-l pl-3"
       onKeyDown={(event) => {
         if (
           event.key === "Escape" &&
@@ -137,17 +177,28 @@ export function DesignInspector({
       }}
     >
       <div className="sticky top-0 z-30 mb-3 flex items-center justify-between border-b bg-background pb-2">
-        {navigation}
+        <h2 className="text-sm font-semibold">
+          {title}
+          {targetLabel ? ` · ${targetLabel}` : ""}
+        </h2>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Inspectorを閉じる"
+          aria-label="補助ペインを閉じる"
           onClick={close}
         >
           <XIcon />
         </Button>
       </div>
-      {children}
+      <div className="max-h-[calc(100dvh-7rem)] min-w-0 overflow-auto pb-3">
+        {children}
+      </div>
+      <CommentPaneResizeHandle
+        {...width}
+        pane={paneId}
+        bounds={paneWidths}
+        label="テスト設計の補助ペインの幅"
+      />
     </aside>
   );
 }

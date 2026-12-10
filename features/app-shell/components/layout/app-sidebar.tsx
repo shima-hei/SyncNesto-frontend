@@ -1,8 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { CommandIcon, MenuIcon, SettingsIcon, XIcon } from "lucide-react";
+import {
+  CommandIcon,
+  FolderKanbanIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  SettingsIcon,
+  XIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +34,8 @@ import {
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { TenantSwitcher } from "@/features/tenants/components/tenant-switcher";
+import { JoinedProjectNav } from "@/features/projects/components/joined/joined-project-nav";
+import { getJoinedProjectId } from "@/features/projects/constants/joined-project-navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
@@ -52,17 +62,120 @@ function subscribeHash(callback: () => void) {
   return () => window.removeEventListener("hashchange", callback);
 }
 
-export function AppSidebar(props: Props) {
+const sidebarPreferenceChanged = "syncnesto:sidebar-preference-changed";
+
+function subscribeSidebarPreference(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(sidebarPreferenceChanged, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(sidebarPreferenceChanged, callback);
+  };
+}
+
+export function AppSidebar({
+  compact,
+  ...props
+}: Props & { compact?: boolean }) {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const projectId =
+    props.scope === "organization" ? getJoinedProjectId(pathname) : null;
+  const storageKey =
+    user && !user.demo ? `syncnesto:sidebar:v1:${user.id}` : null;
+  const readExpanded = useCallback(() => {
+    try {
+      return !storageKey || localStorage.getItem(storageKey) !== "collapsed";
+    } catch {
+      return true;
+    }
+  }, [storageKey]);
+  const storedExpanded = useSyncExternalStore(
+    subscribeSidebarPreference,
+    readExpanded,
+    () => true,
+  );
+  const [sessionExpanded, setSessionExpanded] = useState<boolean | null>(null);
+  const expanded = !compact && (sessionExpanded ?? storedExpanded);
+  const toggleLabel = expanded ? "サイドバーを折りたたむ" : "サイドバーを展開";
+
+  function toggleSidebar() {
+    if (!storageKey) {
+      setSessionExpanded(!expanded);
+      return;
+    }
+    try {
+      localStorage.setItem(storageKey, expanded ? "collapsed" : "expanded");
+      window.dispatchEvent(new Event(sidebarPreferenceChanged));
+    } catch {
+      // 保存できない環境では現在のセッションで扱う。
+      setSessionExpanded(!expanded);
+    }
+  }
+
   return (
-    <aside className="sticky top-0 hidden h-svh w-16 shrink-0 overflow-y-auto border-r bg-sidebar text-sidebar-foreground md:flex md:flex-col md:px-1.5 lg:w-[4.5rem]">
-      <AppNavigationLink
-        href={props.scope === "system" ? "/system" : "/"}
-        className="flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <CommandIcon className="size-5" aria-hidden />
-        <span className="text-[0.625rem] font-semibold">Syncnesto</span>
-      </AppNavigationLink>
-      <NavigationLinks {...props} />
+    <aside
+      data-app-sidebar={expanded ? "expanded" : "collapsed"}
+      className={cn(
+        "sticky top-0 hidden h-svh shrink-0 flex-col overflow-y-auto overscroll-contain border-r bg-sidebar px-2 text-sidebar-foreground md:flex",
+        expanded ? "w-52" : "w-16",
+      )}
+    >
+      <div className="flex min-h-12 shrink-0 items-center justify-between gap-1">
+        {expanded && (
+          <AppNavigationLink
+            href={props.scope === "system" ? "/system" : "/"}
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <CommandIcon className="size-4 shrink-0" aria-hidden />
+            Syncnesto
+          </AppNavigationLink>
+        )}
+        {!compact && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className={cn(!expanded && "mx-auto")}
+            aria-expanded={expanded}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            onClick={toggleSidebar}
+          >
+            {expanded ? (
+              <PanelLeftCloseIcon aria-hidden />
+            ) : (
+              <PanelLeftOpenIcon aria-hidden />
+            )}
+          </Button>
+        )}
+      </div>
+      <NavigationLinks {...props} expanded={expanded} />
+      {projectId &&
+        (expanded ? (
+          <JoinedProjectNav key={projectId} projectId={projectId} />
+        ) : (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                className={railControl}
+                aria-label="案件メニューを開く"
+              >
+                <FolderKanbanIcon aria-hidden />
+                案件内
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="right"
+              align="start"
+              className="max-h-[var(--radix-popover-content-available-height)] w-52 overflow-auto bg-sidebar p-2"
+            >
+              <JoinedProjectNav key={projectId} projectId={projectId} />
+            </PopoverContent>
+          </Popover>
+        ))}
     </aside>
   );
 }
@@ -70,6 +183,9 @@ export function AppSidebar(props: Props) {
 export function MobileAppNavigation(props: Props) {
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
+  const pathname = usePathname();
+  const projectId =
+    props.scope === "organization" ? getJoinedProjectId(pathname) : null;
 
   return (
     <Sheet open={open && isMobile} onOpenChange={setOpen}>
@@ -105,7 +221,21 @@ export function MobileAppNavigation(props: Props) {
             </Button>
           </SheetClose>
         </SheetHeader>
-        <NavigationLinks {...props} mobile onSelect={() => setOpen(false)} />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <NavigationLinks
+            {...props}
+            mobile
+            expanded
+            onSelect={() => setOpen(false)}
+          />
+          {projectId && (
+            <JoinedProjectNav
+              key={projectId}
+              projectId={projectId}
+              onSelect={() => setOpen(false)}
+            />
+          )}
+        </div>
         {props.scope === "organization" && (
           <div className="px-3 pb-2 sm:hidden">
             <TenantSwitcher />
@@ -120,8 +250,9 @@ function NavigationLinks({
   scope,
   canManageTenant = false,
   mobile = false,
+  expanded = false,
   onSelect,
-}: Props & { mobile?: boolean; onSelect?: () => void }) {
+}: Props & { mobile?: boolean; expanded?: boolean; onSelect?: () => void }) {
   const pathname = usePathname();
   const hash = useSyncExternalStore(
     subscribeHash,
@@ -133,7 +264,11 @@ function NavigationLinks({
     scope === "system" ? managementNavigation : mainNavigation,
     user,
   );
-  const control = mobile ? mobileControl : railControl;
+  const control = mobile
+    ? mobileControl
+    : expanded
+      ? "flex h-8 w-full justify-start gap-2 px-2 text-sm [&_svg]:size-4"
+      : railControl;
   const settingActive = [
     "/account",
     "/organization",
@@ -143,7 +278,7 @@ function NavigationLinks({
   return (
     <nav
       aria-label="アプリ共通ナビゲーション"
-      className="flex min-h-0 flex-1 flex-col gap-1 py-2"
+      className="flex shrink-0 flex-col gap-0.5 pb-2"
     >
       {items.map(({ href, title, icon: Icon }) => {
         if (!href) return null;
@@ -176,7 +311,7 @@ function NavigationLinks({
             </AppNavigationLink>
           </Button>
         );
-        return mobile ? (
+        return expanded ? (
           <div key={href}>{link}</div>
         ) : (
           <Tooltip key={href}>

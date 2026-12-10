@@ -34,8 +34,14 @@ export function useGridColumnPreferences<Id extends string>(
   key: string,
   definitions: GridColumns<Id>,
   fallback = "",
+  tenantScoped = false,
 ) {
-  const [raw, store] = useProjectViewPreference<string>(projectId, key, "");
+  const [raw, store] = useProjectViewPreference<string>(
+    projectId,
+    key,
+    "",
+    tenantScoped,
+  );
   const source = raw || fallback;
   const values = useMemo(
     () => readPreferences(source, definitions),

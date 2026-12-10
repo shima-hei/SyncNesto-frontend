@@ -59,6 +59,8 @@ export function DesignsPage({
   });
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [runPending, setRunPending] = useState(false);
+  const [workspaceActive, setWorkspaceActive] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(() => {
     const value = Number(searchParams.get("design"));
     return Number.isInteger(value) && value > 0 ? value : null;
@@ -94,12 +96,20 @@ export function DesignsPage({
     }
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div
+      className={
+        workspaceActive
+          ? "flex min-w-0 flex-col gap-3"
+          : "flex min-w-0 flex-col gap-5"
+      }
+    >
       <PageHeader
         title={cases ? "テストケース" : "テスト設計書"}
         description={
           cases
-            ? "設計書を選択してケースと実行結果を確認します。"
+            ? workspaceActive
+              ? undefined
+              : "設計書を選択してケースと実行結果を確認します。"
             : "まず何を確認するかと期待する結果を書きます。条件の組合せが必要になったら、パターンを追加できます。"
         }
       />
@@ -146,35 +156,48 @@ export function DesignsPage({
       {query.isPending || query.error ? null : cases ? (
         selected ? (
           <>
-            <Button
-              variant="outline"
-              className="w-fit"
-              onClick={() => selectDesign(null)}
+            <div
+              hidden={workspaceActive}
+              className={
+                workspaceActive ? "hidden" : "flex flex-col items-start gap-3"
+              }
             >
-              ← 設計書を選び直す
-            </Button>
-            <h2 className="text-xl font-semibold">{selected.name}</h2>
-            <Tabs
-              value={caseTab}
-              onValueChange={(value) => {
-                if (value === "execute") {
-                  setDrillDown({});
-                  setDrillDownRequest((current) => current + 1);
-                }
-                setCaseTab(value);
-              }}
-            >
-              <TabsList>
-                <TabsTrigger value="execute">テスト実行</TabsTrigger>
-                <TabsTrigger value="progress">集計・進捗</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <Link
-              className="text-sm underline"
-              href={`/projects/joined/${projectId}/test-designs/${selected.id}?tab=cases`}
-            >
-              設計書を開く
-            </Link>
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={runPending}
+                onClick={() => selectDesign(null)}
+              >
+                ← 設計書を選び直す
+              </Button>
+              <h2 className="text-xl font-semibold">{selected.name}</h2>
+              <Tabs
+                value={caseTab}
+                onValueChange={(value) => {
+                  if (value === "execute") {
+                    setDrillDown({});
+                    setDrillDownRequest((current) => current + 1);
+                  }
+                  setCaseTab(value);
+                }}
+              >
+                <TabsList>
+                  <TabsTrigger value="execute">テスト実行</TabsTrigger>
+                  <TabsTrigger value="progress" disabled={runPending}>
+                    集計・進捗
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+              <Link
+                className="text-sm underline"
+                onNavigate={(event) => {
+                  if (runPending) event.preventDefault();
+                }}
+                href={`/projects/joined/${projectId}/test-designs/${selected.id}?tab=cases`}
+              >
+                設計書を開く
+              </Link>
+            </div>
             {caseTab === "progress" ? (
               <TestProgressSection
                 projectId={projectId}
@@ -187,6 +210,8 @@ export function DesignsPage({
               />
             ) : (
               <CasesSection
+                onPendingChange={setRunPending}
+                onWorkspaceChange={setWorkspaceActive}
                 key={`${selected.id}:${drillDownRequest}`}
                 projectId={projectId}
                 designId={selected.id}

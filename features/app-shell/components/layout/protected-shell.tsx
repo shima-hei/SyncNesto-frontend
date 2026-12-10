@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { isSystemAdmin } from "@/features/auth/utils/authorization";
@@ -9,6 +9,8 @@ import {
   TenantProvider,
   useTenant,
 } from "@/features/tenants/providers/tenant-provider";
+
+import { ProjectViewNavigation } from "@/features/projects/components/joined/project-view-navigation";
 
 import { getJoinedProjectId } from "@/features/projects/constants/joined-project-navigation";
 
@@ -80,34 +82,68 @@ function ShellFrame({
   canManageTenant?: boolean;
 }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const joinedProject =
     scope === "organization" && getJoinedProjectId(pathname);
+  const planningView = params.get("planningView");
+  const designKind = params.get("kind");
+  const designView = params.get("view");
+  const supportsFocus =
+    !!joinedProject &&
+    ((pathname.endsWith("/planning") &&
+      (!planningView || planningView === "gantt")) ||
+      (pathname.endsWith("/specifications") &&
+        (designKind === "screen" || designKind === "database") &&
+        (!designView || designView === "diagram")) ||
+      /\/test-designs\/\d+$/.test(pathname));
+  const focusKey = supportsFocus
+    ? `${pathname}:${designKind ?? ""}:${designView ?? ""}`
+    : null;
+  const [focusFor, setFocusFor] = useState<string | null>(null);
+  const focused = focusKey !== null && focusFor === focusKey;
   return (
-    <div className="flex min-h-svh w-full">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-primary"
-      >
-        本文へ移動
-      </a>
-      <AppSidebar scope={scope} canManageTenant={canManageTenant} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <SiteHeader scope={scope} canManageTenant={canManageTenant} />
-        <DemoBanner />
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex min-w-0 flex-1 flex-col"
+    <ProjectViewNavigation>
+      <div className="flex min-h-svh w-full">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-primary"
         >
-          {joinedProject ? (
-            children
-          ) : (
-            <div className="@container/main flex min-w-0 flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
-              {children}
-            </div>
-          )}
-        </main>
+          本文へ移動
+        </a>
+        <AppSidebar
+          scope={scope}
+          canManageTenant={canManageTenant}
+          compact={focused}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <SiteHeader
+            scope={scope}
+            canManageTenant={canManageTenant}
+            focusMode={
+              focusKey
+                ? {
+                    active: focused,
+                    toggle: () => setFocusFor(focused ? null : focusKey),
+                  }
+                : undefined
+            }
+          />
+          <DemoBanner />
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex min-w-0 flex-1 flex-col"
+          >
+            {joinedProject ? (
+              children
+            ) : (
+              <div className="@container/main flex min-w-0 flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
+                {children}
+              </div>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </ProjectViewNavigation>
   );
 }

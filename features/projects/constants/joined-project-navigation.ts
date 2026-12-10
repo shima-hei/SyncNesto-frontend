@@ -72,6 +72,32 @@ export const projectSubviewLinks = {
   ],
 } as const;
 
+export const designSubviewLinks = [
+  { value: "all", label: "設計概要" },
+  { value: "screen", label: "画面設計" },
+  { value: "api", label: "API設計" },
+  { value: "database", label: "DB設計" },
+] as const;
+
+export const planningSubviewLinks = [
+  { value: "gantt", label: "ガント" },
+  { value: "dependencies", label: "前提・依存" },
+  { value: "phases", label: "工程管理" },
+  { value: "estimate", label: "工数見積" },
+  { value: "summary", label: "工数分析" },
+] as const;
+
+export function planningViewFromQuery(
+  view: string | null,
+  effort: string | null,
+) {
+  const candidate = view === "effort" ? (effort ?? "phases") : view;
+  return (
+    planningSubviewLinks.find(({ value }) => value === candidate)?.value ??
+    "gantt"
+  );
+}
+
 export function getProjectSection(pathname: string, projectId: number) {
   return projectNavigationSections.find((section) =>
     section.paths.some((path) =>

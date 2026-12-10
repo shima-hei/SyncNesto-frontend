@@ -28,12 +28,16 @@ export const taskGridColumnDefinitions = {
   id: { label: "タスクID", width: 132, required: true },
   title: { label: "タスク名", width: 300, required: true },
   ...Object.fromEntries(
-    TASK_LIST_COLUMNS.map(({ key, label }) => [
+    TASK_LIST_COLUMNS.map(({ key, label, initial }) => [
       key,
-      { label, width: key === "requirements" || key === "tags" ? 180 : 124 },
+      {
+        label,
+        defaultVisible: initial,
+        width: key === "requirements" || key === "tags" ? 180 : 124,
+      },
     ]),
   ),
 } as Record<
   TaskGridColumn,
-  { label: string; width: number; required?: boolean }
+  { label: string; width: number; required?: boolean; defaultVisible?: boolean }
 >;

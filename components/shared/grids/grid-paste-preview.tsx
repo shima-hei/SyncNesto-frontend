@@ -23,6 +23,7 @@ export function GridPastePreview({
   title = "貼り付け内容を確認",
   description,
   rows,
+  cellCount,
   applyLabel = "変更を反映",
   pending,
   onClose,
@@ -34,6 +35,7 @@ export function GridPastePreview({
   title?: string;
   description: string;
   rows?: GridPastePreviewRow[];
+  cellCount?: number;
   applyLabel?: string;
   pending?: boolean;
   onClose: () => void;
@@ -62,7 +64,7 @@ export function GridPastePreview({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {rows?.length ?? 0}セル · {description}
+            {cellCount ?? rows?.length ?? 0}セル · {description}
           </DialogDescription>
         </DialogHeader>
         <div

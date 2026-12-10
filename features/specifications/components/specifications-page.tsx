@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
+import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
+import { useProject } from "@/features/projects/hooks/use-project";
+import {
   useCallback,
   useDeferredValue,
   useEffect,
@@ -21,6 +27,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  PencilIcon,
   ArrowLeftIcon,
   XIcon,
   PanelLeftIcon,
@@ -115,8 +122,8 @@ import type { ManualRoute } from "../lib/orthogonal-route";
 import { groupOverview, readDesignGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
 import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
-import { useDesignListColumns } from "../lib/use-design-list-columns";
-import { DesignColumnSettings } from "./workspace/design-column-settings";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
 import { designDetailHref } from "../lib/design-navigation";
 import {
@@ -174,6 +181,7 @@ import { DesignQuickAddRow } from "./workspace/design-quick-add-row";
 import { DesignBulkGroups } from "./workspace/design-bulk-groups";
 import { DesignBatchCreate } from "./workspace/design-batch-create";
 import { ScreenCreatePane } from "./workspace/screen-create-pane";
+import { DesignStatusBadge } from "./workspace/design-status-badge";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
 
 type View = "all" | Kind;
@@ -286,37 +294,54 @@ export function SpecificationsPage({
       scroll: false,
     });
   };
+  const { project } = useProject(projectId);
+  const hiddenInSidebar = project?.navigation?.items.some(
+    ({ key, placement }) => key === "design" && placement === "hidden",
+  );
+  useRegisterProjectView(projectId, "design", (view) => {
+    if (
+      view === kind ||
+      !designTabs.some(([key]) => key === view) ||
+      workspaceGuardRef.current?.() === false
+    )
+      return;
+    router.push(view === "all" ? pathname : `${pathname}?kind=${view}`, {
+      scroll: false,
+    });
+  });
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <nav
-        aria-label="設計ワークスペース"
-        className="flex flex-wrap gap-0.5 border-b"
-      >
-        {designTabs.map(([tab, label]) => (
-          <Button
-            asChild
-            key={tab}
-            variant="ghost"
-            size="sm"
-            className="rounded-none border-b-2 border-transparent aria-[current=page]:border-b-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
-          >
-            <Link
-              href={
-                tab === kind && !detail
-                  ? `${pathname}${params.size ? `?${params}` : ""}`
-                  : `${pathname}${tab === "all" ? "" : `?kind=${tab}`}`
-              }
-              aria-current={tab === kind ? "page" : undefined}
-              onNavigate={(event) => {
-                if (tab === kind || workspaceGuardRef.current?.() === false)
-                  event.preventDefault();
-              }}
+      {hiddenInSidebar && (
+        <nav
+          aria-label="設計ワークスペース"
+          className="flex flex-wrap gap-0.5 border-b"
+        >
+          {designTabs.map(([tab, label]) => (
+            <Button
+              asChild
+              key={tab}
+              variant="ghost"
+              size="sm"
+              className="rounded-none border-b-2 border-transparent aria-[current=page]:border-b-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
             >
-              {label}
-            </Link>
-          </Button>
-        ))}
-      </nav>
+              <Link
+                href={
+                  tab === kind && !detail
+                    ? `${pathname}${params.size ? `?${params}` : ""}`
+                    : `${pathname}${tab === "all" ? "" : `?kind=${tab}`}`
+                }
+                aria-current={tab === kind ? "page" : undefined}
+                onNavigate={(event) => {
+                  if (tab === kind || workspaceGuardRef.current?.() === false)
+                    event.preventDefault();
+                }}
+              >
+                {label}
+              </Link>
+            </Button>
+          ))}
+        </nav>
+      )}
       {kind === "all" ? (
         <DesignOverview projectId={projectId} />
       ) : (
@@ -555,14 +580,14 @@ function DesignBrowser({
       : "ascending";
   const setOrder = (next: string) =>
     setBrowser({ designSort: next === "ascending" ? "" : next }, true);
-  const dbListLayout = useDesignListColumns<keyof typeof databaseListColumns>(
+  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
     projectId,
     "db-table-columns",
     databaseListColumns,
     "id",
     "title",
   );
-  const apiListLayout = useDesignListColumns<
+  const apiListLayout = useOrderedGridColumns<
     keyof typeof apiListColumnDefinitions
   >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title");
   const dictionaryLayout = useGridColumnPreferences(
@@ -3197,9 +3222,9 @@ function DesignBrowser({
                       グループ化
                     </Button>
                     {kind === "api" ? (
-                      <DesignColumnSettings {...apiListLayout} />
+                      <OrderedGridColumnSettings {...apiListLayout} />
                     ) : (
-                      <DesignColumnSettings {...dbListLayout} />
+                      <OrderedGridColumnSettings {...dbListLayout} />
                     )}
                     <TableCopyButton
                       count={listIds.length}
@@ -3423,7 +3448,7 @@ function DesignBrowser({
                     )}
                     {kind === "api" && view !== "list" && (
                       <div className="flex justify-end">
-                        <DesignColumnSettings {...apiListLayout} />
+                        <OrderedGridColumnSettings {...apiListLayout} />
                       </div>
                     )}
                     <GridBulkBar
@@ -3470,212 +3495,382 @@ function DesignBrowser({
                         選択解除
                       </Button>
                     </GridBulkBar>
-                    <DesignResults
-                      footer={
-                        canCreate &&
-                        view === "list" && (
-                          <DesignQuickAddRow
-                            open={quickCreate}
-                            columns={listColumns.length + 1}
-                            label={createLabel}
-                            triggerRef={quickTrigger}
-                            onOpen={() => {
-                              if (creation || batchCreate) return;
-                              create.reset();
-                              setQuickCreate(true);
-                              requestAnimationFrame(() =>
-                                quickInput.current?.focus({
-                                  preventScroll: true,
-                                }),
-                              );
-                            }}
-                            onKeyDown={(event) => {
-                              if (
-                                event.key !== "Escape" ||
-                                event.defaultPrevented ||
-                                creating.current ||
-                                create.isPending ||
-                                event.nativeEvent.isComposing
-                              )
-                                return;
-                              event.preventDefault();
-                              if (
-                                name.trim() &&
-                                !window.confirm(
-                                  "クイック登録の入力を破棄しますか？",
-                                )
-                              )
-                                return;
-                              setQuickCreate(false);
-                              setName("");
-                              requestAnimationFrame(() =>
-                                quickTrigger.current?.focus({
-                                  preventScroll: true,
-                                }),
-                              );
+                    <GridContextMenu
+                      targetFrom={(element) => {
+                        if (
+                          element.closest(
+                            "input,textarea,select,[role=dialog],[contenteditable]",
+                          )
+                        )
+                          return;
+                        const address = listGrid.getAddress(element);
+                        if (address)
+                          return {
+                            address,
+                            cell: element.closest<HTMLElement>(
+                              "[data-grid-row]",
+                            ),
+                          };
+                      }}
+                      actions={({ address, cell }) => (
+                        <>
+                          <GridContextMenuItem
+                            onSelect={() => {
+                              const anchor = cell
+                                ?.closest("tr")
+                                ?.querySelector<HTMLAnchorElement>("a");
+                              anchor?.click();
                             }}
                           >
-                            <tr className="h-11">
-                              <td
-                                colSpan={listColumns.length + 1}
-                                className="border-t px-1"
-                              >
-                                <form
-                                  className="sticky left-0 flex max-w-[min(26rem,70vw)] items-center gap-2"
-                                  onSubmit={saveName}
+                            詳細を開く
+                          </GridContextMenuItem>
+                          <GridContextMenuItem
+                            onSelect={() => {
+                              const text = listGrid.clipboardText(
+                                address,
+                                cell?.dataset.gridSelected === "true",
+                              );
+                              void navigator.clipboard
+                                .writeText(text)
+                                .catch(() =>
+                                  toast.error("コピーできませんでした"),
+                                );
+                            }}
+                          >
+                            {cell?.dataset.gridSelected === "true"
+                              ? "選択範囲をコピー"
+                              : "セルをコピー"}
+                          </GridContextMenuItem>
+                          {canEdit && address.column === "title" && (
+                            <GridContextMenuItem
+                              afterClose
+                              onSelect={() =>
+                                cell
+                                  ?.querySelector<HTMLButtonElement>(
+                                    "[data-grid-edit]",
+                                  )
+                                  ?.click()
+                              }
+                            >
+                              名称を変更
+                            </GridContextMenuItem>
+                          )}
+                        </>
+                      )}
+                    >
+                      <DesignResults
+                        footer={
+                          canCreate &&
+                          view === "list" && (
+                            <DesignQuickAddRow
+                              open={quickCreate}
+                              columns={listColumns.length + 1}
+                              label={createLabel}
+                              triggerRef={quickTrigger}
+                              onOpen={() => {
+                                if (creation || batchCreate) return;
+                                create.reset();
+                                setQuickCreate(true);
+                                requestAnimationFrame(() =>
+                                  quickInput.current?.focus({
+                                    preventScroll: true,
+                                  }),
+                                );
+                              }}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key !== "Escape" ||
+                                  event.defaultPrevented ||
+                                  creating.current ||
+                                  create.isPending ||
+                                  event.nativeEvent.isComposing
+                                )
+                                  return;
+                                event.preventDefault();
+                                if (
+                                  name.trim() &&
+                                  !window.confirm(
+                                    "クイック登録の入力を破棄しますか？",
+                                  )
+                                )
+                                  return;
+                                setQuickCreate(false);
+                                setName("");
+                                requestAnimationFrame(() =>
+                                  quickTrigger.current?.focus({
+                                    preventScroll: true,
+                                  }),
+                                );
+                              }}
+                            >
+                              <tr className="h-11">
+                                <td
+                                  colSpan={listColumns.length + 1}
+                                  className="border-t px-1"
                                 >
-                                  <Input
-                                    ref={quickInput}
-                                    aria-label="クイック登録の名称"
-                                    placeholder="名称"
-                                    value={name}
-                                    required
-                                    maxLength={200}
-                                    onChange={(event) =>
-                                      setName(event.target.value)
-                                    }
-                                    onKeyDown={(event) => {
-                                      if (
-                                        event.key === "Enter" &&
-                                        (event.nativeEvent.isComposing ||
-                                          event.keyCode === 229)
-                                      )
-                                        event.preventDefault();
-                                    }}
-                                  />
-                                  <Button
-                                    type="submit"
-                                    size="sm"
-                                    disabled={
-                                      !name.trim() ||
-                                      create.isPending ||
-                                      Boolean(createUnconfirmed)
-                                    }
+                                  <form
+                                    className="sticky left-0 flex max-w-[min(26rem,70vw)] items-center gap-2"
+                                    onSubmit={saveName}
                                   >
-                                    追加
-                                  </Button>
-                                </form>
-                                {create.isPending && (
-                                  <MutationFeedback state="pending" />
-                                )}
-                                {createUnconfirmed && (
-                                  <p role="status" className="text-xs">
-                                    登録結果を一覧で確認してください。
-                                  </p>
-                                )}
-                              </td>
-                            </tr>
-                          </DesignQuickAddRow>
-                        )
-                      }
-                      resize={(index) => {
-                        if (kind === "api") {
-                          const column = apiListLayout.visible[index - 1];
+                                    <Input
+                                      ref={quickInput}
+                                      aria-label="クイック登録の名称"
+                                      placeholder="名称"
+                                      value={name}
+                                      required
+                                      maxLength={200}
+                                      onChange={(event) =>
+                                        setName(event.target.value)
+                                      }
+                                      onKeyDown={(event) => {
+                                        if (
+                                          event.key === "Enter" &&
+                                          (event.nativeEvent.isComposing ||
+                                            event.keyCode === 229)
+                                        )
+                                          event.preventDefault();
+                                      }}
+                                    />
+                                    <Button
+                                      type="submit"
+                                      size="sm"
+                                      disabled={
+                                        !name.trim() ||
+                                        create.isPending ||
+                                        Boolean(createUnconfirmed)
+                                      }
+                                    >
+                                      追加
+                                    </Button>
+                                  </form>
+                                  {create.isPending && (
+                                    <MutationFeedback state="pending" />
+                                  )}
+                                  {createUnconfirmed && (
+                                    <p role="status" className="text-xs">
+                                      登録結果を一覧で確認してください。
+                                    </p>
+                                  )}
+                                </td>
+                              </tr>
+                            </DesignQuickAddRow>
+                          )
+                        }
+                        onMoveColumn={(from, to) => {
+                          if (kind === "api") {
+                            const first = apiListLayout.visible[from - 1];
+                            const next = apiListLayout.visible[to - 1];
+                            if (first && next)
+                              apiListLayout.moveColumn(first, next);
+                          } else {
+                            const first = visibleDbColumns[from - 1];
+                            const next = visibleDbColumns[to - 1];
+                            if (first && next)
+                              dbListLayout.moveColumn(first, next);
+                          }
+                        }}
+                        canMoveColumn={(index) =>
+                          kind === "api"
+                            ? !!apiListLayout.columns.find(
+                                ({ id }) =>
+                                  id === apiListLayout.visible[index - 1],
+                              )?.canMove
+                            : !!dbListLayout.columns.find(
+                                ({ id }) => id === visibleDbColumns[index - 1],
+                              )?.canMove
+                        }
+                        resize={(index) => {
+                          if (kind === "api") {
+                            const column = apiListLayout.visible[index - 1];
+                            if (!column) return;
+                            return {
+                              label: apiListColumnDefinitions[column].label,
+                              onResize: (width) =>
+                                apiListLayout.onWidth(column, width),
+                              onPreview: (width) =>
+                                apiListLayout.previewWidth(column, width),
+                            };
+                          }
+                          const column = visibleDbColumns[index - 1];
                           if (!column) return;
                           return {
-                            label: apiListColumnDefinitions[column].label,
+                            label: databaseListColumns[column].label,
                             onResize: (width) =>
-                              apiListLayout.onWidth(column, width),
+                              dbListLayout.onWidth(column, width),
                             onPreview: (width) =>
-                              apiListLayout.previewWidth(column, width),
+                              dbListLayout.previewWidth(column, width),
                           };
+                        }}
+                        viewport={listGrid.viewport}
+                        stretchColumn={
+                          kind === "api"
+                            ? 1 +
+                              apiListLayout.visible.indexOf(
+                                apiListLayout.visible.includes("path")
+                                  ? "path"
+                                  : "title",
+                              )
+                            : 1 + dbListLayout.visible.indexOf("title")
                         }
-                        const column = visibleDbColumns[index - 1];
-                        if (!column) return;
-                        return {
-                          label: databaseListColumns[column].label,
-                          onResize: (width) =>
-                            dbListLayout.onWidth(column, width),
-                          onPreview: (width) =>
-                            dbListLayout.previewWidth(column, width),
-                        };
-                      }}
-                      viewport={listGrid.viewport}
-                      stretchColumn={
-                        kind === "api"
-                          ? 1 +
-                            apiListLayout.visible.indexOf(
-                              apiListLayout.visible.includes("path")
-                                ? "path"
-                                : "title",
-                            )
-                          : 1 + dbListLayout.visible.indexOf("title")
-                      }
-                      pinSelectionAndId
-                      pinTitle={
-                        kind === "api"
-                          ? apiListLayout.titleFixed
-                          : dbListLayout.titleFixed
-                      }
-                      label={
-                        kind === "api" ? "API一覧の表" : "テーブル一覧の表"
-                      }
-                      widths={
-                        kind === "api"
-                          ? [
-                              40,
-                              ...apiListLayout.visible.map(
-                                (key) => apiListLayout.widths[key],
+                        pinSelectionAndId
+                        pinTitle={
+                          kind === "api"
+                            ? apiListLayout.titleFixed
+                            : dbListLayout.titleFixed
+                        }
+                        label={
+                          kind === "api" ? "API一覧の表" : "テーブル一覧の表"
+                        }
+                        widths={
+                          kind === "api"
+                            ? [
+                                40,
+                                ...apiListLayout.visible.map(
+                                  (key) => apiListLayout.widths[key],
+                                ),
+                              ]
+                            : [
+                                40,
+                                ...visibleDbColumns.map(
+                                  (key) => dbListLayout.widths[key],
+                                ),
+                              ]
+                        }
+                        headers={[
+                          <Checkbox
+                            key="selected"
+                            aria-label="表示行をまとめて選択"
+                            disabled={!listIds.length}
+                            checked={
+                              rowsSelected.hasAll
+                                ? true
+                                : rowsSelected.selected.length
+                                  ? "indeterminate"
+                                  : false
+                            }
+                            onCheckedChange={(value) =>
+                              rowsSelected.selectAll(value === true)
+                            }
+                          />,
+                          ...(kind === "api"
+                            ? apiListLayout.visible.map((key) =>
+                                key === "title"
+                                  ? sortTitle(
+                                      apiListColumnDefinitions.title.label,
+                                    )
+                                  : apiListColumnDefinitions[key].label,
+                              )
+                            : visibleDbColumns.map((key) =>
+                                key === "title"
+                                  ? sortTitle(databaseListColumns.title.label)
+                                  : databaseListColumns[key].label,
+                              )),
+                        ]}
+                      >
+                        {sorted.map((node, index) => {
+                          const heading =
+                            groupedList &&
+                            (index === 0 ||
+                              groupLabel(sorted[index - 1]) !==
+                                groupLabel(node)) ? (
+                              <tr className="bg-muted/60">
+                                <th
+                                  colSpan={listColumns.length + 1}
+                                  className="border-b px-2 py-1 text-xs font-medium"
+                                >
+                                  {groupLabel(node)}
+                                </th>
+                              </tr>
+                            ) : null;
+                          const collectionName =
+                            sets.find((item) => item.id === node.collection_id)
+                              ?.name ?? "未所属";
+                          if (kind === "api") {
+                            const apiCells = {
+                              id: (
+                                <DesignResultLink
+                                  node={node}
+                                  href={detailHref(node.id)}
+                                  onNavigate={(event) =>
+                                    rememberGrid(event, node.id)
+                                  }
+                                />
                               ),
-                            ]
-                          : [
-                              40,
-                              ...visibleDbColumns.map(
-                                (key) => dbListLayout.widths[key],
+                              title: (
+                                <div className="flex min-w-0 flex-wrap items-start gap-1">
+                                  <Link
+                                    href={detailHref(node.id)}
+                                    prefetch={false}
+                                    onNavigate={(event) =>
+                                      rememberGrid(event, node.id)
+                                    }
+                                    className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    <ResultText value={node.title} wide />
+                                  </Link>
+                                  {canEdit && (
+                                    <QuickTitle
+                                      projectId={projectId}
+                                      node={node}
+                                      onSave={reflectSavedTitle}
+                                      onTab={(backward) =>
+                                        listGrid.moveFocusByTab(
+                                          { id: node.id, column: "title" },
+                                          backward,
+                                        )
+                                      }
+                                    />
+                                  )}
+                                </div>
                               ),
-                            ]
-                      }
-                      headers={[
-                        <Checkbox
-                          key="selected"
-                          aria-label="表示行をまとめて選択"
-                          disabled={!listIds.length}
-                          checked={
-                            rowsSelected.hasAll
-                              ? true
-                              : rowsSelected.selected.length
-                                ? "indeterminate"
-                                : false
+                              method: <>{node.subtype || "未確定"}</>,
+                              path: (
+                                <>
+                                  <ResultText value={node.identifier} wide />
+                                </>
+                              ),
+                              collection: (
+                                <>
+                                  <ResultText value={collectionName} />
+                                </>
+                              ),
+                              groups: <ResultText value={groupLabel(node)} />,
+                              status: (
+                                <DesignStatusBadge status={node.status} />
+                              ),
+                            };
+                            return (
+                              <Fragment key={node.id}>
+                                {heading}
+                                <tr>
+                                  {listCheckbox(node)}
+                                  {apiListLayout.visible.map((key) => (
+                                    <td
+                                      key={key}
+                                      {...listGrid.cell(
+                                        node.id,
+                                        key,
+                                        key === "title"
+                                          ? {
+                                              editControl: "[data-grid-edit]",
+                                              activateControl: "a",
+                                            }
+                                          : undefined,
+                                      )}
+                                      className={cn(
+                                        "min-w-0",
+                                        (key === "method" || key === "path") &&
+                                          "font-mono text-xs",
+                                      )}
+                                    >
+                                      {apiCells[key]}
+                                    </td>
+                                  ))}
+                                </tr>
+                              </Fragment>
+                            );
                           }
-                          onCheckedChange={(value) =>
-                            rowsSelected.selectAll(value === true)
-                          }
-                        />,
-                        ...(kind === "api"
-                          ? apiListLayout.visible.map((key) =>
-                              key === "title"
-                                ? sortTitle(
-                                    apiListColumnDefinitions.title.label,
-                                  )
-                                : apiListColumnDefinitions[key].label,
-                            )
-                          : visibleDbColumns.map((key) =>
-                              key === "title"
-                                ? sortTitle(databaseListColumns.title.label)
-                                : databaseListColumns[key].label,
-                            )),
-                      ]}
-                    >
-                      {sorted.map((node, index) => {
-                        const heading =
-                          groupedList &&
-                          (index === 0 ||
-                            groupLabel(sorted[index - 1]) !==
-                              groupLabel(node)) ? (
-                            <tr className="bg-muted/60">
-                              <th
-                                colSpan={listColumns.length + 1}
-                                className="border-b px-2 py-1 text-xs font-medium"
-                              >
-                                {groupLabel(node)}
-                              </th>
-                            </tr>
-                          ) : null;
-                        const collectionName =
-                          sets.find((item) => item.id === node.collection_id)
-                            ?.name ?? "未所属";
-                        if (kind === "api") {
-                          const apiCells = {
+                          const cells = {
                             id: (
                               <DesignResultLink
                                 node={node}
@@ -3686,8 +3881,18 @@ function DesignBrowser({
                               />
                             ),
                             title: (
-                              <>
-                                {canEdit ? (
+                              <div className="flex min-w-0 flex-wrap items-start gap-1">
+                                <Link
+                                  href={detailHref(node.id)}
+                                  prefetch={false}
+                                  onNavigate={(event) =>
+                                    rememberGrid(event, node.id)
+                                  }
+                                  className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                  <ResultText value={node.title} wide />
+                                </Link>
+                                {canEdit && view === "list" && (
                                   <QuickTitle
                                     projectId={projectId}
                                     node={node}
@@ -3699,121 +3904,63 @@ function DesignBrowser({
                                       )
                                     }
                                   />
-                                ) : (
-                                  <ResultText value={node.title} wide />
                                 )}
-                              </>
+                              </div>
                             ),
-                            method: <>{node.subtype || "未確定"}</>,
-                            path: (
-                              <>
-                                <ResultText value={node.identifier} wide />
-                              </>
+                            physical: (
+                              <code className="text-xs">
+                                <ResultText value={node.identifier} />
+                              </code>
                             ),
-                            collection: (
-                              <>
-                                <ResultText value={collectionName} />
-                              </>
+                            schema: (
+                              <code className="text-xs">
+                                <ResultText value={node.subtype} />
+                              </code>
                             ),
+                            model: <ResultText value={collectionName} />,
                             groups: <ResultText value={groupLabel(node)} />,
-                            status: <>{statusLabels[node.status]}</>,
+                            columns: node.column_count ?? "—",
+                            foreignKeys: node.foreign_key_count ?? "—",
+                            logical: node.logical_relation_count ?? "—",
+                            status: <DesignStatusBadge status={node.status} />,
+                            updated: (
+                              <time
+                                className="block truncate text-xs text-muted-foreground"
+                                dateTime={node.updated_at}
+                                title={formatDateTime(node.updated_at)}
+                              >
+                                {formatDateTime(node.updated_at)}
+                              </time>
+                            ),
                           };
                           return (
                             <Fragment key={node.id}>
                               {heading}
                               <tr>
                                 {listCheckbox(node)}
-                                {apiListLayout.visible.map((key) => (
+                                {visibleDbColumns.map((key) => (
                                   <td
                                     key={key}
-                                    {...listGrid.cell(node.id, key)}
-                                    className={cn(
-                                      "min-w-0",
-                                      (key === "method" || key === "path") &&
-                                        "font-mono text-xs",
+                                    {...listGrid.cell(
+                                      node.id,
+                                      key,
+                                      key === "title"
+                                        ? {
+                                            editControl: "[data-grid-edit]",
+                                            activateControl: "a",
+                                          }
+                                        : undefined,
                                     )}
                                   >
-                                    {apiCells[key]}
+                                    {cells[key]}
                                   </td>
                                 ))}
                               </tr>
                             </Fragment>
                           );
-                        }
-                        const cells = {
-                          id: (
-                            <DesignResultLink
-                              node={node}
-                              href={detailHref(node.id)}
-                              onNavigate={(event) =>
-                                rememberGrid(event, node.id)
-                              }
-                            />
-                          ),
-                          title:
-                            canEdit && view === "list" ? (
-                              <QuickTitle
-                                projectId={projectId}
-                                node={node}
-                                onSave={reflectSavedTitle}
-                                onTab={(backward) =>
-                                  listGrid.moveFocusByTab(
-                                    { id: node.id, column: "title" },
-                                    backward,
-                                  )
-                                }
-                              />
-                            ) : (
-                              <ResultText value={node.title} wide />
-                            ),
-                          physical: (
-                            <code className="text-xs">
-                              <ResultText value={node.identifier} />
-                            </code>
-                          ),
-                          schema: (
-                            <code className="text-xs">
-                              <ResultText value={node.subtype} />
-                            </code>
-                          ),
-                          model: <ResultText value={collectionName} />,
-                          groups: <ResultText value={groupLabel(node)} />,
-                          columns: node.column_count ?? "—",
-                          foreignKeys: node.foreign_key_count ?? "—",
-                          logical: node.logical_relation_count ?? "—",
-                          status: (
-                            <span
-                              className="block truncate"
-                              title={statusLabels[node.status]}
-                            >
-                              {statusLabels[node.status]}
-                            </span>
-                          ),
-                          updated: (
-                            <time
-                              className="block truncate text-xs text-muted-foreground"
-                              dateTime={node.updated_at}
-                              title={formatDateTime(node.updated_at)}
-                            >
-                              {formatDateTime(node.updated_at)}
-                            </time>
-                          ),
-                        };
-                        return (
-                          <Fragment key={node.id}>
-                            {heading}
-                            <tr>
-                              {listCheckbox(node)}
-                              {visibleDbColumns.map((key) => (
-                                <td key={key} {...listGrid.cell(node.id, key)}>
-                                  {cells[key]}
-                                </td>
-                              ))}
-                            </tr>
-                          </Fragment>
-                        );
-                      })}
-                    </DesignResults>
+                        })}
+                      </DesignResults>
+                    </GridContextMenu>
                     {!sorted.length && (
                       <p className="p-3 text-sm text-muted-foreground">
                         表示する設計はありません。
@@ -4156,8 +4303,9 @@ function QuickTitle({
           ref={trigger}
           type="button"
           variant="ghost"
-          size="sm"
-          className="group h-8 w-full min-w-0 justify-between px-1"
+          size="icon-sm"
+          className="shrink-0"
+          data-grid-edit=""
           aria-label={`${node.title}の名前を編集`}
           onClick={() => {
             save.reset();
@@ -4165,7 +4313,7 @@ function QuickTitle({
             setEditing(true);
           }}
         >
-          <ResultText value={node.title} wide />
+          <PencilIcon className="size-3.5 text-muted-foreground" aria-hidden />
         </Button>
         {showSuccess && (
           <span className="sr-only">

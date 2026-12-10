@@ -33,6 +33,10 @@ import {
   minimumZoom,
 } from "../../lib/screen-viewport";
 import { Button } from "@/components/ui/button";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
 import { MarkdownImage } from "@/components/shared/forms/markdown-image";
 import {
   MutationFeedback,
@@ -1516,7 +1520,34 @@ export function DesignCanvas({
       )}
     </>
   );
-  return (
+  type MenuTarget =
+    | { kind: "node"; id: number }
+    | { kind: "edge"; edge: DesignEdge }
+    | { kind: "background" };
+  function diagramTarget(element: Element): MenuTarget | undefined {
+    if (
+      !element.closest('[aria-label="設計図キャンバス"]') ||
+      element.closest("textarea,input,select,[contenteditable]")
+    )
+      return;
+    const item = element.closest<HTMLElement>("[data-design-node-id]");
+    if (item) return { kind: "node", id: Number(item.dataset.designNodeId) };
+    const line = element.closest<SVGElement>(
+      "[data-db-edge-id],[data-screen-edge-id]",
+    );
+    if (line) {
+      const id = line.dataset.dbEdgeId ?? line.dataset.screenEdgeId;
+      const source = line.dataset.sourceId;
+      const edge = edges.find(
+        (entry) =>
+          entry.id === id && (!source || entry.source_id === Number(source)),
+      );
+      if (edge) return { kind: "edge", edge };
+    }
+    return { kind: "background" };
+  }
+
+  const canvas = (
     <div
       className={cn(
         "relative min-w-0 overflow-hidden bg-muted/25",
@@ -2643,5 +2674,60 @@ export function DesignCanvas({
         )}
       </div>
     </div>
+  );
+  return (
+    <GridContextMenu
+      className="contents"
+      targetFrom={diagramTarget}
+      actions={(target) => (
+        <>
+          {target.kind === "node" && (
+            <>
+              <GridContextMenuItem
+                afterClose
+                onSelect={() => onSelect(target.id, false)}
+              >
+                対象を選択
+              </GridContextMenuItem>
+              {onOpen && target.id > 0 && (
+                <GridContextMenuItem
+                  afterClose
+                  onSelect={() => onOpen(target.id)}
+                >
+                  詳細を開く
+                </GridContextMenuItem>
+              )}
+            </>
+          )}
+          {target.kind === "edge" && (
+            <GridContextMenuItem
+              afterClose
+              onSelect={() => onEdge(target.edge)}
+            >
+              接続の詳細を開く
+            </GridContextMenuItem>
+          )}
+          <GridContextMenuItem onSelect={fit}>
+            図を画面に合わせる
+          </GridContextMenuItem>
+          {!screenDiagram && selected.size > 0 && (
+            <GridContextMenuItem onSelect={() => fitDatabase("selected")}>
+              選択にフィット
+            </GridContextMenuItem>
+          )}
+          {onClearSelection && (selected.size > 0 || selectedEdge) && (
+            <GridContextMenuItem
+              disabled={busy}
+              afterClose
+              onSelect={onClearSelection}
+            >
+              選択解除
+            </GridContextMenuItem>
+          )}
+        </>
+      )}
+    >
+      {canvas}
+    </GridContextMenu>
   );
 }

@@ -11,13 +11,12 @@ import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { ChangeLogDiffRows } from "@/components/shared/change-log/change-log-card";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
-import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import {
-  Sheet,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
+import { SaveStatus } from "@/components/shared/forms/save-status";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
@@ -80,7 +79,7 @@ function CaseStatusSelect({
 function PatternDetails({ source }: { source: CaseSource }) {
   if (!source.pattern) return <>－</>;
   return (
-    <div className="min-w-48 whitespace-pre-wrap">
+    <div className="min-w-0 whitespace-pre-wrap wrap-anywhere">
       <div className="font-medium">
         {source.pattern_table?.name} {source.pattern.code}
       </div>
@@ -108,6 +107,8 @@ export function CasesSection({
   issueTaskId,
   initialCaseId,
   initialExecutionId,
+  onPendingChange,
+  onWorkspaceChange,
 }: {
   projectId: number;
   designId: number;
@@ -120,8 +121,14 @@ export function CasesSection({
   issueTaskId?: number;
   initialCaseId?: string;
   initialExecutionId?: string;
+  onPendingChange?: (value: boolean) => void;
+  onWorkspaceChange?: (active: boolean) => void;
 }) {
   const permissions = useDesignPermissions(projectId);
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    onEditDesign ? "generated-cases" : "test-execution",
+  );
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const query = useQuery({
@@ -140,7 +147,16 @@ export function CasesSection({
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const detailList = useRef<HTMLDivElement | null>(null);
-  const editingSource = useRef(false);
+  const runHeading = useRef<HTMLHeadingElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const [runIds, setRunIds] = useState<string[]>([]);
+  const [evidencePending, setEvidencePending] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [uncertain, setUncertain] = useState<{
+    id: string;
+    data: TestCaseUpdate;
+  } | null>(null);
+  const running = useRef(false);
   const openedInitialCase = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
@@ -165,6 +181,11 @@ export function CasesSection({
     if (openedInitialCase.current || !initialCaseId || !query.data) return;
     openedInitialCase.current = true;
     setSelected(query.data.find((row) => row.id === initialCaseId) ?? null);
+    setRunIds(
+      query.data
+        .filter((row) => row.active || row.id === initialCaseId)
+        .map((row) => row.id),
+    );
   }, [initialCaseId, query.data]);
   const issueCountByCase = new Map<string, number>();
   for (const link of issueLinks.data ?? []) {
@@ -207,7 +228,84 @@ export function CasesSection({
       ),
   );
   const visibleCases = filtered.slice(page * 50, (page + 1) * 50);
-  async function run(action: () => Promise<unknown>) {
+  const workspaceActive = selected !== null;
+  useEffect(() => {
+    onWorkspaceChange?.(workspaceActive);
+    return () => onWorkspaceChange?.(false);
+  }, [onWorkspaceChange, workspaceActive]);
+  const pending = caseDirty || evidencePending || busy || !!uncertain;
+  useEffect(() => {
+    onPendingChange?.(pending);
+    return () => onPendingChange?.(false);
+  }, [onPendingChange, pending]);
+  useEffect(() => {
+    if (!pending) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [pending]);
+  useEffect(() => {
+    if (selected?.id) runHeading.current?.focus();
+  }, [selected?.id]);
+
+  const runCases = new Map(selected ? cases.map((row) => [row.id, row]) : []);
+  const runQueue = runIds.flatMap((id) => {
+    const row = runCases.get(id);
+    return row ? [row] : [];
+  });
+  const runIndex = runQueue.findIndex(({ id }) => id === selected?.id);
+  const following = runQueue
+    .slice(runIndex + 1)
+    .find((candidate) => candidate.active);
+
+  function openWorkspace(row: TestCaseRead) {
+    setRunIds(
+      filtered
+        .filter((candidate) => candidate.active || candidate.id === row.id)
+        .map(({ id }) => id),
+    );
+    setSelected(row);
+    setSaveFailed(false);
+  }
+
+  function navigateWorkspace(next: TestCaseRead | null, action?: () => void) {
+    if (busy || evidencePending || uncertain) return;
+    const apply = () => {
+      setSelected(next);
+      setCaseDirty(false);
+      setSaveFailed(false);
+      action?.();
+      if (!next && !action)
+        requestAnimationFrame(() => {
+          const trigger = detailTrigger.current;
+          (trigger?.isConnected
+            ? trigger
+            : (startButton.current ?? detailList.current)
+          )?.focus({
+            preventScroll: true,
+          });
+        });
+    };
+    if (caseDirty)
+      confirm({
+        title: "未保存の実行情報があります",
+        description: "入力した実行結果を破棄して移動しますか？",
+        confirmLabel: "破棄して移動",
+        destructive: true,
+        onConfirm: apply,
+      });
+    else apply();
+  }
+
+  async function run(
+    action: () => Promise<unknown>,
+    onError?: (error: unknown) => void,
+  ) {
+    if (running.current) return false;
+    running.current = true;
     setBusy(true);
     try {
       await action();
@@ -218,6 +316,7 @@ export function CasesSection({
       toast.success("テストケースを更新しました");
       return true;
     } catch (e) {
+      onError?.(e);
       const current =
         e instanceof ApiError && e.code === "VERSION_CONFLICT"
           ? (e.data as { current?: TestCaseRead }).current
@@ -229,9 +328,68 @@ export function CasesSection({
         toast.error(e instanceof Error ? e.message : "更新できませんでした");
       return false;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
+
+  async function saveResult(
+    value: TestCaseRead,
+    data: TestCaseUpdate,
+    advance: boolean,
+  ) {
+    if (running.current || evidencePending) return;
+    setSaveFailed(false);
+    const success = await run(
+      async () => {
+        const response = await updateCase(projectId, designId, value.id, data);
+        setSelected(response);
+        setCaseDirty(false);
+      },
+      (error) => {
+        if (mutationFailure(error) === "unknown")
+          setUncertain({ id: value.id, data });
+      },
+    );
+    if (success && advance && following) {
+      const current = client
+        .getQueryData<TestCaseRead[]>([
+          "test-design-cases",
+          projectId,
+          designId,
+          version,
+        ])
+        ?.find(({ id }) => id === following.id);
+      if (current?.active) setSelected(current);
+    } else if (!success) setSaveFailed(true);
+  }
+
+  async function reconcileResult() {
+    if (!uncertain || running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      const result = await query.refetch({ throwOnError: true });
+      const latest = result.data?.find(({ id }) => id === uncertain.id);
+      if (!latest) {
+        toast.error("ケースを取得できませんでした。再確認してください。");
+        return;
+      }
+      setUncertain(null);
+      if (latest.version === uncertain.data.version) {
+        toast.info("保存は確認できませんでした。入力を保持しました。");
+        return;
+      }
+      // 更新された場合は以前の入力を保持し、最新値との比較を求める。
+      setConflict(latest);
+    } catch {
+      toast.error("保存結果を取得できませんでした。再確認してください。");
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+
   async function acknowledge(caseToAcknowledge: TestCaseRead) {
     const success = await run(async () => {
       const next = await refreshCase(
@@ -261,464 +419,610 @@ export function CasesSection({
     }
   }
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm">
-          現在の生成対象 {cases.filter((c) => c.active).length}件 /
-          過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
-          設計変更の影響あり {cases.filter((c) => c.stale).length}件
-        </span>
-        {dirty && (
-          <span className="text-sm text-muted-foreground">
-            設計を保存するとケースへ自動反映されます
-          </span>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
-          aria-label="ケース検索"
-          className="max-w-sm"
-          placeholder="項目ID・対象画面/機能・内容・パターンで検索"
-          value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            setPage(0);
-          }}
-        />
-        {targets.length > 0 && (
-          <select
-            aria-label="対象画面・機能で絞り込み"
-            className="rounded-md border bg-background p-2 text-sm"
-            value={targetFilter}
-            onChange={(e) => {
-              setTargetFilter(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">すべての対象画面・機能</option>
-            {targets.map((target) => (
-              <option key={target} value={target}>
-                {target}
-              </option>
-            ))}
-          </select>
-        )}
-        <select
-          aria-label="状態で絞り込み"
-          className="rounded-md border bg-background p-2 text-sm"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as TestCaseRead["status"] | "");
-            setPage(0);
-          }}
-        >
-          <option value="">すべての状態</option>
-          {caseStatusItems.map(({ key, label }) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={onlyStale}
-            onChange={(e) => {
-              setOnlyStale(e.target.checked);
-              setPage(0);
-            }}
-          />
-          影響ありのみ
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={unlinkedNg}
-            onChange={(event) => {
-              setUnlinkedNg(event.target.checked);
-              setPage(0);
-            }}
-          />
-          NG / Issue未登録のみ
-        </label>
-        {!query.isPending && !query.error && (
-          <TableCopyButton
-            count={visibleCases.length}
-            label="表示中のケースをコピー"
-            getRows={() => [
-              [
-                "項目番号",
-                ...itemColumns.slice(1, 7).map(([, label]) => label),
-                "パターン",
-                "期待値",
-                "状態",
-              ],
-              ...visibleCases.map((testCase) => {
-                const source = sourceOf(testCase);
-                return [
-                  source.item.code,
-                  ...itemColumns.slice(1, 7).map(([key]) => source.item[key]),
-                  source.pattern?.code,
-                  [
-                    source.item.expected_result,
-                    ...expectations(source).map((value) => value.name),
-                  ]
-                    .filter(Boolean)
-                    .join("\n"),
-                  caseStatusByKey[testCase.status].label,
-                ];
-              }),
-            ]}
-          />
-        )}
-      </div>
-      {query.isPending && <p>テストケースを読み込み中…</p>}
-      {query.error && (
-        <DataLoadError
-          resourceName="テストケース"
-          isRetrying={query.isFetching}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {issueLinks.error && (
-        <p role="alert">
-          関連Issueを読み込めませんでした。Issue未登録の判定はできません。
-        </p>
-      )}
-      {!query.isPending && !query.error && (
-        <div
-          ref={detailList}
-          tabIndex={0}
-          role="region"
-          aria-label="テストケース一覧"
-          className="max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b bg-muted">
-                <th
-                  scope="col"
-                  className="sticky left-0 z-10 bg-muted p-2 text-left"
-                >
-                  項目番号
-                </th>
-                {itemColumns.slice(1, 7).map(([key, label]) => (
-                  <th key={key} className="min-w-44 p-2 text-left">
-                    {label}
-                  </th>
+    <section className="flex min-w-0 flex-col gap-4">
+      {!selected ? (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm">
+              現在の生成対象 {cases.filter((c) => c.active).length}件 /
+              過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
+              設計変更の影響あり {cases.filter((c) => c.stale).length}件
+            </span>
+            {permissions.execute && (
+              <Button
+                type="button"
+                size="sm"
+                ref={startButton}
+                disabled={
+                  query.isPending ||
+                  !!query.error ||
+                  !filtered.some((row) => row.active)
+                }
+                onClick={() => {
+                  detailTrigger.current = null;
+                  const first = filtered.find((row) => row.active);
+                  if (first) openWorkspace(first);
+                }}
+              >
+                連続実行を開始
+              </Button>
+            )}
+            {dirty && (
+              <span className="text-sm text-muted-foreground">
+                設計を保存するとケースへ自動反映されます
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              aria-label="ケース検索"
+              className="max-w-sm"
+              placeholder="項目ID・対象画面/機能・内容・パターンで検索"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setPage(0);
+              }}
+            />
+            {targets.length > 0 && (
+              <select
+                aria-label="対象画面・機能で絞り込み"
+                className="rounded-md border bg-background p-2 text-sm"
+                value={targetFilter}
+                onChange={(e) => {
+                  setTargetFilter(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="">すべての対象画面・機能</option>
+                {targets.map((target) => (
+                  <option key={target} value={target}>
+                    {target}
+                  </option>
                 ))}
-                <th className="p-2 text-left">パターン</th>
-                <th className="min-w-44 p-2 text-left">期待値</th>
-                <th className="p-2 text-left">状態</th>
-                <th className="p-2 text-left">影響</th>
-                <th className="p-2">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleCases.map((c) => {
-                const s = sourceOf(c);
-                return (
-                  <tr
-                    key={c.id}
-                    className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
-                  >
+              </select>
+            )}
+            <select
+              aria-label="状態で絞り込み"
+              className="rounded-md border bg-background p-2 text-sm"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as TestCaseRead["status"] | "");
+                setPage(0);
+              }}
+            >
+              <option value="">すべての状態</option>
+              {caseStatusItems.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={onlyStale}
+                onChange={(e) => {
+                  setOnlyStale(e.target.checked);
+                  setPage(0);
+                }}
+              />
+              影響ありのみ
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={unlinkedNg}
+                onChange={(event) => {
+                  setUnlinkedNg(event.target.checked);
+                  setPage(0);
+                }}
+              />
+              NG / Issue未登録のみ
+            </label>
+            {!query.isPending && !query.error && (
+              <GridDensityButton
+                standard={standardDensity}
+                onChange={setDensity}
+              />
+            )}
+            {!query.isPending && !query.error && (
+              <TableCopyButton
+                count={visibleCases.length}
+                label="表示中のケースをコピー"
+                getRows={() => [
+                  [
+                    "項目番号",
+                    ...itemColumns.slice(1, 7).map(([, label]) => label),
+                    "パターン",
+                    "期待値",
+                    "状態",
+                  ],
+                  ...visibleCases.map((testCase) => {
+                    const source = sourceOf(testCase);
+                    return [
+                      source.item.code,
+                      ...itemColumns
+                        .slice(1, 7)
+                        .map(([key]) => source.item[key]),
+                      source.pattern?.code,
+                      [
+                        source.item.expected_result,
+                        ...expectations(source).map((value) => value.name),
+                      ]
+                        .filter(Boolean)
+                        .join("\n"),
+                      caseStatusByKey[testCase.status].label,
+                    ];
+                  }),
+                ]}
+              />
+            )}
+          </div>
+          {query.isPending && <p>テストケースを読み込み中…</p>}
+          {query.error && (
+            <DataLoadError
+              resourceName="テストケース"
+              isRetrying={query.isFetching}
+              onRetry={() => void query.refetch()}
+            />
+          )}
+          {issueLinks.error && (
+            <p role="alert">
+              関連Issueを読み込めませんでした。Issue未登録の判定はできません。
+            </p>
+          )}
+          {!query.isPending && !query.error && (
+            <div
+              ref={detailList}
+              tabIndex={0}
+              role="region"
+              aria-label="テストケース一覧"
+              className="max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <table
+                className={
+                  standardDensity
+                    ? "w-full text-sm [&_td]:min-h-11 [&_th]:h-11"
+                    : "w-full text-sm [&_tbody_td]:py-1 [&_tbody_th]:py-1"
+                }
+              >
+                <thead className="sticky top-0 z-10">
+                  <tr className="border-b bg-muted">
                     <th
-                      scope="row"
-                      className="sticky left-0 bg-background p-2 text-left font-medium whitespace-nowrap"
+                      scope="col"
+                      className="sticky left-0 z-10 bg-muted p-2 text-left"
                     >
-                      {s.item.code}
+                      項目番号
                     </th>
-                    {itemColumns.slice(1, 7).map(([key]) => (
-                      <td
-                        key={key}
-                        className="min-w-44 whitespace-pre-wrap p-2"
-                      >
-                        <span
-                          className="line-clamp-2 max-w-64 wrap-anywhere"
-                          title={s.item[key]}
-                        >
-                          {s.item[key] || "－"}
-                        </span>
-                      </td>
+                    {itemColumns.slice(1, 7).map(([key, label]) => (
+                      <th key={key} className="min-w-44 p-2 text-left">
+                        {label}
+                      </th>
                     ))}
-                    <td className="p-2">
-                      <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
-                        <PatternDetails source={s} />
-                      </div>
-                    </td>
-                    <td className="min-w-44 whitespace-pre-wrap p-2">
-                      <span
-                        className="line-clamp-2 max-w-64 wrap-anywhere"
-                        title={s.item.expected_result}
+                    <th className="p-2 text-left">パターン</th>
+                    <th className="min-w-44 p-2 text-left">期待値</th>
+                    <th className="p-2 text-left">状態</th>
+                    <th className="p-2 text-left">影響</th>
+                    <th className="p-2">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleCases.map((c) => {
+                    const s = sourceOf(c);
+                    return (
+                      <tr
+                        key={c.id}
+                        className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
                       >
-                        {s.item.expected_result ||
-                          (expectations(s).length ? "" : "－")}
-                      </span>
-                      {expectations(s).length > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          期待値 {expectations(s).length}件
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      <CaseStatusSelect
-                        label={`${s.item.code} ${s.pattern?.code ?? ""} 状態`}
-                        value={c.status}
-                        disabled={!permissions.execute || busy}
-                        onChange={(status) =>
-                          void run(() =>
-                            updateCase(projectId, designId, c.id, {
-                              version: c.version,
-                              status,
-                              actual_result: c.actual_result,
-                              notes: c.notes,
-                            }),
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="whitespace-nowrap p-2">
-                      {!c.active || c.stale ? (
-                        <button
-                          type="button"
-                          className={
-                            c.stale
-                              ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                              : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                          }
-                          title={
-                            !c.active
-                              ? "生成元が削除・無効になっています"
-                              : "元のテスト設計が変更されています。再確認してください"
-                          }
-                          onClick={() => {
-                            void openReview(c);
-                          }}
+                        <th
+                          scope="row"
+                          className="sticky left-0 bg-background p-2 text-left font-medium whitespace-nowrap"
                         >
-                          {c.stale ? (
-                            <>
-                              <TriangleAlertIcon
-                                className="size-3"
-                                aria-hidden="true"
-                              />
-                              影響あり
-                            </>
-                          ) : (
-                            "生成元なし"
-                          )}
-                        </button>
-                      ) : (
-                        "－"
-                      )}
-                    </td>
-                    <td className="p-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={`${s.item.code} ${s.pattern?.code ?? ""} 詳細・結果`.replace(
-                          /\s+/g,
-                          " ",
-                        )}
-                        aria-haspopup="dialog"
-                        onClick={(event) => {
-                          detailTrigger.current = event.currentTarget;
-                          setSelected(c);
-                        }}
-                      >
-                        詳細・結果
-                      </Button>
-                      <div className="mt-1 flex flex-wrap gap-1 text-xs">
-                        {c.actual_result?.trim() && (
-                          <span
-                            className="rounded bg-muted px-1"
-                            title="実行結果が登録されています"
+                          {s.item.code}
+                        </th>
+                        {itemColumns.slice(1, 7).map(([key]) => (
+                          <td
+                            key={key}
+                            className="min-w-44 whitespace-pre-wrap p-2"
                           >
-                            結果あり
-                          </span>
-                        )}
-                        {c.notes?.trim() && (
+                            <span
+                              className="line-clamp-2 max-w-64 wrap-anywhere"
+                              title={s.item[key]}
+                            >
+                              {s.item[key] || "－"}
+                            </span>
+                          </td>
+                        ))}
+                        <td className="p-2">
+                          <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
+                            <PatternDetails source={s} />
+                          </div>
+                        </td>
+                        <td className="min-w-44 whitespace-pre-wrap p-2">
                           <span
-                            className="rounded bg-muted px-1"
-                            title="備考が登録されています"
+                            className="line-clamp-2 max-w-64 wrap-anywhere"
+                            title={s.item.expected_result}
                           >
-                            備考あり
+                            {s.item.expected_result ||
+                              (expectations(s).length ? "" : "－")}
                           </span>
-                        )}
-                        {(issueCountByCase.get(c.id) ?? 0) > 0 && (
-                          <span className="rounded bg-muted px-1">
-                            Issue {issueCountByCase.get(c.id)}件
-                          </span>
-                        )}
-                        {issueLinks.data !== undefined &&
-                          c.status === "failed" &&
-                          !issueCountByCase.has(c.id) && (
-                            <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
-                              Issue未登録
+                          {expectations(s).length > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              期待値 {expectations(s).length}件
                             </span>
                           )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {!query.isPending && !query.error && !filtered.length && (
-        <p className="text-sm text-muted-foreground">
-          {cases.length
-            ? "条件に一致するテストケースはありません。絞り込み条件を確認してください。"
-            : "テストケースはまだありません。テスト項目を保存すると自動で生成されます。パターン表の紐付けは任意です。"}
-        </p>
-      )}
-      {!query.isPending && !query.error && filtered.length > 0 && (
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            前へ
-          </Button>
-          <span>
-            {page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={(page + 1) * 50 >= filtered.length}
-            onClick={() => setPage(page + 1)}
-          >
-            次へ
-          </Button>
-        </div>
-      )}
-      <Sheet
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (open || busy) return;
-          const close = () => {
-            setSelected(null);
-            setCaseDirty(false);
-          };
-          if (caseDirty)
-            confirm({
-              title: "未保存の実行情報があります",
-              description: "変更を破棄して詳細を閉じますか？",
-              confirmLabel: "破棄して閉じる",
-              destructive: true,
-              onConfirm: close,
-            });
-          else close();
-        }}
-      >
-        <InspectorSheetContent
-          preference="case-result"
-          onCloseAutoFocus={(event) => {
-            if (editingSource.current) {
-              editingSource.current = false;
-              event.preventDefault();
-              return;
-            }
-            event.preventDefault();
-            const trigger = detailTrigger.current;
-            (trigger?.isConnected ? trigger : detailList.current)?.focus({
-              preventScroll: true,
-            });
-          }}
-        >
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle>テストケースの詳細・実行結果</SheetTitle>
-            <SheetDescription>
-              設計内容は保存時に反映されます。実行結果と備考は保持されます。
-            </SheetDescription>
-          </SheetHeader>
-          {selected && (
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-              {permissions.edit && onEditDesign && (
-                <div className="flex flex-wrap gap-2">
-                  {[false, true]
-                    .filter(
-                      (pattern) => !pattern || sourceOf(selected).pattern_table,
-                    )
-                    .map((pattern) => (
-                      <Button
-                        key={String(pattern)}
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          const source = sourceOf(selected);
-                          const tableId = pattern
-                            ? source.pattern_table?.id
-                            : undefined;
-                          const navigate = () => {
-                            editingSource.current = true;
-                            setSelected(null);
-                            setCaseDirty(false);
-                            onEditDesign(source.item.id, tableId);
-                          };
-                          if (caseDirty)
-                            confirm({
-                              title: "未保存の実行情報があります",
-                              description: "変更を破棄して設計を編集しますか？",
-                              confirmLabel: "破棄して移動",
-                              destructive: true,
-                              onConfirm: navigate,
-                            });
-                          else navigate();
-                        }}
-                      >
-                        {pattern ? "パターン表を編集" : "元のテスト項目を編集"}
-                      </Button>
-                    ))}
-                </div>
-              )}
-              <CaseForm
-                key={`${selected.id}:${selected.version}`}
-                value={selected}
-                editable={permissions.execute}
-                busy={busy}
-                onDirty={() => setCaseDirty(true)}
-                onSave={(data) =>
-                  run(async () => {
-                    const next = await updateCase(
-                      projectId,
-                      designId,
-                      selected.id,
-                      data,
+                        </td>
+                        <td className="p-2">
+                          <CaseStatusSelect
+                            label={`${s.item.code} ${s.pattern?.code ?? ""} 状態`}
+                            value={c.status}
+                            disabled={!permissions.execute || busy}
+                            onChange={(status) =>
+                              void run(() =>
+                                updateCase(projectId, designId, c.id, {
+                                  version: c.version,
+                                  status,
+                                  actual_result: c.actual_result,
+                                  notes: c.notes,
+                                }),
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="whitespace-nowrap p-2">
+                          {!c.active || c.stale ? (
+                            <button
+                              type="button"
+                              className={
+                                c.stale
+                                  ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                  : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                              }
+                              title={
+                                !c.active
+                                  ? "生成元が削除・無効になっています"
+                                  : "元のテスト設計が変更されています。再確認してください"
+                              }
+                              onClick={() => {
+                                void openReview(c);
+                              }}
+                            >
+                              {c.stale ? (
+                                <>
+                                  <TriangleAlertIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                  影響あり
+                                </>
+                              ) : (
+                                "生成元なし"
+                              )}
+                            </button>
+                          ) : (
+                            "－"
+                          )}
+                        </td>
+                        <td className="p-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`${s.item.code} ${s.pattern?.code ?? ""} 詳細・結果`.replace(
+                              /\s+/g,
+                              " ",
+                            )}
+                            onClick={(event) => {
+                              detailTrigger.current = event.currentTarget;
+                              openWorkspace(c);
+                            }}
+                          >
+                            詳細・結果
+                          </Button>
+                          <div className="mt-1 flex flex-wrap gap-1 text-xs">
+                            {c.actual_result?.trim() && (
+                              <span
+                                className="rounded bg-muted px-1"
+                                title="実行結果が登録されています"
+                              >
+                                結果あり
+                              </span>
+                            )}
+                            {c.notes?.trim() && (
+                              <span
+                                className="rounded bg-muted px-1"
+                                title="備考が登録されています"
+                              >
+                                備考あり
+                              </span>
+                            )}
+                            {(issueCountByCase.get(c.id) ?? 0) > 0 && (
+                              <span className="rounded bg-muted px-1">
+                                Issue {issueCountByCase.get(c.id)}件
+                              </span>
+                            )}
+                            {issueLinks.data !== undefined &&
+                              c.status === "failed" &&
+                              !issueCountByCase.has(c.id) && (
+                                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
+                                  Issue未登録
+                                </span>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
                     );
-                    setSelected(next);
-                    setCaseDirty(false);
-                  })
-                }
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {!query.isPending && !query.error && !filtered.length && (
+            <p className="text-sm text-muted-foreground">
+              {cases.length
+                ? "条件に一致するテストケースはありません。絞り込み条件を確認してください。"
+                : "テストケースはまだありません。テスト項目を保存すると自動で生成されます。パターン表の紐付けは任意です。"}
+            </p>
+          )}
+          {!query.isPending && !query.error && filtered.length > 0 && (
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page === 0}
+                onClick={() => setPage(page - 1)}
+              >
+                前へ
+              </Button>
+              <span>
+                {page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(page + 1) * 50 >= filtered.length}
+                onClick={() => setPage(page + 1)}
+              >
+                次へ
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <section
+          aria-label="連続実行"
+          className="@container/run min-w-0 rounded-lg border bg-background"
+        >
+          <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy || evidencePending || !!uncertain}
+              onClick={() => navigateWorkspace(null)}
+            >
+              ケース一覧に戻る
+            </Button>
+            <div className="mr-auto min-w-0">
+              <h2
+                ref={runHeading}
+                tabIndex={-1}
+                className="font-semibold wrap-anywhere"
+              >
+                {sourceOf(selected).item.code}{" "}
+                {sourceOf(selected).pattern?.code}
+              </h2>
+              <p className="text-xs text-muted-foreground wrap-anywhere">
+                設計書 {currentDesign.data?.name ?? `#${designId}`}・現在版 v
+                {currentDesign.data?.version ?? version}・ケース v
+                {selected.version}
+              </p>
+            </div>
+            <SaveStatus
+              readOnly={!permissions.execute}
+              saving={busy}
+              dirty={caseDirty}
+              failed={saveFailed}
+              unknown={!!uncertain}
+              conflict={!!conflict}
+              version={selected.version}
+            />
+          </header>
+          <div className="grid min-w-0 @min-[46rem]/run:grid-cols-2 @min-[63rem]/run:grid-cols-[minmax(11rem,1fr)_minmax(0,2fr)_minmax(0,2fr)]">
+            <aside className="min-w-0 border-b p-3 @min-[46rem]/run:col-span-2 @min-[63rem]/run:col-span-1 @min-[63rem]/run:border-r @min-[63rem]/run:border-b-0">
+              <label
+                className="mb-2 block text-sm font-medium @min-[63rem]/run:hidden"
+                htmlFor="run-case-select"
+              >
+                ケース選択{" "}
+                {runIndex >= 0 && `${runIndex + 1} / ${runQueue.length}`}
+              </label>
+              <select
+                id="run-case-select"
+                className="w-full rounded-md border bg-background p-2 text-sm @min-[63rem]/run:hidden"
+                value={selected.id}
+                disabled={busy || evidencePending || !!uncertain}
+                onChange={(event) => {
+                  const target = runQueue.find(
+                    ({ id }) => id === event.target.value,
+                  );
+                  if (target) navigateWorkspace(target);
+                }}
+              >
+                {runQueue.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {sourceOf(candidate).item.code}{" "}
+                    {sourceOf(candidate).pattern?.code} ·{" "}
+                    {caseStatusByKey[candidate.status].label}
+                  </option>
+                ))}
+              </select>
+              <div className="hidden space-y-2 @min-[63rem]/run:block">
+                <h3 className="text-sm font-semibold">ケース選択</h3>
+                <p className="text-xs text-muted-foreground">
+                  {runIndex + 1} / {runQueue.length} ・実行済み{" "}
+                  {runQueue.filter((row) => row.executed_at).length} 件
+                </p>
+                <ul className="max-h-[min(45dvh,24rem)] space-y-1 overflow-y-auto pr-1">
+                  {runQueue.map((candidate) => {
+                    const source = sourceOf(candidate);
+                    return (
+                      <li key={candidate.id}>
+                        <Button
+                          type="button"
+                          className="h-auto min-h-10 w-full justify-start py-1.5 text-left"
+                          variant={
+                            candidate.id === selected.id
+                              ? "secondary"
+                              : "outline"
+                          }
+                          aria-current={
+                            candidate.id === selected.id ? "true" : undefined
+                          }
+                          disabled={busy || evidencePending || !!uncertain}
+                          onClick={() => {
+                            if (candidate.id !== selected.id)
+                              navigateWorkspace(candidate);
+                          }}
+                        >
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="flex flex-wrap items-center justify-between gap-x-1">
+                              <span className="font-mono text-xs">
+                                {source.item.code} {source.pattern?.code}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {caseStatusByKey[candidate.status].label}
+                              </span>
+                            </span>
+                            <span className="truncate text-xs">
+                              {source.item.content ||
+                                source.item.target_feature}
+                            </span>
+                          </span>
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              {following && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  次のケース {sourceOf(following).item.code}{" "}
+                  {sourceOf(following).pattern?.code}
+                </p>
+              )}
+            </aside>
+            <section
+              aria-label="ケースの仕様"
+              className="min-w-0 space-y-4 border-b p-3 @min-[46rem]/run:border-r @min-[46rem]/run:border-b-0"
+            >
+              <h3 className="font-semibold">ケースの仕様</h3>
+              <CaseSpecification
+                value={selected}
+                busy={busy || evidencePending || !!uncertain}
                 onRefresh={
                   selected.stale || !selected.active
                     ? () => void openReview(selected)
                     : undefined
                 }
               />
+              {permissions.edit && onEditDesign && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy || evidencePending || !!uncertain}
+                    onClick={() =>
+                      navigateWorkspace(null, () =>
+                        onEditDesign(sourceOf(selected).item.id),
+                      )
+                    }
+                  >
+                    元のテスト項目を編集
+                  </Button>
+                  {sourceOf(selected).pattern_table && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || evidencePending || !!uncertain}
+                      onClick={() => {
+                        const source = sourceOf(selected);
+                        navigateWorkspace(null, () =>
+                          onEditDesign(
+                            source.item.id,
+                            source.pattern_table?.id,
+                          ),
+                        );
+                      }}
+                    >
+                      パターン表を編集
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
+            <section
+              aria-label="実行結果と証跡"
+              className="min-w-0 space-y-4 p-3"
+            >
+              <h3 className="font-semibold">実行結果と証跡</h3>
+              {uncertain && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void reconcileResult()}
+                >
+                  保存結果を確認
+                </Button>
+              )}
+              <CaseForm
+                key={`${selected.id}:${selected.version}`}
+                value={selected}
+                editable={permissions.execute}
+                busy={busy || evidencePending || !!uncertain}
+                canAdvance={!!following}
+                onDirty={() => {
+                  setCaseDirty(true);
+                  setSaveFailed(false);
+                }}
+                onSave={(data, advance) =>
+                  void saveResult(selected, data, advance)
+                }
+              />
               <CaseExecutionHistory
+                key={selected.id}
                 projectId={projectId}
                 designId={designId}
                 caseId={selected.id}
                 version={selected.version}
                 editable={permissions.execute}
-                initialExecutionId={initialExecutionId}
+                initialExecutionId={
+                  selected.id === initialCaseId ? initialExecutionId : undefined
+                }
+                showCurrentEvidence
+                caseExecutedAt={selected.executed_at}
+                onPendingChange={setEvidencePending}
               />
+              {evidencePending && (
+                <p role="status" className="text-sm">
+                  ケースを移動するには、証跡の添付を完了するか取り消してください。
+                </p>
+              )}
               <CaseIssues
-                key={selected.id}
+                key={`issues:${selected.id}`}
                 projectId={projectId}
                 designId={designId}
                 testCase={selected}
                 source={sourceOf(selected)}
                 editable={permissions.execute}
               />
-            </div>
-          )}
-        </InspectorSheetContent>
-      </Sheet>
+            </section>
+          </div>
+        </section>
+      )}
       <Dialog
         open={!!reviewCase}
         onOpenChange={(open) => {
@@ -875,30 +1179,18 @@ export function CasesSection({
   );
 }
 
-function CaseForm({
+function CaseSpecification({
   value,
-  editable,
   busy,
-  onSave,
   onRefresh,
-  onDirty,
 }: {
   value: TestCaseRead;
-  editable: boolean;
   busy: boolean;
-  onSave: (data: TestCaseUpdate) => void;
   onRefresh?: () => void;
-  onDirty: () => void;
 }) {
-  const [status, setStatus] = useState(value.status);
-  const [actual, setActual] = useState(value.actual_result ?? "");
-  const [notes, setNotes] = useState(value.notes ?? "");
   const s = sourceOf(value);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        項目番号: {s.item.code} {s.pattern?.code}
-      </p>
       {(!value.active || value.stale) && (
         <p role="status" className="text-sm">
           ⚠{" "}
@@ -908,7 +1200,7 @@ function CaseForm({
         </p>
       )}
       <dl className="grid grid-cols-[minmax(5rem,30%)_minmax(0,1fr)] gap-2 text-sm">
-        {itemColumns.map(([key, label]) => (
+        {itemColumns.slice(1).map(([key, label]) => (
           <div key={key} className="contents">
             <dt className="font-medium">{label}</dt>
             <dd className="whitespace-pre-wrap wrap-anywhere">
@@ -925,7 +1217,7 @@ function CaseForm({
       </dl>
       <PatternDetails source={s} />
       <h3 className="text-sm font-semibold">実行情報</h3>
-      <dl className="grid grid-cols-[10rem_1fr] gap-2 text-sm">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-2 text-sm">
         <dt className="font-medium">実行者</dt>
         <dd>
           <UserDisplay name={value.executed_by_name} emptyLabel="実行者不明" />
@@ -950,63 +1242,101 @@ function CaseForm({
           設計変更の差分を確認
         </Button>
       )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSave({
+    </div>
+  );
+}
+
+function CaseForm({
+  value,
+  editable,
+  busy,
+  canAdvance,
+  onSave,
+  onDirty,
+}: {
+  value: TestCaseRead;
+  editable: boolean;
+  busy: boolean;
+  canAdvance: boolean;
+  onSave: (data: TestCaseUpdate, advance: boolean) => void;
+  onDirty: () => void;
+}) {
+  const [status, setStatus] = useState(value.status);
+  const [actual, setActual] = useState(value.actual_result ?? "");
+  const [notes, setNotes] = useState(value.notes ?? "");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!editable || busy) return;
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        onSave(
+          {
             version: value.version,
             status,
             actual_result: actual,
             notes,
-          });
-        }}
-      >
-        <FieldGroup>
-          <Field>
-            <FieldLabel>実行状態</FieldLabel>
-            <CaseStatusSelect
-              label="実行状態"
-              disabled={!editable || busy}
-              value={status}
-              onChange={(next) => {
-                setStatus(next);
-                onDirty();
-              }}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="case-actual">実際の結果</FieldLabel>
-            <textarea
-              id="case-actual"
-              className="min-h-24 rounded-md border p-2"
-              disabled={!editable || busy}
-              maxLength={20000}
-              value={actual}
-              onChange={(e) => {
-                setActual(e.target.value);
-                onDirty();
-              }}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="case-notes">ケースの備考</FieldLabel>
-            <textarea
-              id="case-notes"
-              className="min-h-20 rounded-md border p-2"
-              disabled={!editable || busy}
-              maxLength={20000}
-              value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                onDirty();
-              }}
-            />
-          </Field>
-          <Button type="submit" disabled={!editable || busy}>
+          },
+          canAdvance && submitter?.getAttribute("value") === "next",
+        );
+      }}
+    >
+      <FieldGroup>
+        <Field>
+          <FieldLabel>実行状態</FieldLabel>
+          <CaseStatusSelect
+            label="実行状態"
+            disabled={!editable || busy}
+            value={status}
+            onChange={(next) => {
+              setStatus(next);
+              onDirty();
+            }}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="case-actual">実際の結果</FieldLabel>
+          <textarea
+            id="case-actual"
+            className="min-h-24 rounded-md border p-2"
+            disabled={!editable || busy}
+            maxLength={20000}
+            value={actual}
+            onChange={(e) => {
+              setActual(e.target.value);
+              onDirty();
+            }}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="case-notes">ケースの備考</FieldLabel>
+          <textarea
+            id="case-notes"
+            className="min-h-20 rounded-md border p-2"
+            disabled={!editable || busy}
+            maxLength={20000}
+            value={notes}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              onDirty();
+            }}
+          />
+        </Field>
+        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t bg-background py-2">
+          <Button
+            type="submit"
+            variant={canAdvance ? "outline" : "default"}
+            disabled={!editable || busy}
+          >
             結果を保存
           </Button>
-        </FieldGroup>
-      </form>
-    </div>
+          {canAdvance && (
+            <Button type="submit" value="next" disabled={!editable || busy}>
+              保存して次へ
+            </Button>
+          )}
+        </div>
+      </FieldGroup>
+    </form>
   );
 }

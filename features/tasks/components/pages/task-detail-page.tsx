@@ -83,7 +83,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     projectId,
     params.get("createReturn"),
   );
-  const [activity, setActivity] = useState("comments");
+  const [activity, setActivity] = useState("all");
   const phases = usePlanningPhases(projectId);
   const origin = createTaskOrigin(projectId, taskId, returnTo);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -251,8 +251,36 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </DropdownMenu>
         )}
       </header>
-      <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[74rem]/task-detail:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[68rem]/task-detail:grid-cols-[8.5rem_minmax(0,1fr)_19rem]">
+        <nav
+          aria-label="タスク詳細の目次"
+          className="flex flex-wrap gap-1 border-b pb-2 @min-[57rem]/task-detail:col-span-2 @min-[68rem]/task-detail:col-span-1 @min-[68rem]/task-detail:sticky @min-[68rem]/task-detail:top-4 @min-[68rem]/task-detail:row-span-2 @min-[68rem]/task-detail:flex-col @min-[68rem]/task-detail:border-b-0"
+        >
+          {(
+            [
+              ["task-description", "説明・親子"],
+              ["task-properties", "プロパティ・工数"],
+              ["task-related", "関連要件"],
+              ["task-dependencies", "依存関係"],
+              ["task-activity", "アクティビティ"],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              asChild
+              variant="ghost"
+              size="sm"
+              className="justify-start px-2"
+            >
+              <a href={`#${id}`}>{label}</a>
+            </Button>
+          ))}
+        </nav>
+        <div
+          id="task-description"
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4 space-y-4 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-2 @min-[68rem]/task-detail:col-start-2 @min-[68rem]/task-detail:row-start-1"
+        >
           <TaskDescriptionSection
             key={task.id}
             task={task}
@@ -267,8 +295,10 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         </div>
 
         <aside
+          id="task-properties"
+          tabIndex={-1}
           aria-label="プロパティと工数"
-          className="min-w-0 space-y-5 border-y py-4 @min-[57rem]/task-detail:col-start-2 @min-[57rem]/task-detail:row-span-2 @min-[57rem]/task-detail:row-start-1 @min-[57rem]/task-detail:border-y-0 @min-[57rem]/task-detail:border-l @min-[57rem]/task-detail:py-0 @min-[57rem]/task-detail:pl-5"
+          className="min-w-0 scroll-mt-4 space-y-5 border-y py-4 @min-[57rem]/task-detail:col-start-2 @min-[57rem]/task-detail:row-span-2 @min-[57rem]/task-detail:row-start-2 @min-[68rem]/task-detail:col-start-3 @min-[68rem]/task-detail:row-start-1 @min-[57rem]/task-detail:border-y-0 @min-[57rem]/task-detail:border-l @min-[57rem]/task-detail:py-0 @min-[57rem]/task-detail:pl-5"
         >
           <section className="space-y-2">
             <TaskEditableSection
@@ -365,8 +395,12 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </details>
         </aside>
 
-        <div className="min-w-0 space-y-5 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-2">
-          <section className="space-y-2 border-t pt-4">
+        <div className="min-w-0 space-y-5 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-3 @min-[68rem]/task-detail:col-start-2 @min-[68rem]/task-detail:row-start-2">
+          <section
+            id="task-related"
+            tabIndex={-1}
+            className="scroll-mt-4 space-y-2 border-t pt-4"
+          >
             <h2 className="text-sm font-semibold">関連要件</h2>
             {task.requirements?.length ? (
               <TaskRequirementLinks
@@ -380,7 +414,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             )}
             {canUpdate && <TaskRequirementEditor key={task.id} task={task} />}
           </section>
-          <div id="task-dependencies" className="scroll-mt-4">
+          <div id="task-dependencies" tabIndex={-1} className="scroll-mt-4">
             <TaskDependenciesSection
               projectId={projectId}
               taskId={taskId}
@@ -398,8 +432,10 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           )}
 
           <ActivityPanel
+            id="task-activity"
             value={activity}
             onValueChange={setActivity}
+            supportsCombined
             comments={
               <TaskCommentsSection
                 projectId={projectId}
@@ -407,6 +443,8 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
                 taskId={taskId}
                 canComment={canCommentTask(currentProjectRole)}
                 canUpdateStatus={canUpdate}
+                activity={activity === "all"}
+                onShowHistory={() => setActivity("history")}
                 embedded
               />
             }

@@ -15,6 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TaskCommentRead, TaskRead } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { getVisibleChangeLogs } from "@/lib/change-log/display";
+import { useTaskChangeLogs } from "../../hooks/use-task-change-logs";
+import { useTaskTypes } from "../../hooks/use-task-types";
+import { TaskChangeLogItem } from "./task-change-logs-section";
 import { useCreateTaskComment } from "../../hooks/use-create-task-comment";
 import { useDeleteTaskComment } from "../../hooks/use-delete-task-comment";
 import { useTaskComments } from "../../hooks/use-task-comments";
@@ -37,6 +42,8 @@ type TaskCommentsSectionProps = {
   className?: string;
   contentClassName?: string;
   embedded?: boolean;
+  activity?: boolean;
+  onShowHistory?: () => void;
 };
 
 export function TaskCommentsSection({
@@ -48,10 +55,14 @@ export function TaskCommentsSection({
   className,
   contentClassName,
   embedded = false,
+  activity = false,
+  onShowHistory,
 }: TaskCommentsSectionProps) {
   const [deleteTarget, setDeleteTarget] = useState<TaskCommentRead | null>(
     null,
   );
+  const history = useTaskChangeLogs(taskId, 1, activity);
+  const { name: typeName } = useTaskTypes();
   const { comments, isLoading } = useTaskComments(taskId);
   const {
     createTaskComment,
@@ -105,11 +116,39 @@ export function TaskCommentsSection({
           contentClassName,
         )}
       >
+        {activity && history.error && (
+          <DataLoadError
+            resourceName="変更履歴"
+            onRetry={() => void history.refetch()}
+          />
+        )}
         <CommentThreadList
           comments={comments}
-          isLoading={isLoading}
+          isLoading={isLoading || (activity && history.isLoading)}
+          timeline={
+            activity
+              ? {
+                  dateOfComment: ({ created_at }) => created_at,
+                  entries: getVisibleChangeLogs(history.changeLogs).map(
+                    (log) => ({
+                      key: `change-${log.id}`,
+                      date: log.created_at,
+                      node: (
+                        <TaskChangeLogItem
+                          key={`change-${log.id}`}
+                          changeLog={log}
+                          typeName={typeName}
+                        />
+                      ),
+                    }),
+                  ),
+                }
+              : undefined
+          }
           canComment={canComment}
-          emptyMessage="コメントはありません。"
+          emptyMessage={
+            activity ? "アクティビティはありません。" : "コメントはありません。"
+          }
           getCommentId={(comment) => comment.id}
           getParentCommentId={(comment) => comment.parent_comment_id}
           loadingFallback={
@@ -166,6 +205,15 @@ export function TaskCommentsSection({
           )}
         />
 
+        {activity && history.total > history.pageSize && onShowHistory && (
+          <button
+            type="button"
+            className="w-fit rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={onShowHistory}
+          >
+            過去の変更履歴を表示
+          </button>
+        )}
         <ResourceDeleteDialog
           open={Boolean(deleteTarget)}
           onOpenChange={(open) => !open && setDeleteTarget(null)}

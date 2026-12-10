@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/shared/display/theme-switcher";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
 import { getJoinedProjectId } from "@/features/projects/constants/joined-project-navigation";
@@ -15,9 +17,11 @@ import { SiteBreadcrumbs } from "./site-breadcrumbs";
 export function SiteHeader({
   scope,
   canManageTenant,
+  focusMode,
 }: {
   scope: "system" | "organization";
   canManageTenant?: boolean;
+  focusMode?: { active: boolean; toggle: () => void };
 }) {
   const pathname = usePathname();
   const projectId =
@@ -33,6 +37,24 @@ export function SiteHeader({
           <SiteBreadcrumbs />
         )}
       </div>
+      {focusMode && (
+        <Button
+          type="button"
+          size="sm"
+          variant={focusMode.active ? "secondary" : "ghost"}
+          aria-pressed={focusMode.active}
+          aria-label="集中作業"
+          className="hidden md:inline-flex"
+          onClick={focusMode.toggle}
+        >
+          {focusMode.active ? (
+            <Minimize2Icon aria-hidden />
+          ) : (
+            <Maximize2Icon aria-hidden />
+          )}
+          集中作業
+        </Button>
+      )}
       {scope === "organization" && <OrganizationActions />}
       <ThemeSwitcher />
       <HeaderUserMenu scope={scope} />

@@ -123,7 +123,11 @@ export function useTableGrid<
     if (active) setState({ scope, active });
   }
 
-  function cell(id: Row, column: Column) {
+  function cell(
+    id: Row,
+    column: Column,
+    controls?: { editControl: string; activateControl: string },
+  ) {
     const selected =
       rect &&
       (rowIndexes.get(id) ?? -1) >= rect.top &&
@@ -169,8 +173,8 @@ export function useTableGrid<
         } else if (event.key === "Enter" || event.key === "F2") {
           const control = event.currentTarget.querySelector<HTMLElement>(
             event.key === "F2"
-              ? "button:not([disabled])"
-              : "a,button:not([disabled])",
+              ? (controls?.editControl ?? "button:not([disabled])")
+              : (controls?.activateControl ?? "a,button:not([disabled])"),
           );
           if (control) {
             event.preventDefault();
@@ -198,6 +202,20 @@ export function useTableGrid<
     select(event.shiftKey ? (range?.anchor ?? active ?? end) : end, end);
   }
 
+  function clipboardText(current: Address, useRange = true) {
+    const cells =
+      useRange && rect
+        ? rows
+            .slice(rect.top, rect.bottom + 1)
+            .map((id) =>
+              columns
+                .slice(rect.left, rect.right + 1)
+                .map((column) => value({ id, column })),
+            )
+        : [[value(current)]];
+    return toSpreadsheetTsv(cells);
+  }
+
   function onCopy(event: ClipboardEvent<HTMLDivElement>) {
     if (
       !(event.target instanceof Element) ||
@@ -207,16 +225,7 @@ export function useTableGrid<
       return;
     const current = getAddress(event.target);
     if (!current) return;
-    const cells = rect
-      ? rows
-          .slice(rect.top, rect.bottom + 1)
-          .map((id) =>
-            columns
-              .slice(rect.left, rect.right + 1)
-              .map((column) => value({ id, column })),
-          )
-      : [[value(current)]];
-    event.clipboardData.setData("text/plain", toSpreadsheetTsv(cells));
+    event.clipboardData.setData("text/plain", clipboardText(current));
     event.preventDefault();
   }
 
@@ -237,6 +246,8 @@ export function useTableGrid<
 
   return {
     cell,
+    getAddress,
+    clipboardText,
     clear,
     moveFocusByTab,
     restorePasteFocus: () => {

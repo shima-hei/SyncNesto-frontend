@@ -1,9 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
-  EllipsisIcon,
+  ChevronRightIcon,
   SettingsIcon,
   Trash2Icon,
   UsersIcon,
@@ -15,16 +14,13 @@ import {
   canUpdateDocument,
   canViewProjectFeature,
 } from "@/features/auth/utils/authorization";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 import {
   defaultProjectNavigation,
+  designSubviewLinks,
+  planningSubviewLinks,
+  planningViewFromQuery,
   getJoinedProjectHref,
   getProjectSection,
   getProjectSectionHref,
@@ -34,235 +30,280 @@ import {
 } from "../../constants/joined-project-navigation";
 import { useCurrentProjectRole } from "../../hooks/use-current-project-role";
 import { useProject } from "../../hooks/use-project";
+import { useProjectViewNavigation } from "./project-view-navigation";
 
-const tabStyle =
-  "inline-flex h-12 min-w-0 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-const selectedStyle = "border-primary text-foreground";
-const overflowStyle =
-  "flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
+const linkStyle =
+  "flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring";
+const activeStyle =
+  "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
 
-export function JoinedProjectNav({ projectId }: { projectId: number }) {
+export function JoinedProjectNav({
+  projectId,
+  onSelect,
+}: {
+  projectId: number;
+  onSelect?: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
   const pathname = usePathname();
   const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
-
-  if (isLoading)
-    return <div className="h-12 shrink-0 border-b" aria-busy="true" />;
+  if (isLoading) return <div aria-busy="true" className="h-8" />;
   if (!canViewProjectFeature(currentProjectRole)) return null;
 
   return (
-    <ProjectNavigationBar
+    <ProjectNavigation
       projectId={projectId}
       pathname={pathname}
       canManage={canManageProjectMembers(currentProjectRole)}
       canOpenTrash={canUpdateDocument(currentProjectRole)}
+      onSelect={onSelect}
     />
   );
 }
 
-function ProjectNavigationBar({
+function ProjectNavigation({
   projectId,
   pathname,
   canManage,
   canOpenTrash,
+  onSelect,
 }: {
   projectId: number;
   pathname: string;
   canManage: boolean;
   canOpenTrash: boolean;
+  onSelect?: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
   const { project } = useProject(projectId);
+  const params = useSearchParams();
+  const handlers = useProjectViewNavigation();
   const navigation = project?.navigation ?? defaultProjectNavigation;
   const activeSection = getProjectSection(pathname, projectId);
-  const row = useRef<HTMLUListElement>(null);
-  const slot = useRef<HTMLSpanElement>(null);
-  const [capacity, setCapacity] = useState(1);
-  useLayoutEffect(() => {
-    const container = row.current;
-    const item = slot.current;
-    if (!container || !item) return;
-    const measure = () => {
-      const width = item.getBoundingClientRect().width;
-      if (width)
-        setCapacity(Math.max(1, Math.floor(container.clientWidth / width) - 1));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    observer.observe(item);
-    return () => observer.disconnect();
-  }, []);
+
+  const management = [
+    { path: "members", label: "メンバー", icon: UsersIcon },
+    ...(canOpenTrash
+      ? [{ path: "trash", label: "ごみ箱", icon: Trash2Icon }]
+      : []),
+    ...(canManage
+      ? [{ path: "navigation", label: "案件メニュー設定", icon: SettingsIcon }]
+      : []),
+  ];
 
   const entries = navigation.items.flatMap(({ key, placement }) => {
     const section = projectNavigationSections.find(
       (candidate) => candidate.key === key,
     );
     if (!section || placement === "hidden") return [];
+    const Icon = section.icon;
+    const href = getProjectSectionHref(projectId, section, navigation);
+    const active = activeSection === key;
+    const children =
+      key === "requirements" || key === "tests"
+        ? projectSubviewLinks[key]
+        : key === "design"
+          ? designSubviewLinks.map(({ value, label }) => ({
+              path:
+                value === "all"
+                  ? "specifications"
+                  : `specifications?kind=${value}`,
+              label,
+              view: value,
+              current: (params.get("kind") ?? "all") === value,
+            }))
+          : key === "planning"
+            ? planningSubviewLinks.map(({ value, label }) => ({
+                path:
+                  value === "gantt"
+                    ? "planning"
+                    : `planning?planningView=${value}`,
+                label,
+                view: value,
+                current:
+                  planningViewFromQuery(
+                    params.get("planningView"),
+                    params.get("effortView"),
+                  ) === value,
+              }))
+            : [];
+    const onNavigation: React.MouseEventHandler<HTMLAnchorElement> = (
+      event,
+    ) => {
+      const view = event.currentTarget.dataset.projectView;
+      if (
+        active &&
+        view &&
+        (key === "design" || key === "planning") &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        event.button === 0
+      ) {
+        const handler = handlers?.get(key);
+        if (handler?.projectId === projectId) {
+          event.preventDefault();
+          handler.navigate(view);
+        }
+      }
+      onSelect?.(event);
+    };
     return [
       {
-        label: section.label,
-        icon: section.icon,
-        href: getProjectSectionHref(projectId, section, navigation),
-        active: activeSection === key,
         placement,
+        active,
+        node: (
+          <li key={key} className="relative">
+            <AppNavigationLink
+              href={href}
+              data-project-view={
+                key === "design"
+                  ? "all"
+                  : key === "planning"
+                    ? "gantt"
+                    : undefined
+              }
+              onClick={onNavigation}
+              className={cn(
+                linkStyle,
+                children.length > 0 && "mr-9",
+                active && activeStyle,
+              )}
+              aria-current={
+                active ? (pathname === href ? "page" : "location") : undefined
+              }
+            >
+              <Icon aria-hidden className="size-4 shrink-0" />
+              {section.label}
+            </AppNavigationLink>
+            {children.length > 0 && (
+              <details className="group" open={active}>
+                <summary
+                  aria-label={`${section.label}のメニュー`}
+                  className="absolute top-0 right-0 grid size-8 cursor-pointer list-none place-items-center rounded-md hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                >
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-4 group-open:rotate-90"
+                  />
+                </summary>
+                <ul className="ml-4 border-l pl-1.5">
+                  {children.map((child) => {
+                    const { path, label } = child;
+                    const view = "view" in child ? child.view : undefined;
+                    const childHref = getJoinedProjectHref(projectId, path);
+                    const relatedPaths =
+                      path === "fixed-approvals"
+                        ? ["requirement-workflow"]
+                        : path === "requirements"
+                          ? [
+                              "requirement-verifications",
+                              "requirement-verdicts",
+                            ]
+                          : [];
+                    const current =
+                      "current" in child
+                        ? active && child.current
+                        : isJoinedProjectNavigationActive(
+                            pathname,
+                            childHref,
+                            projectId,
+                          ) ||
+                          relatedPaths.some((prefix) =>
+                            isJoinedProjectNavigationActive(
+                              pathname,
+                              getJoinedProjectHref(projectId, prefix),
+                              projectId,
+                            ),
+                          );
+                    return (
+                      <li key={path}>
+                        <AppNavigationLink
+                          href={childHref}
+                          data-project-view={view}
+                          className={cn(linkStyle, current && activeStyle)}
+                          aria-current={
+                            current
+                              ? pathname === childHref ||
+                                (view && pathname === childHref.split("?")[0])
+                                ? "page"
+                                : "location"
+                              : undefined
+                          }
+                          onClick={onNavigation}
+                        >
+                          {label}
+                        </AppNavigationLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            )}
+          </li>
+        ),
       },
     ];
   });
-  const primary = entries
-    .filter(({ placement }) => placement === "primary")
-    .slice(0, capacity);
-  const overflow = entries.filter((entry) => !primary.includes(entry));
-
-  const management = [
-    {
-      label: "メンバー",
-      icon: UsersIcon,
-      href: getJoinedProjectHref(projectId, "members"),
-    },
-    ...(canOpenTrash
-      ? [
-          {
-            label: "ごみ箱",
-            icon: Trash2Icon,
-            href: getJoinedProjectHref(projectId, "trash"),
-          },
-        ]
-      : []),
-    ...(canManage
-      ? [
-          {
-            label: "案件メニュー設定",
-            icon: SettingsIcon,
-            href: getJoinedProjectHref(projectId, "navigation"),
-          },
-        ]
-      : []),
-  ].map((entry) => ({
-    ...entry,
-    active: isJoinedProjectNavigationActive(pathname, entry.href, projectId),
-  }));
-  const more = [...overflow, ...management];
-  const moreActive = more.some(({ active }) => active);
-  const hiddenSection = navigation.items.find(
-    ({ key, placement }) => key === activeSection && placement === "hidden",
-  );
 
   return (
-    <div className="min-w-0 border-b bg-background">
-      <nav
-        aria-label="プロジェクト内ナビゲーション"
-        className="relative min-w-0 px-2 md:px-4"
+    <nav
+      aria-label="プロジェクト内ナビゲーション"
+      className="border-t border-sidebar-border py-2"
+    >
+      <p
+        className="mb-1 truncate px-2 text-xs font-medium text-muted-foreground"
+        title={project?.name}
       >
-        <span
-          ref={slot}
-          className="pointer-events-none absolute h-0 w-[5.75rem]"
-          aria-hidden
-        />
-        <ul ref={row} className="flex min-w-0 items-center">
-          {primary.map(({ href, label, icon: Icon, active }) => (
-            <li key={href} className="shrink-0">
-              <AppNavigationLink
-                href={href}
-                aria-current={
-                  active ? (pathname === href ? "page" : "location") : undefined
-                }
-                className={cn(tabStyle, "w-[5.75rem]", active && selectedStyle)}
-              >
-                <Icon aria-hidden className="size-4 shrink-0" />
-                <span>{label}</span>
-              </AppNavigationLink>
-            </li>
-          ))}
-          <li className="ml-auto shrink-0">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={cn(
-                    tabStyle,
-                    "w-[5.75rem] rounded-none",
-                    moreActive && selectedStyle,
-                  )}
-                >
-                  <EllipsisIcon data-icon="inline-start" aria-hidden />
-                  その他
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                aria-label="その他の案件メニュー"
-                className="w-48 gap-1 p-1"
-              >
-                <ul>
-                  {more.map(({ href, label, icon: Icon, active }) => (
-                    <li key={href}>
-                      <AppNavigationLink
-                        href={href}
-                        aria-current={
-                          active
-                            ? pathname === href
-                              ? "page"
-                              : "location"
-                            : undefined
-                        }
-                        className={cn(
-                          overflowStyle,
-                          active &&
-                            "bg-accent font-semibold text-accent-foreground",
-                        )}
-                      >
-                        <Icon aria-hidden className="size-4 shrink-0" />
-                        {label}
-                      </AppNavigationLink>
-                    </li>
-                  ))}
-                </ul>
-              </PopoverContent>
-            </Popover>
-          </li>
-        </ul>
-        {hiddenSection && (
-          <span className="sr-only">
-            現在の画面は案件メニューで非表示に設定されています。
-          </span>
-        )}
-      </nav>
-      {(activeSection === "requirements" || activeSection === "tests") && (
-        <nav
-          aria-label={
-            activeSection === "requirements" ? "要件の画面" : "テストの画面"
-          }
-          className="flex min-w-0 items-center gap-1 border-t px-3 py-1 md:px-5"
+        {project?.name ?? "案件"}
+      </p>
+      <ul className="space-y-0.5">
+        {entries
+          .filter(({ placement }) => placement === "primary")
+          .map(({ node }) => node)}
+      </ul>
+      <details
+        open={
+          entries.some(
+            ({ placement, active }) => placement !== "primary" && active,
+          ) ||
+          management.some(({ path }) =>
+            isJoinedProjectNavigationActive(
+              pathname,
+              getJoinedProjectHref(projectId, path),
+              projectId,
+            ),
+          )
+        }
+      >
+        <summary
+          className={cn(
+            linkStyle,
+            "group cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+          )}
         >
-          {projectSubviewLinks[activeSection].map(({ path, label }) => {
+          <ChevronRightIcon
+            aria-hidden
+            className="size-4 shrink-0 group-open:rotate-90"
+          />
+          その他の案件メニュー
+        </summary>
+        <ul className="ml-4 space-y-0.5 border-l pl-1.5">
+          {entries
+            .filter(({ placement }) => placement !== "primary")
+            .map(({ node }) => node)}
+          {management.map(({ path, label, icon: Icon }) => {
             const href = getJoinedProjectHref(projectId, path);
-            const active =
-              isJoinedProjectNavigationActive(pathname, href, projectId) ||
-              (path === "fixed-approvals" &&
-                isJoinedProjectNavigationActive(
-                  pathname,
-                  getJoinedProjectHref(projectId, "requirement-workflow"),
-                  projectId,
-                )) ||
-              (path === "requirements" &&
-                ["requirement-verifications", "requirement-verdicts"].some(
-                  (prefix) =>
-                    isJoinedProjectNavigationActive(
-                      pathname,
-                      getJoinedProjectHref(projectId, prefix),
-                      projectId,
-                    ),
-                ));
+            const active = isJoinedProjectNavigationActive(
+              pathname,
+              href,
+              projectId,
+            );
             return (
-              <Button
-                asChild
-                key={href}
-                size="sm"
-                variant={active ? "secondary" : "ghost"}
-              >
+              <li key={path}>
                 <AppNavigationLink
                   href={href}
+                  onClick={onSelect}
+                  className={cn(linkStyle, active && activeStyle)}
                   aria-current={
                     active
                       ? pathname === href
@@ -271,13 +312,21 @@ function ProjectNavigationBar({
                       : undefined
                   }
                 >
+                  <Icon aria-hidden className="size-4 shrink-0" />
                   {label}
                 </AppNavigationLink>
-              </Button>
+              </li>
             );
           })}
-        </nav>
+        </ul>
+      </details>
+      {navigation.items.some(
+        ({ key, placement }) => key === activeSection && placement === "hidden",
+      ) && (
+        <p className="px-2 py-1 text-xs text-muted-foreground">
+          現在の画面は案件メニューで非表示に設定されています。
+        </p>
       )}
-    </div>
+    </nav>
   );
 }

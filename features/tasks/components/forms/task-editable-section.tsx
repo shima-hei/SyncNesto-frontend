@@ -126,6 +126,7 @@ export function TaskEditableSection({
             className={cn(valueButtonClass, "inline-flex min-h-8 items-center")}
             aria-label={`${task.title}の${label}`}
             aria-describedby={valueId}
+            data-grid-edit=""
           >
             <span id={valueId} className="min-w-0">
               {children}

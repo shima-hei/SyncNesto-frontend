@@ -132,12 +132,14 @@ function EvidenceFiles({
   caseId,
   executionId,
   editable,
+  onPendingChange,
 }: {
   projectId: number;
   designId: number;
   caseId: string;
   executionId: string;
   editable: boolean;
+  onPendingChange?: (value: boolean) => void;
 }) {
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
@@ -145,6 +147,10 @@ function EvidenceFiles({
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    onPendingChange?.(pending.length > 0 || busy);
+    return () => onPendingChange?.(false);
+  }, [onPendingChange, pending.length, busy]);
   const key = ["test-evidence", projectId, designId, caseId, executionId];
   const query = useQuery({
     queryKey: key,
@@ -447,6 +453,9 @@ export function CaseExecutionHistory({
   version,
   editable,
   initialExecutionId,
+  showCurrentEvidence = false,
+  caseExecutedAt,
+  onPendingChange,
 }: {
   projectId: number;
   designId: number;
@@ -454,6 +463,9 @@ export function CaseExecutionHistory({
   version: number;
   editable: boolean;
   initialExecutionId?: string;
+  showCurrentEvidence?: boolean;
+  caseExecutedAt?: string | null;
+  onPendingChange?: (value: boolean) => void;
 }) {
   const query = useQuery({
     queryKey: ["test-executions", projectId, designId, caseId, version],
@@ -469,53 +481,102 @@ export function CaseExecutionHistory({
       .getElementById(`test-execution-${initialExecutionId}`)
       ?.scrollIntoView({ block: "center" });
   }, [initialExecutionId, query.data]);
+  const latest = query.data?.[0];
+  const matchesDisplayedCase =
+    !!latest && latest.executed_at === caseExecutedAt;
   return (
-    <section className="space-y-3 border-t pt-4">
-      <h3 className="font-semibold">実行履歴</h3>
-      {query.isLoading && <p className="text-sm">読み込み中…</p>}
-      {query.error && (
-        <p role="alert" className="text-sm">
-          実行履歴を読み込めませんでした。
-        </p>
-      )}
-      {query.data && !query.data.length && (
-        <p className="text-sm text-muted-foreground">
-          実行結果を保存すると履歴が作成されます。
-        </p>
-      )}
-      {query.data?.map((execution, index) => (
-        <div
-          key={execution.id}
-          id={`test-execution-${execution.id}`}
-          className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
+    <>
+      {showCurrentEvidence && (
+        <section
+          aria-label="最新の実行の証跡"
+          className="space-y-2 border-t pt-3"
         >
-          <p className="font-medium">
-            実行 #{execution.run_number} ·{" "}
-            {labels[execution.status] ?? execution.status}
-            {index === 0 ? " · 最新" : " · 過去"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            <UserDisplay
-              name={execution.executed_by_name}
-              emptyLabel="実行者不明"
-            />{" "}
-            · {formatDateTime(execution.executed_at)}
-          </p>
-          <p className="whitespace-pre-wrap">
-            実際の結果: {execution.actual_result || "－"}
-          </p>
-          {execution.notes && (
-            <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
+          <h4 className="text-sm font-semibold">最新の実行の証跡</h4>
+          {latest && matchesDisplayedCase ? (
+            <>
+              <p className="text-xs text-muted-foreground">
+                保存済みの実行 #{latest.run_number} ·{" "}
+                {formatDateTime(latest.executed_at)}
+              </p>
+              <EvidenceFiles
+                key={latest.id}
+                projectId={projectId}
+                designId={designId}
+                caseId={caseId}
+                executionId={latest.id}
+                editable={editable}
+                onPendingChange={onPendingChange}
+              />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {query.isPending
+                ? "最新の実行を読み込み中…"
+                : query.isError
+                  ? "最新の実行を取得できませんでした。"
+                  : latest
+                    ? "実行履歴が更新されています。ケース一覧から開き直してください。"
+                    : "実行結果を保存すると証跡を添付できます。"}
+            </p>
           )}
-          <EvidenceFiles
-            projectId={projectId}
-            designId={designId}
-            caseId={caseId}
-            executionId={execution.id}
-            editable={editable && index === 0}
-          />
-        </div>
-      ))}
-    </section>
+        </section>
+      )}
+      <details
+        open={!showCurrentEvidence || !!initialExecutionId}
+        className="border-t pt-3"
+      >
+        <summary className="cursor-pointer rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+          実行履歴 {query.data?.length ?? ""}
+        </summary>
+        <section aria-label="実行履歴" className="mt-3 space-y-3">
+          {query.isLoading && <p className="text-sm">読み込み中…</p>}
+          {query.error && (
+            <p role="alert" className="text-sm">
+              実行履歴を読み込めませんでした。
+            </p>
+          )}
+          {query.data && !query.data.length && (
+            <p className="text-sm text-muted-foreground">
+              実行結果を保存すると履歴が作成されます。
+            </p>
+          )}
+          {query.data?.map((execution, index) => (
+            <div
+              key={execution.id}
+              id={`test-execution-${execution.id}`}
+              className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
+            >
+              <p className="font-medium">
+                実行 #{execution.run_number} ·{" "}
+                {labels[execution.status] ?? execution.status}
+                {index === 0 ? " · 最新" : " · 過去"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <UserDisplay
+                  name={execution.executed_by_name}
+                  emptyLabel="実行者不明"
+                />{" "}
+                · {formatDateTime(execution.executed_at)}
+              </p>
+              <p className="whitespace-pre-wrap">
+                実際の結果: {execution.actual_result || "－"}
+              </p>
+              {execution.notes && (
+                <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
+              )}
+              {(!showCurrentEvidence || index !== 0) && (
+                <EvidenceFiles
+                  projectId={projectId}
+                  designId={designId}
+                  caseId={caseId}
+                  executionId={execution.id}
+                  editable={editable && index === 0}
+                />
+              )}
+            </div>
+          ))}
+        </section>
+      </details>
+    </>
   );
 }

@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import {
   BoldIcon,
   HelpCircleIcon,
@@ -65,6 +66,14 @@ export type CellEdit = {
   key: string;
   value: string;
   style?: CellStyle;
+};
+type DraftPasteCell = {
+  edit: CellEdit;
+  rowId: string | undefined;
+  before: string;
+  beforeStyle: CellStyle | undefined;
+  label: string;
+  error?: string;
 };
 type Point = { row: number; col: number };
 function defaultColumnWidth(sheet: string, key: string) {
@@ -142,6 +151,8 @@ export function DesignGrid({
   focusColumnKey,
   columnAddLabel = "列を追加",
 }: Props) {
+  const [pasted, setPasted] = useState<DraftPasteCell[]>();
+  const [clearBlanks, setClearBlanks] = useState(false);
   const dataLength = dataRows.length;
   const rows = useMemo(
     () =>
@@ -521,7 +532,15 @@ export function DesignGrid({
 
   function paste(e: ClipboardEvent) {
     if (e.target !== container.current && e.target !== input.current) return;
-    if (readOnly || editing) return;
+    if (
+      readOnly ||
+      editing ||
+      pasted ||
+      !e.clipboardData.types.some(
+        (type) => type === "text/plain" || type === "text/html",
+      )
+    )
+      return;
     e.preventDefault();
     if (
       e.clipboardData.getData("text/plain").length > 5_000_000 ||
@@ -538,13 +557,71 @@ export function DesignGrid({
       toast.error("貼り付け先の列が不足しているか、10,000行を超えています");
       return;
     }
-    const edits: CellEdit[] = [];
-    data.forEach((row, r) =>
-      row.forEach((cell, c) =>
-        edits.push({ row: minRow + r, key: columns[minCol + c].key, ...cell }),
-      ),
+    if (!data.length || !data[0].length) return;
+    const cells: DraftPasteCell[] = data.flatMap((source, r) =>
+      source.map((cell, c) => {
+        const row = minRow + r;
+        const target = dataRows[row];
+        const column = columns[minCol + c];
+        const before = target?.values[column.key] ?? "";
+        const error = column.readOnly
+          ? "編集できない列です"
+          : cell.value.length > 20000
+            ? "セルは20,000文字までです"
+            : !target && !appendRow
+              ? "貼り付け先の行がありません"
+              : cell.value &&
+                  column.options &&
+                  !column.options.includes(cell.value)
+                ? "選択肢にありません"
+                : undefined;
+        return {
+          edit: { row, key: column.key, ...cell },
+          rowId: target?.id,
+          before,
+          beforeStyle: target
+            ? layout.cells?.[styleKey(target.id, column.key)]
+            : undefined,
+          label: `${target?.values.code || `${row + 1}行目`} · ${column.label}`,
+          error,
+        };
+      }),
     );
-    onEdit(edits, Math.max(rows.length, minRow + data.length));
+    if (cells.length === 1 && !cells[0].error && cells[0].edit.value !== "") {
+      onEdit([cells[0].edit], Math.max(dataLength, minRow + 1));
+      return;
+    }
+    setClearBlanks(false);
+    setPasted(cells);
+  }
+
+  const pasteTargets = pasted?.filter(
+    ({ edit }) => clearBlanks || edit.value !== "",
+  );
+  const pasteErrors = pasteTargets?.filter(({ error }) => error).length ?? 0;
+  const pasteChanged = !!pasteTargets?.some(
+    ({ edit, rowId, before, beforeStyle }) => {
+      const row = dataRows[edit.row];
+      const column = columns.find(({ key }) => key === edit.key);
+      return (
+        row?.id !== rowId ||
+        (row?.values[edit.key] ?? "") !== before ||
+        (row && layout.cells?.[styleKey(row.id, edit.key)] !== beforeStyle) ||
+        !column ||
+        column.readOnly ||
+        (edit.value && column.options && !column.options.includes(edit.value))
+      );
+    },
+  );
+
+  function applyPaste() {
+    if (!pasteTargets?.length || readOnly || pasteErrors || pasteChanged)
+      return;
+    onEdit(
+      pasteTargets.map(({ edit }) => edit),
+      Math.max(dataLength, pasteTargets.at(-1)!.edit.row + 1),
+    );
+    setPasted(undefined);
   }
 
   function format(style: CellStyle) {
@@ -601,6 +678,53 @@ export function DesignGrid({
       : undefined;
   return (
     <div className="flex min-w-0 flex-col gap-2">
+      {pasted && (
+        <GridPastePreview
+          cellCount={pasted.length}
+          description={`反映先は編集中の設計書です${pasted.length > 100 ? "（先頭100セルを表示）" : ""}`}
+          rows={pasted
+            .slice(0, 100)
+            .map(({ label, before, edit, error }, index) => ({
+              key: String(index),
+              label,
+              before,
+              after:
+                !clearBlanks && !edit.value
+                  ? "変更なし"
+                  : (error ?? (edit.value || "消去")),
+            }))}
+          applyLabel="下書きに反映"
+          approveDisabled={
+            readOnly || !pasteTargets?.length || pasteErrors > 0 || pasteChanged
+          }
+          onApply={applyPaste}
+          onClose={() => setPasted(undefined)}
+          restoreFocus={() => container.current?.focus({ preventScroll: true })}
+          feedback={
+            <div className="mr-auto flex flex-col gap-1 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={clearBlanks}
+                  onChange={(event) => setClearBlanks(event.target.checked)}
+                />
+                空欄の貼り付けで値を消去
+              </label>
+              {pasteErrors > 0 && (
+                <p role="alert">
+                  貼り付けできないセルが {pasteErrors} 件あります。
+                </p>
+              )}
+              {pasteChanged && (
+                <p role="alert">
+                  貼り付け先が変わりました。取り消して選び直してください。
+                </p>
+              )}
+            </div>
+          }
+        />
+      )}
+
       {sheet === "matrix" && !viewOnly && (
         <div
           className="flex flex-wrap items-center gap-2"

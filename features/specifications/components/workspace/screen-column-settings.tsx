@@ -6,7 +6,7 @@ import {
   screenColumnWidth,
   type ScreenColumn as Column,
 } from "../../lib/screen-list-columns";
-import { DesignColumnSettings } from "./design-column-settings";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 
 export function ScreenColumnSettings({
   settings,
@@ -20,14 +20,15 @@ export function ScreenColumnSettings({
   onChangeVisibility: (settings: typeof defaultScreenColumns) => void;
 }) {
   return (
-    <DesignColumnSettings
+    <OrderedGridColumnSettings
       columns={settings.order.map((id) => ({
         id,
         label: screenColumns[id].label,
         width: settings.widths[id] ?? screenColumns[id].width,
         visible: !settings.hidden.includes(id),
         required: id === "id" || id === "title",
-        canFix: id === "id" || id === "title",
+        canFix: id === "title",
+        canMove: id !== "id" && !settings.fixed.includes(id),
         fixed: settings.fixed.includes(id),
       }))}
       widthLimited={settings.fixed.some((id) => !fixed.includes(id))}
@@ -56,9 +57,20 @@ export function ScreenColumnSettings({
       onMove={(id, direction) => {
         const order = [...settings.order];
         const index = order.indexOf(id);
-        const adjacent = index + direction;
-        if (adjacent < 0 || adjacent >= order.length) return;
-        [order[index], order[adjacent]] = [order[adjacent], order[index]];
+        const eligible = order
+          .map((column, position) => ({ column, position }))
+          .filter(
+            ({ column, position }) =>
+              column !== "id" &&
+              !settings.fixed.includes(column) &&
+              settings.hidden.includes(id) ===
+                settings.hidden.includes(column) &&
+              (direction === -1 ? position < index : position > index),
+          );
+        const target = direction === -1 ? eligible.at(-1) : eligible[0];
+        if (!target || settings.fixed.includes(id) || id === "id") return;
+        order.splice(index, 1);
+        order.splice(target.position, 0, id);
         onChange({ ...settings, order });
       }}
       reset={() => onChangeVisibility(defaultScreenColumns)}

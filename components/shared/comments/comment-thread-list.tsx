@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 
+type TimelineEntry = { key: string; date: string; node: ReactNode };
+
 type CommentThreadListProps<TComment> = {
   comments: TComment[];
   isLoading: boolean;
@@ -19,6 +21,10 @@ type CommentThreadListProps<TComment> = {
   canEditComment?: (comment: TComment) => boolean;
   canReplyComment?: (comment: TComment) => boolean;
   loadingFallback?: ReactNode;
+  timeline?: {
+    dateOfComment: (comment: TComment) => string;
+    entries: TimelineEntry[];
+  };
 };
 
 type CommentBodyRenderProps<TComment> = {
@@ -45,6 +51,7 @@ export function CommentThreadList<TComment>({
   canEditComment,
   canReplyComment,
   loadingFallback,
+  timeline,
 }: CommentThreadListProps<TComment>) {
   const [editingTarget, setEditingTarget] = useState<TComment | null>(null);
   const [replyTarget, setReplyTarget] = useState<TComment | null>(null);
@@ -60,7 +67,8 @@ export function CommentThreadList<TComment>({
   const roots = byParent.get(null) ?? [];
 
   if (isLoading) return loadingFallback ?? <LoadingState />;
-  if (!roots.length) return <EmptyState message={emptyMessage} />;
+  if (!roots.length && !timeline?.entries.length)
+    return <EmptyState message={emptyMessage} />;
 
   const renderItem = (comment: TComment, replies?: ReactNode): ReactNode => {
     const id = getCommentId(comment);
@@ -92,26 +100,51 @@ export function CommentThreadList<TComment>({
     );
   };
 
+  function renderThread(root: TComment) {
+    const replies = [...(byParent.get(getCommentId(root)) ?? [])];
+    for (let index = 0; index < replies.length; index++) {
+      replies.push(...(byParent.get(getCommentId(replies[index])) ?? []));
+    }
+    return renderItem(
+      root,
+      replies.length ? (
+        <ul
+          role="list"
+          aria-label={`${replies.length}件の返信`}
+          className="mb-2 ms-4 min-w-0 border-s border-border/60 ps-2"
+        >
+          {replies.map((reply) => renderItem(reply))}
+        </ul>
+      ) : null,
+    );
+  }
+
+  const entries = timeline
+    ? [
+        ...timeline.entries.map(({ key, date, node }) => ({
+          key,
+          date,
+          node,
+        })),
+        ...roots.map((root) => ({
+          key: `comment-${getCommentId(root)}`,
+          date: timeline.dateOfComment(root),
+          node: renderThread(root),
+        })),
+      ].sort(
+        (left, right) =>
+          Date.parse(right.date) - Date.parse(left.date) ||
+          left.key.localeCompare(right.key),
+      )
+    : undefined;
+
   return (
-    <ul role="list" className="min-w-0 divide-y divide-border/60">
-      {roots.map((root) => {
-        const replies = [...(byParent.get(getCommentId(root)) ?? [])];
-        for (let index = 0; index < replies.length; index++) {
-          replies.push(...(byParent.get(getCommentId(replies[index])) ?? []));
-        }
-        return renderItem(
-          root,
-          replies.length ? (
-            <ul
-              role="list"
-              aria-label={`${replies.length}件の返信`}
-              className="mb-2 ms-4 min-w-0 border-s border-border/60 ps-2"
-            >
-              {replies.map((reply) => renderItem(reply))}
-            </ul>
-          ) : null,
-        );
-      })}
+    <ul
+      role="list"
+      aria-label={timeline ? "アクティビティのタイムライン" : undefined}
+      className="min-w-0 divide-y divide-border/60"
+    >
+      {entries ? entries.map(({ node }) => node) : roots.map(renderThread)}
     </ul>
   );
 }

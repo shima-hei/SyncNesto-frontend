@@ -12,7 +12,14 @@ import { Activity, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  LinkIcon,
+  MessageSquareIcon,
+  Redo2Icon,
+  Settings2Icon,
+  Undo2Icon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
@@ -101,6 +108,9 @@ function Editor({ initial }: { initial: Design }) {
     state.pendingSave;
   const canSave = !readOnly && state.dirty && !state.saveForbidden;
   const saveButton = useRef<HTMLButtonElement>(null);
+  const [runPending, setRunPending] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoButton = useRef<HTMLButtonElement>(null);
   const [selectedItem, setSelectedItem] = useState(
     params.get("item") ?? initial.items[0]?.id ?? "",
   );
@@ -297,6 +307,9 @@ function Editor({ initial }: { initial: Design }) {
       <VerificationReturn projectId={design.project_id} />
       <Link
         href={`/projects/joined/${design.project_id}/test-designs`}
+        onNavigate={(event) => {
+          if (runPending) event.preventDefault();
+        }}
         className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         ← テスト設計書一覧
@@ -306,6 +319,42 @@ function Editor({ initial }: { initial: Design }) {
         description={`テスト項目 ${design.items.filter((item) => !item.is_spacer).length}件 · パターン展開後 ${expandedCount}テストケース`}
         actions={
           <>
+            <Button
+              ref={infoButton}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setInfoOpen(true)}
+            >
+              <Settings2Icon aria-hidden />
+              設計書情報
+            </Button>
+            {permissions.edit && (
+              <>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="元に戻す"
+                  title="元に戻す"
+                  disabled={readOnly || !state.canUndo}
+                  onClick={state.undo}
+                >
+                  <Undo2Icon aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="やり直す"
+                  title="やり直す"
+                  disabled={readOnly || !state.canRedo}
+                  onClick={state.redo}
+                >
+                  <Redo2Icon aria-hidden />
+                </Button>
+              </>
+            )}
             <ArtifactReleaseLink
               projectId={design.project_id}
               kind="test_design"
@@ -369,22 +418,6 @@ function Editor({ initial }: { initial: Design }) {
         )}
         {permissions.edit && (
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={readOnly || !state.canUndo}
-              onClick={state.undo}
-            >
-              元に戻す
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={readOnly || !state.canRedo}
-              onClick={state.redo}
-            >
-              やり直す
-            </Button>
             <Button size="sm" variant="outline" onClick={state.exportDraft}>
               編集内容を退避
             </Button>
@@ -433,59 +466,71 @@ function Editor({ initial }: { initial: Design }) {
           </AlertDescription>
         </Alert>
       )}
-      <details className="group border-b">
-        <summary className="flex cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-          <span>設計書情報</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            名前・説明を編集
-          </span>
-          <ChevronDownIcon
-            className="ml-auto size-4 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <FieldGroup className="grid gap-3 pb-4 md:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="design-name">設計書名</FieldLabel>
-            <Input
-              id="design-name"
-              value={design.name}
-              maxLength={200}
-              disabled={!permissions.edit}
-              readOnly={readOnly}
-              onChange={(e) =>
-                change((d) => {
-                  d.name = e.target.value;
-                })
-              }
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="design-description">説明</FieldLabel>
-            {!permissions.edit ? (
-              <div
-                id="design-description"
-                className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
-              >
-                <MarkdownBodyText value={design.description || "未入力"} />
-              </div>
-            ) : (
-              <LinkTextarea
-                id="design-description"
-                images={{ projectId: design.project_id, kind: "test_design" }}
-                value={design.description ?? ""}
-                rows={2}
+      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            infoButton.current?.focus({ preventScroll: true });
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>設計書情報</DialogTitle>
+            <DialogDescription>
+              名前と説明を確認・編集します。変更は設計書の保存時に確定します。
+            </DialogDescription>
+          </DialogHeader>
+          <FieldGroup className="grid gap-3">
+            <Field>
+              <FieldLabel htmlFor="design-name">設計書名</FieldLabel>
+              <Input
+                id="design-name"
+                value={design.name}
+                maxLength={200}
+                disabled={!permissions.edit}
                 readOnly={readOnly}
-                onValueChange={(value) =>
+                onChange={(e) =>
                   change((d) => {
-                    d.description = value;
+                    d.name = e.target.value;
                   })
                 }
               />
-            )}
-          </Field>
-        </FieldGroup>
-      </details>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="design-description">説明</FieldLabel>
+              {!permissions.edit ? (
+                <div
+                  id="design-description"
+                  className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
+                >
+                  <MarkdownBodyText value={design.description || "未入力"} />
+                </div>
+              ) : (
+                <LinkTextarea
+                  id="design-description"
+                  images={{ projectId: design.project_id, kind: "test_design" }}
+                  value={design.description ?? ""}
+                  rows={2}
+                  readOnly={readOnly}
+                  onValueChange={(value) =>
+                    change((d) => {
+                      d.description = value;
+                    })
+                  }
+                />
+              )}
+            </Field>
+          </FieldGroup>
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setInfoOpen(false)}
+            >
+              閉じる
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Tabs
         value={sheet === "cases" ? "cases" : "items"}
         onValueChange={setSheet}
@@ -495,7 +540,12 @@ function Editor({ initial }: { initial: Design }) {
           className="flex h-auto w-full flex-wrap justify-start border-b"
         >
           {(["items", "cases"] as const).map((s) => (
-            <TabsTrigger key={s} value={s} className="flex-none px-4 py-2">
+            <TabsTrigger
+              key={s}
+              value={s}
+              className="flex-none px-4 py-2"
+              disabled={s !== "cases" && runPending}
+            >
               {sheetLabels[s]}
               {s !== "cases" &&
                 ` (${design.items.filter((item) => !item.is_spacer).length})`}
@@ -503,35 +553,11 @@ function Editor({ initial }: { initial: Design }) {
           ))}
         </TabsList>
       </Tabs>
-      <div
-        className="flex flex-wrap items-center gap-2"
-        aria-label="関連情報を開く"
-      >
-        {(
-          [
-            ["patterns", "パターン"],
-            ["comments", "コメント"],
-            ["requirements", "関連要件"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={inspector === value ? "secondary" : "ghost"}
-            aria-expanded={inspector === value}
-            onClick={() => setInspector(inspector === value ? null : value)}
-          >
-            {label}
-          </Button>
-        ))}
-        <span className="ml-auto text-xs text-muted-foreground">
-          {activeItem?.code}
-        </span>
-      </div>
       <div className="flex min-w-0 items-start">
         <div className="min-w-0 flex-1">
           {sheet === "cases" && (
             <CasesSection
+              onPendingChange={setRunPending}
               projectId={design.project_id}
               designId={design.id}
               version={design.version}
@@ -697,8 +723,36 @@ function Editor({ initial }: { initial: Design }) {
             />
           </Activity>
         </div>
+        <div
+          className="sticky top-2 order-last ml-2 flex shrink-0 flex-col gap-1 rounded-md border bg-background p-0.5"
+          role="group"
+          aria-label="関連情報を開く"
+        >
+          {(
+            [
+              ["patterns", "パターン", ClipboardListIcon],
+              ["comments", "コメント", MessageSquareIcon],
+              ["requirements", "関連要件", LinkIcon],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <Button
+              key={value}
+              type="button"
+              size="icon-sm"
+              variant={inspector === value ? "secondary" : "ghost"}
+              aria-label={label}
+              title={label}
+              aria-expanded={inspector === value}
+              onClick={() => setInspector(inspector === value ? null : value)}
+            >
+              <Icon aria-hidden />
+            </Button>
+          ))}
+        </div>
         <DesignInspector
           active={inspector}
+          projectId={design.project_id}
+          targetLabel={activeItem?.code}
           onChange={setInspector}
           onClose={() => setInspector(null)}
         >

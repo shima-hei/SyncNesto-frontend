@@ -1806,46 +1806,6 @@ export function TasksGanttSection({
         aria-label="ガントの操作"
       >
         {controls}
-        <div className="hidden items-center gap-1.5 lg:flex">
-          <GridColumnSettings
-            {...columns}
-            onWidth={(id, width) =>
-              columns.onWidth(id, id === "task" ? Math.max(180, width) : width)
-            }
-          />
-          <select
-            className="h-8 rounded-md border bg-background px-2 text-xs"
-            aria-label="親タスクの表示"
-            value={showParentOwn ? "own" : "aggregate"}
-            onChange={(event) => setShowParentOwn(event.target.value === "own")}
-          >
-            <option value="aggregate">親の集約期間</option>
-            <option value="own">親の自己予定</option>
-          </select>
-        </div>
-        {canUpdate && (
-          <div className="hidden xl:flex items-center gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={!planning.canUndo || batch.isPending || batch.unknown}
-              onClick={planning.undo}
-            >
-              元に戻す
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={!planning.canRedo || batch.isPending || batch.unknown}
-              onClick={planning.redo}
-            >
-              やり直す
-            </Button>
-          </div>
-        )}
-
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -1855,178 +1815,184 @@ export function TasksGanttSection({
               aria-label="ガントの表示と操作"
             >
               <EllipsisIcon />
-              <span className="hidden xl:inline">表示・操作</span>
+              <span className="hidden sm:inline">表示・操作</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
             aria-label="ガントの表示と操作"
-            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-row flex-wrap items-center overflow-y-auto"
+            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto"
           >
-            <div className="flex items-center gap-1.5 lg:hidden">
-              <GridColumnSettings
-                {...columns}
-                onWidth={(id, width) =>
-                  columns.onWidth(
-                    id,
-                    id === "task" ? Math.max(180, width) : width,
-                  )
-                }
-              />
+            <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
+              <legend className="mb-2 text-xs font-semibold">表示</legend>
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <GridColumnSettings
+                  {...columns}
+                  onWidth={(id, width) =>
+                    columns.onWidth(
+                      id,
+                      id === "task" ? Math.max(180, width) : width,
+                    )
+                  }
+                />
+                <select
+                  className="h-8 rounded-md border bg-background px-2 text-xs"
+                  aria-label="親タスクの表示"
+                  value={showParentOwn ? "own" : "aggregate"}
+                  onChange={(event) =>
+                    setShowParentOwn(event.target.value === "own")
+                  }
+                >
+                  <option value="aggregate">親の集約期間</option>
+                  <option value="own">親の自己予定</option>
+                </select>
+              </div>
               <select
                 className="h-8 rounded-md border bg-background px-2 text-xs"
-                aria-label="親タスクの表示"
-                value={showParentOwn ? "own" : "aggregate"}
+                aria-label="工数の表示単位"
+                value={effortUnit}
                 onChange={(event) =>
-                  setShowParentOwn(event.target.value === "own")
+                  setEffortUnit(
+                    event.target.value === "minutes" ? "minutes" : "hours",
+                  )
                 }
               >
-                <option value="aggregate">親の集約期間</option>
-                <option value="own">親の自己予定</option>
+                <option value="hours">時間</option>
+                <option value="minutes">分</option>
+                <option value="days" disabled>
+                  人日（換算設定なし）
+                </option>
               </select>
-            </div>
-            {canUpdate && (
-              <div className="flex gap-1 xl:hidden">
+              <label className="flex items-center gap-1 text-xs">
+                <input
+                  type="checkbox"
+                  checked={showActual}
+                  onChange={(event) => setShowActual(event.target.checked)}
+                />
+                実績期間
+              </label>
+            </fieldset>
+            <fieldset className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-2">
+              <legend className="mb-1 text-xs font-semibold">操作</legend>
+              {canUpdate && (
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={
+                      !planning.canUndo || batch.isPending || batch.unknown
+                    }
+                    onClick={planning.undo}
+                  >
+                    元に戻す
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={
+                      !planning.canRedo || batch.isPending || batch.unknown
+                    }
+                    onClick={planning.redo}
+                  >
+                    やり直す
+                  </Button>
+                </div>
+              )}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button type="button" size="sm" variant="outline">
+                    工数集計
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
+                >
+                  <GanttEffortOverview projectId={projectId} phases={phases} />
+                </PopoverContent>
+              </Popover>
+              {internal && (
+                <GanttWorkbookDialog
+                  projectId={projectId}
+                  start={toCalendarDateInput(range.start)}
+                  end={toCalendarDateInput(range.end)}
+                  rows={gridRows}
+                  hasUnsaved={Boolean(
+                    Object.keys(planning.rows).length ||
+                    batch.unknown ||
+                    batch.isPending,
+                  )}
+                />
+              )}
+              {internal && canUpdate && (
                 <Button
-                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setCalendarTarget({
+                      date: toCalendarDateInput(toCalendarDate(new Date())),
+                    })
+                  }
+                >
+                  予定を追加
+                </Button>
+              )}
+              {eventsQuery.error && (
+                <Button
                   size="sm"
                   variant="ghost"
-                  disabled={
-                    !planning.canUndo || batch.isPending || batch.unknown
-                  }
-                  onClick={planning.undo}
+                  onClick={() => void eventsQuery.refetch()}
                 >
-                  元に戻す
+                  予定を再取得
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={
-                    !planning.canRedo || batch.isPending || batch.unknown
-                  }
-                  onClick={planning.redo}
-                >
-                  やり直す
-                </Button>
-              </div>
-            )}
-            <select
-              className="h-8 rounded-md border bg-background px-2 text-xs"
-              aria-label="工数の表示単位"
-              value={effortUnit}
-              onChange={(event) =>
-                setEffortUnit(
-                  event.target.value === "minutes" ? "minutes" : "hours",
-                )
-              }
-            >
-              <option value="hours">時間</option>
-              <option value="minutes">分</option>
-              <option value="days" disabled>
-                人日（換算設定なし）
-              </option>
-            </select>
-            <label className="flex items-center gap-1 text-xs">
-              <input
-                type="checkbox"
-                checked={showActual}
-                onChange={(event) => setShowActual(event.target.checked)}
-              />
-              実績期間
-            </label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button type="button" size="sm" variant="outline">
-                  工数集計
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
-              >
-                <GanttEffortOverview projectId={projectId} phases={phases} />
-              </PopoverContent>
-            </Popover>
-            {internal && (
-              <GanttWorkbookDialog
-                projectId={projectId}
-                start={toCalendarDateInput(range.start)}
-                end={toCalendarDateInput(range.end)}
-                rows={gridRows}
-                hasUnsaved={Boolean(
-                  Object.keys(planning.rows).length ||
-                  batch.unknown ||
-                  batch.isPending,
-                )}
-              />
-            )}
-            {internal && canUpdate && (
+              )}
+              {canUpdate && !canReorder && (
+                <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
+                  絞り込み中は並べ替えできません
+                </span>
+              )}
               <Button
+                type="button"
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  setCalendarTarget({
-                    date: toCalendarDateInput(toCalendarDate(new Date())),
-                  })
-                }
+                onClick={() => {
+                  const allClosed = groups.every((group) =>
+                    collapsedGroups.has(group.key),
+                  );
+                  setClosedGroups(
+                    allClosed ? "" : groups.map((group) => group.key).join(","),
+                  );
+                  if (allClosed) setClosedTasks("");
+                }}
               >
-                予定を追加
+                {groups.length > 0 &&
+                groups.every((group) => collapsedGroups.has(group.key))
+                  ? "すべて展開"
+                  : "すべて閉じる"}
               </Button>
-            )}
-            {eventsQuery.error && (
               <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  chartRef.current?.scrollTo({ left: 0 });
+                  chartRef.current?.focus({ preventScroll: true });
+                }}
+              >
+                期間の先頭へ
+              </Button>
+              <Button
+                type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => void eventsQuery.refetch()}
+                className="sr-only focus:not-sr-only sm:not-sr-only"
+                onClick={() => chartRef.current?.focus()}
               >
-                予定を再取得
+                日程表にフォーカス
               </Button>
-            )}
-            {canUpdate && !canReorder && (
-              <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
-                絞り込み中は並べ替えできません
-              </span>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const allClosed = groups.every((group) =>
-                  collapsedGroups.has(group.key),
-                );
-                setClosedGroups(
-                  allClosed ? "" : groups.map((group) => group.key).join(","),
-                );
-                if (allClosed) setClosedTasks("");
-              }}
-            >
-              {groups.length > 0 &&
-              groups.every((group) => collapsedGroups.has(group.key))
-                ? "すべて展開"
-                : "すべて閉じる"}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                chartRef.current?.scrollTo({ left: 0 });
-                chartRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              期間の先頭へ
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="sr-only focus:not-sr-only sm:not-sr-only"
-              onClick={() => chartRef.current?.focus()}
-            >
-              日程表にフォーカス
-            </Button>
+            </fieldset>
           </PopoverContent>
         </Popover>
       </div>

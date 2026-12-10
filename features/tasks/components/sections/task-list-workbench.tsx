@@ -28,7 +28,6 @@ import {
 } from "../../hooks/use-bulk-update-tasks";
 import {
   taskGridColumnDefinitions,
-  type TaskGridColumn,
   type TaskListColumn,
 } from "../../lib/task-list-columns";
 import { taskGridValue } from "../../lib/task-grid-values";
@@ -36,7 +35,10 @@ import { usePlanningPhases } from "../../hooks/use-planning-phases";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { taskQueryHasFilters } from "../../lib/task-tree";
 import { TaskBulkActions } from "../pages/controls/task-bulk-actions";
-import { TaskTreeTable } from "../tables/task-tree-table";
+import {
+  TaskTreeTable,
+  type TaskColumnLayout,
+} from "../tables/task-tree-table";
 import { TaskListDetailPanel } from "./task-list-detail-panel";
 import { useTaskListEditing } from "../../hooks/use-task-list-editing";
 import { TaskListEditDialogs } from "./task-list-edit-dialogs";
@@ -50,7 +52,8 @@ export function TaskListWorkbench({
   enabled,
   selectionResetRef,
   columns,
-  widths,
+  columnLayout,
+  standardDensity,
   renderCreate,
 }: {
   projectId: number;
@@ -61,7 +64,8 @@ export function TaskListWorkbench({
   enabled: boolean;
   selectionResetRef: RefObject<() => void>;
   columns: TaskListColumn[];
-  widths: Record<TaskGridColumn, number>;
+  columnLayout: TaskColumnLayout;
+  standardDensity: boolean;
   renderCreate: (visibleIds?: number[]) => ReactNode;
 }) {
   const params = useSearchParams();
@@ -401,7 +405,8 @@ export function TaskListWorkbench({
           onClearRows={clearSelection}
           activeId={activeId}
           columns={columns}
-          widths={widths}
+          columnLayout={columnLayout}
+          standardDensity={standardDensity}
           createRow={
             enabled
               ? renderCreate(

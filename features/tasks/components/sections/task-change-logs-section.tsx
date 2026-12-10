@@ -72,7 +72,7 @@ export function TaskChangeLogsSection({ taskId }: TaskChangeLogsSectionProps) {
   );
 }
 
-function TaskChangeLogItem({
+export function TaskChangeLogItem({
   changeLog,
   typeName,
 }: {
