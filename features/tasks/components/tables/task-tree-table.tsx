@@ -15,14 +15,8 @@ import {
   GridContextMenu,
   GridContextMenuItem,
 } from "@/components/shared/grids/grid-context-menu";
-import { useQueryClient } from "@tanstack/react-query";
-import { updateTaskTasksTaskIdPatch as updateTask } from "@/lib/api/generated/tasks/tasks";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
-import { useGridTitlePaste } from "@/components/shared/grids/use-grid-title-paste";
-import {
-  invalidateTaskProjectSurfaces,
-  setTaskDetailCache,
-} from "../../lib/task-cache";
+import { useTaskListPaste } from "../../hooks/use-task-list-paste";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -62,6 +56,7 @@ import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import type { TaskTreeRow } from "../../lib/task-tree";
 import { getTaskParentSummary } from "../../lib/task-list-scope";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import { useTaskTypes } from "../../hooks/use-task-types";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";
@@ -132,9 +127,9 @@ export function TaskTreeTable({
   const { widths, titleFixed, onWidth, previewWidth, moveColumn } =
     columnLayout;
   const orderDrag = useGridColumnDrag<TaskGridColumn>(moveColumn);
-  const queryClient = useQueryClient();
   const phases = usePlanningPhases(projectId);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
+  const taskTypes = useTaskTypes(projectId);
   const moreFocusRef = useRef<number | null>(null);
   const rangeToggle = useRef(false);
   useLayoutEffect(() => {
@@ -178,38 +173,50 @@ export function TaskTreeTable({
   const gridColumns = ["id", ...displayed.map(({ id }) => id)] as const;
   const gridScope = JSON.stringify([projectId, rowIds, gridColumns]);
   const editIds = new Set(matches.map((row) => row.task.id));
-  const paste = useGridTitlePaste({
+  const gridValue = ({
+    id,
+    column,
+  }: {
+    id: number;
+    column: TaskGridColumn;
+  }) => {
+    const task = tasksById.get(id);
+    return (
+      task &&
+      taskGridValue(
+        task,
+        column,
+        getTaskUserLabel,
+        (phaseId) => phases.data?.find((phase) => phase.id === phaseId)?.name,
+      )
+    );
+  };
+  const paste = useTaskListPaste({
+    projectId,
     rows: rowIds,
     columns: gridColumns,
     scope: gridScope,
-    getItem: (id) =>
+    getTask: (id) =>
       canUpdate && editIds.has(id) ? tasksById.get(id) : undefined,
-    maxLength: 255,
-    save: ({ id, after, version }) => updateTask(id, { title: after, version }),
-    reconcile: async (saved) => {
-      saved.forEach((task) => setTaskDetailCache(queryClient, task.id, task));
-      await invalidateTaskProjectSurfaces(queryClient, projectId);
-    },
-    label: (id) => tasksById.get(id)?.task_code ?? "タスク",
+    value: gridValue,
+    assignees: [...usersById.values()].map(({ id, name }) => ({
+      value: String(id),
+      label: name,
+    })),
+    taskTypes: taskTypes.options(),
   });
   const grid = useTableGrid<TaskListColumn | "id" | "title">({
     rows: rowIds,
     columns: gridColumns,
     scope: gridScope,
     onPasteCells: canUpdate ? paste.prepare : undefined,
-    value: ({ id, column }) => {
-      const task = tasksById.get(id);
-      return (
-        task &&
-        taskGridValue(
-          task,
-          column,
-          getTaskUserLabel,
-          (id) => phases.data?.find((phase) => phase.id === id)?.name,
-        )
-      );
-    },
+    value: gridValue,
   });
+  const pasteEditFor = (id: number, column: TaskGridColumn) => {
+    const edit = paste.edit;
+    if (edit?.address.id === id && edit.address.column === column)
+      return { task: edit.task, values: edit.values, onClose: paste.closeEdit };
+  };
   function resize(column: TaskGridColumn, label: string) {
     return (
       <GridColumnResizeHandle
@@ -238,29 +245,75 @@ export function TaskTreeTable({
   return (
     <>
       <GridPastePreview
-        description="選択したタスクの名称を更新します。"
-        rows={paste.rows}
+        description={`${paste.preview?.changes.length ?? 0}件のタスクを更新する内容です。`}
+        rows={paste.preview?.rows}
         pending={paste.pending}
         onClose={paste.close}
         restoreFocus={grid.restorePasteFocus}
         onApply={() => void paste.apply()}
+        approveDisabled={
+          !paste.preview?.changes.length ||
+          Boolean(paste.preview.problems.length) ||
+          (paste.preview.changes.length > 1 && !paste.allowPartial)
+        }
+        options={
+          paste.preview && (
+            <div className="space-y-2 text-sm">
+              <label className="flex flex-wrap items-center gap-x-2">
+                空欄の扱い
+                <select
+                  className="min-h-8 rounded-md border bg-background px-2"
+                  value={paste.blankMode}
+                  onChange={(event) =>
+                    paste.setBlankMode(
+                      event.target.value === "clear" ? "clear" : "keep",
+                    )
+                  }
+                  disabled={paste.pending}
+                >
+                  <option value="keep">変更しない</option>
+                  <option value="clear">解除する</option>
+                </select>
+              </label>
+              {paste.preview.changes.length > 1 && (
+                <label className="flex items-start gap-2">
+                  <input
+                    className="mt-1 size-4 shrink-0 accent-primary"
+                    type="checkbox"
+                    checked={paste.allowPartial}
+                    disabled={paste.pending}
+                    onChange={(event) =>
+                      paste.setAllowPartial(event.target.checked)
+                    }
+                  />
+                  タスクごとに保存し、失敗時はそれまでの保存を保持する
+                </label>
+              )}
+              {paste.preview.problems.length > 0 && (
+                <p role="status" className="text-(--status-danger-fg)">
+                  {paste.preview.problems.length}件の入力を確認してください。
+                  {paste.preview.problems.find((problem) =>
+                    problem.endsWith("。"),
+                  )}
+                </p>
+              )}
+            </div>
+          )
+        }
       />
       {paste.status && (
         <p role="status" className="text-sm wrap-anywhere">
           {paste.status}
         </p>
       )}
-      {paste.unknown !== undefined && (
+      {paste.unconfirmed && (
         <Button
           size="sm"
           variant="outline"
-          onClick={async () => {
-            await invalidateTaskProjectSurfaces(queryClient, projectId);
-            if (window.confirm("対象タスクの名称を一覧で照合しましたか？"))
-              paste.finishReconciliation();
-          }}
+          disabled={paste.pending}
+          onClick={() => void paste.reconcile()}
         >
-          一覧を再取得して照合
+          保存結果を照合
         </Button>
       )}
       <GridContextMenu
@@ -480,6 +533,7 @@ export function TaskTreeTable({
                   const parent = getTaskParentSummary(task, tasksById);
                   const editable = canUpdate && source === "match";
                   const edit = (
+                    column: TaskGridColumn,
                     section: TaskEditSection,
                     label: string,
                     value: ReactNode,
@@ -489,6 +543,7 @@ export function TaskTreeTable({
                         presentation="popover"
                         task={task}
                         section={section}
+                        pasteEdit={pasteEditFor(task.id, column)}
                         label={label}
                         canUpdate
                       >
@@ -500,10 +555,12 @@ export function TaskTreeTable({
                   const cells: Record<TaskListColumn, ReactNode> = {
                     status: edit(
                       "status",
+                      "status",
                       "ステータスを編集",
                       <TaskStatusBadge status={task.status} />,
                     ),
                     assignee: edit(
+                      "assignee",
                       "assignee",
                       "担当者を編集",
                       <TaskAssignee
@@ -518,6 +575,7 @@ export function TaskTreeTable({
                     due: (
                       <>
                         {edit(
+                          "due",
                           "dueDate",
                           "終了予定日を編集",
                           formatDate(task.due_date),
@@ -539,20 +597,24 @@ export function TaskTreeTable({
                     ),
                     priority: edit(
                       "priority",
+                      "priority",
                       "優先度を編集",
                       <TaskPriorityBadge priority={task.priority} />,
                     ),
                     start: edit(
+                      "start",
                       "startDate",
                       "開始日を編集",
                       formatDate(task.start_date),
                     ),
                     progress: edit(
                       "progress",
+                      "progress",
                       "進捗率を編集",
                       `${task.progress_percent ?? 0}%`,
                     ),
                     type: edit(
+                      "type",
                       "type",
                       "種別を編集",
                       getTaskTypeLabel(task.task_type, task.task_type_name),
@@ -702,6 +764,7 @@ export function TaskTreeTable({
                                     presentation="popover"
                                     task={task}
                                     section="title"
+                                    pasteEdit={pasteEditFor(task.id, "title")}
                                     label="タスク名を編集"
                                     canUpdate
                                   >

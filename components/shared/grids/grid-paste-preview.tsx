@@ -17,6 +17,7 @@ export type GridPastePreviewRow = {
   label: string;
   before: string;
   after: string;
+  error?: string;
 };
 
 export function GridPastePreview({
@@ -30,6 +31,7 @@ export function GridPastePreview({
   onApply,
   restoreFocus,
   feedback,
+  options,
   approveDisabled,
 }: {
   title?: string;
@@ -42,6 +44,7 @@ export function GridPastePreview({
   onApply: () => void;
   restoreFocus?: () => void;
   feedback?: ReactNode;
+  options?: ReactNode;
   approveDisabled?: boolean;
 }) {
   return (
@@ -67,6 +70,7 @@ export function GridPastePreview({
             {cellCount ?? rows?.length ?? 0}セル · {description}
           </DialogDescription>
         </DialogHeader>
+        {options}
         <div
           className="max-h-[48dvh] overflow-auto"
           tabIndex={0}
@@ -95,6 +99,9 @@ export function GridPastePreview({
                   </td>
                   <td className="p-1 whitespace-pre-wrap wrap-anywhere">
                     {row.after}
+                    {row.error && (
+                      <p className="text-(--status-danger-fg)">{row.error}</p>
+                    )}
                   </td>
                 </tr>
               ))}

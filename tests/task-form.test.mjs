@@ -566,3 +566,102 @@ test("grid paste fits the visible rectangle and ignores a selection from another
     /列数/,
   );
 });
+
+test("task paste preserves empty cells, normalizes typed values and keeps the row version", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    priority: "medium",
+    progress_percent: 20,
+    due_date: "2026-12-15",
+    assignee_id: 5,
+  };
+  const cells = [
+    { address: { id: 12, column: "status" }, value: "完了" },
+    { address: { id: 12, column: "assignee" }, value: "" },
+    { address: { id: 12, column: "due" }, value: "2028-02-29" },
+  ];
+  const plan = (blankMode) =>
+    planTaskListPaste({
+      cells,
+      tasks: new Map([[task.id, task]]),
+      before: () => "",
+      blankMode,
+      assignees: [],
+      taskTypes: [],
+    });
+  assert.deepEqual(
+    plan("keep").changes.map(({ data }) => data),
+    [
+      {
+        version: 7,
+        status: "done",
+        due_date: "2028-02-29",
+        progress_percent: 100,
+      },
+    ],
+  );
+  assert.deepEqual(
+    plan("clear").changes.map(({ data }) => data),
+    [
+      {
+        version: 7,
+        status: "done",
+        assignee_id: null,
+        due_date: "2028-02-29",
+        progress_percent: 100,
+      },
+    ],
+  );
+});
+
+test("task paste reports protected cells and rejects invalid dates, ambiguous users and a return without a reason", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    priority: "medium",
+    progress_percent: 20,
+  };
+  const planned = planTaskListPaste({
+    cells: [
+      { address: { id: 12, column: "id" }, value: "TASK-13" },
+      { address: { id: 12, column: "status" }, value: "差し戻し" },
+      { address: { id: 12, column: "assignee" }, value: "テスト担当" },
+      { address: { id: 12, column: "due" }, value: "2027-02-29" },
+    ],
+    tasks: new Map([[task.id, task]]),
+    before: () => "",
+    blankMode: "keep",
+    assignees: [
+      { value: "7", label: "テスト担当" },
+      { value: "19", label: "テスト担当" },
+    ],
+    taskTypes: [],
+  });
+  assert.equal(planned.problems.length, 4);
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:id").error,
+    /更新できない/,
+  );
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:due").error,
+    /実在する日付/,
+  );
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:assignee").error,
+    /一意/,
+  );
+  assert.match(planned.problems.at(-1), /差し戻し.+理由/);
+});
