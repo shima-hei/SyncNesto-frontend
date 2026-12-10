@@ -928,7 +928,11 @@ function CaseForm({
       <dl className="grid grid-cols-[10rem_1fr] gap-2 text-sm">
         <dt className="font-medium">実行者</dt>
         <dd>
-          <UserDisplay name={value.executed_by_name} emptyLabel="実行者不明" />
+          <UserDisplay
+            name={value.executed_by_name}
+            src={value.executed_by_avatar_url}
+            emptyLabel="実行者不明"
+          />
         </dd>
         <dt className="font-medium">実行日時</dt>
         <dd>

@@ -28,5 +28,6 @@ export interface TestCaseRead {
   active: boolean;
   executed_by?: number | null;
   executed_by_name?: string | null;
+  executed_by_avatar_url?: string | null;
   executed_at?: string | null;
 }

@@ -5,6 +5,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ChevronRightIcon } from "lucide-react";
 import { ChangeLogCard } from "@/components/shared/change-log/change-log-card";
 import { ChangeLogListCard } from "@/components/shared/change-log/change-log-list-card";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import {
@@ -108,9 +109,13 @@ export function RequirementChangeLogsSection({
                               : undefined,
                         )}
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatRequirementChangeLogActor(row)} ・{" "}
-                        {formatDateTime(row.changed_at)}
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                        <UserDisplay
+                          name={formatRequirementChangeLogActor(row)}
+                          src={row.changed_by_user?.avatar_url}
+                        />
+                        <span aria-hidden="true">・</span>
+                        <span>{formatDateTime(row.changed_at)}</span>
                       </span>
                     </span>
                     <ChevronRightIcon
