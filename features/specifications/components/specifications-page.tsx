@@ -1455,9 +1455,6 @@ function DesignBrowser({
     columns: listColumns,
     scope: listSelectionKey,
     onPasteCells: canEdit ? paste.prepare : undefined,
-    onSelectCells: (): void => {
-      rowsSelected.clear();
-    },
     value: ({ id, column }) => {
       const node = listNodes.get(id);
       return node ? valuesFor(node)[column] : undefined;
@@ -1466,7 +1463,6 @@ function DesignBrowser({
   const rowsSelected = useGridRowSelection({
     rows: listIds,
     scope: listSelectionKey,
-    onSelectRows: listGrid.clear,
   });
   const returnStateKey = designListReturnKey(user?.id, projectId, kind);
   const restoringGrid = useRef(false);

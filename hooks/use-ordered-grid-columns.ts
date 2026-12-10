@@ -13,7 +13,7 @@ export function useOrderedGridColumns<Id extends string>(
   definitions: GridColumns<Id>,
   primaryId: Id,
   titleId: Id,
-  options?: { titleFixedByDefault?: boolean; keepTitleSecond?: boolean },
+  options?: { titleFixedByDefault?: boolean },
 ) {
   const layout = useGridColumnPreferences(
     projectId,
@@ -55,7 +55,7 @@ export function useOrderedGridColumns<Id extends string>(
   const lookup = new Map(layout.columns.map((column) => [column.id, column]));
   const order = new Set([
     primaryId,
-    ...(titleFixed || options?.keepTitleSecond ? [titleId] : []),
+    ...(titleFixed ? [titleId] : []),
     ...storedOrder.split(",").filter((id): id is Id => lookup.has(id as Id)),
     ...lookup.keys(),
   ]);
@@ -68,9 +68,7 @@ export function useOrderedGridColumns<Id extends string>(
         : lookup.get(id)!.visible),
     fixed: id === primaryId || (titleFixed && id === titleId),
     canFix: id === titleId,
-    canMove:
-      id !== primaryId &&
-      !((titleFixed || options?.keepTitleSecond) && id === titleId),
+    canMove: id !== primaryId && !(titleFixed && id === titleId),
   }));
 
   function moveColumn(id: Id, target: Id) {

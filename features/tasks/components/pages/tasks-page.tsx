@@ -121,7 +121,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
     taskGridColumnDefinitions,
     "id",
     "title",
-    { titleFixedByDefault: true, keepTitleSecond: true },
+    { titleFixedByDefault: true },
   );
   const [standardDensity, setDensity] = useGridDensity(projectId, "task-list");
   const columns = layout.columns.flatMap(({ id, visible }) =>

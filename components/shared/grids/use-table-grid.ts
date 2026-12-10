@@ -25,7 +25,6 @@ export function useTableGrid<
   rows,
   columns,
   value,
-  onSelectCells,
   onPasteCells,
   regionRef,
   scope,
@@ -34,7 +33,6 @@ export function useTableGrid<
   rows: readonly Row[];
   columns: readonly Column[];
   value: (address: GridAddress<Row, Column>) => GridValue;
-  onSelectCells?: () => void;
   onPasteCells?: (
     text: string,
     address: GridAddress<Row, Column>,
@@ -108,7 +106,6 @@ export function useTableGrid<
   }
 
   function select(anchor: Address, end: Address) {
-    onSelectCells?.();
     setState({ scope, active: end, range: { anchor, end } });
   }
 

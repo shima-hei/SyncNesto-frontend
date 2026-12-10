@@ -41,7 +41,7 @@ import { getTaskTypeLabel } from "../../constants/task-options";
 import { taskGridValue } from "../../lib/task-grid-values";
 import type { TaskEditSection } from "../../lib/task-mappers";
 import {
-  TASK_LIST_COLUMNS,
+  taskGridColumnDefinitions,
   type TaskListColumn,
   type TaskGridColumn,
 } from "../../lib/task-list-columns";
@@ -73,6 +73,7 @@ import {
 } from "../shared/task-badges";
 
 export type TaskColumnLayout = {
+  columns: { id: TaskGridColumn; canMove: boolean }[];
   widths: Record<TaskGridColumn, number>;
   titleFixed: boolean;
   onWidth: (column: TaskGridColumn, width: number) => void;
@@ -103,7 +104,6 @@ type Props = {
   onRetry: (id: number) => void;
   onCheck: (id: number, checked: boolean, range: boolean) => void;
   onCheckAll: (checked: boolean) => void;
-  onClearRows: () => void;
 };
 export function TaskTreeTable({
   projectId,
@@ -128,11 +128,10 @@ export function TaskTreeTable({
   onRetry,
   onCheck,
   onCheckAll,
-  onClearRows,
 }: Props) {
   const { widths, titleFixed, onWidth, previewWidth, moveColumn } =
     columnLayout;
-  const orderDrag = useGridColumnDrag<TaskListColumn>(moveColumn);
+  const orderDrag = useGridColumnDrag<TaskGridColumn>(moveColumn);
   const queryClient = useQueryClient();
   const phases = usePlanningPhases(projectId);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
@@ -172,8 +171,12 @@ export function TaskTreeTable({
       .map((row) => [row.task.id, row.task]),
   );
   const rowIds = [...tasksById.keys()];
-  const gridColumns = ["id", "title", ...columns] as const;
-  const gridScope = JSON.stringify([projectId, rowIds, columns]);
+  const displayed = columnLayout.columns.filter(
+    (entry): entry is { id: Exclude<TaskGridColumn, "id">; canMove: boolean } =>
+      entry.id !== "id" && (entry.id === "title" || columns.includes(entry.id)),
+  );
+  const gridColumns = ["id", ...displayed.map(({ id }) => id)] as const;
+  const gridScope = JSON.stringify([projectId, rowIds, gridColumns]);
   const editIds = new Set(matches.map((row) => row.task.id));
   const paste = useGridTitlePaste({
     rows: rowIds,
@@ -194,7 +197,6 @@ export function TaskTreeTable({
     columns: gridColumns,
     scope: gridScope,
     onPasteCells: canUpdate ? paste.prepare : undefined,
-    onSelectCells: selectedIds.length ? onClearRows : undefined,
     value: ({ id, column }) => {
       const task = tasksById.get(id);
       return (
@@ -367,7 +369,6 @@ export function TaskTreeTable({
                             : false
                       }
                       onCheckedChange={(value) => {
-                        grid.clear();
                         onCheckAll(value === true);
                       }}
                     />
@@ -383,35 +384,30 @@ export function TaskTreeTable({
                   タスクID
                   {resize("id", "タスクID")}
                 </TableHead>
-                <TableHead
-                  scope="col"
-                  className={cn(
-                    "relative",
-                    titleFixed &&
-                      "md:sticky md:z-10 md:bg-background md:left-(--task-title-offset)",
-                  )}
-                >
-                  タスク名
-                  {resize("title", "タスク名")}
-                </TableHead>
-                {columns.map((column) => {
-                  const label =
-                    TASK_LIST_COLUMNS.find(({ key }) => key === column)
-                      ?.label ?? column;
+                {displayed.map(({ id, canMove }) => {
+                  const label = taskGridColumnDefinitions[id].label;
                   return (
                     <TableHead
                       scope="col"
-                      key={column}
-                      className="relative"
-                      {...orderDrag.target(column)}
+                      key={id}
+                      className={cn(
+                        "relative",
+                        id === "title" &&
+                          titleFixed &&
+                          "md:sticky md:z-10 md:bg-background md:left-(--task-title-offset)",
+                      )}
+                      {...orderDrag.target(id)}
                     >
                       <span
-                        className="cursor-grab select-none active:cursor-grabbing"
-                        {...orderDrag.handle(column, label)}
+                        className={cn(
+                          canMove &&
+                            "cursor-grab select-none active:cursor-grabbing",
+                        )}
+                        {...(canMove ? orderDrag.handle(id, label) : {})}
                       >
                         {label}
                       </span>
-                      {resize(column, label)}
+                      {resize(id, label)}
                     </TableHead>
                   );
                 })}
@@ -611,7 +607,6 @@ export function TaskTreeTable({
                                 (event.key === " " || event.key === "Enter")
                               ) {
                                 event.preventDefault();
-                                grid.clear();
                                 onCheck(
                                   task.id,
                                   !selectedIds.includes(task.id),
@@ -620,7 +615,6 @@ export function TaskTreeTable({
                               }
                             }}
                             onCheckedChange={(value) => {
-                              grid.clear();
                               onCheck(
                                 task.id,
                                 value === true,
@@ -652,126 +646,133 @@ export function TaskTreeTable({
                           {task.task_code ?? "未採番"}
                         </Link>
                       </TableCell>
-                      <TableCell
-                        {...grid.cell(task.id, "title", {
-                          editControl: "[data-grid-edit]",
-                          activateControl: "a",
-                        })}
-                        className={cn(
-                          "min-w-0 max-w-xl whitespace-normal",
-                          titleFixed &&
-                            "md:sticky md:z-[1] md:bg-background md:left-(--task-title-offset)",
-                        )}
-                      >
-                        <div
-                          className="flex min-w-0 items-center gap-1"
-                          style={{ paddingLeft: Math.min(depth, 6) * 16 }}
-                        >
-                          {task.has_children ? (
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              data-tree-expand={task.id}
-                              aria-expanded={expanded.has(task.id)}
-                              aria-label={`${task.title}の子を${expanded.has(task.id) ? "折り畳む" : "展開する"}`}
-                              onClick={() => onToggle(task.id)}
+                      {displayed.map(({ id: column }) =>
+                        column === "title" ? (
+                          <TableCell
+                            key="title"
+                            {...grid.cell(task.id, "title", {
+                              editControl: "[data-grid-edit]",
+                              activateControl: "a",
+                            })}
+                            className={cn(
+                              "min-w-0 max-w-xl whitespace-normal",
+                              titleFixed &&
+                                "md:sticky md:z-[1] md:bg-background md:left-(--task-title-offset)",
+                            )}
+                          >
+                            <div
+                              className="flex min-w-0 items-center gap-1"
+                              style={{ paddingLeft: Math.min(depth, 6) * 16 }}
                             >
-                              {expanded.has(task.id) ? (
-                                <ChevronDownIcon />
-                              ) : (
-                                <ChevronRightIcon />
-                              )}
-                            </Button>
-                          ) : (
-                            <span className="w-7 shrink-0" aria-hidden="true" />
-                          )}
-                          <div className="flex min-w-0 flex-1 items-center gap-1.5 [&>button:first-child]:min-w-0">
-                            <Link
-                              href={detailHref(task.id)}
-                              className="min-w-0 truncate rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                              title={task.title}
-                              onNavigate={(event) => {
-                                event.preventDefault();
-                                onNavigate(task.id);
-                              }}
-                            >
-                              {task.title}
-                            </Link>
-                            {editable && (
-                              <TaskEditableSection
-                                presentation="popover"
-                                task={task}
-                                section="title"
-                                label="タスク名を編集"
-                                canUpdate
-                              >
-                                <PencilIcon
-                                  className="size-3.5 text-muted-foreground"
-                                  aria-hidden
-                                />
-                              </TaskEditableSection>
-                            )}
-                            {depth > 6 && (
-                              <span className="shrink-0 text-xs text-muted-foreground">
-                                深さ{depth + 1}
-                              </span>
-                            )}
-                            {source !== "match" && (
-                              <span className="shrink-0 text-xs text-muted-foreground">
-                                {source === "outside"
-                                  ? "検索条件外"
-                                  : source === "other-match"
-                                    ? "別ページの一致"
-                                    : "親子の文脈"}
-                              </span>
-                            )}
-                            {filtered && task.parent_task_id ? (
-                              parent ? (
-                                <Link
-                                  href={detailHref(parent.id)}
-                                  className="max-w-28 truncate text-xs hover:underline"
-                                  title={parent.title}
-                                  onNavigate={(event) => {
-                                    event.preventDefault();
-                                    onNavigate(parent.id);
-                                  }}
+                              {task.has_children ? (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  data-tree-expand={task.id}
+                                  aria-expanded={expanded.has(task.id)}
+                                  aria-label={`${task.title}の子を${expanded.has(task.id) ? "折り畳む" : "展開する"}`}
+                                  onClick={() => onToggle(task.id)}
                                 >
-                                  親：{parent.title}
-                                </Link>
+                                  {expanded.has(task.id) ? (
+                                    <ChevronDownIcon />
+                                  ) : (
+                                    <ChevronRightIcon />
+                                  )}
+                                </Button>
                               ) : (
                                 <span
-                                  className="max-w-28 truncate text-xs text-muted-foreground"
-                                  title="親の名称を確認できません"
+                                  className="w-7 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <div className="flex min-w-0 flex-1 items-center gap-1.5 [&>button:first-child]:min-w-0">
+                                <Link
+                                  href={detailHref(task.id)}
+                                  className="min-w-0 truncate rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  title={task.title}
+                                  onNavigate={(event) => {
+                                    event.preventDefault();
+                                    onNavigate(task.id);
+                                  }}
                                 >
-                                  親の名称を確認できません
-                                </span>
-                              )
-                            ) : null}
-                            {filtered && source === "match" ? (
-                              <Button
-                                variant="link"
-                                size="sm"
-                                className="h-7 shrink-0 px-1 text-xs"
-                                aria-label={`${task.title}の${contextIds.includes(task.id) ? "文脈を閉じる" : "親子を表示"}`}
-                                onClick={() => onContext(task.id)}
-                              >
-                                {contextIds.includes(task.id)
-                                  ? "文脈を閉じる"
-                                  : "親子を表示"}
-                              </Button>
-                            ) : null}
-                          </div>
-                        </div>
-                      </TableCell>
-                      {columns.map((column) => (
-                        <TableCell
-                          key={column}
-                          {...grid.cell(task.id, column)}
-                          className="tabular-nums"
-                        >
-                          {cells[column]}
-                        </TableCell>
-                      ))}
+                                  {task.title}
+                                </Link>
+                                {editable && (
+                                  <TaskEditableSection
+                                    presentation="popover"
+                                    task={task}
+                                    section="title"
+                                    label="タスク名を編集"
+                                    canUpdate
+                                  >
+                                    <PencilIcon
+                                      className="size-3.5 text-muted-foreground"
+                                      aria-hidden
+                                    />
+                                  </TaskEditableSection>
+                                )}
+                                {depth > 6 && (
+                                  <span className="shrink-0 text-xs text-muted-foreground">
+                                    深さ{depth + 1}
+                                  </span>
+                                )}
+                                {source !== "match" && (
+                                  <span className="shrink-0 text-xs text-muted-foreground">
+                                    {source === "outside"
+                                      ? "検索条件外"
+                                      : source === "other-match"
+                                        ? "別ページの一致"
+                                        : "親子の文脈"}
+                                  </span>
+                                )}
+                                {filtered && task.parent_task_id ? (
+                                  parent ? (
+                                    <Link
+                                      href={detailHref(parent.id)}
+                                      className="max-w-28 truncate text-xs hover:underline"
+                                      title={parent.title}
+                                      onNavigate={(event) => {
+                                        event.preventDefault();
+                                        onNavigate(parent.id);
+                                      }}
+                                    >
+                                      親：{parent.title}
+                                    </Link>
+                                  ) : (
+                                    <span
+                                      className="max-w-28 truncate text-xs text-muted-foreground"
+                                      title="親の名称を確認できません"
+                                    >
+                                      親の名称を確認できません
+                                    </span>
+                                  )
+                                ) : null}
+                                {filtered && source === "match" ? (
+                                  <Button
+                                    variant="link"
+                                    size="sm"
+                                    className="h-7 shrink-0 px-1 text-xs"
+                                    aria-label={`${task.title}の${contextIds.includes(task.id) ? "文脈を閉じる" : "親子を表示"}`}
+                                    onClick={() => onContext(task.id)}
+                                  >
+                                    {contextIds.includes(task.id)
+                                      ? "文脈を閉じる"
+                                      : "親子を表示"}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          </TableCell>
+                        ) : (
+                          <TableCell
+                            key={column}
+                            {...grid.cell(task.id, column)}
+                            className="tabular-nums"
+                          >
+                            {cells[column]}
+                          </TableCell>
+                        ),
+                      )}
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

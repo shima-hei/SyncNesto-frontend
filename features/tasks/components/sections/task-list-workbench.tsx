@@ -402,7 +402,6 @@ export function TaskListWorkbench({
           filtered={filtered}
           canUpdate={canUpdate}
           selectedIds={selectedIds}
-          onClearRows={clearSelection}
           activeId={activeId}
           columns={columns}
           columnLayout={columnLayout}
