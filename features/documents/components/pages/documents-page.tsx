@@ -8,17 +8,11 @@ import { PageHeader } from "@/components/shared/layout/page-header";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import type { DocumentListItem } from "@/lib/api/generated/model";
 import { canCreateDocument } from "@/features/auth/utils/authorization";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
@@ -26,6 +20,14 @@ import { listDocumentsProjectsProjectIdDocumentsGet as listDocuments } from "@/l
 import { formatDateTime } from "@/lib/format/date";
 import { documentKeys, documentsHref } from "../../lib/document";
 import { DocumentLoadError } from "../shared/document-feedback";
+
+type Column = "id" | "title" | "version" | "updated";
+const columns: GridColumns<Column> = {
+  id: { label: "ID", width: 80, required: true },
+  title: { label: "ドキュメント", width: 344, required: true },
+  version: { label: "版", width: 72 },
+  updated: { label: "更新日時", width: 160 },
+};
 
 export function DocumentsPage({ projectId }: { projectId: number }) {
   const [page, setPage] = useUrlFilterState("page", 1);
@@ -76,45 +78,49 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           {query.isPending ? (
             <TableListSkeleton widths={["w-48", "w-16", "w-28"]} />
           ) : (
-            <Table className="table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ドキュメント</TableHead>
-                  <TableHead className="w-12">版</TableHead>
-                  <TableHead className="w-36">更新日時</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.length ? (
-                  items.map((document) => (
-                    <TableRow key={document.id}>
-                      <TableCell>
-                        <TableDetailLink
-                          href={documentsHref(projectId, document.id)}
-                          label={document.title}
-                          className="w-full max-w-none"
-                        />
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {document.version}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
+            <EntityListTable<DocumentListItem, Column>
+              projectId={projectId}
+              preference="documents-list"
+              label="ドキュメント一覧"
+              columns={columns}
+              identifier="id"
+              title="title"
+              rows={items}
+              getHref={(document) => documentsHref(projectId, document.id)}
+              emptyMessage={
+                q
+                  ? "条件に一致するドキュメントがありません。"
+                  : "ドキュメントがありません。"
+              }
+              renderCell={(document, column) => {
+                switch (column) {
+                  case "id":
+                    return (
+                      <span className="tabular-nums text-muted-foreground">
+                        {document.id}
+                      </span>
+                    );
+                  case "title":
+                    return (
+                      <TableDetailLink
+                        href={documentsHref(projectId, document.id)}
+                        label={document.title}
+                        className="w-full max-w-none"
+                      />
+                    );
+                  case "version":
+                    return (
+                      <span className="tabular-nums">{document.version}</span>
+                    );
+                  case "updated":
+                    return (
+                      <span className="tabular-nums">
                         {formatDateTime(document.updated_at)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableEmptyRow
-                    colSpan={3}
-                    message={
-                      q
-                        ? "条件に一致するドキュメントがありません。"
-                        : "ドキュメントがありません。登録するとチームで共有できます。"
-                    }
-                  />
-                )}
-              </TableBody>
-            </Table>
+                      </span>
+                    );
+                }
+              }}
+            />
           )}
           <DataPagination
             page={page}

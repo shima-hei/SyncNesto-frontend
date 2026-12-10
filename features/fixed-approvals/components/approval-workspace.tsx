@@ -33,6 +33,9 @@ import {
 } from "../lib/display";
 import { LegacyMigrationPanel } from "./legacy-migration-panel";
 import { ChoiceField } from "./choice-field";
+import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
+import { GridFilterPopover } from "@/components/shared/grids/grid-filter-popover";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 
 export function ApprovalWorkspace({
   projectId,
@@ -141,36 +144,87 @@ export function ApprovalWorkspace({
           aria-label="従来の承認依頼"
           className="mt-3 flex min-w-0 flex-col gap-4"
         >
-          <div className="grid gap-3 border-y py-3 sm:max-w-xl sm:grid-cols-2">
-            <ChoiceField
-              label="表示する依頼"
-              compact
-              value={mine || "all"}
-              onChange={(value) => {
-                setMine(value === "all" ? "" : value);
-                setPage(1);
-              }}
-              choices={[
-                { value: "all", label: "すべての依頼" },
-                { value: "true", label: "自分への依頼・申請" },
+          <GridToolbar label="承認依頼の絞り込み">
+            <GridFilterPopover
+              count={Number(mine === "true") + Number(Boolean(status))}
+              conditions={[
+                {
+                  label: "表示する依頼",
+                  controls: (close) => (
+                    <ChoiceField
+                      label="表示する依頼"
+                      compact
+                      value={mine || "all"}
+                      onChange={(value) => {
+                        setMine(value === "all" ? "" : value);
+                        setPage(1);
+                        close();
+                      }}
+                      choices={[
+                        { value: "all", label: "すべての依頼" },
+                        { value: "true", label: "自分への依頼・申請" },
+                      ]}
+                    />
+                  ),
+                },
+                {
+                  label: "状態",
+                  controls: (close) => (
+                    <ChoiceField
+                      label="状態"
+                      value={status || "all"}
+                      onChange={(value) => {
+                        setStatus(value === "all" ? "" : value);
+                        setPage(1);
+                        close();
+                      }}
+                      choices={[
+                        { value: "all", label: "すべての状態" },
+                        ...Object.entries(statusLabels).map(
+                          ([value, label]) => ({
+                            value,
+                            label,
+                          }),
+                        ),
+                      ]}
+                    />
+                  ),
+                },
               ]}
             />
-            <ChoiceField
-              label="状態"
-              value={status || "all"}
-              onChange={(value) => {
-                setStatus(value === "all" ? "" : value);
-                setPage(1);
-              }}
-              choices={[
-                { value: "all", label: "すべての状態" },
-                ...Object.entries(statusLabels).map(([value, label]) => ({
-                  value,
-                  label,
-                })),
-              ]}
-            />
-          </div>
+            {mine === "true" && (
+              <GridFilterChip
+                label="自分への依頼・申請"
+                onClear={() => {
+                  setMine("");
+                  setPage(1);
+                }}
+              />
+            )}
+            {status && (
+              <GridFilterChip
+                label={statusLabels[status] ?? status}
+                onClear={() => {
+                  setStatus("");
+                  setPage(1);
+                }}
+              />
+            )}
+            {mine === "true" && status && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setMine("");
+                  setStatus("");
+                  setPage(1);
+                }}
+              >
+                フィルタをすべて解除
+              </Button>
+            )}
+          </GridToolbar>
           {history.error ? (
             <DataLoadError
               resourceName="承認依頼"

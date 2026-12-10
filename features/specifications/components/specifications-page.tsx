@@ -541,6 +541,11 @@ function DesignBrowser({
     `explorer-open:${kind}`,
     true,
   );
+  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
+    "outline",
+  );
+  const [detailOutlineTarget, setDetailOutlineTarget] =
+    useState<HTMLDivElement | null>(null);
   const [explorerView, setExplorerView] = useState<string>();
   const explorerId = useId();
   const compactExplorerToggle = useRef<HTMLButtonElement>(null);
@@ -2012,6 +2017,19 @@ function DesignBrowser({
           dictionary: "データ辞書",
           output: "DDL",
         }[view] ?? "DB設計");
+  const inDesignDetail = !!(detailId || apiId);
+  const hasDetailPane = inDesignDetail && hasExplorer && !graphAccessDenied;
+  const showOutlinePane = hasDetailPane && detailNavMode === "outline";
+  const detailOutlinePane = hasDetailPane
+    ? {
+        target: detailOutlineTarget,
+        onSelect: () => {
+          if (!compactExplorerOpen) return;
+          setExplorerView(undefined);
+          compactExplorerToggle.current?.focus({ preventScroll: true });
+        },
+      }
+    : undefined;
   const explorerActions = (
     <>
       {hasExplorer && !graphAccessDenied && (
@@ -2040,7 +2058,10 @@ function DesignBrowser({
             setExplorerView(compactExplorerOpen ? undefined : view);
             if (!compactExplorerOpen)
               requestAnimationFrame(() =>
-                explorerInput.current?.focus({ preventScroll: true }),
+                (
+                  detailOutlineTarget?.querySelector("input") ??
+                  explorerInput.current
+                )?.focus({ preventScroll: true }),
               );
           }}
         >
@@ -2141,7 +2162,35 @@ function DesignBrowser({
           compactExplorerToggle.current?.focus({ preventScroll: true });
         }}
       >
+        {hasDetailPane && (
+          <div
+            role="group"
+            aria-label="設計ナビの表示切替"
+            className="mb-2 flex flex-wrap gap-1"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={detailNavMode === "outline" ? "secondary" : "ghost"}
+              aria-pressed={detailNavMode === "outline"}
+              onClick={() => setDetailNavMode("outline")}
+            >
+              アウトライン
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={detailNavMode === "tree" ? "secondary" : "ghost"}
+              aria-pressed={detailNavMode === "tree"}
+              onClick={() => setDetailNavMode("tree")}
+            >
+              構成ツリー
+            </Button>
+          </div>
+        )}
+        {showOutlinePane && <div ref={setDetailOutlineTarget} />}
         <DesignExplorer
+          hidden={showOutlinePane}
           title={kind === "api" ? "API構成" : "DB構成"}
           actions={
             <>
@@ -2170,7 +2219,9 @@ function DesignBrowser({
                 aria-label="設計の探索を閉じる"
                 onClick={() => {
                   setExplorerView(undefined);
-                  compactExplorerToggle.current?.focus({ preventScroll: true });
+                  compactExplorerToggle.current?.focus({
+                    preventScroll: true,
+                  });
                 }}
               >
                 <XIcon />
@@ -3025,6 +3076,7 @@ function DesignBrowser({
             projectId={projectId}
             id={detailId}
             workspaceActions={explorerActions}
+            outlinePane={detailOutlinePane}
             onGuard={setGuard}
           />
         ) : view === "output" ? (
@@ -3352,6 +3404,7 @@ function DesignBrowser({
                       projectId={projectId}
                       id={apiId}
                       workspaceActions={explorerActions}
+                      outlinePane={detailOutlinePane}
                       inline
                       onGuard={setGuard}
                     />

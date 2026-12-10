@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useLayoutEffect,
@@ -128,6 +129,7 @@ export function SpecificationPage({
   inline = false,
   onGuard,
   workspaceActions,
+  outlinePane,
 }: {
   projectId: number;
   id?: number;
@@ -136,6 +138,7 @@ export function SpecificationPage({
   inline?: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
   workspaceActions?: ReactNode;
+  outlinePane?: { target: HTMLElement | null; onSelect: () => void };
 }) {
   const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
   const query = useQuery({
@@ -233,6 +236,7 @@ export function SpecificationPage({
       inline={inline}
       onGuard={onGuard}
       workspaceActions={workspaceActions}
+      outlinePane={outlinePane}
       canEdit={canUpdateDocument(currentProjectRole) && !merged}
       canRegisterParts={canCreateDocument(currentProjectRole)}
       canDelete={canDeleteDocument(currentProjectRole)}
@@ -324,6 +328,7 @@ function DesignEditor({
   inline,
   onGuard,
   workspaceActions,
+  outlinePane,
 }: {
   projectId: number;
   row: SpecificationRead;
@@ -334,6 +339,7 @@ function DesignEditor({
   inline: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
   workspaceActions?: ReactNode;
+  outlinePane?: { target: HTMLElement | null; onSelect: () => void };
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -912,6 +918,29 @@ function DesignEditor({
       onReview={canEdit ? review : undefined}
     />
   );
+  const detailOutline = row.kind !== "screen" && (
+    <DesignDetailOutline
+      kind={row.kind === "api" ? "API" : "DB"}
+      sections={
+        row.kind === "database"
+          ? designTabs.database
+          : [
+              ["content", "基本情報"],
+              ["request", "リクエスト"],
+              ["responses", "レスポンス"],
+              ["processing", "処理仕様"],
+              ["security", "認証・認可"],
+              ["output", "OpenAPI"],
+              ["usage", "利用元・要件"],
+            ]
+      }
+      active={retainedSection}
+      onSelect={(value) => {
+        chooseTab(value);
+        outlinePane?.onSelect();
+      }}
+    />
+  );
   const editor = (
     <DesignDetailShell
       title={row.title}
@@ -985,25 +1014,27 @@ function DesignEditor({
       }
       navigation={
         <>
-          <Tabs
-            value={selectedTab}
-            onValueChange={chooseTab}
-            activationMode="manual"
-            className="min-w-0"
-          >
-            <TabsList
-              ref={tabList}
-              aria-label={`${kindLabels[row.kind]}の表示切替`}
-              variant="line"
-              className="max-w-full justify-start overflow-x-auto group-data-horizontal/tabs:h-auto [&>button]:h-8 [&>button]:flex-none"
+          {!outlinePane && (
+            <Tabs
+              value={selectedTab}
+              onValueChange={chooseTab}
+              activationMode="manual"
+              className="min-w-0"
             >
-              {tabs.map(([key, label]) => (
-                <TabsTrigger key={key} value={key}>
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+              <TabsList
+                ref={tabList}
+                aria-label={`${kindLabels[row.kind]}の表示切替`}
+                variant="line"
+                className="max-w-full justify-start overflow-x-auto group-data-horizontal/tabs:h-auto [&>button]:h-8 [&>button]:flex-none"
+              >
+                {tabs.map(([key, label]) => (
+                  <TabsTrigger key={key} value={key}>
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
           <SpecificationActions condensed>
             {row.kind !== "screen" && (
               <Button
@@ -1132,6 +1163,7 @@ function DesignEditor({
         </>
       }
     >
+      {outlinePane?.target && createPortal(detailOutline, outlinePane.target)}
       {successorId && (
         <p className="rounded-md border px-3 py-2 text-sm" role="status">
           この仮APIの利用元は
@@ -1227,25 +1259,13 @@ function DesignEditor({
           <div className={cn("min-w-0", supplementary && "hidden @5xl:block")}>
             {row.kind !== "screen" ? (
               <div className="@container">
-                <div className="grid min-w-0 items-start gap-3 @3xl:grid-cols-[9rem_minmax(0,1fr)]">
-                  <DesignDetailOutline
-                    kind={row.kind === "api" ? "API" : "DB"}
-                    sections={
-                      row.kind === "database"
-                        ? designTabs.database
-                        : [
-                            ["content", "基本情報"],
-                            ["request", "リクエスト"],
-                            ["responses", "レスポンス"],
-                            ["processing", "処理仕様"],
-                            ["security", "認証・認可"],
-                            ["output", "OpenAPI"],
-                            ["usage", "利用元・要件"],
-                          ]
-                    }
-                    active={retainedSection}
-                    onSelect={chooseTab}
-                  />
+                <div
+                  className={cn(
+                    "grid min-w-0 items-start gap-3",
+                    !outlinePane && "@3xl:grid-cols-[9rem_minmax(0,1fr)]",
+                  )}
+                >
+                  {!outlinePane && detailOutline}
                   <div className="min-w-0">
                     {tab === "usage" && row.kind === "api" ? (
                       <div className="space-y-3">
