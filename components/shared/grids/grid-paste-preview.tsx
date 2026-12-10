@@ -55,6 +55,7 @@ export function GridPastePreview({
       }}
     >
       <DialogContent
+        className={options ? "sm:max-w-xl" : undefined}
         onCloseAutoFocus={
           restoreFocus
             ? (event) => {

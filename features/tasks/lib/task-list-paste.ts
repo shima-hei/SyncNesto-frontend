@@ -147,13 +147,16 @@ export function planTaskListPaste({
       values: getTaskFormValues(task),
       progressProvided: false,
     };
+    const sameValue = group.values[field] === result.value;
     group.values[field] = result.value;
     group.progressProvided ||= column === "progress";
     groups.set(id, group);
     return [
       {
         ...item,
-        after: result.label ?? (input && result.value ? result.value : "解除"),
+        after: sameValue
+          ? "変更なし"
+          : (result.label ?? (input && result.value ? result.value : "解除")),
       },
     ];
   });
@@ -165,12 +168,14 @@ export function planTaskListPaste({
       Number(values.progressPercent) !== task.progress_percent;
     if (values.status === "done" && (writeStatus || writeProgress)) {
       if (writeStatus && !progressProvided) {
-        rows.push({
-          key: `${task.id}:progress-automatic`,
-          label: `${task.task_code} · 進捗率（完了時）`,
-          before: `${task.progress_percent}%`,
-          after: "100%",
-        });
+        if (values.progressPercent !== "100") {
+          rows.push({
+            key: `${task.id}:progress-automatic`,
+            label: `${task.task_code} · 進捗率（完了時）`,
+            before: `${task.progress_percent}%`,
+            after: "100%",
+          });
+        }
         values.progressPercent = "100";
       } else if (values.progressPercent !== "100") {
         problems.push(`${task.task_code} の完了には進捗率100%が必要です。`);

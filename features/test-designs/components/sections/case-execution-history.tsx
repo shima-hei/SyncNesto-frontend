@@ -540,7 +540,7 @@ function EvidenceFiles({
             disabled={!current || busy || hasUnknown}
             onClick={() => void uploadPending()}
           >
-            {busy ? "添付中…" : "まとめて添付"}
+            {busy && !hasUnknown ? "添付中…" : "まとめて添付"}
           </Button>
         </div>
       )}
