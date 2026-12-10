@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import {
@@ -508,6 +508,7 @@ function ReviewableRequirementText({
   onSelectRequirement,
   onSelectReviewAnchor,
 }: ReviewableRequirementTextProps) {
+  const selectingQuote = useRef(false);
   const baseAnchor: RequirementReviewTargetAnchor = {
     scope: "section_requirements_review",
     source_view: "requirement_document_requirements_tab",
@@ -542,6 +543,7 @@ function ReviewableRequirementText({
     ) {
       return;
     }
+    selectingQuote.current = true;
     const targetAnchor = await createRequirementReviewAnchor({
       base: baseAnchor,
       quote: normalizeReviewText(quote),
@@ -561,7 +563,14 @@ function ReviewableRequirementText({
       )}
       data-requirement-review-anchor-key={anchorKey}
       data-grid-native-selection={onSelectReviewAnchor ? "" : undefined}
+      onPointerDown={() => (selectingQuote.current = false)}
       onMouseUp={handleMouseUp}
+      onClickCapture={(event) => {
+        if (!selectingQuote.current || event.detail === 0) return;
+        selectingQuote.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
     >
       <div
         className={cn(
