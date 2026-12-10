@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { planGridPaste } from "@/lib/tables/grid-paste";
 import { cn } from "@/lib/utils";
 import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
 import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
@@ -36,6 +37,11 @@ type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
   [key: `data-${string}`]: string | number | undefined;
 };
 
+export type EntityListPaste<Column extends string> = {
+  cells: ReturnType<typeof planGridPaste<number, Column>>;
+  restoreFocus: () => void;
+};
+
 export function EntityListTable<
   Row extends { id: number },
   Column extends string,
@@ -51,6 +57,7 @@ export function EntityListTable<
   renderCell,
   getRowProps,
   clipboardValue,
+  onPaste,
   onNavigate,
   rowActions,
   emptyMessage,
@@ -66,6 +73,7 @@ export function EntityListTable<
   renderCell: (row: Row, column: Column) => ReactNode;
   getRowProps?: (row: Row) => EntityListRowProps;
   clipboardValue?: (row: Row, column: Column) => GridValue;
+  onPaste?: (paste: EntityListPaste<Column>) => void;
   onNavigate?: (row: Row) => void;
   rowActions?: (row: Row) => ReactNode;
   emptyMessage: string;
@@ -115,6 +123,27 @@ export function EntityListTable<
       const row = byId.get(String(id));
       return row && clipboardValue?.(row, column);
     },
+    onPasteCells:
+      onPaste &&
+      ((text, address, range) => {
+        try {
+          const planned = planGridPaste(
+            text,
+            rowIds,
+            grid.visible,
+            address,
+            range,
+            true,
+          );
+          onPaste({ cells: planned, restoreFocus: cells.restorePasteFocus });
+        } catch (error) {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "貼り付け内容を確認できませんでした。",
+          );
+        }
+      }),
   });
   const cellPosition = (id: Column): CSSProperties => ({
     left: offsets.get(id),
@@ -171,6 +200,7 @@ export function EntityListTable<
           ref={contentRef}
           className="min-w-0 rounded-md border [&_[data-grid-selected=true]]:bg-accent"
           onCopy={clipboardValue ? cells.viewport.onCopy : undefined}
+          onPaste={onPaste ? cells.viewport.onPaste : undefined}
         >
           <Table
             aria-label={label}
