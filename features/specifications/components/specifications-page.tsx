@@ -2013,6 +2013,10 @@ function DesignBrowser({
           dictionary: "データ辞書",
           output: "DDL",
         }[view] ?? "DB設計");
+  function closeCompactExplorer() {
+    setExplorerView(undefined);
+    compactExplorerToggle.current?.focus({ preventScroll: true });
+  }
   const inDesignDetail = !!(detailId || apiId);
   const hasDetailPane = inDesignDetail && hasExplorer && !graphAccessDenied;
   const showOutlinePane = hasDetailPane && detailNavMode === "outline";
@@ -2020,9 +2024,7 @@ function DesignBrowser({
     ? {
         target: detailOutlineTarget,
         onSelect: () => {
-          if (!compactExplorerOpen) return;
-          setExplorerView(undefined);
-          compactExplorerToggle.current?.focus({ preventScroll: true });
+          if (compactExplorerOpen) closeCompactExplorer();
         },
       }
     : undefined;
@@ -2154,8 +2156,7 @@ function DesignBrowser({
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !compactExplorerOpen) return;
           event.stopPropagation();
-          setExplorerView(undefined);
-          compactExplorerToggle.current?.focus({ preventScroll: true });
+          closeCompactExplorer();
         }}
       >
         {hasDetailPane && (
@@ -2182,6 +2183,18 @@ function DesignBrowser({
             >
               構成ツリー
             </Button>
+            {showOutlinePane && (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                className="ml-auto lg:hidden"
+                aria-label="設計の探索を閉じる"
+                onClick={closeCompactExplorer}
+              >
+                <XIcon />
+              </Button>
+            )}
           </div>
         )}
         {showOutlinePane && <div ref={setDetailOutlineTarget} />}
