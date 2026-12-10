@@ -13,17 +13,11 @@ import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 
 import Link from "next/link";
-import { Columns3Icon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { RequirementRead } from "@/lib/api/generated/model";
 import { requirementTestCoverageProjectsProjectIdRequirementTestCoverageGet as readCoverage } from "@/lib/api/generated/test-collaboration/test-collaboration";
 
@@ -73,11 +67,8 @@ export function RequirementsListSection({
   onSelectReviewAnchor,
 }: RequirementsListSectionProps) {
   const { sections } = useRequirementSections(projectId, documentId);
-  const [showType, setShowType] = useWorkbenchState("list-column-type", false);
-  const [showUpdatedAt, setShowUpdatedAt] = useWorkbenchState(
-    "list-column-updated",
-    false,
-  );
+  const [showType] = useWorkbenchState("list-column-type", false);
+  const [showUpdatedAt] = useWorkbenchState("list-column-updated", false);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [searchInput, setSearchInput] = useWorkbenchState(
@@ -184,28 +175,6 @@ export function RequirementsListSection({
           </h3>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="ghost">
-                <Columns3Icon data-icon="inline-start" />
-                表示項目
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuCheckboxItem
-                checked={showType}
-                onCheckedChange={setShowType}
-              >
-                種別
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={showUpdatedAt}
-                onCheckedChange={setShowUpdatedAt}
-              >
-                更新日時
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           {canCreate ? (
             <Button asChild size="sm">
               <Link href={createHref} onClick={onNavigateRequirement}>

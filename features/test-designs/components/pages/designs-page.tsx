@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
@@ -19,6 +20,8 @@ import { PageHeader } from "@/components/shared/layout/page-header";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import type {
   TestCaseRead,
@@ -76,6 +79,8 @@ export function DesignsPage({
     retry: false,
   });
   const [name, setName] = useState("");
+  const [search, setSearch] = useUrlFilterState("q", "");
+  const [searchInput, setSearchInput] = useListSearchInput(search);
   const [busy, setBusy] = useState(false);
   const [runPending, setRunPending] = useState(false);
   const [workspaceActive, setWorkspaceActive] = useState(false);
@@ -87,6 +92,15 @@ export function DesignsPage({
   const [drillDownRequest, setDrillDownRequest] = useState(0);
   const designHref = (design: TestDesignSummary) =>
     `/projects/joined/${projectId}/test-designs/${design.id}`;
+  const queryText = search.trim().toLocaleLowerCase();
+  const visibleDesigns =
+    !cases && queryText
+      ? query.data?.filter((design) =>
+          [design.name, design.description].some((value) =>
+            value?.toLocaleLowerCase().includes(queryText),
+          ),
+        )
+      : query.data;
   const selected = query.data?.find((d) => d.id === selectedId);
   function selectDesign(id: number | null) {
     setSelectedId(id);
@@ -160,6 +174,17 @@ export function DesignsPage({
             </Button>
           </FieldGroup>
         </form>
+      )}
+      {!cases && !!query.data?.length && (
+        <SearchFilterBar
+          searchValue={searchInput}
+          searchLabel="テスト設計書を検索"
+          searchPlaceholder="設計書名、説明"
+          searchMaxLength={200}
+          variant="compact"
+          onSearchValueChange={setSearchInput}
+          onSearch={() => setSearch(searchInput.trim().slice(0, 200))}
+        />
       )}
       {query.isPending && <LoadingState message="テスト設計書を読み込み中…" />}
       {query.error && (
@@ -280,9 +305,9 @@ export function DesignsPage({
           columns={designColumns}
           identifier="id"
           title="title"
-          rows={query.data}
+          rows={visibleDesigns ?? []}
           getHref={designHref}
-          emptyMessage="テスト設計書はまだありません。"
+          emptyMessage="条件に一致するテスト設計書がありません。"
           rowActions={
             permissions.delete
               ? (design) => (

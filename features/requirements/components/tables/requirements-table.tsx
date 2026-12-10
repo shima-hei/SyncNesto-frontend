@@ -10,8 +10,8 @@ import {
   MessageSquarePlusIcon,
 } from "lucide-react";
 
-import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -21,14 +21,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -60,6 +52,26 @@ import {
   normalizeReviewText,
   type RequirementReviewTargetAnchor,
 } from "../../lib/requirement-review-anchor";
+
+type Column =
+  | "code"
+  | "title"
+  | "type"
+  | "priority"
+  | "review"
+  | "owner"
+  | "coverage"
+  | "updated";
+const columns: GridColumns<Column> = {
+  code: { label: "ID", width: 108, required: true },
+  title: { label: "要件名", width: 260, required: true },
+  type: { label: "種別", width: 116 },
+  priority: { label: "優先度", width: 136 },
+  review: { label: "確認状況", width: 130 },
+  owner: { label: "担当者", width: 140 },
+  coverage: { label: "関連テスト", width: 104 },
+  updated: { label: "更新日時", width: 160 },
+};
 
 type RequirementsTableProps = {
   projectId: number;
@@ -113,256 +125,234 @@ export function RequirementsTable({
     return <TableListSkeleton widths={["w-20", "w-48", "w-20", "w-24"]} />;
   }
 
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-px">ID</TableHead>
-          <TableHead>要件名</TableHead>
-          {showType ? <TableHead>種別</TableHead> : null}
-          <TableHead>優先度</TableHead>
-          <TableHead scope="col">確認状況</TableHead>
-          <TableHead>担当者</TableHead>
-          <TableHead>関連テスト</TableHead>
-          {showUpdatedAt ? <TableHead>更新日時</TableHead> : null}
-          <TableHead className="w-px">
-            <span className="sr-only">操作</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {requirements.length ? (
-          requirements.map((requirement) => {
-            const state = states.get(requirement.id);
-            const href = withReturn(
-              `/projects/joined/${projectId}/requirements/${documentId}/items/${requirement.id}`,
-            );
-            const cells = (
-              <>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                  <ReviewableRequirementText
-                    documentId={documentId}
-                    requirement={requirement}
-                    field="requirement_code"
-                    label={`${requirement.requirement_code} 要件コード`}
-                    value={requirement.requirement_code}
-                    className="truncate text-xs text-muted-foreground"
-                    targetAnchors={targetAnchors}
-                    activeAnchorKey={activeAnchorKey}
-                    onSelectRequirement={onSelectRequirement}
-                    onSelectReviewAnchor={onSelectReviewAnchor}
-                  />
-                </TableCell>
-                <TableCell className="min-w-48 max-w-sm whitespace-normal">
-                  <ReviewableRequirementText
-                    documentId={documentId}
-                    requirement={requirement}
-                    field="title"
-                    label={`${requirement.requirement_code} タイトル`}
-                    value={requirement.title}
-                    targetAnchors={targetAnchors}
-                    activeAnchorKey={activeAnchorKey}
-                    onSelectRequirement={onSelectRequirement}
-                    onSelectReviewAnchor={onSelectReviewAnchor}
-                  >
-                    <Link
-                      href={href}
-                      className="block rounded-sm font-medium [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                      onClick={(event) => {
-                        if (window.getSelection()?.toString().trim()) {
-                          event.preventDefault();
-                          return;
-                        }
-                        onNavigateRequirement?.();
-                      }}
-                    >
-                      {requirement.title}
-                    </Link>
-                  </ReviewableRequirementText>
-                </TableCell>
-                {showType ? (
-                  <TableCell>
-                    <ReviewableRequirementText
-                      documentId={documentId}
-                      requirement={requirement}
-                      field="requirement_type"
-                      label={`${requirement.requirement_code} 種別`}
-                      value={getRequirementTypeLabel(
-                        requirement.requirement_type,
-                      )}
-                      targetAnchors={targetAnchors}
-                      activeAnchorKey={activeAnchorKey}
-                      onSelectRequirement={onSelectRequirement}
-                      onSelectReviewAnchor={onSelectReviewAnchor}
-                    >
-                      <RequirementTypeBadge
-                        type={requirement.requirement_type}
-                      />
-                    </ReviewableRequirementText>
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  {canUpdate ? (
-                    <ReviewableRequirementText
-                      documentId={documentId}
-                      requirement={requirement}
-                      field="priority"
-                      label={`${requirement.requirement_code} 優先度`}
-                      value={getRequirementPriorityLabel(requirement.priority)}
-                      showTargetAction
-                      targetAnchors={targetAnchors}
-                      activeAnchorKey={activeAnchorKey}
-                      onSelectRequirement={onSelectRequirement}
-                      onSelectReviewAnchor={onSelectReviewAnchor}
-                    >
-                      <RequirementInlineSelect
-                        value={requirement.priority ?? ""}
-                        ariaLabel={`${requirement.requirement_code} 優先度`}
-                        disabled={isPending}
-                        options={REQUIREMENT_PRIORITY_OPTIONS}
-                        onValueChange={(priority) =>
-                          updateRequirementListItem(requirement, { priority })
-                        }
-                      />
-                    </ReviewableRequirementText>
-                  ) : (
-                    <ReviewableRequirementText
-                      documentId={documentId}
-                      requirement={requirement}
-                      field="priority"
-                      label={`${requirement.requirement_code} 優先度`}
-                      value={getRequirementPriorityLabel(requirement.priority)}
-                      targetAnchors={targetAnchors}
-                      activeAnchorKey={activeAnchorKey}
-                      onSelectRequirement={onSelectRequirement}
-                      onSelectReviewAnchor={onSelectReviewAnchor}
-                    >
-                      <RequirementPriorityBadge
-                        priority={requirement.priority}
-                      />
-                    </ReviewableRequirementText>
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {state ? (
-                    <RequirementItemReviewBadge
-                      review={state.review}
-                      pending={Boolean(state.review_request_id)}
-                    />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {workflow.isError
-                        ? "取得できません"
-                        : workflow.isFetching
-                          ? "確認中…"
-                          : "―"}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <UserDisplay
-                    name={requirement.owner?.name}
-                    src={requirement.owner?.avatar_url}
-                    emptyLabel={
-                      requirement.owner_id ? "担当者情報なし" : "未割り当て"
-                    }
-                  />
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                  {coverageState === "loading"
-                    ? "確認中…"
-                    : coverageState === "error"
-                      ? "取得できません"
-                      : `${coverageByRequirement[requirement.id] ?? 0}件`}
-                </TableCell>
-                {showUpdatedAt ? (
-                  <TableCell>
-                    {formatDateTime(requirement.updated_at)}
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  {canUpdate || onSelectRequirement ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`${requirement.requirement_code} の操作`}
-                        >
-                          <EllipsisIcon aria-hidden />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {onSelectRequirement ? (
-                          <DropdownMenuItem
-                            onSelect={() => onSelectRequirement(requirement)}
-                          >
-                            <MessageSquareIcon aria-hidden /> 関連情報を表示
-                          </DropdownMenuItem>
-                        ) : null}
-                        {canUpdate ? (
-                          <DropdownMenuItem asChild>
-                            <Link
-                              href={withReturn(
-                                `/projects/joined/${projectId}/requirements/${documentId}/items/${requirement.id}/edit`,
-                              )}
-                              onClick={onNavigateRequirement}
-                            >
-                              <EditIcon aria-hidden /> 編集
-                            </Link>
-                          </DropdownMenuItem>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : null}
-                </TableCell>
-              </>
-            );
+  const hrefFor = (requirement: RequirementRead) =>
+    withReturn(
+      `/projects/joined/${projectId}/requirements/${documentId}/items/${requirement.id}`,
+    );
 
+  return (
+    <EntityListTable<RequirementRead, Column>
+      label="要件一覧"
+      projectId={projectId}
+      preference={`requirements:${documentId}`}
+      columns={{
+        ...columns,
+        type: { ...columns.type, defaultVisible: showType },
+        updated: { ...columns.updated, defaultVisible: showUpdatedAt },
+      }}
+      identifier="code"
+      title="title"
+      rows={requirements}
+      getHref={hrefFor}
+      emptyMessage="条件に一致する要件がありません。"
+      onNavigate={onNavigateRequirement}
+      getRowProps={(requirement) => ({
+        "data-workbench-requirement-id": requirement.id,
+        "data-state":
+          selectedRequirementId === requirement.id ? "selected" : undefined,
+        tabIndex: 0,
+        onClick: (event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a,button,input,textarea,[role=menuitem]")
+          )
+            return;
+          onNavigateRequirement?.();
+        },
+        onKeyDown: (event) => {
+          if (
+            event.target === event.currentTarget &&
+            (event.key === "Enter" || event.key === " ")
+          )
+            onNavigateRequirement?.();
+        },
+      })}
+      rowActions={
+        canUpdate || onSelectRequirement
+          ? (requirement) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${requirement.requirement_code} の操作`}
+                  >
+                    <EllipsisIcon aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {onSelectRequirement ? (
+                    <DropdownMenuItem
+                      onSelect={() => onSelectRequirement(requirement)}
+                    >
+                      <MessageSquareIcon aria-hidden /> 関連情報を表示
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canUpdate ? (
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={withReturn(
+                          `/projects/joined/${projectId}/requirements/${documentId}/items/${requirement.id}/edit`,
+                        )}
+                        onClick={onNavigateRequirement}
+                      >
+                        <EditIcon aria-hidden /> 編集
+                      </Link>
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )
+          : undefined
+      }
+      renderCell={(requirement, column) => {
+        switch (column) {
+          case "code":
             return (
-              <ClickableTableRow
-                key={requirement.id}
-                data-workbench-requirement-id={requirement.id}
-                data-state={
-                  selectedRequirementId === requirement.id
-                    ? "selected"
-                    : undefined
-                }
-                href={href}
-                onClick={(event) => {
-                  if (
-                    event.target instanceof Element &&
-                    event.target.closest(
-                      "a,button,input,textarea,[role=menuitem]",
-                    )
-                  )
-                    return;
-                  if (window.getSelection()?.toString().trim()) {
-                    event.preventDefault();
-                    return;
-                  }
-                  onNavigateRequirement?.();
-                }}
-                onKeyDown={(event) => {
-                  if (
-                    event.target === event.currentTarget &&
-                    (event.key === "Enter" || event.key === " ")
-                  )
-                    onNavigateRequirement?.();
-                }}
-              >
-                {cells}
-              </ClickableTableRow>
+              <ReviewableRequirementText
+                documentId={documentId}
+                requirement={requirement}
+                field="requirement_code"
+                label={`${requirement.requirement_code} 要件コード`}
+                value={requirement.requirement_code}
+                className="truncate text-xs text-muted-foreground"
+                targetAnchors={targetAnchors}
+                activeAnchorKey={activeAnchorKey}
+                onSelectRequirement={onSelectRequirement}
+                onSelectReviewAnchor={onSelectReviewAnchor}
+              />
             );
-          })
-        ) : (
-          <TableEmptyRow
-            colSpan={7 + Number(showType) + Number(showUpdatedAt)}
-            message="条件に一致する要件がありません。"
-          />
-        )}
-      </TableBody>
-    </Table>
+          case "title":
+            return (
+              <div className="whitespace-normal">
+                <ReviewableRequirementText
+                  documentId={documentId}
+                  requirement={requirement}
+                  field="title"
+                  label={`${requirement.requirement_code} タイトル`}
+                  value={requirement.title}
+                  targetAnchors={targetAnchors}
+                  activeAnchorKey={activeAnchorKey}
+                  onSelectRequirement={onSelectRequirement}
+                  onSelectReviewAnchor={onSelectReviewAnchor}
+                >
+                  <Link
+                    href={hrefFor(requirement)}
+                    className="block rounded-sm font-medium [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    onClick={(event) => {
+                      if (window.getSelection()?.toString().trim()) {
+                        event.preventDefault();
+                        return;
+                      }
+                      onNavigateRequirement?.();
+                    }}
+                  >
+                    {requirement.title}
+                  </Link>
+                </ReviewableRequirementText>
+              </div>
+            );
+          case "type":
+            return (
+              <ReviewableRequirementText
+                documentId={documentId}
+                requirement={requirement}
+                field="requirement_type"
+                label={`${requirement.requirement_code} 種別`}
+                value={getRequirementTypeLabel(requirement.requirement_type)}
+                targetAnchors={targetAnchors}
+                activeAnchorKey={activeAnchorKey}
+                onSelectRequirement={onSelectRequirement}
+                onSelectReviewAnchor={onSelectReviewAnchor}
+              >
+                <RequirementTypeBadge type={requirement.requirement_type} />
+              </ReviewableRequirementText>
+            );
+          case "priority":
+            return canUpdate ? (
+              <ReviewableRequirementText
+                documentId={documentId}
+                requirement={requirement}
+                field="priority"
+                label={`${requirement.requirement_code} 優先度`}
+                value={getRequirementPriorityLabel(requirement.priority)}
+                showTargetAction
+                targetAnchors={targetAnchors}
+                activeAnchorKey={activeAnchorKey}
+                onSelectRequirement={onSelectRequirement}
+                onSelectReviewAnchor={onSelectReviewAnchor}
+              >
+                <RequirementInlineSelect
+                  value={requirement.priority ?? ""}
+                  ariaLabel={`${requirement.requirement_code} 優先度`}
+                  disabled={isPending}
+                  options={REQUIREMENT_PRIORITY_OPTIONS}
+                  onValueChange={(priority) =>
+                    updateRequirementListItem(requirement, { priority })
+                  }
+                />
+              </ReviewableRequirementText>
+            ) : (
+              <ReviewableRequirementText
+                documentId={documentId}
+                requirement={requirement}
+                field="priority"
+                label={`${requirement.requirement_code} 優先度`}
+                value={getRequirementPriorityLabel(requirement.priority)}
+                targetAnchors={targetAnchors}
+                activeAnchorKey={activeAnchorKey}
+                onSelectRequirement={onSelectRequirement}
+                onSelectReviewAnchor={onSelectReviewAnchor}
+              >
+                <RequirementPriorityBadge priority={requirement.priority} />
+              </ReviewableRequirementText>
+            );
+          case "review": {
+            const state = states.get(requirement.id);
+            return state ? (
+              <RequirementItemReviewBadge
+                review={state.review}
+                pending={Boolean(state.review_request_id)}
+              />
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {workflow.isError
+                  ? "取得できません"
+                  : workflow.isFetching
+                    ? "確認中…"
+                    : "―"}
+              </span>
+            );
+          }
+          case "owner":
+            return (
+              <UserDisplay
+                name={requirement.owner?.name}
+                src={requirement.owner?.avatar_url}
+                emptyLabel={
+                  requirement.owner_id ? "担当者情報なし" : "未割り当て"
+                }
+              />
+            );
+          case "coverage":
+            return (
+              <span className="text-muted-foreground">
+                {coverageState === "loading"
+                  ? "確認中…"
+                  : coverageState === "error"
+                    ? "取得できません"
+                    : `${coverageByRequirement[requirement.id] ?? 0}件`}
+              </span>
+            );
+          case "updated":
+            return (
+              <span className="tabular-nums">
+                {formatDateTime(requirement.updated_at)}
+              </span>
+            );
+        }
+      }}
+    />
   );
 }
 

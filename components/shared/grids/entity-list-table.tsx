@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import Link from "next/link";
@@ -29,6 +30,10 @@ import { GridToolbar } from "./grid-toolbar";
 import { OrderedGridColumnSettings } from "./ordered-grid-column-settings";
 import { useGridColumnDrag } from "./use-grid-column-drag";
 
+type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
+  [key: `data-${string}`]: string | number | undefined;
+};
+
 export function EntityListTable<
   Row extends { id: number },
   Column extends string,
@@ -42,6 +47,8 @@ export function EntityListTable<
   rows,
   getHref,
   renderCell,
+  getRowProps,
+  onNavigate,
   rowActions,
   emptyMessage,
 }: {
@@ -54,6 +61,8 @@ export function EntityListTable<
   rows: readonly Row[];
   getHref: (row: Row) => string;
   renderCell: (row: Row, column: Column) => ReactNode;
+  getRowProps?: (row: Row) => EntityListRowProps;
+  onNavigate?: (row: Row) => void;
   rowActions?: (row: Row) => ReactNode;
   emptyMessage: string;
 }) {
@@ -115,7 +124,9 @@ export function EntityListTable<
         }}
         actions={(row) => (
           <GridContextMenuItem asChild>
-            <Link href={getHref(row)}>詳細を開く</Link>
+            <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
+              詳細を開く
+            </Link>
           </GridContextMenuItem>
         )}
       >
@@ -168,37 +179,42 @@ export function EntityListTable<
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
-                <ClickableTableRow
-                  key={row.id}
-                  data-entity-list-id={row.id}
-                  data-grid-row={row.id}
-                  tabIndex={-1}
-                  href={getHref(row)}
-                  hasDetailLink
-                  className="group"
-                  onClick={(event) => {
-                    if (window.getSelection()?.toString())
-                      event.preventDefault();
-                  }}
-                >
-                  {grid.visible.map((id) => (
-                    <TableCell
-                      key={id}
-                      style={cellPosition(id)}
-                      className={cn(
-                        "overflow-hidden px-2 py-1 align-middle",
-                        standard ? "h-11 text-sm" : "h-8 text-xs",
-                        offsets.has(id) &&
-                          "sticky z-10 bg-background group-hover:bg-muted/95",
-                      )}
-                    >
-                      {renderCell(row, id)}
-                    </TableCell>
-                  ))}
-                  {rowActions && <TableCell>{rowActions(row)}</TableCell>}
-                </ClickableTableRow>
-              ))}
+              {rows.map((row) => {
+                const props = getRowProps?.(row);
+                return (
+                  <ClickableTableRow
+                    {...props}
+                    key={row.id}
+                    data-entity-list-id={row.id}
+                    data-grid-row={row.id}
+                    tabIndex={props?.tabIndex ?? -1}
+                    href={getHref(row)}
+                    hasDetailLink={props?.tabIndex !== 0}
+                    className={cn("group", props?.className)}
+                    onClick={(event) => {
+                      if (window.getSelection()?.toString())
+                        event.preventDefault();
+                      if (!event.defaultPrevented) props?.onClick?.(event);
+                    }}
+                  >
+                    {grid.visible.map((id) => (
+                      <TableCell
+                        key={id}
+                        style={cellPosition(id)}
+                        className={cn(
+                          "overflow-hidden px-2 py-1 align-middle",
+                          standard ? "h-11 text-sm" : "h-8 text-xs",
+                          offsets.has(id) &&
+                            "sticky z-10 bg-background group-hover:bg-muted/95 group-data-[state=selected]:bg-muted",
+                        )}
+                      >
+                        {renderCell(row, id)}
+                      </TableCell>
+                    ))}
+                    {rowActions && <TableCell>{rowActions(row)}</TableCell>}
+                  </ClickableTableRow>
+                );
+              })}
               {!rows.length && (
                 <TableEmptyRow
                   colSpan={grid.visible.length + Number(Boolean(rowActions))}
