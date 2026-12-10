@@ -742,6 +742,8 @@ export function DesignCanvas({
         return (
           <g
             key={edgeKey(edge)}
+            data-db-edge-id={edge.id}
+            data-source-id={edge.source_id}
             className={cn(
               active && "text-primary",
               !active && selected.size > 0 && !related && "opacity-20",
@@ -749,7 +751,6 @@ export function DesignCanvas({
           >
             <title>{edge.name}</title>
             <path
-              data-db-edge-id={edge.id}
               d={path}
               fill="none"
               stroke="currentColor"
@@ -762,8 +763,17 @@ export function DesignCanvas({
               fill="none"
               stroke="transparent"
               strokeWidth={10}
-              className="pointer-events-auto cursor-pointer"
+              role="button"
+              aria-label={`接続 ${edge.name || edge.id}`}
+              tabIndex={related || active ? 0 : -1}
+              className="pointer-events-auto cursor-pointer focus-visible:stroke-primary/50 focus-visible:outline-none"
               onClick={(event) => {
+                event.stopPropagation();
+                onEdge(edge);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
                 event.stopPropagation();
                 onEdge(edge);
               }}
