@@ -11,16 +11,22 @@ export function planGridPaste<Row, Column>(
   columns: readonly Column[],
   current: GridAddress<Row, Column>,
   range?: GridRange<Row, Column>,
+  preserveBlankRows = false,
 ) {
   const selected = getGridRectangle(rows, columns, range);
   const row = rows.indexOf(current.id);
   const column = columns.indexOf(current.column);
   if (row < 0 || column < 0)
     throw new Error("表示中のセルを選択してください。");
-  const matrix = parseDelimitedText(text, "\t", {
-    rows: 100,
-    bytes: 1024 * 1024,
-  }).map((row) => row.values);
+  const matrix = parseDelimitedText(
+    text,
+    "\t",
+    {
+      rows: 100,
+      bytes: 1024 * 1024,
+    },
+    !preserveBlankRows,
+  ).map((row) => row.values);
   if (!matrix.length) throw new Error("貼り付ける表が空です。");
   if (matrix.some((entry) => entry.length !== matrix[0].length))
     throw new Error("列数が揃った範囲を貼り付けてください。");

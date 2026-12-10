@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type ClipboardEvent, type MouseEvent } from "react";
+import {
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from "react";
 import {
   getAdjacentGridCell,
   getGridRectangle,
@@ -21,6 +27,7 @@ export function useTableGrid<
   value,
   onSelectCells,
   onPasteCells,
+  regionRef,
   scope,
 }: {
   rows: readonly Row[];
@@ -32,10 +39,12 @@ export function useTableGrid<
     address: GridAddress<Row, Column>,
     range?: GridRange<Row, Column>,
   ) => void;
+  regionRef?: RefObject<HTMLDivElement | null>;
   scope: string;
 }) {
   type Address = GridAddress<Row, Column>;
-  const region = useRef<HTMLDivElement>(null);
+  const localRegion = useRef<HTMLDivElement>(null);
+  const region = regionRef ?? localRegion;
   const pasteOrigin = useRef<Address>(undefined);
   const [state, setState] = useState<{
     scope: string;
@@ -116,8 +125,9 @@ export function useTableGrid<
       "data-grid-row": id,
       "data-grid-column": column,
       "data-grid-selected": selected ? "true" : undefined,
+      "aria-selected": selected || undefined,
       tabIndex: active?.id === id && active.column === column ? 0 : -1,
-      onFocus: (event: React.FocusEvent<HTMLTableCellElement>) => {
+      onFocus: (event: React.FocusEvent<HTMLElement>) => {
         if (
           event.target !== event.currentTarget ||
           (active?.id === id && active.column === column)
@@ -125,7 +135,7 @@ export function useTableGrid<
           return;
         setState({ scope, active: { id, column }, range });
       },
-      onKeyDown: (event: React.KeyboardEvent<HTMLTableCellElement>) => {
+      onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
         if (
           event.target !== event.currentTarget ||
           event.defaultPrevented ||
