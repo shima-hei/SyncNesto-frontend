@@ -1545,6 +1545,15 @@ export function TasksGanttSection({
               <DropdownMenuContent
                 align="end"
                 className="w-60 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+                onCloseAutoFocus={(event) => {
+                  if (
+                    createTrigger.current?.getClientRects().length ||
+                    document.activeElement !== document.body
+                  )
+                    return;
+                  event.preventDefault();
+                  chartRef.current?.focus({ preventScroll: true });
+                }}
               >
                 <DropdownMenuItem asChild>
                   <Link
