@@ -90,6 +90,10 @@ import type {
 import { DesignListGrid } from "./design-list-grid";
 import { DesignQuickAddRow } from "./design-quick-add-row";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import {
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
 import { DesignWorkspaceHeader } from "./design-workspace-shell";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
 import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
@@ -281,6 +285,10 @@ export function ScreenListTable({
   const cache = useQueryClient();
   const { user } = useAuth();
   const params = useSearchParams();
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    "design-screen-list",
+  );
   const [preferredSort, setSort] = useScreenViewPreference<Sort>(
     projectId,
     "list-sort",
@@ -1632,6 +1640,7 @@ export function ScreenListTable({
               changeFilter(() => changeSettings(next))
             }
           />
+          <GridDensityButton standard={standardDensity} onChange={setDensity} />
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -2204,7 +2213,11 @@ export function ScreenListTable({
                     </tr>
                   )}
                   {entries.map((row) => (
-                    <tr key={row.id} data-screen-row={row.id} className="h-11">
+                    <tr
+                      key={row.id}
+                      data-screen-row={row.id}
+                      className={standardDensity ? "h-11" : "h-8"}
+                    >
                       <td
                         className={cn(
                           "sticky left-0 z-[2] border-b bg-background text-center",

@@ -159,6 +159,10 @@ import {
 } from "./workspace/design-workspace-shell";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import {
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
+import {
   GridFilterChip,
   GridFilterPanel,
 } from "@/components/shared/grids/grid-filter-panel";
@@ -392,6 +396,10 @@ function DesignBrowser({
   const cache = useQueryClient();
   const { user } = useAuth();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const [standardListDensity, setListDensity] = useGridDensity(
+    projectId,
+    `design-${kind}-list`,
+  );
   const canCreate = canCreateDocument(currentProjectRole);
   const canEdit = canUpdateDocument(currentProjectRole);
   const browserParams = useSearchParams();
@@ -3287,6 +3295,10 @@ function DesignBrowser({
                     ) : (
                       <OrderedGridColumnSettings {...dbListLayout} />
                     )}
+                    <GridDensityButton
+                      standard={standardListDensity}
+                      onChange={setListDensity}
+                    />
                     <TableCopyButton
                       count={listIds.length}
                       getRows={() => listCopyRows(listIds)}
@@ -3621,6 +3633,9 @@ function DesignBrowser({
                       )}
                     >
                       <DesignResults
+                        standardDensity={
+                          view === "list" ? standardListDensity : undefined
+                        }
                         footer={
                           canCreate &&
                           view === "list" && (

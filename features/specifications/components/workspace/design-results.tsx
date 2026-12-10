@@ -33,6 +33,7 @@ export function DesignResults({
   onMoveColumn,
   pinSelectionAndId = false,
   pinTitle = false,
+  standardDensity = true,
   copy,
   viewport,
   footer,
@@ -53,6 +54,7 @@ export function DesignResults({
   onMoveColumn?: (from: number, to: number) => void;
   pinSelectionAndId?: boolean;
   pinTitle?: boolean;
+  standardDensity?: boolean;
   copy?: ComponentProps<typeof TableCopyButton>;
   viewport?: ComponentProps<"div">;
   footer?: ReactNode;
@@ -145,7 +147,14 @@ export function DesignResults({
             })}
           </tr>
         </thead>
-        <tbody className="[&_tr:hover]:bg-muted/40 [&>tr>td]:h-11 [&>tr>td]:border-b [&>tr>td]:px-2 [&>tr>td]:py-1">
+        <tbody
+          className={cn(
+            "[&_tr:hover]:bg-muted/40 [&>tr>td]:border-b [&>tr>td]:px-2",
+            standardDensity
+              ? "[&>tr>td]:h-11 [&>tr>td]:py-1"
+              : "[&>tr>td]:h-8 [&>tr>td]:py-0.5",
+          )}
+        >
           {children}
         </tbody>
         {footer}
