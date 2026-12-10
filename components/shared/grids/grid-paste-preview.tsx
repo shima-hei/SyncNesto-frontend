@@ -32,6 +32,7 @@ export function GridPastePreview({
   restoreFocus,
   feedback,
   options,
+  partialSave,
   approveDisabled,
 }: {
   title?: string;
@@ -45,6 +46,11 @@ export function GridPastePreview({
   restoreFocus?: () => void;
   feedback?: ReactNode;
   options?: ReactNode;
+  partialSave?: {
+    unit: string;
+    accepted: boolean;
+    onChange: (accepted: boolean) => void;
+  };
   approveDisabled?: boolean;
 }) {
   return (
@@ -55,7 +61,7 @@ export function GridPastePreview({
       }}
     >
       <DialogContent
-        className={options ? "sm:max-w-xl" : undefined}
+        className={options || partialSave ? "sm:max-w-xl" : undefined}
         onCloseAutoFocus={
           restoreFocus
             ? (event) => {
@@ -72,6 +78,18 @@ export function GridPastePreview({
           </DialogDescription>
         </DialogHeader>
         {options}
+        {partialSave && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              className="mt-1 size-4 shrink-0 accent-primary"
+              type="checkbox"
+              checked={partialSave.accepted}
+              disabled={pending || approveDisabled}
+              onChange={(event) => partialSave.onChange(event.target.checked)}
+            />
+            {partialSave.unit}ごとに保存し、失敗時はそれまでの保存を保持する
+          </label>
+        )}
         <div
           className="max-h-[48dvh] overflow-auto"
           tabIndex={0}
@@ -122,7 +140,12 @@ export function GridPastePreview({
           </Button>
           <Button
             type="button"
-            disabled={!rows?.length || pending || approveDisabled}
+            disabled={
+              !rows?.length ||
+              pending ||
+              approveDisabled ||
+              (partialSave && !partialSave.accepted)
+            }
             onClick={onApply}
           >
             {applyLabel}

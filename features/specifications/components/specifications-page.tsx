@@ -3490,26 +3490,14 @@ function DesignBrowser({
                       onClose={paste.close}
                       restoreFocus={listGrid.restorePasteFocus}
                       onApply={() => void paste.apply()}
-                      approveDisabled={Boolean(
-                        paste.rows &&
-                        paste.rows.length > 1 &&
-                        !paste.allowPartial,
-                      )}
-                      options={
-                        paste.rows && paste.rows.length > 1 ? (
-                          <label className="flex items-start gap-2 text-sm">
-                            <input
-                              className="mt-1 size-4 shrink-0 accent-primary"
-                              type="checkbox"
-                              checked={paste.allowPartial}
-                              disabled={paste.pending}
-                              onChange={(event) =>
-                                paste.setAllowPartial(event.target.checked)
-                              }
-                            />
-                            行ごとに保存し、失敗時はそれまでの保存を保持する
-                          </label>
-                        ) : undefined
+                      partialSave={
+                        paste.rows && paste.rows.length > 1
+                          ? {
+                              unit: "行",
+                              accepted: paste.allowPartial,
+                              onChange: paste.setAllowPartial,
+                            }
+                          : undefined
                       }
                     />
                     {paste.status && (

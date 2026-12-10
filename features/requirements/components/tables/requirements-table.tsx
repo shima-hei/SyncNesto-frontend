@@ -444,27 +444,15 @@ export function RequirementsTable({
         onClose={paste.close}
         restoreFocus={paste.restoreFocus}
         onApply={() => void paste.apply()}
-        approveDisabled={Boolean(
-          paste.preview?.rows.some(({ error }) => error) ||
-          (paste.preview &&
-            paste.preview.changes.length > 1 &&
-            !paste.allowPartial),
-        )}
-        options={
-          paste.preview && paste.preview.changes.length > 1 ? (
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                className="mt-1 size-4 shrink-0 accent-primary"
-                type="checkbox"
-                checked={paste.allowPartial}
-                disabled={paste.pending}
-                onChange={(event) =>
-                  paste.setAllowPartial(event.target.checked)
-                }
-              />
-              要件ごとに保存し、失敗時はそれまでの保存を保持する
-            </label>
-          ) : undefined
+        approveDisabled={paste.preview?.rows.some(({ error }) => error)}
+        partialSave={
+          paste.preview && paste.preview.changes.length > 1
+            ? {
+                unit: "要件",
+                accepted: paste.allowPartial,
+                onChange: paste.setAllowPartial,
+              }
+            : undefined
         }
       />
       {paste.status && (

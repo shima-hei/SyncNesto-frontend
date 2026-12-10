@@ -253,8 +253,16 @@ export function TaskTreeTable({
         onApply={() => void paste.apply()}
         approveDisabled={
           !paste.preview?.changes.length ||
-          Boolean(paste.preview.problems.length) ||
-          (paste.preview.changes.length > 1 && !paste.allowPartial)
+          Boolean(paste.preview.problems.length)
+        }
+        partialSave={
+          paste.preview && paste.preview.changes.length > 1
+            ? {
+                unit: "タスク",
+                accepted: paste.allowPartial,
+                onChange: paste.setAllowPartial,
+              }
+            : undefined
         }
         options={
           paste.preview && (
@@ -275,20 +283,6 @@ export function TaskTreeTable({
                   <option value="clear">解除する</option>
                 </select>
               </label>
-              {paste.preview.changes.length > 1 && (
-                <label className="flex items-start gap-2">
-                  <input
-                    className="mt-1 size-4 shrink-0 accent-primary"
-                    type="checkbox"
-                    checked={paste.allowPartial}
-                    disabled={paste.pending}
-                    onChange={(event) =>
-                      paste.setAllowPartial(event.target.checked)
-                    }
-                  />
-                  タスクごとに保存し、失敗時はそれまでの保存を保持する
-                </label>
-              )}
               {paste.preview.problems.length > 0 && (
                 <p role="status" className="text-(--status-danger-fg)">
                   {paste.preview.problems.length}件の入力を確認してください。
