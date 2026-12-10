@@ -108,7 +108,7 @@ export function DesignResults({
             ))}
           </colgroup>
         )}
-        <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
+        <thead className="sticky top-0 z-10 bg-muted text-xs text-foreground">
           <tr>
             {headers.map((header, index) => {
               const handle = resize?.(index);
