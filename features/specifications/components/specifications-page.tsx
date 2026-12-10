@@ -3484,12 +3484,33 @@ function DesignBrowser({
                 ) : (
                   <>
                     <GridPastePreview
-                      description="選択したAPI名・論理名を更新します。"
+                      description="選択範囲の名称を更新します。空欄は変更しません。"
                       rows={paste.rows}
                       pending={paste.pending}
                       onClose={paste.close}
                       restoreFocus={listGrid.restorePasteFocus}
                       onApply={() => void paste.apply()}
+                      approveDisabled={Boolean(
+                        paste.rows &&
+                        paste.rows.length > 1 &&
+                        !paste.allowPartial,
+                      )}
+                      options={
+                        paste.rows && paste.rows.length > 1 ? (
+                          <label className="flex items-start gap-2 text-sm">
+                            <input
+                              className="mt-1 size-4 shrink-0 accent-primary"
+                              type="checkbox"
+                              checked={paste.allowPartial}
+                              disabled={paste.pending}
+                              onChange={(event) =>
+                                paste.setAllowPartial(event.target.checked)
+                              }
+                            />
+                            行ごとに保存し、失敗時はそれまでの保存を保持する
+                          </label>
+                        ) : undefined
+                      }
                     />
                     {paste.status && (
                       <p role="status" className="text-sm wrap-anywhere">
@@ -3889,6 +3910,12 @@ function DesignBrowser({
                                     <QuickTitle
                                       projectId={projectId}
                                       node={node}
+                                      pasteEdit={
+                                        paste.single?.id === node.id
+                                          ? paste.single
+                                          : undefined
+                                      }
+                                      onPasteClose={paste.closeSingle}
                                       onSave={reflectSavedTitle}
                                       onTab={(backward) =>
                                         listGrid.moveFocusByTab(
@@ -3973,6 +4000,12 @@ function DesignBrowser({
                                   <QuickTitle
                                     projectId={projectId}
                                     node={node}
+                                    pasteEdit={
+                                      paste.single?.id === node.id
+                                        ? paste.single
+                                        : undefined
+                                    }
+                                    onPasteClose={paste.closeSingle}
                                     onSave={reflectSavedTitle}
                                     onTab={(backward) =>
                                       listGrid.moveFocusByTab(
@@ -4304,16 +4337,23 @@ async function saveDesignTitle(
 function QuickTitle({
   projectId,
   node,
+  pasteEdit,
+  onPasteClose,
   onSave,
   onTab,
 }: {
   projectId: number;
   node: DesignNode;
+  pasteEdit?: { after: string; version: number };
+  onPasteClose: () => void;
   onSave: (row: SpecificationRead) => Promise<void>;
   onTab: (backward: boolean) => void;
 }) {
-  const [value, setValue] = useState(node.title);
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<{ value: string; version: number }>();
+  const edit =
+    draft ??
+    (pasteEdit && { value: pasteEdit.after, version: pasteEdit.version });
+  const value = edit?.value ?? node.title;
   const [checkedTitle, setCheckedTitle] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
   const inFlight = useRef(false);
@@ -4325,12 +4365,14 @@ function QuickTitle({
   }, [showSuccess]);
   const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
   const close = (focus?: () => void) => {
-    setEditing(false);
+    setDraft(undefined);
+    if (pasteEdit) onPasteClose();
     setCheckedTitle(undefined);
     if (focus) requestAnimationFrame(focus);
   };
   const save = useMutation({
     mutationFn: async (returnFocus?: () => void) => {
+      if (!edit) throw new Error("編集中の名称を取得できませんでした。");
       if (document.visibilityState === "visible") {
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -4340,7 +4382,7 @@ function QuickTitle({
         projectId,
         node.id,
         value.trim(),
-        node.version,
+        edit.version,
       );
       return { returnFocus, saved };
     },
@@ -4369,11 +4411,12 @@ function QuickTitle({
         close(focusTrigger);
       } else {
         setCheckedTitle(latest.title);
+        setDraft({ value, version: latest.version });
       }
       save.reset();
     },
   });
-  if (!editing) {
+  if (!edit) {
     return (
       <div className="relative min-w-0">
         <Button
@@ -4386,8 +4429,7 @@ function QuickTitle({
           aria-label={`${node.title}の名前を編集`}
           onClick={() => {
             save.reset();
-            setValue(node.title);
-            setEditing(true);
+            setDraft({ value: node.title, version: node.version });
           }}
         >
           <PencilIcon className="size-3.5 text-muted-foreground" aria-hidden />
@@ -4402,7 +4444,7 @@ function QuickTitle({
   }
   return (
     <form
-      className="relative py-1"
+      className={cn("relative py-1", pasteEdit && "w-52 max-w-full")}
       onSubmit={(event) => {
         event.preventDefault();
         if (save.isPending || check.isPending) return;
@@ -4418,7 +4460,9 @@ function QuickTitle({
         readOnly={save.isPending || check.isPending}
         aria-label={`${node.title}の名前`}
         maxLength={200}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) =>
+          setDraft({ value: event.target.value, version: edit.version })
+        }
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) {
             if (event.key === "Enter" || event.key === "Tab")
@@ -4453,6 +4497,7 @@ function QuickTitle({
           }
         }}
         onBlur={() => {
+          if (pasteEdit) return;
           if (
             value.trim() &&
             value.trim() !== node.title &&
@@ -4471,6 +4516,31 @@ function QuickTitle({
           }
         }}
       />
+      {pasteEdit && (
+        <div className="mt-1 flex flex-wrap gap-1">
+          <Button
+            type="submit"
+            size="sm"
+            disabled={
+              save.isPending ||
+              check.isPending ||
+              failure === "unknown" ||
+              failure === "conflict"
+            }
+          >
+            保存
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={save.isPending || check.isPending}
+            onClick={() => close(focusTrigger)}
+          >
+            取消
+          </Button>
+        </div>
+      )}
       {checkedTitle !== undefined && !save.isPending && !failure && (
         <p role="status" className="text-xs break-words text-muted-foreground">
           最新の名前　{checkedTitle}

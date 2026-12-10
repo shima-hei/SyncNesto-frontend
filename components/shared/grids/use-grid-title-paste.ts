@@ -42,6 +42,11 @@ export function useGridTitlePaste<
     changes: TitleChange[];
   }>();
   const [pending, setPending] = useState(false);
+  const [single, setSingle] = useState<{
+    scope: string;
+    change: TitleChange;
+  }>();
+  const [allowPartial, setAllowPartial] = useState(false);
   const [status, setStatus] = useState("");
   const [unknown, setUnknown] = useState<number>();
   const [protectedItem, setProtectedItem] = useState<number>();
@@ -52,6 +57,7 @@ export function useGridTitlePaste<
       "一覧の表示が変わりました。貼り付け内容をもう一度確認してください。",
     );
   }
+  if (single && single.scope !== scope) setSingle(undefined);
 
   function prepare(
     text: string,
@@ -59,20 +65,22 @@ export function useGridTitlePaste<
     range?: GridRange<number, Column>,
   ) {
     if (inFlight.current) return;
+    if (single) {
+      setStatus("編集中の名称を保存または取り消してください。");
+      return;
+    }
     if (unknown !== undefined) {
       setStatus(`先に ${label(unknown)} の保存結果を一覧で照合してください。`);
       return;
     }
     setStatus("");
     setProtectedItem(undefined);
+    setAllowPartial(false);
     try {
-      const changes = planGridPaste(
-        text,
-        rows,
-        columns,
-        address,
-        range,
-      ).flatMap(({ address, value }) => {
+      const cells = planGridPaste(text, rows, columns, address, range, true);
+      const changes = cells.flatMap(({ address, value }) => {
+        const after = value.trim();
+        if (!after) return [];
         const item = getItem(address.id);
         if (address.column !== "title" || !item) {
           if (item) setProtectedItem(item.id);
@@ -80,16 +88,17 @@ export function useGridTitlePaste<
             "貼り付け更新は名称列が対象です。ID・詳細設定・状態は一覧から更新できません。",
           );
         }
-        const after = value.trim();
         if (after.length > maxLength)
           throw new Error(
             `${label(item.id)} の名称は${maxLength}文字までです。`,
           );
-        return after && after !== item.title
+        return after !== item.title
           ? [{ id: item.id, before: item.title, after, version: item.version }]
           : [];
       });
-      if (changes.length) setPreview({ scope, changes });
+      if (cells.length === 1 && changes.length === 1)
+        setSingle({ scope, change: changes[0] });
+      else if (changes.length) setPreview({ scope, changes });
       else setStatus("貼り付けで変わる名称はありません。");
     } catch (error) {
       setStatus(
@@ -103,6 +112,7 @@ export function useGridTitlePaste<
   async function apply() {
     if (!preview || inFlight.current) return;
     const { changes } = preview;
+    if (changes.length > 1 && !allowPartial) return;
     if (
       preview.scope !== scope ||
       changes.some((change) => getItem(change.id)?.version !== change.version)
@@ -129,6 +139,7 @@ export function useGridTitlePaste<
             break;
           }
           failures.push(change.id);
+          break;
         }
       }
       await reconcile(saved);
@@ -163,6 +174,10 @@ export function useGridTitlePaste<
     status,
     unknown,
     protectedItem,
+    single: single?.change,
+    closeSingle: () => setSingle(undefined),
+    allowPartial,
+    setAllowPartial,
     rows: preview?.changes.map((change) => ({
       key: String(change.id),
       label: `${label(change.id)} · 版 ${change.version} · ${titleLabel}`,
