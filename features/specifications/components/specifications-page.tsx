@@ -3883,43 +3883,43 @@ function DesignBrowser({
                           const collectionName =
                             sets.find((item) => item.id === node.collection_id)
                               ?.name ?? "未所属";
-                          const renderTitle = (editable: boolean) => {
-                            const pastedTitle =
-                              editable && paste.single?.id === node.id
-                                ? paste.single
-                                : undefined;
-                            return (
-                              <div className="flex min-w-0 flex-wrap items-start gap-1">
-                                {!pastedTitle && (
-                                  <Link
-                                    href={detailHref(node.id)}
-                                    prefetch={false}
-                                    onNavigate={(event) =>
-                                      rememberGrid(event, node.id)
-                                    }
-                                    className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                  >
-                                    <ResultText value={node.title} wide />
-                                  </Link>
-                                )}
-                                {editable && (
-                                  <QuickTitle
-                                    projectId={projectId}
-                                    node={node}
-                                    pasteEdit={pastedTitle}
-                                    onPasteClose={paste.closeSingle}
-                                    onSave={reflectSavedTitle}
-                                    onTab={(backward) =>
-                                      listGrid.moveFocusByTab(
-                                        { id: node.id, column: "title" },
-                                        backward,
-                                      )
-                                    }
-                                  />
-                                )}
-                              </div>
-                            );
-                          };
+                          const editableTitle =
+                            canEdit && (kind === "api" || view === "list");
+                          const pastedTitle =
+                            editableTitle && paste.single?.id === node.id
+                              ? paste.single
+                              : undefined;
+                          const titleCell = (
+                            <div className="flex min-w-0 flex-wrap items-start gap-1">
+                              {!pastedTitle && (
+                                <Link
+                                  href={detailHref(node.id)}
+                                  prefetch={false}
+                                  onNavigate={(event) =>
+                                    rememberGrid(event, node.id)
+                                  }
+                                  className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                  <ResultText value={node.title} wide />
+                                </Link>
+                              )}
+                              {editableTitle && (
+                                <QuickTitle
+                                  projectId={projectId}
+                                  node={node}
+                                  pasteEdit={pastedTitle}
+                                  onPasteClose={paste.closeSingle}
+                                  onSave={reflectSavedTitle}
+                                  onTab={(backward) =>
+                                    listGrid.moveFocusByTab(
+                                      { id: node.id, column: "title" },
+                                      backward,
+                                    )
+                                  }
+                                />
+                              )}
+                            </div>
+                          );
                           if (kind === "api") {
                             const apiCells = {
                               id: (
@@ -3931,7 +3931,7 @@ function DesignBrowser({
                                   }
                                 />
                               ),
-                              title: renderTitle(canEdit),
+                              title: titleCell,
                               method: <>{node.subtype || "未確定"}</>,
                               path: (
                                 <>
@@ -3989,7 +3989,7 @@ function DesignBrowser({
                                 }
                               />
                             ),
-                            title: renderTitle(canEdit && view === "list"),
+                            title: titleCell,
                             physical: (
                               <code className="text-xs">
                                 <ResultText value={node.identifier} />
