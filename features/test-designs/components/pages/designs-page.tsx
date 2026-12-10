@@ -7,6 +7,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import { formatDateTime } from "@/lib/format/date";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
@@ -16,7 +20,10 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
-import type { TestCaseRead } from "@/lib/api/generated/model";
+import type {
+  TestCaseRead,
+  TestDesignSummary,
+} from "@/lib/api/generated/model";
 import {
   listTestDesignsProjectsProjectIdTestDesignsGet as listDesigns,
   createTestDesignProjectsProjectIdTestDesignsPost as createDesign,
@@ -27,6 +34,17 @@ import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { CasesSection } from "../sections/cases-section";
 import { TestProgressSection } from "../sections/test-progress-section";
 
+type DesignColumn =
+  "id" | "title" | "description" | "version" | "items" | "cases" | "updated";
+const designColumns: GridColumns<DesignColumn> = {
+  id: { label: "ID", width: 72, required: true },
+  title: { label: "設計書名", width: 230, required: true },
+  description: { label: "説明", width: 210 },
+  version: { label: "版", width: 72 },
+  items: { label: "テスト項目", width: 98 },
+  cases: { label: "生成ケース", width: 104 },
+  updated: { label: "更新日時", width: 160, defaultVisible: false },
+};
 const CASE_TABS = ["execute", "progress"] as const;
 type DrillDown = {
   status?: TestCaseRead["status"];
@@ -67,6 +85,8 @@ export function DesignsPage({
   });
   const [drillDown, setDrillDown] = useState<DrillDown>({});
   const [drillDownRequest, setDrillDownRequest] = useState(0);
+  const designHref = (design: TestDesignSummary) =>
+    `/projects/joined/${projectId}/test-designs/${design.id}`;
   const selected = query.data?.find((d) => d.id === selectedId);
   function selectDesign(id: number | null) {
     setSelectedId(id);
@@ -252,62 +272,100 @@ export function DesignsPage({
             ))}
           </ul>
         )
-      ) : (
-        <ul className="divide-y rounded-md border">
-          {query.data?.map((d) => (
-            <li
-              key={d.id}
-              className="relative flex items-center justify-between gap-3 p-4 transition-colors hover:bg-accent focus-within:bg-accent"
-            >
-              <Link
-                className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                href={`/projects/joined/${projectId}/test-designs/${d.id}`}
-                aria-label={`${d.name}を開く`}
-              />
-              <div className="pointer-events-none relative">
-                <span className="font-medium">{d.name}</span>
-                <p className="text-sm text-muted-foreground">
-                  {d.description || "説明なし"} · v{d.version}
-                </p>
-                <p className="text-sm">
-                  テスト項目：{d.item_count}件 ／ パターン展開後：
-                  {d.expanded_case_count}テストケース
-                </p>
-              </div>
-              {permissions.delete && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="relative z-10"
-                  disabled={busy}
-                  onClick={() =>
-                    confirm({
-                      title: `「${d.name}」を削除しますか？`,
-                      description:
-                        "設計書と全ケースが利用できなくなります。保持期限内はごみ箱から復元できます。",
-                      confirmLabel: "削除",
-                      destructive: true,
-                      onConfirm: async () => {
-                        setBusy(true);
-                        try {
-                          await deleteDesign(projectId, d.id, {
-                            version: d.version,
-                          });
-                          await query.refetch();
-                        } finally {
-                          setBusy(false);
-                        }
-                      },
-                    })
-                  }
-                >
-                  削除
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      ) : query.data?.length ? (
+        <EntityListTable<TestDesignSummary, DesignColumn>
+          projectId={projectId}
+          preference="test-design-list"
+          label="テスト設計書一覧"
+          columns={designColumns}
+          identifier="id"
+          title="title"
+          rows={query.data}
+          getHref={designHref}
+          emptyMessage="テスト設計書はまだありません。"
+          rowActions={
+            permissions.delete
+              ? (design) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm({
+                        title: `「${design.name}」を削除しますか？`,
+                        description:
+                          "設計書と全ケースが利用できなくなります。保持期限内はごみ箱から復元できます。",
+                        confirmLabel: "削除",
+                        destructive: true,
+                        onConfirm: async () => {
+                          setBusy(true);
+                          try {
+                            await deleteDesign(projectId, design.id, {
+                              version: design.version,
+                            });
+                            await query.refetch();
+                          } finally {
+                            setBusy(false);
+                          }
+                        },
+                      })
+                    }
+                  >
+                    削除
+                  </Button>
+                )
+              : undefined
+          }
+          renderCell={(design, column) => {
+            switch (column) {
+              case "id":
+                return (
+                  <span className="tabular-nums text-muted-foreground">
+                    {design.id}
+                  </span>
+                );
+              case "title":
+                return (
+                  <TableDetailLink
+                    href={designHref(design)}
+                    label={design.name}
+                    className="w-full max-w-none"
+                  />
+                );
+              case "description":
+                return (
+                  <span
+                    className="block truncate text-muted-foreground"
+                    title={design.description}
+                  >
+                    {design.description || "説明なし"}
+                  </span>
+                );
+              case "version":
+                return <span className="tabular-nums">v{design.version}</span>;
+              case "items":
+                return (
+                  <span className="tabular-nums">
+                    {design.item_count ?? "—"}
+                  </span>
+                );
+              case "cases":
+                return (
+                  <span className="tabular-nums">
+                    {design.expanded_case_count ?? "—"}
+                  </span>
+                );
+              case "updated":
+                return (
+                  <span className="tabular-nums">
+                    {formatDateTime(design.updated_at)}
+                  </span>
+                );
+            }
+          }}
+        />
+      ) : null}
       <ConfirmDialog {...confirmDialogProps} />
     </div>
   );

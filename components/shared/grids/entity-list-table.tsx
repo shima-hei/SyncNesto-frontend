@@ -1,0 +1,214 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
+import { ClickableTableRow } from "@/components/shared/tables/clickable-table-row";
+import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { GridColumnResizeHandle } from "./grid-column-resize-handle";
+import { GridContextMenu, GridContextMenuItem } from "./grid-context-menu";
+import { GridDensityButton, useGridDensity } from "./grid-density";
+import { GridToolbar } from "./grid-toolbar";
+import { OrderedGridColumnSettings } from "./ordered-grid-column-settings";
+import { useGridColumnDrag } from "./use-grid-column-drag";
+
+export function EntityListTable<
+  Row extends { id: number },
+  Column extends string,
+>({
+  projectId,
+  preference,
+  label,
+  columns,
+  identifier,
+  title,
+  rows,
+  getHref,
+  renderCell,
+  rowActions,
+  emptyMessage,
+}: {
+  projectId: number;
+  preference: string;
+  label: string;
+  columns: GridColumns<Column>;
+  identifier: Column;
+  title: Column;
+  rows: readonly Row[];
+  getHref: (row: Row) => string;
+  renderCell: (row: Row, column: Column) => ReactNode;
+  rowActions?: (row: Row) => ReactNode;
+  emptyMessage: string;
+}) {
+  const grid = useOrderedGridColumns(
+    projectId,
+    preference,
+    columns,
+    identifier,
+    title,
+  );
+  const [standard, setStandard] = useGridDensity(projectId, preference);
+  const drag = useGridColumnDrag(grid.moveColumn);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState(0);
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const measure = () => setViewport(content.clientWidth);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+  const fixed = grid.columns.filter((column) => column.fixed && column.visible);
+  const offsets = new Map<Column, number>();
+  let occupied = 0;
+  for (const column of fixed) {
+    const width = grid.widths[column.id];
+    if (occupied + width > viewport - 120) break;
+    offsets.set(column.id, occupied);
+    occupied += width;
+  }
+  const actionsWidth = rowActions ? 88 : 0;
+  const totalWidth = grid.visible.reduce(
+    (sum, id) => sum + grid.widths[id],
+    actionsWidth,
+  );
+  const byId = new Map(rows.map((row) => [String(row.id), row]));
+  const cellPosition = (id: Column): CSSProperties => ({
+    left: offsets.get(id),
+    width: grid.widths[id],
+  });
+
+  return (
+    <div className="grid min-w-0 gap-2">
+      <GridToolbar label={label + "の表示設定"}>
+        <OrderedGridColumnSettings
+          {...grid}
+          widthLimited={offsets.size !== fixed.length}
+        />
+        <GridDensityButton standard={standard} onChange={setStandard} />
+      </GridToolbar>
+      <GridContextMenu
+        targetFrom={(element) => {
+          if (element.closest("input,textarea,button,select,[contenteditable]"))
+            return;
+          const row = element.closest<HTMLElement>("[data-entity-list-id]");
+          return row ? byId.get(row.dataset.entityListId ?? "") : undefined;
+        }}
+        actions={(row) => (
+          <GridContextMenuItem asChild>
+            <Link href={getHref(row)}>詳細を開く</Link>
+          </GridContextMenuItem>
+        )}
+      >
+        <div ref={contentRef} className="min-w-0 rounded-md border">
+          <Table
+            aria-label={label}
+            className="table-fixed"
+            style={{ width: totalWidth }}
+          >
+            <TableHeader>
+              <TableRow>
+                {grid.columns
+                  .filter((column) => column.visible)
+                  .map((column) => (
+                    <TableHead
+                      key={column.id}
+                      scope="col"
+                      style={cellPosition(column.id)}
+                      className={cn(
+                        "relative bg-muted/60 pe-3",
+                        offsets.has(column.id) && "sticky z-10 bg-muted",
+                      )}
+                      {...drag.target(column.id)}
+                    >
+                      <span
+                        className="block truncate"
+                        {...(column.canMove
+                          ? drag.handle(column.id, column.label)
+                          : {})}
+                      >
+                        {column.label}
+                      </span>
+                      <GridColumnResizeHandle
+                        label={column.label}
+                        width={grid.widths[column.id]}
+                        autoSize
+                        clamp={clampGridColumnWidth}
+                        onPreview={(width) =>
+                          grid.previewWidth(column.id, width)
+                        }
+                        onResize={(width) => grid.onWidth(column.id, width)}
+                      />
+                    </TableHead>
+                  ))}
+                {rowActions && (
+                  <TableHead scope="col" style={{ width: actionsWidth }}>
+                    操作
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <ClickableTableRow
+                  key={row.id}
+                  data-entity-list-id={row.id}
+                  data-grid-row={row.id}
+                  tabIndex={-1}
+                  href={getHref(row)}
+                  hasDetailLink
+                  className="group"
+                  onClick={(event) => {
+                    if (window.getSelection()?.toString())
+                      event.preventDefault();
+                  }}
+                >
+                  {grid.visible.map((id) => (
+                    <TableCell
+                      key={id}
+                      style={cellPosition(id)}
+                      className={cn(
+                        "overflow-hidden px-2 py-1 align-middle",
+                        standard ? "h-11 text-sm" : "h-8 text-xs",
+                        offsets.has(id) &&
+                          "sticky z-10 bg-background group-hover:bg-muted/95",
+                      )}
+                    >
+                      {renderCell(row, id)}
+                    </TableCell>
+                  ))}
+                  {rowActions && <TableCell>{rowActions(row)}</TableCell>}
+                </ClickableTableRow>
+              ))}
+              {!rows.length && (
+                <TableEmptyRow
+                  colSpan={grid.visible.length + Number(Boolean(rowActions))}
+                  message={emptyMessage}
+                />
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </GridContextMenu>
+    </div>
+  );
+}
