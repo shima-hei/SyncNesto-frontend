@@ -27,6 +27,13 @@ import { SourceCommentTabs } from "@/features/artifact-publications/components/s
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -110,7 +117,6 @@ function Editor({ initial }: { initial: Design }) {
   const saveButton = useRef<HTMLButtonElement>(null);
   const [runPending, setRunPending] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const infoButton = useRef<HTMLButtonElement>(null);
   const [selectedItem, setSelectedItem] = useState(
     params.get("item") ?? initial.items[0]?.id ?? "",
   );
@@ -319,16 +325,81 @@ function Editor({ initial }: { initial: Design }) {
         description={`テスト項目 ${design.items.filter((item) => !item.is_spacer).length}件 · パターン展開後 ${expandedCount}テストケース`}
         actions={
           <>
-            <Button
-              ref={infoButton}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setInfoOpen(true)}
-            >
-              <Settings2Icon aria-hidden />
-              設計書情報
-            </Button>
+            <Popover open={infoOpen} onOpenChange={setInfoOpen}>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  <Settings2Icon aria-hidden />
+                  設計書情報
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                aria-label="設計書情報"
+                className="max-h-[min(70dvh,36rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto"
+              >
+                <div>
+                  <PopoverTitle>設計書情報</PopoverTitle>
+                  <PopoverDescription>
+                    名前と説明を確認・編集します。変更は設計書の保存時に確定します。
+                  </PopoverDescription>
+                </div>
+                <FieldGroup className="grid gap-3">
+                  <Field>
+                    <FieldLabel htmlFor="design-name">設計書名</FieldLabel>
+                    <Input
+                      id="design-name"
+                      value={design.name}
+                      maxLength={200}
+                      disabled={!permissions.edit}
+                      readOnly={readOnly}
+                      onChange={(e) =>
+                        change((d) => {
+                          d.name = e.target.value;
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="design-description">説明</FieldLabel>
+                    {!permissions.edit ? (
+                      <div
+                        id="design-description"
+                        className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
+                      >
+                        <MarkdownBodyText
+                          value={design.description || "未入力"}
+                        />
+                      </div>
+                    ) : (
+                      <LinkTextarea
+                        id="design-description"
+                        images={{
+                          projectId: design.project_id,
+                          kind: "test_design",
+                        }}
+                        value={design.description ?? ""}
+                        rows={2}
+                        readOnly={readOnly}
+                        onValueChange={(value) =>
+                          change((d) => {
+                            d.description = value;
+                          })
+                        }
+                      />
+                    )}
+                  </Field>
+                </FieldGroup>
+                <div className="flex justify-end">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => setInfoOpen(false)}
+                  >
+                    閉じる
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
             {permissions.edit && (
               <>
                 <Button
@@ -466,71 +537,6 @@ function Editor({ initial }: { initial: Design }) {
           </AlertDescription>
         </Alert>
       )}
-      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
-        <DialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            infoButton.current?.focus({ preventScroll: true });
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>設計書情報</DialogTitle>
-            <DialogDescription>
-              名前と説明を確認・編集します。変更は設計書の保存時に確定します。
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup className="grid gap-3">
-            <Field>
-              <FieldLabel htmlFor="design-name">設計書名</FieldLabel>
-              <Input
-                id="design-name"
-                value={design.name}
-                maxLength={200}
-                disabled={!permissions.edit}
-                readOnly={readOnly}
-                onChange={(e) =>
-                  change((d) => {
-                    d.name = e.target.value;
-                  })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="design-description">説明</FieldLabel>
-              {!permissions.edit ? (
-                <div
-                  id="design-description"
-                  className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"
-                >
-                  <MarkdownBodyText value={design.description || "未入力"} />
-                </div>
-              ) : (
-                <LinkTextarea
-                  id="design-description"
-                  images={{ projectId: design.project_id, kind: "test_design" }}
-                  value={design.description ?? ""}
-                  rows={2}
-                  readOnly={readOnly}
-                  onValueChange={(value) =>
-                    change((d) => {
-                      d.description = value;
-                    })
-                  }
-                />
-              )}
-            </Field>
-          </FieldGroup>
-          <div className="flex justify-end">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setInfoOpen(false)}
-            >
-              閉じる
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
       <Tabs
         value={sheet === "cases" ? "cases" : "items"}
         onValueChange={setSheet}

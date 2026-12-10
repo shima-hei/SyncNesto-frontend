@@ -485,6 +485,11 @@ export function DesignCanvas({
       ? `${href}?tab=history&version=${node.version}`
       : (getDatabaseDetailHref?.(node.id) ?? href);
   };
+  function openNode(node: DiagramNode) {
+    if (editor && editor.mode !== "select") return;
+    if (onOpen) onOpen(node.id);
+    else window.location.assign(detailHref(node));
+  }
   const selectedNode =
     selected.size === 1 && nodes.find((node) => selected.has(node.id));
   const point = useCallback(
@@ -2141,11 +2146,7 @@ export function DesignCanvas({
                       onClick={(event) => {
                         clickNode(node.id, event.shiftKey);
                       }}
-                      onDoubleClick={() => {
-                        if (editor && editor.mode !== "select") return;
-                        if (onOpen) onOpen(node.id);
-                        else window.location.assign(detailHref(node));
-                      }}
+                      onDoubleClick={() => openNode(node)}
                     >
                       <span className="font-mono text-xs text-muted-foreground">
                         {node.id < 0
@@ -2689,10 +2690,13 @@ export function DesignCanvas({
               >
                 対象を選択
               </GridContextMenuItem>
-              {onOpen && target.id > 0 && (
+              {target.id > 0 && (!editor || editor.mode === "select") && (
                 <GridContextMenuItem
                   afterClose
-                  onSelect={() => onOpen(target.id)}
+                  onSelect={() => {
+                    const node = nodes.find(({ id }) => id === target.id);
+                    if (node) openNode(node);
+                  }}
                 >
                   詳細を開く
                 </GridContextMenuItem>

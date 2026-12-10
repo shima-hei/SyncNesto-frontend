@@ -26,6 +26,7 @@ import {
 import { fileUploadMetadata, uploadWithPlan } from "@/lib/api/file-upload";
 import { formatDateTime } from "@/lib/format/date";
 
+import { getCaseDesignSummary, type CaseSource } from "../../lib/case-diff";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 
@@ -446,6 +447,34 @@ function EvidenceFiles({
   );
 }
 
+function ExecutionSpecification({ snapshot }: { snapshot: unknown }) {
+  const [open, setOpen] = useState(false);
+  const source = snapshot as CaseSource | undefined;
+  if (!source?.item?.id) return null;
+  const fields = open ? getCaseDesignSummary(source) : [];
+  return (
+    <details
+      className="rounded-sm border-t pt-2"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        実行時の仕様
+      </summary>
+      <p className="mt-2 text-xs text-muted-foreground">
+        設計書の版番号は記録されていません。
+      </p>
+      <dl className="mt-2 grid gap-1.5 text-xs">
+        {fields.map(({ key, label, value }) => (
+          <div key={key} className="space-y-0.5">
+            <dt className="font-medium">{label}</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 export function CaseExecutionHistory({
   projectId,
   designId,
@@ -564,6 +593,7 @@ export function CaseExecutionHistory({
               {execution.notes && (
                 <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
               )}
+              <ExecutionSpecification snapshot={execution.source} />
               {(!showCurrentEvidence || index !== 0) && (
                 <EvidenceFiles
                   projectId={projectId}
