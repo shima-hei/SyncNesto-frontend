@@ -895,9 +895,6 @@ export function ScreenListTable({
   };
   const setExtent = (anchor: Address, end: Address) => {
     if (dirtyText || bulkSaving || busy.current) return;
-    if (selected.size) setNotice(`${selected.size}件の行選択を解除しました。`);
-    setSelected(new Set());
-    rowAnchor.current = undefined;
     setRange({ anchor, end });
   };
   const rectangle = getGridRectangle(rowOrder, visible, range);
@@ -1788,9 +1785,13 @@ export function ScreenListTable({
             size="sm"
             className="ml-auto"
             disabled={bulkSaving}
-            onClick={() => clearSelection(true)}
+            onClick={() => {
+              setNotice(`${checked.length}件の行選択を解除しました。`);
+              setSelected(new Set());
+              rowAnchor.current = undefined;
+            }}
           >
-            <XIcon /> 解除
+            <XIcon /> 行選択を解除
           </Button>
         </GridBulkBar>
         {notice && (
@@ -2034,9 +2035,11 @@ export function ScreenListTable({
                     event.target.closest("input,textarea,[contenteditable]")
                   )
                     return;
-                  if (window.getSelection()?.toString() && !rectangle) return;
+                  if (window.getSelection()?.toString()) return;
                   const active = addressOf(event.target as Element);
-                  const text = checked.length
+                  const copyChecked =
+                    checked.length > 0 && !(active && rectangle);
+                  const text = copyChecked
                     ? copyRows()
                     : rectangle
                       ? copyScreenList(
@@ -2055,7 +2058,7 @@ export function ScreenListTable({
                   event.preventDefault();
                   event.clipboardData.setData("text/plain", text);
                   setNotice(
-                    checked.length
+                    copyChecked
                       ? `${checked.length}行をコピーしました。`
                       : `${cellCount || 1}セルをコピーしました。`,
                   );
@@ -2100,7 +2103,6 @@ export function ScreenListTable({
                         rows.length > 0 && checked.length === rows.length
                       }
                       onChange={(event) => {
-                        setRange(undefined);
                         rowAnchor.current = undefined;
                         setSelected(
                           event.target.checked
@@ -2246,7 +2248,6 @@ export function ScreenListTable({
                                     Math.max(index, anchor) + 1,
                                   )
                                 : [row.id];
-                            setRange(undefined);
                             rowAnchor.current = row.id;
                             setSelected((previous) => {
                               const next = new Set(previous);

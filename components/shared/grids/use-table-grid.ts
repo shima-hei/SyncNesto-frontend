@@ -198,8 +198,11 @@ export function useTableGrid<
     if (!end) return;
     event.preventDefault();
     event.stopPropagation();
+    const anchor = event.shiftKey
+      ? (range?.anchor ?? getAddress(document.activeElement) ?? active ?? end)
+      : end;
     focus(end);
-    select(event.shiftKey ? (range?.anchor ?? active ?? end) : end, end);
+    select(anchor, end);
   }
 
   function clipboardText(current: Address, useRange = true) {
