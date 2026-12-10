@@ -1882,6 +1882,8 @@ export function DesignCanvas({
                 return (
                   <g
                     key={edgeKey(edge)}
+                    data-screen-edge-id={edge.id}
+                    data-source-id={edge.source_id}
                     className={cn(
                       related &&
                         (editor
@@ -1894,8 +1896,6 @@ export function DesignCanvas({
                   >
                     {edge.name && <title>{edge.name}</title>}
                     <path
-                      data-screen-edge-id={edge.id}
-                      data-source-id={edge.source_id}
                       data-target-id={edge.target_id}
                       data-source-port={auto.route.source_port}
                       data-target-port={auto.route.target_port}
@@ -1916,7 +1916,7 @@ export function DesignCanvas({
                       markerEnd={`url(#${markerId}${editor && related ? "-selected" : ""})`}
                     />
                     <path
-                      className="pointer-events-auto cursor-pointer"
+                      className="pointer-events-auto cursor-pointer focus-visible:stroke-primary/50 focus-visible:outline-none"
                       d={d}
                       fill="none"
                       stroke="transparent"

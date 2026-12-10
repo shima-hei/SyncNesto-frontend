@@ -119,7 +119,7 @@ type InspectorReturn = {
   diagramReview: boolean;
   jumped: string;
   scroll: number;
-  focus?: HTMLElement;
+  focus?: HTMLElement | SVGElement;
   focusKey?: string;
   restoreViewport?: () => void;
 };
@@ -822,7 +822,8 @@ export function ScreenDiagramEditor({
       const priorInspectorFocus = lastInspectorFocus.current;
       const trigger =
         origin ??
-        (focused instanceof HTMLElement && workspace.current?.contains(focused)
+        ((focused instanceof HTMLElement || focused instanceof SVGElement) &&
+        workspace.current?.contains(focused)
           ? focused
           : priorInspectorFocus?.isConnected
             ? priorInspectorFocus
