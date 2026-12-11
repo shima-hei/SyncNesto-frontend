@@ -319,7 +319,6 @@ export function PlanningPage({ projectId }: { projectId: number }) {
 
   const effortControls = (
     <EffortControls
-      compact={activeView === "estimate"}
       value={effortFilter}
       onChange={(next) => {
         if (!mayLeaveEffortEditor()) return;
