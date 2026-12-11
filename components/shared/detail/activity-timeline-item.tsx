@@ -15,7 +15,7 @@ export function ActivityTimelineItem({
   timeLabel: string;
   actorLabel: string;
   actorAvatarUrl?: string | null;
-  actionLabel: string;
+  actionLabel: ReactNode;
   description?: ReactNode;
   detailLabel?: string;
   children?: ReactNode;

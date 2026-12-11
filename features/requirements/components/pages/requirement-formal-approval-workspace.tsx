@@ -13,6 +13,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -28,6 +29,7 @@ import { cancelGuestApproval } from "@/features/guest-requirement-reviews/lib/ap
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { reviewTargetTitle } from "@/features/requirements/lib/requirement-workflow-review";
 import type {
+  RequirementWorkflowParticipantRead,
   ArtifactNodeRead,
   RequirementFormalApprovalDecisionInput,
 } from "@/lib/api/generated/model";
@@ -129,6 +131,19 @@ export function RequirementFormalApprovalWorkspace({
   const approvedCount = request.participants.filter(
     (person) => person.status === "approved",
   ).length;
+  const responses = request.participants
+    .flatMap((person) =>
+      person.responded_at
+        ? [{ ...person, responded_at: person.responded_at }]
+        : [],
+    )
+    .sort(
+      (before, after) =>
+        Date.parse(after.responded_at) - Date.parse(before.responded_at),
+    );
+  const outstanding = request.participants.filter(
+    (person) => !person.responded_at,
+  );
   const exceptions = request.approval_basis?.exceptions ?? [];
 
   function openDecision(
@@ -309,43 +324,46 @@ export function RequirementFormalApprovalWorkspace({
             {approvedCount} / {request.participants.length}人
           </span>
         </div>
-        <ul className="divide-y">
-          {request.participants.map((person) => (
-            <li
-              key={person.user_id}
-              className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 py-2"
-            >
-              <UserDisplay name={person.name} emptyLabel="承認者" />
-              <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                <StatusIndicator
-                  tone={
-                    person.status === "approved"
-                      ? "success"
-                      : person.status === "returned"
-                        ? "danger"
-                        : "info"
-                  }
-                >
-                  {person.status === "approved"
-                    ? "承認済み"
-                    : person.status === "returned"
-                      ? "差し戻し"
-                      : "承認待ち"}
-                </StatusIndicator>
-                {person.responded_at ? (
-                  <time dateTime={person.responded_at}>
-                    {formatDateTime(person.responded_at)}
-                  </time>
+        {outstanding.length > 0 && (
+          <ul className="divide-y">
+            {outstanding.map((person) => (
+              <li
+                key={person.user_id}
+                className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 py-2"
+              >
+                <UserDisplay name={person.name} emptyLabel="承認者" />
+                <ApprovalParticipantStatus status={person.status} />
+                {person.response_note ? (
+                  <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                    {person.response_note}
+                  </p>
                 ) : null}
-              </span>
-              {person.response_note ? (
-                <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
-                  {person.response_note}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        {responses.length > 0 && (
+          <ol role="list" aria-label="正式承認の判定履歴" className="ms-1">
+            {responses.map((person) => (
+              <ActivityTimelineItem
+                key={person.user_id}
+                occurredAt={person.responded_at}
+                timeLabel={formatDateTime(person.responded_at)}
+                actorLabel={person.name || "承認者"}
+                actionLabel={
+                  <ApprovalParticipantStatus status={person.status} />
+                }
+                description={
+                  person.response_note ? (
+                    <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                      {person.response_note}
+                    </p>
+                  ) : undefined
+                }
+              />
+            ))}
+          </ol>
+        )}
       </section>
       {canDecide ? (
         <footer className="grid gap-3">
@@ -440,6 +458,30 @@ export function RequirementFormalApprovalWorkspace({
 function describeFields(payload: ArtifactNodeRead["payload"]) {
   return Object.entries(payload).filter(
     ([key]) => !["status", "source", "sort_order"].includes(key),
+  );
+}
+
+function ApprovalParticipantStatus({
+  status,
+}: {
+  status: RequirementWorkflowParticipantRead["status"];
+}) {
+  return (
+    <StatusIndicator
+      tone={
+        status === "approved"
+          ? "success"
+          : status === "returned"
+            ? "danger"
+            : "info"
+      }
+    >
+      {status === "approved"
+        ? "承認済み"
+        : status === "returned"
+          ? "差し戻し"
+          : "承認待ち"}
+    </StatusIndicator>
   );
 }
 
