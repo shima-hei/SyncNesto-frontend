@@ -8,6 +8,8 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTableGrid } from "@/components/shared/grids/use-table-grid";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import {
   effortMeasures,
   groupEffortTasks,
@@ -43,6 +45,23 @@ const icons = {
   actual: Clock3Icon,
   remaining: TimerResetIcon,
 };
+const phaseColumns = [
+  { key: "group", label: "工程" },
+  { key: "total", label: "タスク" },
+  ...effortMeasures,
+  { key: "difference", label: "差（実績−計画）" },
+  { key: "completion", label: "完了 / 全件" },
+] as const;
+const phaseColumnIds = phaseColumns.map(({ key }) => key);
+const statusColumns = [
+  { key: "group", label: "状態" },
+  { key: "total", label: "タスク" },
+  ...effortMeasures,
+] as const;
+const statusColumnIds = statusColumns.map(({ key }) => key);
+const gridFocusClass =
+  "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2";
+
 export function PlanningEffortSummary({
   tasks,
   phases,
@@ -94,6 +113,8 @@ export function PlanningEffortSummary({
     key,
     label: taskPhaseLabel(items[0]),
     items,
+    difference: effortDifference(items),
+    completion: `${items.filter((task) => task.status === "done").length} / ${items.length}`,
     metrics: effortMeasures.map((m) => ({
       ...m,
       total: sumMeasure(items, m.key),
@@ -105,6 +126,56 @@ export function PlanningEffortSummary({
       (phaseRank.get(a.key) ?? phases.length) -
       (phaseRank.get(b.key) ?? phases.length),
   );
+  const byStatus = Array.from(
+    groupEffortTasks(tasks, (task) => task.status ?? ""),
+    ([key, items]) => ({
+      key,
+      label: getTaskStatusLabel(key),
+      total: items.length,
+      metrics: effortMeasures.map((measure) => ({
+        key: measure.key,
+        total: sumMeasure(items, measure.key),
+      })),
+    }),
+  );
+  const phaseValues = new Map(
+    byPhase.map((group) => [
+      group.key,
+      [
+        group.label,
+        group.items.length,
+        ...group.metrics.map(({ total }) => measureValue(total)),
+        group.difference,
+        group.completion,
+      ],
+    ]),
+  );
+  const statusValues = new Map(
+    byStatus.map((group) => [
+      group.key,
+      [
+        group.label,
+        group.total,
+        ...group.metrics.map(({ total }) => measureValue(total)),
+      ],
+    ]),
+  );
+  const phaseKeys = byPhase.map(({ key }) => key);
+  const statusKeys = byStatus.map(({ key }) => key);
+  const phaseGrid = useTableGrid({
+    rows: phaseKeys,
+    columns: phaseColumnIds,
+    value: ({ id, column }) =>
+      phaseValues.get(id)?.[phaseColumnIds.indexOf(column)],
+    scope: JSON.stringify([filter, phaseKeys]),
+  });
+  const statusGrid = useTableGrid({
+    rows: statusKeys,
+    columns: statusColumnIds,
+    value: ({ id, column }) =>
+      statusValues.get(id)?.[statusColumnIds.indexOf(column)],
+    scope: JSON.stringify([filter, statusKeys]),
+  });
   const scale = Math.max(
     1,
     ...byPhase.flatMap((g) =>
@@ -380,25 +451,35 @@ export function PlanningEffortSummary({
             </section>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="mb-2 font-semibold">工程サマリー</h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">工程サマリー</h3>
+              <TableCopyButton
+                count={byPhase.length}
+                label="工程サマリーをコピー"
+                getRows={() => [
+                  phaseColumns.map(({ label }) => label),
+                  ...phaseValues.values(),
+                ]}
+              />
+            </div>
             <div
-              className={styles.scroller}
+              {...phaseGrid.viewport}
+              className={`${styles.scroller} ${gridFocusClass}`}
               role="region"
               tabIndex={0}
               aria-label="工程サマリーをスクロール"
             >
-              <table className={styles.sheet}>
+              <table
+                role="grid"
+                aria-label="工程サマリー"
+                aria-readonly="true"
+                className={styles.sheet}
+              >
                 <thead>
                   <tr>
-                    {[
-                      "工程",
-                      "タスク",
-                      ...effortMeasures.map((m) => m.label),
-                      "差（実績−計画）",
-                      "完了 / 全件",
-                    ].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
+                    {phaseColumns.map(({ key, label }) => (
+                      <th key={key} scope="col">
+                        {label}
                       </th>
                     ))}
                   </tr>
@@ -406,7 +487,7 @@ export function PlanningEffortSummary({
                 <tbody>
                   {byPhase.map((g) => (
                     <tr key={g.key}>
-                      <th scope="row">
+                      <th scope="row" {...phaseGrid.cell(g.key, "group")}>
                         <button
                           className={linkClass}
                           onClick={() => onDrill({ phase: g.key })}
@@ -414,9 +495,11 @@ export function PlanningEffortSummary({
                           {g.label}
                         </button>
                       </th>
-                      <td>{g.items.length}</td>
+                      <td {...phaseGrid.cell(g.key, "total")}>
+                        {g.items.length}
+                      </td>
                       {g.metrics.map((m) => (
-                        <td key={m.key}>
+                        <td key={m.key} {...phaseGrid.cell(g.key, m.key)}>
                           {measureValue(m.total)}
                           {measureNote(m.total) && (
                             <small className="block text-muted-foreground">
@@ -425,10 +508,11 @@ export function PlanningEffortSummary({
                           )}
                         </td>
                       ))}
-                      <td>{effortDifference(g.items)}</td>
-                      <td>
-                        {g.items.filter((t) => t.status === "done").length} /{" "}
-                        {g.items.length}
+                      <td {...phaseGrid.cell(g.key, "difference")}>
+                        {g.difference}
+                      </td>
+                      <td {...phaseGrid.cell(g.key, "completion")}>
+                        {g.completion}
                       </td>
                     </tr>
                   ))}
@@ -440,49 +524,59 @@ export function PlanningEffortSummary({
             <summary className="cursor-pointer text-sm font-medium">
               状態別の内訳
             </summary>
+            <div className="mb-2 flex justify-end">
+              <TableCopyButton
+                count={byStatus.length}
+                label="状態別の内訳をコピー"
+                getRows={() => [
+                  statusColumns.map(({ label }) => label),
+                  ...statusValues.values(),
+                ]}
+              />
+            </div>
             <div
-              className={styles.scroller}
+              {...statusGrid.viewport}
+              className={`${styles.scroller} ${gridFocusClass}`}
               role="region"
               aria-label="状態別の内訳表"
               tabIndex={0}
             >
-              <table className={styles.sheet}>
+              <table
+                role="grid"
+                aria-label="状態別の内訳"
+                aria-readonly="true"
+                className={styles.sheet}
+              >
                 <thead>
                   <tr>
-                    {[
-                      "状態",
-                      "タスク",
-                      ...effortMeasures.map((m) => m.label),
-                    ].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
+                    {statusColumns.map(({ key, label }) => (
+                      <th key={key} scope="col">
+                        {label}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {Array.from(
-                    groupEffortTasks(tasks, (t) => t.status ?? ""),
-                    ([s, items]) => (
-                      <tr key={s}>
-                        <th scope="row" aria-label={getTaskStatusLabel(s)}>
-                          <TaskStatusBadge status={s} />
-                        </th>
-                        <td>{items.length}</td>
-                        {effortMeasures.map((m) => {
-                          const x = sumMeasure(items, m.key);
-                          return (
-                            <td key={m.key}>
-                              {measureValue(x)}
-                              <small className="block text-muted-foreground">
-                                {measureNote(x)}
-                              </small>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ),
-                  )}
+                  {byStatus.map(({ key, label, total, metrics }) => (
+                    <tr key={key}>
+                      <th
+                        scope="row"
+                        aria-label={label}
+                        {...statusGrid.cell(key, "group")}
+                      >
+                        <TaskStatusBadge status={key} />
+                      </th>
+                      <td {...statusGrid.cell(key, "total")}>{total}</td>
+                      {metrics.map((m) => (
+                        <td key={m.key} {...statusGrid.cell(key, m.key)}>
+                          {measureValue(m.total)}
+                          <small className="block text-muted-foreground">
+                            {measureNote(m.total)}
+                          </small>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

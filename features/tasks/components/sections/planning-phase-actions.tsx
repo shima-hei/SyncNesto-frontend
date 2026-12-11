@@ -16,6 +16,10 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  useTableGrid,
+  type GridValue,
+} from "@/components/shared/grids/use-table-grid";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { CellExit } from "../shared/planning-cell-input";
 import { Button } from "@/components/ui/button";
@@ -31,6 +35,7 @@ import {
 
 import type {
   PhaseAssignment,
+  PhaseListItem,
   PhaseRead,
   TaskRead,
 } from "@/lib/api/generated/model";
@@ -75,6 +80,23 @@ type PhaseEditorKey = number | "new";
 type PhaseNameEditor = {
   phase: PhaseRead | null;
   restoredSave?: PhaseNameSave;
+};
+
+const phaseColumns = [
+  "name",
+  "taskCount",
+  "estimated",
+  "reserve",
+  "actual",
+  "completed",
+] as const;
+const specialGroups = [
+  ["shared", "共通作業"],
+  ["unclassified", "未分類"],
+] as const;
+const phaseNameControls = {
+  activateControl: "[data-phase-toggle]",
+  editControl: "input",
 };
 
 export function PlanningPhaseActions({
@@ -245,6 +267,60 @@ export function PlanningPhaseActions({
       </span>
     );
   };
+  const metricLabel = (members: TaskRead[], key: "estimated" | "actual") =>
+    tasks ? measureValue(sumMeasure(members, key)) : "—";
+  const reserveLabel = (phase: PhaseRead) =>
+    phase.reserve_minutes == null
+      ? "未入力"
+      : formatEstimateHours(phase.reserve_minutes);
+  const completionLabel = (phase: PhaseListItem) =>
+    phase.completed_task_count === undefined
+      ? "—"
+      : `${phase.completed_task_count} / ${phase.task_count ?? 0}`;
+  const groupCompletionLabel = (members: TaskRead[]) =>
+    members.length
+      ? `${members.filter((task) => task.status === "done").length} / ${members.length}`
+      : "—";
+  const phaseValues = new Map<
+    string,
+    Record<(typeof phaseColumns)[number], GridValue>
+  >([
+    ...visiblePhases.map((phase) => {
+      const members = groups.get(String(phase.id)) ?? [];
+      return [
+        `phase:${phase.id}`,
+        {
+          name: phase.name,
+          taskCount: phase.task_count,
+          estimated: metricLabel(members, "estimated"),
+          reserve: reserveLabel(phase),
+          actual: metricLabel(members, "actual"),
+          completed: completionLabel(phase),
+        },
+      ] as const;
+    }),
+    ...specialGroups.map(([key, label]) => {
+      const members = groups.get(key) ?? [];
+      return [
+        `phase:${key}`,
+        {
+          name: label,
+          taskCount: tasks ? members.length : "—",
+          estimated: metricLabel(members, "estimated"),
+          reserve: "—",
+          actual: metricLabel(members, "actual"),
+          completed: groupCompletionLabel(members),
+        },
+      ] as const;
+    }),
+  ]);
+  const phaseIds = Array.from(phaseValues.keys());
+  const grid = useTableGrid({
+    rows: phaseIds,
+    columns: phaseColumns,
+    value: ({ id, column }) => phaseValues.get(id)?.[column],
+    scope: JSON.stringify([projectId, active, showArchived, phaseIds]),
+  });
   const taskRows = (key: string, selection: PhaseAssignment) =>
     expanded.includes(key) && (
       <TableRow>
@@ -516,13 +592,15 @@ export function PlanningPhaseActions({
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
               <div
+                {...grid.viewport}
                 role="region"
                 tabIndex={0}
                 aria-label="工程表をスクロール"
                 data-gantt-scroll
-                className="max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible"
+                className="max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
               >
                 <Table
+                  role="grid"
                   aria-label="工程と工数"
                   className="min-w-[50rem] table-fixed"
                 >
@@ -564,6 +642,7 @@ export function PlanningPhaseActions({
                     {visiblePhases.map((phase, index) => {
                       const nameEditor = nameEditors.get(phase.id);
                       const key = String(phase.id);
+                      const gridId = `phase:${phase.id}` as const;
                       const members = groups.get(key) ?? [];
                       return (
                         <Fragment key={phase.id}>
@@ -572,7 +651,10 @@ export function PlanningPhaseActions({
                             data-gantt-order-id={phase.id}
                             data-gantt-order-group="planning-phases"
                           >
-                            <TableCell className="whitespace-normal">
+                            <TableCell
+                              {...grid.cell(gridId, "name", phaseNameControls)}
+                              className="whitespace-normal"
+                            >
                               <div className="flex min-w-0 items-center gap-1">
                                 {canManage && visiblePhases.length > 1 && (
                                   <GanttOrderHandle
@@ -607,6 +689,7 @@ export function PlanningPhaseActions({
                                   nameForm(nameEditor)
                                 ) : (
                                   <Button
+                                    data-phase-toggle=""
                                     type="button"
                                     variant="ghost"
                                     size="sm"
@@ -631,21 +714,34 @@ export function PlanningPhaseActions({
                                 )}
                               </div>
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell
+                              {...grid.cell(gridId, "taskCount")}
+                              className="text-right tabular-nums"
+                            >
                               {phase.task_count}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums whitespace-normal">
+                            <TableCell
+                              {...grid.cell(gridId, "estimated")}
+                              className="text-right tabular-nums whitespace-normal"
+                            >
                               {metric(members, "estimated")}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {phase.reserve_minutes == null
-                                ? "未入力"
-                                : formatEstimateHours(phase.reserve_minutes)}
+                            <TableCell
+                              {...grid.cell(gridId, "reserve")}
+                              className="text-right tabular-nums"
+                            >
+                              {reserveLabel(phase)}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell
+                              {...grid.cell(gridId, "actual")}
+                              className="text-right tabular-nums"
+                            >
                               {metric(members, "actual")}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell
+                              {...grid.cell(gridId, "completed")}
+                              className="text-right tabular-nums"
+                            >
                               {Boolean(phase.task_count) && (
                                 <div className="ml-auto mb-1 h-1 w-14 rounded-full bg-muted">
                                   <div
@@ -656,9 +752,7 @@ export function PlanningPhaseActions({
                                   />
                                 </div>
                               )}
-                              {phase.completed_task_count === undefined
-                                ? "—"
-                                : `${phase.completed_task_count} / ${phase.task_count ?? 0}`}
+                              {completionLabel(phase)}
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1">
@@ -743,18 +837,17 @@ export function PlanningPhaseActions({
                         </TableCell>
                       </TableRow>
                     )}
-                    {(
-                      [
-                        ["shared", "共通作業"],
-                        ["unclassified", "未分類"],
-                      ] as const
-                    ).map(([key, label]) => {
+                    {specialGroups.map(([key, label]) => {
                       const members = groups.get(key) ?? [];
+                      const gridId = `phase:${key}` as const;
                       return (
                         <Fragment key={key}>
                           <TableRow className="bg-muted/30">
-                            <TableCell>
+                            <TableCell
+                              {...grid.cell(gridId, "name", phaseNameControls)}
+                            >
                               <Button
+                                data-phase-toggle=""
                                 variant="ghost"
                                 size="sm"
                                 aria-expanded={expanded.includes(key)}
@@ -768,28 +861,36 @@ export function PlanningPhaseActions({
                                 {label}
                               </Button>
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell
+                              {...grid.cell(gridId, "taskCount")}
+                              className="text-right"
+                            >
                               {tasks ? members.length : "—"}
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell
+                              {...grid.cell(gridId, "estimated")}
+                              className="text-right"
+                            >
                               {metric(members, "estimated")}
                             </TableCell>
                             <TableCell
+                              {...grid.cell(gridId, "reserve")}
                               className="text-right text-muted-foreground"
                               aria-label="工程予備の対象外"
                             >
                               —
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell
+                              {...grid.cell(gridId, "actual")}
+                              className="text-right"
+                            >
                               {metric(members, "actual")}
                             </TableCell>
-                            <TableCell className="text-right">
-                              {members.length
-                                ? members.filter((t) => t.status === "done")
-                                    .length +
-                                  " / " +
-                                  members.length
-                                : "—"}
+                            <TableCell
+                              {...grid.cell(gridId, "completed")}
+                              className="text-right"
+                            >
+                              {groupCompletionLabel(members)}
                             </TableCell>
                             <TableCell />
                           </TableRow>
