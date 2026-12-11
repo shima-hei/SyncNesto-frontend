@@ -722,6 +722,7 @@ export function RequirementReviewWorkspace({
                     selected.id === initialNodeId ? initialThreadId : undefined
                   }
                   version={state?.version ?? workflow.version}
+                  fixedVersion={workflow.version_label}
                   canDiscuss={canDiscuss}
                   canCorrect={canCorrect}
                   draft={draft}
