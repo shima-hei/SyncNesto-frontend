@@ -79,7 +79,7 @@ import {
   isRequirementReviewTargetAnchor,
 } from "../../lib/requirement-review-anchor";
 import { RequirementApprovalsSection } from "../sections/requirement-approvals-section";
-import { RequirementItemActivity } from "../sections/requirement-item-activity";
+import { RequirementActivity } from "../sections/requirement-activity";
 import { RequirementDetailsSection } from "../sections/requirement-details-section";
 import { RequirementLinksSection } from "../sections/requirement-links-section";
 import { RequirementRelationsSection } from "../sections/requirement-relations-section";
@@ -579,7 +579,7 @@ export function RequirementDetailPage({
                       </SourceCommentTabs>
                     }
                     combined={
-                      <RequirementItemActivity
+                      <RequirementActivity
                         key={requirementId}
                         projectId={projectId}
                         documentId={documentId}
@@ -588,7 +588,7 @@ export function RequirementDetailPage({
                     }
                     history={
                       <>
-                        <RequirementItemActivity
+                        <RequirementActivity
                           key={requirementId}
                           projectId={projectId}
                           documentId={documentId}

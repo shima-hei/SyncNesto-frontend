@@ -49,7 +49,7 @@ async function readActivityRecords<T extends { id: string | number }>(
   return Array.from(records.values());
 }
 
-export function RequirementItemActivity({
+export function RequirementActivity({
   projectId,
   documentId,
   requirementId,
@@ -57,7 +57,7 @@ export function RequirementItemActivity({
 }: {
   projectId: number;
   documentId: number;
-  requirementId: number;
+  requirementId?: number;
   historyOnly?: boolean;
 }) {
   const [requestedPage, setPage] = useState(1);
@@ -65,16 +65,17 @@ export function RequirementItemActivity({
   const { tenant } = useTenant();
   const { sections } = useRequirementSections(projectId, documentId);
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
+  const targetId = requirementId ?? documentId;
   const comments = useTargetComments(
     projectId,
-    "requirement_item",
-    requirementId,
+    requirementId === undefined ? "document" : "requirement_item",
+    targetId,
     { enabled: !historyOnly },
   );
   const changes = useQuery({
     queryKey: [
       ...changeLogKey(projectId),
-      "item-activity",
+      "activity",
       documentId,
       requirementId,
     ],
@@ -84,8 +85,11 @@ export function RequirementItemActivity({
           projectId,
           {
             document_id: documentId,
-            target_type: "requirement",
-            target_id: requirementId,
+            target_type:
+              requirementId === undefined
+                ? "requirement_document"
+                : "requirement",
+            target_id: targetId,
             page,
             page_size: sourcePageSize,
           },
@@ -101,7 +105,7 @@ export function RequirementItemActivity({
     queryKey: [
       "requirement-workflow",
       projectId,
-      "item-activity",
+      "activity",
       documentId,
       requirementId,
       tenant?.id,
