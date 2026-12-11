@@ -26,7 +26,6 @@ import type { ProjectMemberRead } from "@/lib/api/generated/model";
 import { PROJECT_ROLE_KEYS } from "@/features/auth/constants/roles";
 import { getProjectRoleLabel } from "../../constants/project-roles";
 import { useAddProjectMember } from "../../hooks/use-add-project-member";
-import { useCurrentProjectRole } from "../../hooks/use-current-project-role";
 import { useProject } from "../../hooks/use-project";
 import { useProjectMembers } from "../../hooks/use-project-members";
 import { useProjectMemberUsers } from "../../hooks/use-project-member-users";
@@ -74,15 +73,11 @@ export function ProjectMembersPage({
   const { project, isLoading: isProjectLoading } = useProject(projectId);
   const { members, isLoading: isMembersLoading } = useProjectMembers(projectId);
   const { canManageTenant } = useTenant();
-  const tenantManagement = userSelectMode === "directory" && canManageTenant;
-  const { currentProjectRole, isLoading: checkingProjectRole } =
-    useCurrentProjectRole(projectId, tenantManagement);
-  const useTenantDirectory =
-    tenantManagement && !checkingProjectRole && !currentProjectRole?.role;
+  const useTenantDirectory = userSelectMode === "directory" && canManageTenant;
   const { users: projectUsers } = useProjectMemberUsers(
     projectId,
     { limit: 100 },
-    !tenantManagement || (!checkingProjectRole && !useTenantDirectory),
+    !useTenantDirectory,
   );
   const tenantMembers = useListMembersTenantsCurrentMembersGet({
     query: { enabled: useTenantDirectory, retry: false },
@@ -158,9 +153,7 @@ export function ProjectMembersPage({
         members={members}
         users={memberUsers}
         isLoading={
-          isMembersLoading ||
-          (tenantManagement && checkingProjectRole) ||
-          (useTenantDirectory && tenantMembers.isLoading)
+          isMembersLoading || (useTenantDirectory && tenantMembers.isLoading)
         }
         canManageMembers={canManageMembers}
         currentUserId={currentUser?.id ?? null}
@@ -244,7 +237,7 @@ export function ProjectMembersPage({
                     isPending={isAddPending}
                     error={addError}
                     userSelectMode={
-                      tenantManagement ? "candidates" : userSelectMode
+                      useTenantDirectory ? "candidates" : userSelectMode
                     }
                     onSubmit={async (values) => {
                       await addProjectMember(values);
