@@ -26,6 +26,10 @@ import { ArtifactPublicationLink } from "@/features/artifact-publications/compon
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { PageHeader } from "@/components/shared/layout/page-header";
+import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -128,17 +132,24 @@ function Editor({ initial }: { initial: Design }) {
   const [internalCommentRequest, setInternalCommentRequest] = useState(0);
   const [commentTargetLabel, setCommentTargetLabel] =
     useState("テスト設計書全体");
+  const commentGuard = useInspectorFormGuard();
+  const sharedCommentDirty = useRef(false);
+  const [commentsOpened, setCommentsOpened] = useState(false);
   const activeItem = design.items.find(
     (item) => item.id === activeItemId && !item.is_spacer,
   );
   const [activeTable, setActiveTable] = useState<string | null>(
     params.get("table"),
   );
-  const [inspector, setInspector] = useState<
+  const [inspector, updateInspector] = useState<
     "patterns" | "comments" | "requirements" | null
   >(
     params.get("tab") === "patterns" || params.get("table") ? "patterns" : null,
   );
+  const setInspector = (value: typeof inspector) => {
+    if (value === "comments") setCommentsOpened(true);
+    updateInspector(value);
+  };
   const [patternTab, setPatternTab] = useState<PatternTab>("combinations");
 
   const [commentFocus, setCommentFocus] = useState<{
@@ -165,18 +176,29 @@ function Editor({ initial }: { initial: Design }) {
     (n, count) => n + count,
     0,
   );
+  const changeCommentTarget = (target: DesignCommentTarget, label: string) => {
+    const currentKey = commentTargetKey(
+      commentTarget ?? { target_type: "design" },
+    );
+    if (currentKey !== commentTargetKey(target) && !commentGuard.allowLeave())
+      return false;
+    setCommentTarget(target);
+    setCommentTargetLabel(label);
+    return true;
+  };
   const openTable = (id: string, tab: PatternTab = "combinations") => {
+    const table = design.pattern_tables?.find((value) => value.id === id);
+    if (
+      !changeCommentTarget(
+        { target_type: "pattern_table", target_id: id, field: "name" },
+        `パターン表 · ${table?.name ?? "新規パターン"}`,
+      )
+    )
+      return;
     setActiveTable(id);
     setPatternTab(tab);
     setInspector("patterns");
     setCommentFocus(null);
-    const table = design.pattern_tables?.find((value) => value.id === id);
-    setCommentTarget({
-      target_type: "pattern_table",
-      target_id: id,
-      field: "name",
-    });
-    setCommentTargetLabel(`パターン表 · ${table?.name ?? "新規パターン"}`);
   };
   const openInternalComments = () => {
     setInternalCommentRequest((request) => request + 1);
@@ -189,6 +211,9 @@ function Editor({ initial }: { initial: Design }) {
       sourceId={design.id}
       internalRequest={internalCommentRequest}
       className="scroll-mt-4"
+      onSharedDirty={(dirty) => {
+        sharedCommentDirty.current = dirty;
+      }}
     >
       <DesignCommentsPanel
         projectId={design.project_id}
@@ -227,6 +252,7 @@ function Editor({ initial }: { initial: Design }) {
           }
         }}
         onSelectTarget={(target, label) => {
+          if (!changeCommentTarget(target, label)) return;
           if (target.target_type === "test_item" && target.target_id) {
             if (design.items.some((item) => item.id === target.target_id)) {
               setActiveItemId(target.target_id);
@@ -262,8 +288,6 @@ function Editor({ initial }: { initial: Design }) {
               setSheet("items");
             }
           }
-          setCommentTarget(target);
-          setCommentTargetLabel(label);
         }}
       />
     </SourceCommentTabs>
@@ -288,10 +312,7 @@ function Editor({ initial }: { initial: Design }) {
         setInspector(null);
         setSheet("items");
       }}
-      onCommentTarget={(target, label) => {
-        setCommentTarget(target);
-        setCommentTargetLabel(label);
-      }}
+      onCommentTarget={changeCommentTarget}
       onOpenComments={openInternalComments}
       comments={commentsQuery.data ?? []}
       tab={patternTab}
@@ -314,7 +335,13 @@ function Editor({ initial }: { initial: Design }) {
       <Link
         href={`/projects/joined/${design.project_id}/test-designs`}
         onNavigate={(event) => {
-          if (runPending) event.preventDefault();
+          if (
+            runPending ||
+            !commentGuard.allowLeave() ||
+            (sharedCommentDirty.current &&
+              !window.confirm("保存していない共有コメントを取り消しますか？"))
+          )
+            event.preventDefault();
         }}
         className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
@@ -592,20 +619,22 @@ function Editor({ initial }: { initial: Design }) {
                 }
                 setActiveItemId(item.id);
                 if (columnKey !== "code") {
-                  setCommentTarget({
-                    target_type: "test_item",
-                    target_id: item.id,
-                    field: columnKey,
-                  });
-                  setCommentTargetLabel(
+                  changeCommentTarget(
+                    {
+                      target_type: "test_item",
+                      target_id: item.id,
+                      field: columnKey,
+                    },
                     `${item.code} · ${grid.columns.find((column) => column.key === columnKey)?.label ?? columnKey}`,
                   );
                 } else {
-                  setCommentTarget({
-                    target_type: "test_item",
-                    target_id: item.id,
-                  });
-                  setCommentTargetLabel(item.code);
+                  changeCommentTarget(
+                    {
+                      target_type: "test_item",
+                      target_id: item.id,
+                    },
+                    item.code,
+                  );
                 }
               }}
               {...grid}
@@ -758,16 +787,22 @@ function Editor({ initial }: { initial: Design }) {
         <DesignInspector
           active={inspector}
           projectId={design.project_id}
-          targetLabel={activeItem?.code}
+          targetLabel={
+            inspector === "comments" ? commentTargetLabel : activeItem?.code
+          }
           onChange={setInspector}
           onClose={() => setInspector(null)}
         >
           <Activity mode={inspector === "patterns" ? "visible" : "hidden"}>
             {manager}
           </Activity>
-          <Activity mode={inspector === "comments" ? "visible" : "hidden"}>
-            {commentsPanel}
-          </Activity>
+          {commentsOpened && (
+            <div hidden={inspector !== "comments"}>
+              <InspectorFormRegistration.Provider value={commentGuard.register}>
+                {commentsPanel}
+              </InspectorFormRegistration.Provider>
+            </div>
+          )}
           <Activity mode={inspector === "requirements" ? "visible" : "hidden"}>
             {activeItem ? (
               <div className="flex flex-col gap-5">

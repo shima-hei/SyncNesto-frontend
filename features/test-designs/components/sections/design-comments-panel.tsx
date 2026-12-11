@@ -22,6 +22,7 @@ import {
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
@@ -102,6 +103,10 @@ function CommentComposer({
   const media = useCommentComposeMedia(
     projectId,
     allowImages ? "test_design" : undefined,
+  );
+  useInspectorFormState(
+    body !== initial || media.images.length > 0,
+    media.sending,
   );
   return (
     <form
@@ -346,24 +351,28 @@ export function DesignCommentsPanel({
         <p className="text-sm text-muted-foreground">
           コメントするには設計書を保存してください。
         </p>
-      ) : canComment ? (
-        <CommentComposer
-          projectId={projectId}
-          key={targetKey(currentTarget)}
-          label="選択した対象にコメント"
-          onSubmit={(body, mentions, imageIds) =>
-            mutate(() =>
-              createComment(projectId, designId, {
-                ...currentTarget,
-                body,
-                mentions,
-                image_ids: imageIds.length ? imageIds : undefined,
-              }),
-            )
-          }
-        />
       ) : null}
+      {canComment && (
+        <div hidden={disabled}>
+          <CommentComposer
+            projectId={projectId}
+            key={selectedKey}
+            label="選択した対象にコメント"
+            onSubmit={(body, mentions, imageIds) =>
+              mutate(() =>
+                createComment(projectId, designId, {
+                  ...currentTarget,
+                  body,
+                  mentions,
+                  image_ids: imageIds.length ? imageIds : undefined,
+                }),
+              )
+            }
+          />
+        </div>
+      )}
       <CommentThreadList
+        key={selectedKey}
         comments={visible}
         isLoading={query.isLoading}
         canComment={canComment && !disabled}

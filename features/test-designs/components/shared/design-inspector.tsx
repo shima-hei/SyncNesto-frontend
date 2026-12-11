@@ -1,14 +1,17 @@
 "use client";
 
 import {
-  Activity,
+  useCallback,
   useEffect,
   useId,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
   type CSSProperties,
+  type KeyboardEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { XIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -63,6 +66,17 @@ export function DesignInspector({
   );
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLDivElement | null>(null);
+  const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
+  const placeContent = useCallback((host: HTMLDivElement | null) => {
+    if (!host) return;
+    // Keep the same subtree while moving it between the inline pane and sheet.
+    if (!content.current) {
+      content.current = document.createElement("div");
+      setContentNode(content.current);
+    }
+    host.appendChild(content.current);
+  }, []);
   useEffect(() => {
     if (!active || overlay) return;
     const focused = document.activeElement;
@@ -109,11 +123,22 @@ export function DesignInspector({
       )?.focus({ preventScroll: true }),
     );
   };
-  if (overlay)
-    return (
-      <Activity mode={active ? "visible" : "hidden"}>
+  const onInlineEscape = (event: KeyboardEvent) => {
+    if (
+      !overlay &&
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.stopPropagation();
+      close();
+    }
+  };
+  return (
+    <>
+      {overlay ? (
         <Sheet
-          open
+          open={Boolean(active)}
           onOpenChange={(open) => {
             if (!open) onClose();
           }}
@@ -127,6 +152,14 @@ export function DesignInspector({
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               opener.current?.focus({ preventScroll: true });
+            }}
+            onInteractOutside={(event) => {
+              if (
+                event.target instanceof Node &&
+                content.current?.contains(event.target)
+              ) {
+                event.preventDefault();
+              }
             }}
           >
             <SheetClose asChild>
@@ -150,55 +183,53 @@ export function DesignInspector({
               </SheetDescription>
             </SheetHeader>
             <div className="px-4">{navigation}</div>
-            <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
-              {children}
-            </div>
+            <div
+              ref={placeContent}
+              className="min-h-0 flex-1 overflow-auto px-4 pb-4"
+            />
           </SheetContent>
         </Sheet>
-      </Activity>
-    );
-  return (
-    <aside
-      ref={panel}
-      id={paneId}
-      aria-label={title}
-      hidden={!active}
-      style={{ "--inspector-width": `${width.width}px` } as CSSProperties}
-      className="sticky top-2 ml-2 w-[var(--inspector-width)] max-w-[45%] shrink-0 border-l pl-3"
-      onKeyDown={(event) => {
-        if (
-          event.key === "Escape" &&
-          !event.defaultPrevented &&
-          !event.nativeEvent.isComposing
-        ) {
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <div className="sticky top-0 z-30 mb-3 flex items-center justify-between border-b bg-background pb-2">
-        <h2 className="text-sm font-semibold">
-          {title}
-          {targetLabel ? ` · ${targetLabel}` : ""}
-        </h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="補助ペインを閉じる"
-          onClick={close}
+      ) : (
+        <aside
+          ref={panel}
+          id={paneId}
+          aria-label={title}
+          hidden={!active}
+          style={{ "--inspector-width": `${width.width}px` } as CSSProperties}
+          className="sticky top-2 ml-2 w-[var(--inspector-width)] max-w-[45%] shrink-0 border-l pl-3"
+          onKeyDown={onInlineEscape}
         >
-          <XIcon />
-        </Button>
-      </div>
-      <div className="max-h-[calc(100dvh-7rem)] min-w-0 overflow-auto pb-3">
-        {children}
-      </div>
-      <CommentPaneResizeHandle
-        {...width}
-        pane={paneId}
-        bounds={paneWidths}
-        label="テスト設計の補助ペインの幅"
-      />
-    </aside>
+          <div className="sticky top-0 z-30 mb-3 flex items-center justify-between border-b bg-background pb-2">
+            <h2 className="text-sm font-semibold">
+              {title}
+              {targetLabel ? ` · ${targetLabel}` : ""}
+            </h2>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="補助ペインを閉じる"
+              onClick={close}
+            >
+              <XIcon />
+            </Button>
+          </div>
+          <div
+            ref={placeContent}
+            className="max-h-[calc(100dvh-7rem)] min-w-0 overflow-auto pb-3"
+          />
+          <CommentPaneResizeHandle
+            {...width}
+            pane={paneId}
+            bounds={paneWidths}
+            label="テスト設計の補助ペインの幅"
+          />
+        </aside>
+      )}
+      {contentNode &&
+        createPortal(
+          <div onKeyDown={onInlineEscape}>{children}</div>,
+          contentNode,
+        )}
+    </>
   );
 }
