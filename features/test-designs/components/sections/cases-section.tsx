@@ -10,12 +10,23 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { ChangeLogDiffRows } from "@/components/shared/change-log/change-log-card";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
+import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import {
   GridDensityButton,
   useGridDensity,
 } from "@/components/shared/grids/grid-density";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import { SaveStatus } from "@/components/shared/forms/save-status";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -47,6 +58,23 @@ import {
 } from "../../lib/case-diff";
 
 const sourceOf = (c: TestCaseRead) => c.source as unknown as CaseSource;
+const casePageSize = 50;
+const itemLabels = Object.fromEntries(itemColumns);
+const caseColumns = {
+  code: { label: "項目番号", width: 104, required: true },
+  target_feature: { label: itemLabels.target_feature, width: 176 },
+  viewpoint: { label: itemLabels.viewpoint, width: 176 },
+  content: { label: itemLabels.content, width: 192 },
+  preconditions: { label: itemLabels.preconditions, width: 176 },
+  steps: { label: itemLabels.steps, width: 176 },
+  test_data: { label: itemLabels.test_data, width: 176 },
+  pattern: { label: "パターン", width: 176 },
+  expected_result: { label: "期待値", width: 176 },
+  status: { label: "状態", width: 128, required: true },
+  impact: { label: "影響", width: 128 },
+  actions: { label: "操作", width: 136, required: true },
+};
+type CaseListColumn = keyof typeof caseColumns;
 
 function CaseStatusSelect({
   value,
@@ -125,10 +153,16 @@ export function CasesSection({
   onWorkspaceChange?: (active: boolean) => void;
 }) {
   const permissions = useDesignPermissions(projectId);
-  const [standardDensity, setDensity] = useGridDensity(
+  const preference = onEditDesign ? "generated-cases" : "test-execution";
+  const [standardDensity, setDensity] = useGridDensity(projectId, preference);
+  const columns = useOrderedGridColumns<CaseListColumn>(
     projectId,
-    onEditDesign ? "generated-cases" : "test-execution",
+    `${preference}:columns`,
+    caseColumns,
+    "code",
+    "content",
   );
+  const dragColumn = useGridColumnDrag(columns.moveColumn);
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const query = useQuery({
@@ -147,6 +181,18 @@ export function CasesSection({
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const detailList = useRef<HTMLDivElement | null>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const inWorkspace = selected !== null;
+  useEffect(() => {
+    const table = detailList.current;
+    if (inWorkspace || !table) return;
+    const measure = () => setViewportWidth(table.clientWidth);
+    const resize = new ResizeObserver(measure);
+    measure();
+    resize.observe(table);
+    return () => resize.disconnect();
+  }, [inWorkspace, query.isPending, query.isError]);
   const runHeading = useRef<HTMLHeadingElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const [runIds, setRunIds] = useState<string[]>([]);
@@ -170,6 +216,62 @@ export function CasesSection({
   const [onlyStale, setOnlyStale] = useState(false);
   const [unlinkedNg, setUnlinkedNg] = useState(onlyUnlinkedNg);
   const [page, setPage] = useState(0);
+  const selectedFilters: AppliedFilter[] = [];
+  if (filter)
+    selectedFilters.push({
+      key: "search",
+      label: `検索「${filter}」`,
+      onRemove: () => {
+        setFilter("");
+        setPage(0);
+      },
+    });
+  if (targetFilter)
+    selectedFilters.push({
+      key: "target",
+      label: `対象 ${targetFilter}`,
+      onRemove: () => {
+        setTargetFilter("");
+        setPage(0);
+      },
+    });
+  if (statusFilter)
+    selectedFilters.push({
+      key: "status",
+      label: caseStatusByKey[statusFilter].label,
+      onRemove: () => {
+        setStatusFilter("");
+        setPage(0);
+      },
+    });
+  if (onlyStale)
+    selectedFilters.push({
+      key: "impact",
+      label: "影響ありのみ",
+      onRemove: () => {
+        setOnlyStale(false);
+        setPage(0);
+      },
+    });
+  if (unlinkedNg)
+    selectedFilters.push({
+      key: "issue",
+      label: "NG / Issue未登録のみ",
+      onRemove: () => {
+        setUnlinkedNg(false);
+        setPage(0);
+      },
+    });
+  const pinnedColumns = columns.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const fixedOffsets = new Map<CaseListColumn, number>();
+  let fixedWidth = 0;
+  for (const column of pinnedColumns) {
+    if (fixedWidth + columns.widths[column.id] > viewportWidth - 120) break;
+    fixedOffsets.set(column.id, fixedWidth);
+    fixedWidth += columns.widths[column.id];
+  }
   const reviewDiffRows = reviewCase?.acknowledged_source
     ? getCaseDesignDiff(
         reviewCase.acknowledged_source as CaseSource,
@@ -227,7 +329,14 @@ export function CasesSection({
         filter,
       ),
   );
-  const visibleCases = filtered.slice(page * 50, (page + 1) * 50);
+  const currentPage = Math.min(
+    page,
+    Math.max(0, Math.ceil(filtered.length / casePageSize) - 1),
+  );
+  const visibleCases = filtered.slice(
+    currentPage * casePageSize,
+    (currentPage + 1) * casePageSize,
+  );
   const workspaceActive = selected !== null;
   useEffect(() => {
     onWorkspaceChange?.(workspaceActive);
@@ -418,6 +527,144 @@ export function CasesSection({
       setReviewCase(current);
     }
   }
+  function renderListCell(
+    c: TestCaseRead,
+    key: Exclude<CaseListColumn, "code">,
+  ) {
+    const s = sourceOf(c);
+    switch (key) {
+      case "pattern":
+        return (
+          <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
+            <PatternDetails source={s} />
+          </div>
+        );
+      case "expected_result":
+        return (
+          <>
+            <span
+              className="line-clamp-2 max-w-64 wrap-anywhere"
+              title={s.item.expected_result}
+            >
+              {s.item.expected_result || (expectations(s).length ? "" : "－")}
+            </span>
+            {expectations(s).length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                期待値 {expectations(s).length}件
+              </span>
+            )}
+          </>
+        );
+      case "status":
+        return (
+          <CaseStatusSelect
+            label={`${s.item.code} ${s.pattern?.code ?? ""} 状態`}
+            value={c.status}
+            disabled={!permissions.execute || busy}
+            onChange={(status) =>
+              void run(() =>
+                updateCase(projectId, designId, c.id, {
+                  version: c.version,
+                  status,
+                  actual_result: c.actual_result,
+                  notes: c.notes,
+                }),
+              )
+            }
+          />
+        );
+      case "impact":
+        return (
+          <>
+            {!c.active || c.stale ? (
+              <button
+                type="button"
+                className={
+                  c.stale
+                    ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                }
+                title={
+                  !c.active
+                    ? "生成元が削除・無効になっています"
+                    : "元のテスト設計が変更されています。再確認してください"
+                }
+                onClick={() => {
+                  void openReview(c);
+                }}
+              >
+                {c.stale ? (
+                  <>
+                    <TriangleAlertIcon className="size-3" aria-hidden="true" />
+                    影響あり
+                  </>
+                ) : (
+                  "生成元なし"
+                )}
+              </button>
+            ) : (
+              "－"
+            )}
+          </>
+        );
+      case "actions":
+        return (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`${s.item.code} ${s.pattern?.code ?? ""} 詳細・結果`.replace(
+                /\s+/g,
+                " ",
+              )}
+              onClick={(event) => {
+                detailTrigger.current = event.currentTarget;
+                openWorkspace(c);
+              }}
+            >
+              詳細・結果
+            </Button>
+            <div className="mt-1 flex flex-wrap gap-1 text-xs">
+              {c.actual_result?.trim() && (
+                <span
+                  className="rounded bg-muted px-1"
+                  title="実行結果が登録されています"
+                >
+                  結果あり
+                </span>
+              )}
+              {c.notes?.trim() && (
+                <span
+                  className="rounded bg-muted px-1"
+                  title="備考が登録されています"
+                >
+                  備考あり
+                </span>
+              )}
+              {(issueCountByCase.get(c.id) ?? 0) > 0 && (
+                <span className="rounded bg-muted px-1">
+                  Issue {issueCountByCase.get(c.id)}件
+                </span>
+              )}
+              {issueLinks.data !== undefined &&
+                c.status === "failed" &&
+                !issueCountByCase.has(c.id) && (
+                  <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
+                    Issue未登録
+                  </span>
+                )}
+            </div>
+          </>
+        );
+      default:
+        return (
+          <span className="line-clamp-2 wrap-anywhere" title={s.item[key]}>
+            {s.item[key] || "－"}
+          </span>
+        );
+    }
+  }
+
   return (
     <section className="flex min-w-0 flex-col gap-4">
       {!selected ? (
@@ -455,6 +702,7 @@ export function CasesSection({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Input
+              ref={searchField}
               aria-label="ケース検索"
               className="max-w-sm"
               placeholder="項目ID・対象画面/機能・内容・パターンで検索"
@@ -521,10 +769,16 @@ export function CasesSection({
               NG / Issue未登録のみ
             </label>
             {!query.isPending && !query.error && (
-              <GridDensityButton
-                standard={standardDensity}
-                onChange={setDensity}
-              />
+              <>
+                <OrderedGridColumnSettings
+                  {...columns}
+                  widthLimited={fixedOffsets.size !== pinnedColumns.length}
+                />
+                <GridDensityButton
+                  standard={standardDensity}
+                  onChange={setDensity}
+                />
+              </>
             )}
             {!query.isPending && !query.error && (
               <TableCopyButton
@@ -559,6 +813,20 @@ export function CasesSection({
               />
             )}
           </div>
+          <AppliedFilters
+            filters={selectedFilters}
+            returnFocus={() =>
+              searchField.current?.focus({ preventScroll: true })
+            }
+            onReset={() => {
+              setFilter("");
+              setTargetFilter("");
+              setStatusFilter("");
+              setOnlyStale(false);
+              setUnlinkedNg(false);
+              setPage(0);
+            }}
+          />
           {query.isPending && <p>テストケースを読み込み中…</p>}
           {query.error && (
             <DataLoadError
@@ -581,30 +849,62 @@ export function CasesSection({
               className="max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
             >
               <table
-                className={
+                className={cn(
+                  "table-fixed text-sm",
                   standardDensity
-                    ? "w-full text-sm [&_td]:min-h-11 [&_th]:h-11"
-                    : "w-full text-sm [&_tbody_td]:py-1 [&_tbody_th]:py-1"
-                }
+                    ? "[&_td]:min-h-11 [&_th]:h-11"
+                    : "[&_tbody_td]:py-1 [&_tbody_th]:py-1",
+                )}
+                style={{
+                  width: columns.visible.reduce(
+                    (width, id) => width + columns.widths[id],
+                    0,
+                  ),
+                }}
               >
+                <colgroup>
+                  {columns.visible.map((id) => (
+                    <col key={id} style={{ width: columns.widths[id] }} />
+                  ))}
+                </colgroup>
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b bg-muted">
-                    <th
-                      scope="col"
-                      className="sticky left-0 z-10 bg-muted p-2 text-left"
-                    >
-                      項目番号
-                    </th>
-                    {itemColumns.slice(1, 7).map(([key, label]) => (
-                      <th key={key} className="min-w-44 p-2 text-left">
-                        {label}
-                      </th>
-                    ))}
-                    <th className="p-2 text-left">パターン</th>
-                    <th className="min-w-44 p-2 text-left">期待値</th>
-                    <th className="p-2 text-left">状態</th>
-                    <th className="p-2 text-left">影響</th>
-                    <th className="p-2">操作</th>
+                    {columns.columns
+                      .filter((column) => column.visible)
+                      .map((column) => (
+                        <th
+                          key={column.id}
+                          scope="col"
+                          style={{ left: fixedOffsets.get(column.id) }}
+                          className={cn(
+                            "relative p-2 pe-4 text-left",
+                            fixedOffsets.has(column.id) &&
+                              "sticky z-10 bg-muted",
+                          )}
+                          {...dragColumn.target(column.id)}
+                        >
+                          <span
+                            className="block truncate"
+                            {...(column.canMove
+                              ? dragColumn.handle(column.id, column.label)
+                              : {})}
+                          >
+                            {column.label}
+                          </span>
+                          <GridColumnResizeHandle
+                            label={column.label}
+                            width={columns.widths[column.id]}
+                            autoSize
+                            clamp={clampGridColumnWidth}
+                            onPreview={(width) =>
+                              columns.previewWidth(column.id, width)
+                            }
+                            onResize={(width) =>
+                              columns.onWidth(column.id, width)
+                            }
+                          />
+                        </th>
+                      ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -615,141 +915,36 @@ export function CasesSection({
                         key={c.id}
                         className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
                       >
-                        <th
-                          scope="row"
-                          className="sticky left-0 bg-background p-2 text-left font-medium whitespace-nowrap"
-                        >
-                          {s.item.code}
-                        </th>
-                        {itemColumns.slice(1, 7).map(([key]) => (
-                          <td
-                            key={key}
-                            className="min-w-44 whitespace-pre-wrap p-2"
-                          >
-                            <span
-                              className="line-clamp-2 max-w-64 wrap-anywhere"
-                              title={s.item[key]}
-                            >
-                              {s.item[key] || "－"}
-                            </span>
-                          </td>
-                        ))}
-                        <td className="p-2">
-                          <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
-                            <PatternDetails source={s} />
-                          </div>
-                        </td>
-                        <td className="min-w-44 whitespace-pre-wrap p-2">
-                          <span
-                            className="line-clamp-2 max-w-64 wrap-anywhere"
-                            title={s.item.expected_result}
-                          >
-                            {s.item.expected_result ||
-                              (expectations(s).length ? "" : "－")}
-                          </span>
-                          {expectations(s).length > 0 && (
-                            <span className="text-xs text-muted-foreground">
-                              期待値 {expectations(s).length}件
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-2">
-                          <CaseStatusSelect
-                            label={`${s.item.code} ${s.pattern?.code ?? ""} 状態`}
-                            value={c.status}
-                            disabled={!permissions.execute || busy}
-                            onChange={(status) =>
-                              void run(() =>
-                                updateCase(projectId, designId, c.id, {
-                                  version: c.version,
-                                  status,
-                                  actual_result: c.actual_result,
-                                  notes: c.notes,
-                                }),
-                              )
-                            }
-                          />
-                        </td>
-                        <td className="whitespace-nowrap p-2">
-                          {!c.active || c.stale ? (
-                            <button
-                              type="button"
-                              className={
-                                c.stale
-                                  ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                  : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                              }
-                              title={
-                                !c.active
-                                  ? "生成元が削除・無効になっています"
-                                  : "元のテスト設計が変更されています。再確認してください"
-                              }
-                              onClick={() => {
-                                void openReview(c);
-                              }}
-                            >
-                              {c.stale ? (
-                                <>
-                                  <TriangleAlertIcon
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                  影響あり
-                                </>
-                              ) : (
-                                "生成元なし"
-                              )}
-                            </button>
-                          ) : (
-                            "－"
-                          )}
-                        </td>
-                        <td className="p-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            aria-label={`${s.item.code} ${s.pattern?.code ?? ""} 詳細・結果`.replace(
-                              /\s+/g,
-                              " ",
-                            )}
-                            onClick={(event) => {
-                              detailTrigger.current = event.currentTarget;
-                              openWorkspace(c);
-                            }}
-                          >
-                            詳細・結果
-                          </Button>
-                          <div className="mt-1 flex flex-wrap gap-1 text-xs">
-                            {c.actual_result?.trim() && (
-                              <span
-                                className="rounded bg-muted px-1"
-                                title="実行結果が登録されています"
+                        {columns.visible.map((key) => {
+                          const left = fixedOffsets.get(key);
+                          const pinned = fixedOffsets.has(key);
+                          if (key === "code")
+                            return (
+                              <th
+                                key={key}
+                                scope="row"
+                                style={{ left }}
+                                className={cn(
+                                  "p-2 text-left font-medium break-words",
+                                  pinned && "sticky z-[1] bg-background",
+                                )}
                               >
-                                結果あり
-                              </span>
-                            )}
-                            {c.notes?.trim() && (
-                              <span
-                                className="rounded bg-muted px-1"
-                                title="備考が登録されています"
-                              >
-                                備考あり
-                              </span>
-                            )}
-                            {(issueCountByCase.get(c.id) ?? 0) > 0 && (
-                              <span className="rounded bg-muted px-1">
-                                Issue {issueCountByCase.get(c.id)}件
-                              </span>
-                            )}
-                            {issueLinks.data !== undefined &&
-                              c.status === "failed" &&
-                              !issueCountByCase.has(c.id) && (
-                                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
-                                  Issue未登録
-                                </span>
+                                {s.item.code}
+                              </th>
+                            );
+                          return (
+                            <td
+                              key={key}
+                              style={{ left }}
+                              className={cn(
+                                "whitespace-pre-wrap p-2 [&_button]:max-w-full [&_button]:whitespace-normal [&_select]:max-w-full [&_select]:min-w-0",
+                                pinned && "sticky z-[1] bg-background",
                               )}
-                          </div>
-                        </td>
+                            >
+                              {renderListCell(c, key)}
+                            </td>
+                          );
+                        })}
                       </tr>
                     );
                   })}
@@ -765,27 +960,14 @@ export function CasesSection({
             </p>
           )}
           {!query.isPending && !query.error && filtered.length > 0 && (
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
-              >
-                前へ
-              </Button>
-              <span>
-                {page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={(page + 1) * 50 >= filtered.length}
-                onClick={() => setPage(page + 1)}
-              >
-                次へ
-              </Button>
-            </div>
+            <DataPagination
+              page={currentPage + 1}
+              pageSize={casePageSize}
+              total={filtered.length}
+              currentCount={visibleCases.length}
+              isFetching={query.isFetching}
+              onPageChange={(value) => setPage(value - 1)}
+            />
           )}
         </>
       ) : (
