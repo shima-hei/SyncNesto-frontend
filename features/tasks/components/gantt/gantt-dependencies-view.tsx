@@ -6,6 +6,13 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
@@ -19,14 +26,14 @@ import { TaskParentSelectField } from "../forms/task-parent-select-field";
 import { TaskDependenciesSection } from "../sections/task-dependencies-section";
 import { GanttAssumptions } from "./gantt-assumptions";
 
-const dependencyColumns = [
-  { key: "source", title: "依存元" },
-  { key: "target", title: "影響タスク" },
-  { key: "start", title: "予定開始" },
-  { key: "lag", title: "ラグ" },
-  { key: "status", title: "状態" },
-] as const;
-const dependencyColumnIds = dependencyColumns.map(({ key }) => key);
+const dependencyColumns = {
+  source: { label: "依存元", width: 208, required: true },
+  target: { label: "影響タスク", width: 208, required: true },
+  start: { label: "予定開始", width: 116 },
+  lag: { label: "ラグ", width: 86 },
+  status: { label: "状態", width: 176 },
+} as const;
+const actionsWidth = 202;
 
 const taskLabel = (task: TaskRead) =>
   [task.task_code, task.title].filter(Boolean).join(" ");
@@ -86,12 +93,43 @@ export function GanttDependenciesView({
   });
   const rowIds = rows.map(({ edge }) => edge.id);
   const values = new Map(rows.map(({ edge, values }) => [edge.id, values]));
+  const layout = useOrderedGridColumns<keyof typeof dependencyColumns>(
+    projectId,
+    "planning-dependencies-columns",
+    dependencyColumns,
+    "source",
+    "target",
+  );
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const grid = useTableGrid({
+    regionRef: elementRef,
     rows: rowIds,
-    columns: dependencyColumnIds,
+    columns: layout.visible,
     value: ({ id, column }) => values.get(id)?.[column],
-    scope: JSON.stringify([projectId, query, warningsOnly, rowIds]),
+    scope: JSON.stringify([
+      projectId,
+      query,
+      warningsOnly,
+      rowIds,
+      layout.visible,
+    ]),
   });
+  const fixed = new Map<keyof typeof dependencyColumns, number>();
+  let fixedWidth = 0;
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  for (const column of pinned) {
+    const width = layout.widths[column.id];
+    if (fixedWidth + width > viewportWidth - 120) break;
+    fixed.set(column.id, fixedWidth);
+    fixedWidth += width;
+  }
   if (hasError)
     return <DataLoadError resourceName="依存関係" onRetry={onRetry} />;
   if (isLoading || !gantt)
@@ -125,13 +163,17 @@ export function GanttDependenciesView({
           />
           予定の警告のみ
         </label>
+        <OrderedGridColumnSettings
+          {...layout}
+          widthLimited={viewportWidth > 0 && fixed.size < pinned.length}
+        />
         <TableCopyButton
           count={rows.length}
           label="表示中の依存関係をコピー"
           getRows={() => [
-            dependencyColumns.map(({ title }) => title),
+            layout.visible.map((column) => dependencyColumns[column].label),
             ...rows.map(({ values }) =>
-              dependencyColumnIds.map((key) => values[key]),
+              layout.visible.map((column) => values[column]),
             ),
           ]}
         />
@@ -149,54 +191,87 @@ export function GanttDependenciesView({
       </div>
       <div
         {...grid.viewport}
+        ref={measureRef}
+        style={{ scrollPaddingInlineStart: fixedWidth }}
         className="overflow-x-auto rounded-md border [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
       >
         <table
           role="grid"
           aria-label="タスク間の依存の表"
           aria-readonly="true"
-          className="w-full min-w-[44rem] border-collapse text-left text-sm"
+          className="table-fixed border-separate border-spacing-0 text-left text-sm"
+          style={{
+            width:
+              actionsWidth +
+              layout.visible.reduce((sum, id) => sum + layout.widths[id], 0),
+          }}
         >
-          <thead className="bg-muted text-xs text-muted-foreground">
+          <colgroup>
+            {layout.visible.map((id) => (
+              <col key={id} style={{ width: layout.widths[id] }} />
+            ))}
+            <col style={{ width: actionsWidth }} />
+          </colgroup>
+          <thead className="bg-muted text-xs text-foreground">
             <tr>
-              {[...dependencyColumns.map(({ title }) => title), "操作"].map(
-                (title) => (
-                  <th key={title} scope="col" className="px-3 py-2">
-                    {title}
+              {layout.columns
+                .filter((column) => column.visible)
+                .map(({ id, label, canMove }) => (
+                  <th
+                    key={id}
+                    scope="col"
+                    className={cn(
+                      "relative px-3 py-2",
+                      fixed.has(id) && "sticky z-10 bg-muted",
+                    )}
+                    style={{ insetInlineStart: fixed.get(id) }}
+                    {...(canMove ? drag.target(id) : {})}
+                  >
+                    <span
+                      className={cn("block truncate", canMove && "cursor-grab")}
+                      {...(canMove ? drag.handle(id, label) : {})}
+                    >
+                      {label}
+                    </span>
+                    <GridColumnResizeHandle
+                      label={label}
+                      width={layout.widths[id]}
+                      onPreview={(width) => layout.previewWidth(id, width)}
+                      onResize={(width) => layout.onWidth(id, width)}
+                      clamp={clampGridColumnWidth}
+                      autoSize
+                    />
                   </th>
-                ),
-              )}
+                ))}
+              <th scope="col" className="px-3 py-2">
+                操作
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="[&_td]:border-b">
             {rows.map(({ edge, from, to, warning, values }) => (
               <tr key={edge.id}>
-                <td {...grid.cell(edge.id, "source")} className="px-3 py-2">
-                  <TaskLink task={from} />
-                </td>
-                <td {...grid.cell(edge.id, "target")} className="px-3 py-2">
-                  <TaskLink task={to} />
-                </td>
-                <td
-                  {...grid.cell(edge.id, "start")}
-                  className="px-3 py-2 tabular-nums"
-                >
-                  {values.start}
-                </td>
-                <td
-                  {...grid.cell(edge.id, "lag")}
-                  className="px-3 py-2 tabular-nums"
-                >
-                  {values.lag}
-                </td>
-                <td
-                  {...grid.cell(edge.id, "status")}
-                  className={
-                    warning ? "px-3 py-2 text-destructive" : "px-3 py-2"
-                  }
-                >
-                  {values.status}
-                </td>
+                {layout.visible.map((id) => (
+                  <td
+                    key={id}
+                    {...grid.cell(edge.id, id)}
+                    className={cn(
+                      "wrap-anywhere px-3 py-2",
+                      (id === "start" || id === "lag") && "tabular-nums",
+                      id === "status" && warning && "text-destructive",
+                      fixed.has(id) && "sticky z-1 bg-background",
+                    )}
+                    style={{ insetInlineStart: fixed.get(id) }}
+                  >
+                    {id === "source" ? (
+                      <TaskLink task={from} />
+                    ) : id === "target" ? (
+                      <TaskLink task={to} />
+                    ) : (
+                      values[id]
+                    )}
+                  </td>
+                ))}
                 <td className="space-x-1 px-3 py-2">
                   <Button
                     size="sm"
@@ -219,7 +294,10 @@ export function GanttDependenciesView({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-5 text-muted-foreground">
+                <td
+                  colSpan={layout.visible.length + 1}
+                  className="px-3 py-5 text-muted-foreground"
+                >
                   {filter || warningsOnly
                     ? "条件に一致する依存関係はありません。"
                     : "依存関係はまだありません。"}

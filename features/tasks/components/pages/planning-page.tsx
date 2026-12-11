@@ -686,6 +686,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         >
           {activeView !== "gantt" && effortTasks && (
             <PlanningEffortSummary
+              projectId={projectId}
               filter={effortFilter}
               tasks={filteredEffort}
               phases={phases.data ?? []}

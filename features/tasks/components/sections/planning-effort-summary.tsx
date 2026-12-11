@@ -7,8 +7,20 @@ import {
   TimerResetIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useTableGrid } from "@/components/shared/grids/use-table-grid";
+import {
+  useTableGrid,
+  type GridValue,
+} from "@/components/shared/grids/use-table-grid";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import {
   effortMeasures,
@@ -52,17 +64,14 @@ const phaseColumns = [
   { key: "difference", label: "差（実績−計画）" },
   { key: "completion", label: "完了 / 全件" },
 ] as const;
-const phaseColumnIds = phaseColumns.map(({ key }) => key);
 const statusColumns = [
   { key: "group", label: "状態" },
   { key: "total", label: "タスク" },
   ...effortMeasures,
 ] as const;
-const statusColumnIds = statusColumns.map(({ key }) => key);
-const gridFocusClass =
-  "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2";
 
 export function PlanningEffortSummary({
+  projectId,
   tasks,
   phases,
   filter,
@@ -70,6 +79,7 @@ export function PlanningEffortSummary({
   onDrill,
   onGantt,
 }: {
+  projectId: number;
   tasks: TaskRead[];
   phases: PhaseRead[];
   filter: EffortFilter;
@@ -160,22 +170,6 @@ export function PlanningEffortSummary({
       ],
     ]),
   );
-  const phaseKeys = byPhase.map(({ key }) => key);
-  const statusKeys = byStatus.map(({ key }) => key);
-  const phaseGrid = useTableGrid({
-    rows: phaseKeys,
-    columns: phaseColumnIds,
-    value: ({ id, column }) =>
-      phaseValues.get(id)?.[phaseColumnIds.indexOf(column)],
-    scope: JSON.stringify([filter, phaseKeys]),
-  });
-  const statusGrid = useTableGrid({
-    rows: statusKeys,
-    columns: statusColumnIds,
-    value: ({ id, column }) =>
-      statusValues.get(id)?.[statusColumnIds.indexOf(column)],
-    scope: JSON.stringify([filter, statusKeys]),
-  });
   const scale = Math.max(
     1,
     ...byPhase.flatMap((g) =>
@@ -451,138 +445,248 @@ export function PlanningEffortSummary({
             </section>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">工程サマリー</h3>
-              <TableCopyButton
-                count={byPhase.length}
-                label="工程サマリーをコピー"
-                getRows={() => [
-                  phaseColumns.map(({ label }) => label),
-                  ...phaseValues.values(),
-                ]}
-              />
-            </div>
-            <div
-              {...phaseGrid.viewport}
-              className={`${styles.scroller} ${gridFocusClass}`}
-              role="region"
-              tabIndex={0}
-              aria-label="工程サマリーをスクロール"
-            >
-              <table
-                role="grid"
-                aria-label="工程サマリー"
-                aria-readonly="true"
-                className={styles.sheet}
-              >
-                <thead>
-                  <tr>
-                    {phaseColumns.map(({ key, label }) => (
-                      <th key={key} scope="col">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {byPhase.map((g) => (
-                    <tr key={g.key}>
-                      <th scope="row" {...phaseGrid.cell(g.key, "group")}>
-                        <button
-                          className={linkClass}
-                          onClick={() => onDrill({ phase: g.key })}
-                        >
-                          {g.label}
-                        </button>
-                      </th>
-                      <td {...phaseGrid.cell(g.key, "total")}>
-                        {g.items.length}
-                      </td>
-                      {g.metrics.map((m) => (
-                        <td key={m.key} {...phaseGrid.cell(g.key, m.key)}>
-                          {measureValue(m.total)}
-                          {measureNote(m.total) && (
-                            <small className="block text-muted-foreground">
-                              {measureNote(m.total)}
-                            </small>
-                          )}
-                        </td>
-                      ))}
-                      <td {...phaseGrid.cell(g.key, "difference")}>
-                        {g.difference}
-                      </td>
-                      <td {...phaseGrid.cell(g.key, "completion")}>
-                        {g.completion}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EffortBreakdownGrid
+              projectId={projectId}
+              preference="planning-summary-by-phase"
+              label="工程サマリー"
+              scrollLabel="工程サマリーをスクロール"
+              heading={<h3 className="font-semibold">工程サマリー</h3>}
+              columns={phaseColumns}
+              scope={filter}
+              rows={byPhase}
+              values={phaseValues}
+              renderGroup={(row) => (
+                <button
+                  className={linkClass}
+                  onClick={() => onDrill({ phase: row.key })}
+                >
+                  {row.label}
+                </button>
+              )}
+            />
           </div>
           <details className="rounded-md border p-2">
             <summary className="cursor-pointer text-sm font-medium">
               状態別の内訳
             </summary>
-            <div className="mb-2 flex justify-end">
-              <TableCopyButton
-                count={byStatus.length}
-                label="状態別の内訳をコピー"
-                getRows={() => [
-                  statusColumns.map(({ label }) => label),
-                  ...statusValues.values(),
-                ]}
-              />
-            </div>
-            <div
-              {...statusGrid.viewport}
-              className={`${styles.scroller} ${gridFocusClass}`}
-              role="region"
-              aria-label="状態別の内訳表"
-              tabIndex={0}
-            >
-              <table
-                role="grid"
-                aria-label="状態別の内訳"
-                aria-readonly="true"
-                className={styles.sheet}
-              >
-                <thead>
-                  <tr>
-                    {statusColumns.map(({ key, label }) => (
-                      <th key={key} scope="col">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {byStatus.map(({ key, label, total, metrics }) => (
-                    <tr key={key}>
-                      <th
-                        scope="row"
-                        aria-label={label}
-                        {...statusGrid.cell(key, "group")}
-                      >
-                        <TaskStatusBadge status={key} />
-                      </th>
-                      <td {...statusGrid.cell(key, "total")}>{total}</td>
-                      {metrics.map((m) => (
-                        <td key={m.key} {...statusGrid.cell(key, m.key)}>
-                          {measureValue(m.total)}
-                          <small className="block text-muted-foreground">
-                            {measureNote(m.total)}
-                          </small>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EffortBreakdownGrid
+              projectId={projectId}
+              preference="planning-summary-by-status"
+              label="状態別の内訳"
+              scrollLabel="状態別の内訳表"
+              columns={statusColumns}
+              scope={filter}
+              rows={byStatus}
+              values={statusValues}
+              renderGroup={(row) => <TaskStatusBadge status={row.key} />}
+            />
           </details>
         </>
       )}
     </section>
+  );
+}
+
+function EffortBreakdownGrid<
+  Column extends string,
+  Row extends {
+    key: string;
+    label: string;
+    metrics: { key: string; total: Parameters<typeof measureValue>[0] }[];
+  },
+>({
+  projectId,
+  preference,
+  label,
+  scrollLabel,
+  heading,
+  columns,
+  scope,
+  rows,
+  values,
+  renderGroup,
+}: {
+  projectId: number;
+  preference: string;
+  label: string;
+  scrollLabel: string;
+  heading?: ReactNode;
+  columns: readonly { key: Column; label: string }[];
+  scope: EffortFilter;
+  rows: Row[];
+  values: Map<string, GridValue[]>;
+  renderGroup: (row: Row) => ReactNode;
+}) {
+  const definitions = Object.fromEntries(
+    columns.map(({ key, label }) => [
+      key,
+      {
+        label,
+        width: key === "group" ? 192 : key === "total" ? 98 : 132,
+        required: key === "group",
+      },
+    ]),
+  ) as GridColumns<Column>;
+  const layout = useOrderedGridColumns(
+    projectId,
+    preference,
+    definitions,
+    columns[0].key,
+    columns[1].key,
+  );
+  const indexes = new Map(columns.map(({ key }, index) => [key, index]));
+  const value = (id: string, column: Column) => {
+    const index = indexes.get(column);
+    return index === undefined ? undefined : values.get(id)?.[index];
+  };
+  const rowIds = rows.map(({ key }) => key);
+  const { width, elementRef, measureRef } = useGridViewportWidth();
+  const grid = useTableGrid({
+    regionRef: elementRef,
+    rows: rowIds,
+    columns: layout.visible,
+    value: ({ id, column }) => value(id, column),
+    scope: JSON.stringify([scope, rowIds, layout.visible]),
+  });
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const offsets = new Map<Column, number>();
+  let fixedWidth = 0;
+  for (const column of pinned) {
+    const cellWidth = layout.widths[column.id];
+    if (fixedWidth + cellWidth > width - 120) break;
+    offsets.set(column.id, fixedWidth);
+    fixedWidth += cellWidth;
+  }
+
+  return (
+    <>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        {heading}
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <OrderedGridColumnSettings
+            {...layout}
+            widthLimited={width > 0 && offsets.size !== pinned.length}
+          />
+          <TableCopyButton
+            count={rows.length}
+            label={label + "をコピー"}
+            getRows={() => [
+              layout.visible.map((id) => definitions[id].label),
+              ...rows.map((row) =>
+                layout.visible.map((id) => value(row.key, id)),
+              ),
+            ]}
+          />
+        </div>
+      </div>
+      <div
+        {...grid.viewport}
+        ref={measureRef}
+        className={cn(
+          styles.scroller,
+          "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+        )}
+        role="region"
+        tabIndex={0}
+        aria-label={scrollLabel}
+        style={{ scrollPaddingInlineStart: fixedWidth }}
+      >
+        <table
+          role="grid"
+          aria-label={label}
+          aria-readonly="true"
+          className={cn(styles.sheet, "table-fixed")}
+          style={{
+            width: layout.visible.reduce(
+              (sum, id) => sum + layout.widths[id],
+              0,
+            ),
+          }}
+        >
+          <colgroup>
+            {layout.visible.map((id) => (
+              <col key={id} style={{ width: layout.widths[id] }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              {layout.columns
+                .filter((column) => column.visible)
+                .map(({ id, label, canMove }) => (
+                  <th
+                    key={id}
+                    scope="col"
+                    style={{ insetInlineStart: offsets.get(id) }}
+                    {...(canMove ? drag.target(id) : {})}
+                  >
+                    <span
+                      className={cn("block truncate", canMove && "cursor-grab")}
+                      {...(canMove ? drag.handle(id, label) : {})}
+                    >
+                      {label}
+                    </span>
+                    <GridColumnResizeHandle
+                      label={label}
+                      width={layout.widths[id]}
+                      onPreview={(width) => layout.previewWidth(id, width)}
+                      onResize={(width) => layout.onWidth(id, width)}
+                      clamp={clampGridColumnWidth}
+                      autoSize
+                    />
+                  </th>
+                ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                {layout.visible.map((id) => {
+                  if (id === "group") {
+                    return (
+                      <th
+                        key={id}
+                        {...grid.cell(row.key, id)}
+                        scope="row"
+                        aria-label={row.label}
+                        className={cn(
+                          "truncate",
+                          offsets.has(id) && "sticky z-1 bg-background",
+                        )}
+                        style={{ insetInlineStart: offsets.get(id) }}
+                      >
+                        {renderGroup(row)}
+                      </th>
+                    );
+                  }
+                  const metric = row.metrics.find(({ key }) => key === id);
+                  const note = metric && measureNote(metric.total);
+                  return (
+                    <td
+                      key={id}
+                      {...grid.cell(row.key, id)}
+                      className={cn(
+                        "truncate",
+                        offsets.has(id) && "sticky z-1 bg-background",
+                      )}
+                      style={{ insetInlineStart: offsets.get(id) }}
+                    >
+                      {value(row.key, id)}
+                      {note && (
+                        <small className="block truncate text-muted-foreground">
+                          {note}
+                        </small>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
