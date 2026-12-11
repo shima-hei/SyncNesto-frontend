@@ -1607,11 +1607,10 @@ export function ScreenListTable({
                     ).values(),
                   ]
             }
-            onApply={(filter) => {
-              if (!allowDeparture()) return false;
+            onChange={(filter) => {
+              if (!allowDeparture()) return;
               clearSelection(true);
               applyFilters(filter);
-              return true;
             }}
           />
           <Button

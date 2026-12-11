@@ -3226,19 +3226,25 @@ function DesignBrowser({
                       }
                       value={{ group, set: setId, namespace, state }}
                       initial={{ group: "", set: "", namespace: "", state: "" }}
-                      onApply={(filter) => {
+                      onChange={(filter) => {
                         resetListSelection();
-                        setBrowser({ ...filter, page: "", table: "" }, true);
+                        setBrowser(
+                          { ...filter, page: "", table: "" },
+                          filter.namespace === namespace,
+                        );
                       }}
-                      render={(draft, update) => (
+                      render={(current, update) => (
                         <>
                           <label className="grid gap-1 text-xs">
                             機能グループ
                             <select
                               className={selectClass}
-                              value={draft.group}
+                              value={current.group}
                               onChange={(event) =>
-                                update({ ...draft, group: event.target.value })
+                                update({
+                                  ...current,
+                                  group: event.target.value,
+                                })
                               }
                             >
                               <option value="">すべて</option>
@@ -3255,9 +3261,9 @@ function DesignBrowser({
                             {kind === "api" ? "API仕様セット" : "DBモデル"}
                             <select
                               className={selectClass}
-                              value={draft.set}
+                              value={current.set}
                               onChange={(event) =>
-                                update({ ...draft, set: event.target.value })
+                                update({ ...current, set: event.target.value })
                               }
                             >
                               <option value="">すべて</option>
@@ -3272,12 +3278,12 @@ function DesignBrowser({
                             <label className="grid gap-1 text-xs">
                               スキーマ
                               <Input
-                                value={draft.namespace}
+                                value={current.namespace}
                                 maxLength={63}
                                 placeholder="すべてのスキーマ"
                                 onChange={(event) =>
                                   update({
-                                    ...draft,
+                                    ...current,
                                     namespace: event.target.value,
                                   })
                                 }
@@ -3288,9 +3294,12 @@ function DesignBrowser({
                             レビュー・承認状態
                             <select
                               className={selectClass}
-                              value={draft.state}
+                              value={current.state}
                               onChange={(event) =>
-                                update({ ...draft, state: event.target.value })
+                                update({
+                                  ...current,
+                                  state: event.target.value,
+                                })
                               }
                             >
                               <option value="">すべて</option>
@@ -3856,6 +3865,14 @@ function DesignBrowser({
                                 ),
                               ]
                         }
+                        sortedColumn={{
+                          index: 1 + listColumns.indexOf("title"),
+                          order: groupedList
+                            ? "other"
+                            : order === "ascending"
+                              ? "ascending"
+                              : "descending",
+                        }}
                         headers={[
                           <Checkbox
                             key="selected"

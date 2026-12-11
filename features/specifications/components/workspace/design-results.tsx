@@ -26,6 +26,7 @@ import {
 export function DesignResults({
   label,
   headers,
+  sortedColumn,
   widths,
   stretchColumn,
   resize,
@@ -41,6 +42,7 @@ export function DesignResults({
 }: {
   label: string;
   headers: ReactNode[];
+  sortedColumn?: { index: number; order: "ascending" | "descending" | "other" };
   widths?: number[];
   stretchColumn?: number;
   resize?: (index: number) =>
@@ -125,6 +127,11 @@ export function DesignResults({
               return (
                 <th
                   scope="col"
+                  aria-sort={
+                    sortedColumn?.index === index
+                      ? sortedColumn.order
+                      : undefined
+                  }
                   key={index}
                   className="group/column relative h-9 px-2 text-nowrap"
                   {...(movable ? orderDrag.target(index) : {})}
