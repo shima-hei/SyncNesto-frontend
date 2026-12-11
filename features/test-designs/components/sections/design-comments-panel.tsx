@@ -22,6 +22,8 @@ import {
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { ActivityPanel } from "@/components/shared/detail/activity-panel";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -176,51 +178,80 @@ const changeLabels: Record<string, string> = {
   deleted: "削除",
 };
 
-function CommentHistory({
-  projectId,
-  designId,
-  commentId,
-}: {
+type CommentHistoryProps = {
   projectId: number;
   designId: number;
   commentId: number;
-}) {
+};
+
+function CommentHistory(props: CommentHistoryProps) {
   const [open, setOpen] = useState(false);
-  const query = useQuery({
-    queryKey: ["test-design-comment-changes", projectId, designId, commentId],
-    queryFn: () => listChanges(projectId, designId, commentId),
-    enabled: open,
-  });
   return (
     <div>
       <Button
         size="sm"
         variant="ghost"
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "履歴を閉じる" : "変更履歴"}
       </Button>
-      {open && (
-        <div className="space-y-2 border-l pl-3 text-xs">
-          {query.isLoading && <p>読み込み中…</p>}
-          {query.error && <p role="alert">履歴を読み込めませんでした。</p>}
-          {query.data?.map((change) => (
-            <div key={change.id}>
-              <p className="font-medium">
-                {changeLabels[change.action] ?? change.action} ·{" "}
-                {formatDateTime(change.created_at)}
-              </p>
-              {change.action === "updated" && (
-                <div className="space-y-1 whitespace-pre-wrap break-words">
-                  <p>変更前: {String(change.old_value?.body ?? "")}</p>
-                  <p>変更後: {String(change.new_value?.body ?? "")}</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      {open && <CommentHistoryEntries {...props} />}
     </div>
+  );
+}
+
+function CommentHistoryEntries({
+  projectId,
+  designId,
+  commentId,
+}: CommentHistoryProps) {
+  const query = useQuery({
+    queryKey: ["test-design-comment-changes", projectId, designId, commentId],
+    queryFn: ({ signal }) =>
+      listChanges(projectId, designId, commentId, { signal }),
+  });
+  if (query.isPending) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        履歴を読み込み中…
+      </p>
+    );
+  }
+  if (query.error) {
+    return (
+      <DataLoadError
+        resourceName="コメントの履歴"
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+  if (!query.data?.length) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        このコメントの変更履歴はありません。
+      </p>
+    );
+  }
+  return (
+    <ol className="space-y-2 border-s ps-3 text-xs">
+      {query.data.map((change) => (
+        <li key={change.id}>
+          <p className="font-medium">
+            {changeLabels[change.action] ?? change.action} ·{" "}
+            <time dateTime={change.created_at}>
+              {formatDateTime(change.created_at)}
+            </time>
+          </p>
+          {change.action === "updated" && (
+            <div className="space-y-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <p>変更前 {String(change.old_value?.body ?? "")}</p>
+              <p>変更後 {String(change.new_value?.body ?? "")}</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -260,6 +291,9 @@ export function DesignCommentsPanel({
     value: "selected",
   });
   const [busy, setBusy] = useState(false);
+  const [activity, setActivity] = useState("all");
+  const [historyComment, setHistoryComment] = useState<number>();
+  const historySelect = useId();
   const query = useDesignComments(projectId, designId);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const currentTarget: DesignCommentTarget = target ?? {
@@ -285,6 +319,9 @@ export function DesignCommentsPanel({
         : (query.data ?? []).filter((comment) =>
             commentMatchesTarget(comment, currentTarget),
           );
+  const selectedHistory =
+    visible.find((comment) => comment.id === historyComment)?.id ??
+    visible[0]?.id;
   const unresolved = visible.filter(
     (comment) => !comment.is_resolved && !comment.deleted_at,
   ).length;
@@ -317,36 +354,8 @@ export function DesignCommentsPanel({
     (currentProjectRole?.role?.key === "project_admin" ||
       comment.author_id === user?.id);
 
-  return (
-    <section
-      className={
-        compact ? "min-w-0 space-y-3" : "space-y-3 rounded-md border p-3"
-      }
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">設計コメント · 未解決 {unresolved}件</h3>
-        <select
-          aria-label="コメントの表示範囲"
-          className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
-          value={mode}
-          onChange={(event) =>
-            setFilter({ key: selectedKey, value: event.target.value })
-          }
-        >
-          <option value="selected">選択対象のみ</option>
-          {scopeTargets && <option value="table">このパターン表すべて</option>}
-          <option value="design">設計書全体（削除済み対象を含む）</option>
-        </select>
-      </div>
-      <p className="text-xs text-muted-foreground">対象: {targetLabel}</p>
-      {query.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          コメントを取得できませんでした。
-          <Button variant="link" size="sm" onClick={() => void query.refetch()}>
-            再試行
-          </Button>
-        </p>
-      )}
+  const commentsContent = (
+    <div className="grid min-w-0 gap-3">
       {disabled ? (
         <p className="text-sm text-muted-foreground">
           コメントするには設計書を保存してください。
@@ -439,11 +448,13 @@ export function DesignCommentsPanel({
             <p className="whitespace-pre-wrap break-words">
               <CommentContent body={comment.body} mentions={comment.mentions} />
             </p>
-            <CommentHistory
-              projectId={projectId}
-              designId={designId}
-              commentId={comment.id}
-            />
+            <div hidden={activity === "comments"}>
+              <CommentHistory
+                projectId={projectId}
+                designId={designId}
+                commentId={comment.id}
+              />
+            </div>
             {canComment && !disabled && !comment.deleted_at && (
               <CommentThreadActions
                 comment={comment}
@@ -511,6 +522,86 @@ export function DesignCommentsPanel({
             }
           />
         )}
+      />
+    </div>
+  );
+
+  return (
+    <section
+      className={
+        compact ? "min-w-0 space-y-3" : "space-y-3 rounded-md border p-3"
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">設計コメント · 未解決 {unresolved}件</h3>
+        <select
+          aria-label="コメントの表示範囲"
+          className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
+          value={mode}
+          onChange={(event) =>
+            setFilter({ key: selectedKey, value: event.target.value })
+          }
+        >
+          <option value="selected">選択対象のみ</option>
+          {scopeTargets && <option value="table">このパターン表すべて</option>}
+          <option value="design">設計書全体（削除済み対象を含む）</option>
+        </select>
+      </div>
+      <p className="text-xs text-muted-foreground">対象: {targetLabel}</p>
+      {query.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          コメントを取得できませんでした。
+          <Button variant="link" size="sm" onClick={() => void query.refetch()}>
+            再試行
+          </Button>
+        </p>
+      )}
+      <ActivityPanel
+        activationMode="manual"
+        supportsCombined
+        value={activity}
+        onValueChange={setActivity}
+        comments={commentsContent}
+        history={
+          <section
+            aria-label="コメントの操作履歴"
+            className="grid min-w-0 gap-3"
+          >
+            {query.isError ? null : selectedHistory === undefined ? (
+              <p className="text-sm text-muted-foreground">
+                {query.isLoading
+                  ? "変更履歴の対象を読み込み中…"
+                  : "対象のコメントがありません。"}
+              </p>
+            ) : (
+              <>
+                <label htmlFor={historySelect} className="text-sm font-medium">
+                  履歴を表示するコメント
+                </label>
+                <select
+                  id={historySelect}
+                  className="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-sm"
+                  value={selectedHistory}
+                  onChange={(event) =>
+                    setHistoryComment(Number(event.target.value))
+                  }
+                >
+                  {visible.map((comment) => (
+                    <option key={comment.id} value={comment.id}>
+                      {comment.author_name} ·{" "}
+                      {comment.body.slice(0, 80) || "削除済みのコメント"}
+                    </option>
+                  ))}
+                </select>
+                <CommentHistoryEntries
+                  projectId={projectId}
+                  designId={designId}
+                  commentId={selectedHistory}
+                />
+              </>
+            )}
+          </section>
+        }
       />
       <ConfirmDialog {...confirmDialogProps} />
     </section>
