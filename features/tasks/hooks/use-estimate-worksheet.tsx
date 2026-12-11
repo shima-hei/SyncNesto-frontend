@@ -724,6 +724,10 @@ export function useEstimateWorksheet(
     conversion,
     pastePreview,
     cancelPaste: () => setPastePreview(undefined),
+    clearSelection: () => {
+      select(null);
+      setPastePreview(undefined);
+    },
     confirmPaste,
     cancelConversion: () => setConversion(null),
     confirmConversion,
