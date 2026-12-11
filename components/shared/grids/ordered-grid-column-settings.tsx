@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, useState } from "react";
 import { ArrowDownIcon, ArrowUpIcon, Columns3Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,8 +40,34 @@ export function OrderedGridColumnSettings<Id extends string>({
   reset: () => void;
   widthLimited?: boolean;
 }) {
+  const id = useId();
+  const [advanced, setAdvanced] = useState(false);
+  const groups = [
+    {
+      label: "固定列",
+      columns: columns.filter((column) => column.visible && column.fixed),
+    },
+    {
+      label: "表示中",
+      columns: columns.filter((column) => column.visible && !column.fixed),
+    },
+    { label: "非表示", columns: columns.filter((column) => !column.visible) },
+  ];
+
+  function restoreFocus(...ids: string[]) {
+    requestAnimationFrame(() => {
+      for (const targetId of ids) {
+        const target = document.getElementById(targetId);
+        if (target && !target.matches(":disabled")) {
+          target.focus({ preventScroll: true });
+          return;
+        }
+      }
+    });
+  }
+
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => !open && setAdvanced(false)}>
       <PopoverTrigger asChild>
         <Button type="button" size="sm" variant="outline">
           <Columns3Icon /> 列設定
@@ -48,104 +75,137 @@ export function OrderedGridColumnSettings<Id extends string>({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-labelledby={`${id}-title`}
         className="max-h-[min(30rem,75dvh)] w-[min(22rem,90vw)] overflow-auto p-3"
       >
-        <PopoverTitle>列設定</PopoverTitle>
+        <PopoverTitle id={`${id}-title`}>列設定</PopoverTitle>
         {widthLimited && (
           <p className="py-1 text-xs text-muted-foreground">
             表示幅に合わせて固定を一時解除しています。
           </p>
         )}
-        <div className="divide-y">
-          {columns.map((column, index) => (
-            <div
-              key={column.id}
-              className="flex items-center gap-1 py-1 text-xs"
-            >
-              <label
-                className="flex min-w-0 flex-1 items-center gap-1"
-                title={column.label}
-              >
-                <input
-                  type="checkbox"
-                  checked={column.visible}
-                  disabled={column.required}
-                  onChange={(event) =>
-                    onVisibility(column.id, event.target.checked)
-                  }
-                />
-                <span className="truncate">{column.label}</span>
-              </label>
-              {column.canFix && (
-                <label className="flex shrink-0 items-center gap-0.5">
-                  <input
-                    type="checkbox"
-                    checked={column.fixed}
-                    aria-label={`${column.label}を固定`}
-                    onChange={(event) =>
-                      onFixed(column.id, event.target.checked)
-                    }
-                  />
-                  固定
-                </label>
-              )}
-              <Input
-                type="number"
-                min={72}
-                max={640}
-                step={8}
-                key={column.width}
-                defaultValue={column.width}
-                aria-label={`${column.label}の幅`}
-                className="h-7 w-[3.65rem] px-1 text-xs"
-                onBlur={(event) => {
-                  const width = event.target.valueAsNumber;
-                  if (!Number.isFinite(width))
-                    event.target.value = String(column.width);
-                  else if (width !== column.width)
-                    onWidth(column.id, clampGridColumnWidth(width));
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-              />
-              {onMove && (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-6"
-                    aria-label={`${column.label}を前へ`}
-                    disabled={
-                      index === 0 ||
-                      column.canMove === false ||
-                      columns[index - 1]?.canMove === false
-                    }
-                    onClick={() => onMove(column.id, -1)}
+        <Button
+          id={`${id}-advanced`}
+          type="button"
+          size="sm"
+          variant="outline"
+          className="self-start"
+          aria-expanded={advanced}
+          onClick={() => setAdvanced(!advanced)}
+        >
+          幅・順序の詳細
+        </Button>
+        {groups
+          .filter((group) => group.columns.length > 0)
+          .map(({ label, columns: group }) => (
+            <fieldset key={label} className="min-w-0 divide-y border-t">
+              <legend className="pe-2 text-xs font-medium text-muted-foreground">
+                {label}
+              </legend>
+              {group.map((column, index) => {
+                const fieldId = `${id}-${column.id}`;
+                return (
+                  <div
+                    key={column.id}
+                    className="flex min-w-0 items-center gap-1 py-1 text-xs"
                   >
-                    <ArrowUpIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-6"
-                    aria-label={`${column.label}を後ろへ`}
-                    disabled={
-                      index === columns.length - 1 ||
-                      column.canMove === false ||
-                      columns[index + 1]?.canMove === false
-                    }
-                    onClick={() => onMove(column.id, 1)}
-                  >
-                    <ArrowDownIcon />
-                  </Button>
-                </>
-              )}
-            </div>
+                    <label
+                      className="flex min-w-0 flex-1 items-center gap-1"
+                      title={column.label}
+                    >
+                      <input
+                        id={`${fieldId}-visible`}
+                        type="checkbox"
+                        checked={column.visible}
+                        disabled={column.required}
+                        onChange={(event) => {
+                          onVisibility(column.id, event.target.checked);
+                          restoreFocus(`${fieldId}-visible`);
+                        }}
+                      />
+                      <span className="truncate">{column.label}</span>
+                    </label>
+                    {column.canFix && (
+                      <label className="flex shrink-0 items-center gap-0.5">
+                        <input
+                          id={`${fieldId}-fixed`}
+                          type="checkbox"
+                          checked={column.fixed}
+                          aria-label={`${column.label}を固定`}
+                          onChange={(event) => {
+                            onFixed(column.id, event.target.checked);
+                            restoreFocus(`${fieldId}-fixed`);
+                          }}
+                        />
+                        固定
+                      </label>
+                    )}
+                    {advanced && (
+                      <>
+                        <Input
+                          type="number"
+                          min={72}
+                          max={640}
+                          step={8}
+                          key={column.width}
+                          defaultValue={column.width}
+                          aria-label={`${column.label}の幅`}
+                          className="h-7 w-[3.65rem] px-1 text-xs"
+                          onBlur={(event) => {
+                            const width = event.target.valueAsNumber;
+                            if (!Number.isFinite(width))
+                              event.target.value = String(column.width);
+                            else if (width !== column.width)
+                              onWidth(column.id, clampGridColumnWidth(width));
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter")
+                              event.currentTarget.blur();
+                          }}
+                        />
+                        {([-1, 1] as const).map((direction) => {
+                          const earlier = direction === -1;
+                          const candidates = earlier
+                            ? group.slice(0, index)
+                            : group.slice(index + 1);
+                          const side = earlier ? "before" : "after";
+                          return (
+                            <Button
+                              key={direction}
+                              id={`${fieldId}-${side}`}
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="size-6"
+                              aria-label={`${column.label}を${earlier ? "前" : "後ろ"}へ`}
+                              disabled={
+                                column.canMove === false ||
+                                !candidates.some(
+                                  (candidate) => candidate.canMove !== false,
+                                )
+                              }
+                              onClick={() => {
+                                onMove(column.id, direction);
+                                restoreFocus(
+                                  `${fieldId}-${side}`,
+                                  `${fieldId}-${earlier ? "after" : "before"}`,
+                                  `${fieldId}-visible`,
+                                  `${fieldId}-fixed`,
+                                  `${id}-advanced`,
+                                );
+                              }}
+                            >
+                              {earlier ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                            </Button>
+                          );
+                        })}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </fieldset>
           ))}
-        </div>
         <Button type="button" variant="ghost" size="sm" onClick={reset}>
           初期設定に戻す
         </Button>

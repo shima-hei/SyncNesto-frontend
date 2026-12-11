@@ -32,7 +32,8 @@ export function DesignResults({
   resize,
   canMoveColumn,
   onMoveColumn,
-  pinSelectionAndId = false,
+  pinSelection = false,
+  pinId = false,
   pinTitle = false,
   standardDensity = true,
   copy,
@@ -54,7 +55,8 @@ export function DesignResults({
     | undefined;
   canMoveColumn?: (index: number) => boolean;
   onMoveColumn?: (from: number, to: number) => void;
-  pinSelectionAndId?: boolean;
+  pinSelection?: boolean;
+  pinId?: boolean;
   pinTitle?: boolean;
   standardDensity?: boolean;
   copy?: ComponentProps<typeof TableCopyButton>;
@@ -65,7 +67,9 @@ export function DesignResults({
   const orderDrag = useGridColumnDrag<number>((from, to) =>
     onMoveColumn?.(from, to),
   );
-  const fixedOffset = pinSelectionAndId && widths ? widths[0] + widths[1] : 0;
+  const selectionWidth = pinSelection ? (widths?.[0] ?? 0) : 0;
+  const titleOffset = selectionWidth + (pinId ? (widths?.[1] ?? 0) : 0);
+  const fixedOffset = titleOffset + (pinTitle ? (widths?.[2] ?? 0) : 0);
   return (
     <>
       {copy && (
@@ -91,20 +95,18 @@ export function DesignResults({
         table={{
           className: cn(
             widths ? "w-full table-fixed" : "w-full min-w-max",
-            pinSelectionAndId &&
-              "[&_tr>*:nth-child(-n+2)]:sticky [&_tr>*:first-child]:start-0 [&_tr>*:nth-child(2)]:start-(--design-selection-width) [&_thead_tr>*:nth-child(-n+2)]:z-10 [&_thead_tr>*:nth-child(-n+2)]:bg-muted [&_tbody_tr>*:nth-child(-n+2)]:z-1 [&_tbody_tr>*:nth-child(-n+2):not([data-grid-selected=true])]:bg-background",
+            pinSelection &&
+              "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:start-0 [&_thead_tr>*:first-child]:z-10 [&_thead_tr>*:first-child]:bg-muted [&_tbody_tr>*:first-child]:z-1 [&_tbody_tr>*:first-child:not([data-grid-selected=true])]:bg-background",
+            pinId &&
+              "[&_tr>*:nth-child(2)]:sticky [&_tr>*:nth-child(2)]:start-(--design-selection-width) [&_thead_tr>*:nth-child(2)]:z-10 [&_thead_tr>*:nth-child(2)]:bg-muted [&_tbody_tr>*:nth-child(2)]:z-1 [&_tbody_tr>*:nth-child(2):not([data-grid-selected=true])]:bg-background",
             pinTitle &&
               "[&_tr>*:nth-child(3)]:sticky [&_tr>*:nth-child(3)]:start-(--design-title-offset) [&_thead_tr>*:nth-child(3)]:z-10 [&_thead_tr>*:nth-child(3)]:bg-muted [&_tbody_tr>*:nth-child(3)]:z-1 [&_tbody_tr>*:nth-child(3):not([data-grid-selected=true])]:bg-background",
           ),
           style: widths
             ? ({
                 minWidth: widths.reduce((sum, width) => sum + width, 0),
-                "--design-selection-width": pinSelectionAndId
-                  ? `${widths[0]}px`
-                  : undefined,
-                "--design-title-offset": pinTitle
-                  ? `${widths[0] + widths[1]}px`
-                  : undefined,
+                "--design-selection-width": `${selectionWidth}px`,
+                "--design-title-offset": `${titleOffset}px`,
               } as CSSProperties)
             : undefined,
         }}

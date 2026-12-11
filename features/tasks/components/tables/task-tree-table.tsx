@@ -8,6 +8,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
@@ -228,6 +229,15 @@ export function TaskTreeTable({
     onPasteCells: canUpdate ? paste.prepare : undefined,
     value: gridValue,
   });
+  const viewport = useGridViewportWidth(grid.viewport.ref);
+  const selectionWidth = canUpdate ? 40 : 0;
+  const titleOffset = selectionWidth + widths.id;
+  const pinId = titleOffset <= viewport.width - 120;
+  const pinTitle =
+    titleFixed && pinId && titleOffset + widths.title <= viewport.width - 120;
+  const pinnedIdClass =
+    pinId && (canUpdate ? "sticky left-10" : "sticky left-0");
+
   const pasteEditFor = (id: number, column: TaskGridColumn) => {
     const edit = paste.edit;
     if (edit?.address.id === id && edit.address.column === column)
@@ -385,6 +395,12 @@ export function TaskTreeTable({
       >
         <div
           {...grid.viewport}
+          ref={viewport.ref}
+          style={{
+            scrollPaddingInlineStart: pinId
+              ? titleOffset + (pinTitle ? widths.title : 0)
+              : selectionWidth,
+          }}
           role="region"
           aria-label="タスク表"
           tabIndex={0}
@@ -401,7 +417,7 @@ export function TaskTreeTable({
                   40 +
                   Number(canUpdate) * 40 +
                   gridColumns.reduce((sum, id) => sum + widths[id], 0),
-                "--task-title-offset": `${widths.id + Number(canUpdate) * 40}px`,
+                "--task-title-offset": `${titleOffset}px`,
               } as CSSProperties
             }
           >
@@ -441,8 +457,8 @@ export function TaskTreeTable({
                   scope="col"
                   aria-sort={codeSort}
                   className={cn(
-                    "sticky z-10 bg-background",
-                    canUpdate ? "left-10" : "left-0",
+                    "bg-background",
+                    pinnedIdClass && `${pinnedIdClass} z-10`,
                   )}
                 >
                   タスクID
@@ -473,8 +489,8 @@ export function TaskTreeTable({
                       className={cn(
                         "relative",
                         id === "title" &&
-                          titleFixed &&
-                          "md:sticky md:z-10 md:bg-background md:left-(--task-title-offset)",
+                          pinTitle &&
+                          "sticky z-10 bg-background left-(--task-title-offset)",
                       )}
                       {...orderDrag.target(id)}
                     >
@@ -729,8 +745,8 @@ export function TaskTreeTable({
                       <TableCell
                         {...grid.cell(task.id, "id")}
                         className={cn(
-                          "sticky z-[1] bg-background",
-                          canUpdate ? "left-10" : "left-0",
+                          pinnedIdClass &&
+                            `${pinnedIdClass} z-[1] bg-background`,
                         )}
                       >
                         <Link
@@ -757,8 +773,8 @@ export function TaskTreeTable({
                             })}
                             className={cn(
                               "min-w-0 max-w-xl whitespace-normal",
-                              titleFixed &&
-                                "md:sticky md:z-[1] md:bg-background md:left-(--task-title-offset)",
+                              pinTitle &&
+                                "sticky z-[1] bg-background left-(--task-title-offset)",
                             )}
                           >
                             <div

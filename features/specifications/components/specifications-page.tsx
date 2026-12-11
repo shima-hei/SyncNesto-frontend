@@ -8,6 +8,7 @@ import {
 } from "@/components/shared/grids/grid-context-menu";
 import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
 import { useProject } from "@/features/projects/hooks/use-project";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import {
   useCallback,
   useDeferredValue,
@@ -1470,6 +1471,18 @@ function DesignBrowser({
       return node ? valuesFor(node)[column] : undefined;
     },
   });
+  const listViewport = useGridViewportWidth(listGrid.viewport.ref);
+  const listLayout = kind === "api" ? apiListLayout : dbListLayout;
+  const listSelectionWidth = 40;
+  const listTitleOffset = listSelectionWidth + listLayout.widths.id;
+  const listPinId = listTitleOffset <= listViewport.width - 120;
+  const listPinTitle =
+    listLayout.titleFixed &&
+    listPinId &&
+    listTitleOffset + listLayout.widths.title <= listViewport.width - 120;
+  const listPinningLimited =
+    listViewport.width > 0 &&
+    (!listPinId || (listLayout.titleFixed && !listPinTitle));
   const rowsSelected = useGridRowSelection({
     rows: listIds,
     scope: listSelectionKey,
@@ -3327,9 +3340,15 @@ function DesignBrowser({
                       グループ化
                     </Button>
                     {kind === "api" ? (
-                      <OrderedGridColumnSettings {...apiListLayout} />
+                      <OrderedGridColumnSettings
+                        {...apiListLayout}
+                        widthLimited={listPinningLimited}
+                      />
                     ) : (
-                      <OrderedGridColumnSettings {...dbListLayout} />
+                      <OrderedGridColumnSettings
+                        {...dbListLayout}
+                        widthLimited={listPinningLimited}
+                      />
                     )}
                     <GridDensityButton
                       standard={standardListDensity}
@@ -3830,7 +3849,10 @@ function DesignBrowser({
                               dbListLayout.previewWidth(column, width),
                           };
                         }}
-                        viewport={listGrid.viewport}
+                        viewport={{
+                          ...listGrid.viewport,
+                          ref: listViewport.ref,
+                        }}
                         stretchColumn={
                           kind === "api"
                             ? 1 +
@@ -3841,25 +3863,22 @@ function DesignBrowser({
                               )
                             : 1 + dbListLayout.visible.indexOf("title")
                         }
-                        pinSelectionAndId
-                        pinTitle={
-                          kind === "api"
-                            ? apiListLayout.titleFixed
-                            : dbListLayout.titleFixed
-                        }
+                        pinSelection
+                        pinId={listPinId}
+                        pinTitle={listPinTitle}
                         label={
                           kind === "api" ? "API一覧の表" : "テーブル一覧の表"
                         }
                         widths={
                           kind === "api"
                             ? [
-                                40,
+                                listSelectionWidth,
                                 ...apiListLayout.visible.map(
                                   (key) => apiListLayout.widths[key],
                                 ),
                               ]
                             : [
-                                40,
+                                listSelectionWidth,
                                 ...visibleDbColumns.map(
                                   (key) => dbListLayout.widths[key],
                                 ),
