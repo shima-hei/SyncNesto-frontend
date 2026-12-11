@@ -2,12 +2,13 @@
 
 import { useReadCurrentProjectRoleProjectsProjectIdMeGet } from "@/lib/api/generated/projects/projects";
 
-export function useCurrentProjectRole(projectId: number) {
+export function useCurrentProjectRole(projectId: number, enabled = true) {
   const projectRoleQuery = useReadCurrentProjectRoleProjectsProjectIdMeGet(
     projectId,
     {
       query: {
         retry: false,
+        enabled,
       },
     },
   );

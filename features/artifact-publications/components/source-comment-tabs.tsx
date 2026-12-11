@@ -28,20 +28,28 @@ export function SourceCommentTabs({
   sourceKind,
   sourceId,
   internalRequest = 0,
+  projectRoleKey,
   className,
   action,
   onSharedDirty,
   children,
 }: Source & {
   internalRequest?: number;
+  projectRoleKey?: string | null;
   className?: string;
   action?: ReactNode;
   onSharedDirty?: (dirty: boolean) => void;
   children: ReactNode;
 }) {
   const { user } = useAuth();
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
-  const role = currentProjectRole?.role?.key;
+  const { currentProjectRole } = useCurrentProjectRole(
+    projectId,
+    projectRoleKey === undefined,
+  );
+  const role =
+    projectRoleKey === undefined
+      ? currentProjectRole?.role?.key
+      : projectRoleKey;
   const canOpenShared =
     user?.user_type === "internal" &&
     !user.demo &&

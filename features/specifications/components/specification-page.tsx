@@ -243,6 +243,7 @@ export function SpecificationPage({
       canRegisterParts={canCreateDocument(currentProjectRole)}
       canDelete={canDeleteDocument(currentProjectRole)}
       canApprove={canReviewRequirement(currentProjectRole)}
+      projectRoleKey={currentProjectRole?.role?.key ?? null}
     />
   );
 }
@@ -327,6 +328,7 @@ function DesignEditor({
   canRegisterParts,
   canDelete,
   canApprove,
+  projectRoleKey,
   inline,
   onGuard,
   workspaceActions,
@@ -338,6 +340,7 @@ function DesignEditor({
   canRegisterParts: boolean;
   canDelete: boolean;
   canApprove: boolean;
+  projectRoleKey: string | null;
   inline: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
   workspaceActions?: ReactNode;
@@ -1835,6 +1838,7 @@ function DesignEditor({
                   projectId={projectId}
                   sourceKind="specification"
                   sourceId={row.id}
+                  projectRoleKey={projectRoleKey}
                   internalRequest={
                     internalRequest * 2 + Number(supplementary === "history")
                   }
