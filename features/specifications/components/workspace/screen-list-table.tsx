@@ -2523,7 +2523,10 @@ export function ScreenListTable({
             row={duplicate}
             groups={groups}
             members={memberOptions}
-            close={closeDuplicate}
+            close={(refreshList) => {
+              closeDuplicate();
+              if (refreshList) void refresh();
+            }}
             saved={(row) => {
               onCreated(row);
               closeDuplicate();
