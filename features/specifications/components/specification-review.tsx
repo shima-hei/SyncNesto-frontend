@@ -12,6 +12,7 @@ import Link from "next/link";
 import {
   useMutation,
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,8 +31,14 @@ import {
   CommentComposer,
   CommentSubmit,
 } from "@/components/shared/comments/comment-composer";
+import { formatDateTime } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
-import { listComments, createComment, resolveComment } from "../lib/api";
+import {
+  listComments,
+  createComment,
+  listRevisions,
+  resolveComment,
+} from "../lib/api";
 import { designKey } from "../lib/workspace";
 import {
   initialValues,
@@ -54,6 +61,9 @@ export function SpecificationReview({
   scope,
   onDirty,
   showTargetHint = true,
+  active = true,
+  showRevisions = false,
+  onOpenRevision,
 }: {
   projectId: number;
   row: SpecificationRead;
@@ -64,6 +74,9 @@ export function SpecificationReview({
   scope?: { path: string; label: string; includePaths?: string[] };
   onDirty?: (value: boolean) => void;
   showTargetHint?: boolean;
+  active?: boolean;
+  showRevisions?: boolean;
+  onOpenRevision?: (version: number) => void;
   onHistory: (version: number, path: string, quote?: DesignReviewQuote) => void;
 }) {
   const cache = useQueryClient();
@@ -91,6 +104,13 @@ export function SpecificationReview({
       listComments(projectId, row.id, { page: pageParam, page_size: 100 }),
     getNextPageParam: (last, pages) =>
       last.length === 100 ? pages.length + 1 : undefined,
+    enabled: active,
+    retry: false,
+  });
+  const revisions = useQuery({
+    queryKey: [...specificationKeys.detail(projectId, row.id), "history"],
+    queryFn: () => listRevisions(projectId, row.id),
+    enabled: active && showRevisions,
     retry: false,
   });
   const post = useMutation({
@@ -147,6 +167,21 @@ export function SpecificationReview({
   );
   const roots = comments.filter((item) => !item.parent_id);
   const unresolved = roots.filter((item) => !item.is_resolved);
+  const commentEntries = (showResolved ? roots : unresolved).map((comment) => ({
+    type: "comment" as const,
+    date: comment.created_at,
+    comment,
+  }));
+  const entries = showRevisions
+    ? [
+        ...commentEntries,
+        ...(revisions.data ?? []).map((revision) => ({
+          type: "revision" as const,
+          date: revision.created_at,
+          revision,
+        })),
+      ].sort((left, right) => Date.parse(right.date) - Date.parse(left.date))
+    : commentEntries;
   const values = initialValues(row.kind, row);
   return (
     <section
@@ -282,15 +317,51 @@ export function SpecificationReview({
         />
       ) : query.isPending ? (
         <p role="status">指摘を読み込み中…</p>
-      ) : !(showResolved ? roots : unresolved).length ? (
+      ) : !entries.length && (!showRevisions || !revisions.isPending) ? (
         <p className="text-sm text-muted-foreground">
           {showResolved
             ? "指摘はまだありません。"
             : "未解決の指摘はありません。"}
         </p>
-      ) : (
-        (showResolved ? roots : unresolved).map((comment) => (
-          <div key={comment.id} className="min-w-0 border-b py-3">
+      ) : null}
+      {showRevisions && revisions.error && (
+        <DataLoadError
+          resourceName="版履歴"
+          onRetry={() => void revisions.refetch()}
+        />
+      )}
+      {showRevisions && revisions.isPending && (
+        <p role="status">版履歴を読み込み中…</p>
+      )}
+      {entries.map((entry) => {
+        if (entry.type === "revision") {
+          const revision = entry.revision;
+          return (
+            <div
+              key={`version-${revision.number}`}
+              className="flex flex-wrap items-center gap-x-3 border-b py-2 text-sm"
+            >
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0"
+                onClick={() => onOpenRevision?.(revision.number)}
+              >
+                版 {revision.number}を開く
+              </Button>
+              <time
+                dateTime={revision.created_at}
+                className="text-xs text-muted-foreground"
+              >
+                {formatDateTime(revision.created_at)}
+              </time>
+            </div>
+          );
+        }
+        const { comment } = entry;
+        return (
+          <div key={`comment-${comment.id}`} className="min-w-0 border-b py-3">
             <CommentMessage
               author={comment.author_name}
               avatarUrl={comment.author_avatar_url}
@@ -446,8 +517,8 @@ export function SpecificationReview({
                 </div>
               ))}
           </div>
-        ))
-      )}
+        );
+      })}
       <span id={reviewElementId("review")} className="sr-only" />
       {query.hasNextPage && (
         <Button

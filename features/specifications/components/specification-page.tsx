@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
+import { ActivityPanel } from "@/components/shared/detail/activity-panel";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
@@ -464,9 +465,11 @@ function DesignEditor({
     return !inline && canEdit && path && path.length <= 300 ? { path } : null;
   });
   const [internalRequest, setInternalRequest] = useState(0);
+  const [activityMode, setActivityMode] = useState<"all" | "comments">(
+    "comments",
+  );
   const focused = params.get("focus");
   const [focusedQuote, setFocusedQuote] = useState<DesignReviewQuote>();
-  const [historyVersion, setHistoryVersion] = useState<number>();
   const requestedVersion = Number(params.get("version"));
   const initialHistoryVersion =
     Number.isSafeInteger(requestedVersion) &&
@@ -1827,42 +1830,72 @@ function DesignEditor({
                     chooseTab(detailsTab(row.kind, path), path)
                   }
                 />
-              ) : supplementary === "review" ? (
-                <div className="max-w-3xl">
-                  <SourceCommentTabs
-                    projectId={projectId}
-                    sourceKind="specification"
-                    sourceId={row.id}
-                    internalRequest={internalRequest}
-                  >
-                    <SpecificationReview
-                      projectId={projectId}
-                      row={row}
-                      canEdit={canEdit}
-                      target={target}
-                      onTarget={setTarget}
-                      onNavigate={(path, quote) => {
-                        setFocusedQuote(quote);
-                        if (current.content.type === "screen")
-                          setLayoutMode(focusedLayout(current.content, path));
-                        chooseTab(detailsTab(row.kind, path), path);
-                      }}
-                      onHistory={(version, path, quote) => {
-                        setHistoryVersion(version);
-                        setFocusedQuote(quote);
-                        chooseTab("history", path, version);
-                      }}
-                    />
-                  </SourceCommentTabs>
-                </div>
               ) : (
-                <DesignHistory
+                <SourceCommentTabs
                   projectId={projectId}
-                  row={row}
-                  initialVersion={historyVersion ?? initialHistoryVersion}
-                  focusPath={focused}
-                  focusQuote={focusedQuote}
-                />
+                  sourceKind="specification"
+                  sourceId={row.id}
+                  internalRequest={
+                    internalRequest * 2 + Number(supplementary === "history")
+                  }
+                >
+                  <ActivityPanel
+                    supportsCombined
+                    activationMode="manual"
+                    value={
+                      supplementary === "history" ? "history" : activityMode
+                    }
+                    onValueChange={(value) => {
+                      if (value === "history") {
+                        chooseTab("history");
+                        return;
+                      }
+                      setActivityMode(value === "all" ? "all" : "comments");
+                      if (supplementary === "history") chooseTab("review");
+                    }}
+                    comments={
+                      <div className="max-w-3xl">
+                        <SpecificationReview
+                          projectId={projectId}
+                          row={row}
+                          canEdit={canEdit}
+                          target={target}
+                          onTarget={setTarget}
+                          active={supplementary === "review"}
+                          showRevisions={
+                            supplementary === "review" && activityMode === "all"
+                          }
+                          onOpenRevision={(version) => {
+                            setFocusedQuote(undefined);
+                            chooseTab("history", undefined, version);
+                          }}
+                          onNavigate={(path, quote) => {
+                            setFocusedQuote(quote);
+                            if (current.content.type === "screen")
+                              setLayoutMode(
+                                focusedLayout(current.content, path),
+                              );
+                            chooseTab(detailsTab(row.kind, path), path);
+                          }}
+                          onHistory={(version, path, quote) => {
+                            setFocusedQuote(quote);
+                            chooseTab("history", path, version);
+                          }}
+                        />
+                      </div>
+                    }
+                    history={
+                      <DesignHistory
+                        projectId={projectId}
+                        row={row}
+                        key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
+                        initialVersion={initialHistoryVersion}
+                        focusPath={focused}
+                        focusQuote={focusedQuote}
+                      />
+                    }
+                  />
+                </SourceCommentTabs>
               )}
             </aside>
           )}
