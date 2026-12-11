@@ -7,6 +7,7 @@ import { XIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -15,6 +16,7 @@ import {
   mutationFailure,
 } from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import {
   Dialog,
   DialogContent,
@@ -55,11 +57,22 @@ import type {
   PhaseTransferRecovery,
 } from "../../lib/phase-action-recovery";
 import { toHourInput, parseEstimateHours } from "../../lib/task-estimate";
-import { formatEstimateHours } from "../../lib/task-effort";
+import { formatEstimateHours, taskPhaseLabel } from "../../lib/task-effort";
+import { getTaskStatusLabel } from "../../constants/task-options";
 import styles from "./effort-workspace.module.css";
 
 const selectClass = "h-8 w-full rounded-md border bg-background px-2 text-sm";
 const pageSize = 20;
+const phaseTaskColumns = [
+  { key: "title", label: "タスク" },
+  { key: "phase", label: "工程" },
+  { key: "assignee", label: "担当" },
+  { key: "status", label: "状態" },
+  { key: "estimated", label: "見積" },
+  { key: "actual", label: "実績" },
+  { key: "schedule", label: "予定期間" },
+] as const;
+const phaseTaskColumnIds = phaseTaskColumns.map(({ key }) => key);
 
 function destinations(phases: PhaseRead[], from: PhaseAssignment) {
   const options: { key: string; label: string; assignment: PhaseAssignment }[] =
@@ -112,6 +125,37 @@ export function PhaseTaskRows({
     },
     { query: { enabled: active, retry: false } },
   );
+  const rows = active ? (list.data?.items ?? []) : [];
+  const rowIds = rows.map(({ id }) => id);
+  const taskValues = new Map(
+    rows.map((task) => [
+      task.id,
+      {
+        title: [task.title, task.task_code].filter(Boolean).join(" "),
+        phase: taskPhaseLabel(task),
+        assignee:
+          task.assignee_id == null
+            ? "担当なし"
+            : getTaskUserLabel(task.assignee_id),
+        status: getTaskStatusLabel(task.status ?? ""),
+        estimated: formatEstimateHours(task.estimated_minutes),
+        actual: formatEstimateHours(task.actual_minutes),
+        schedule: `${task.start_date ?? "—"} ～ ${task.due_date ?? "—"}`,
+      },
+    ]),
+  );
+  const grid = useTableGrid({
+    rows: rowIds,
+    columns: phaseTaskColumnIds,
+    value: ({ id, column }) => taskValues.get(id)?.[column],
+    scope: JSON.stringify([
+      projectId,
+      selection.kind,
+      selection.phase_id,
+      page,
+      rowIds,
+    ]),
+  });
   const choices = destinations(phases, selection);
   const target = choices.find(({ key }) => key === destinationKey);
   const selectedTasks = Object.entries(selected).map(([id, version]) => ({
@@ -136,9 +180,21 @@ export function PhaseTaskRows({
   });
   return (
     <section aria-label="所属タスク" className="space-y-2">
-      <h4 className="font-medium">
-        所属タスク{list.data ? ` ${list.data.total}件` : ""}
-      </h4>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-medium">
+          所属タスク{list.data ? ` ${list.data.total}件` : ""}
+        </h4>
+        <TableCopyButton
+          count={rows.length}
+          label="表示中の所属タスクをコピー"
+          getRows={() => [
+            phaseTaskColumns.map(({ label }) => label),
+            ...rows.map(({ id }) =>
+              phaseTaskColumnIds.map((key) => taskValues.get(id)?.[key]),
+            ),
+          ]}
+        />
+      </div>
       {list.isError ? (
         <DataLoadError
           resourceName="所属タスク"
@@ -206,21 +262,16 @@ export function PhaseTaskRows({
           <FormApiError error={move.error} />
         </form>
       )}
-      <div className="overflow-auto">
-        <table className={styles.sheet}>
+      <div
+        {...grid.viewport}
+        className="overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
+      >
+        <table role="grid" aria-label="所属タスクの表" className={styles.sheet}>
           <thead>
             <tr>
-              {[
-                "タスク",
-                "工程",
-                "担当",
-                "状態",
-                "見積",
-                "実績",
-                "予定期間",
-              ].map((h) => (
-                <th scope="col" key={h}>
-                  {h}
+              {phaseTaskColumns.map(({ key, label }) => (
+                <th scope="col" key={key}>
+                  {label}
                 </th>
               ))}
             </tr>
@@ -228,7 +279,7 @@ export function PhaseTaskRows({
           <tbody>
             {list.data?.items.map((task) => (
               <tr key={task.id}>
-                <th scope="row">
+                <th scope="row" {...grid.cell(task.id, "title")}>
                   <div className="flex items-center gap-2">
                     {canUpdate && (
                       <input
@@ -262,7 +313,7 @@ export function PhaseTaskRows({
                     </Link>
                   </div>
                 </th>
-                <td>
+                <td {...grid.cell(task.id, "phase")}>
                   <TaskPhaseCell
                     task={task}
                     phases={phases}
@@ -271,19 +322,21 @@ export function PhaseTaskRows({
                     }
                   />
                 </td>
-                <td>
+                <td {...grid.cell(task.id, "assignee")}>
                   {task.assignee_id == null
                     ? "担当なし"
                     : getTaskUserLabel(task.assignee_id)}
                 </td>
-                <td>
+                <td {...grid.cell(task.id, "status")}>
                   <TaskStatusBadge status={task.status} />
                 </td>
-                <td data-number>
+                <td {...grid.cell(task.id, "estimated")} data-number>
                   {formatEstimateHours(task.estimated_minutes)}
                 </td>
-                <td data-number>{formatEstimateHours(task.actual_minutes)}</td>
-                <td>
+                <td {...grid.cell(task.id, "actual")} data-number>
+                  {formatEstimateHours(task.actual_minutes)}
+                </td>
+                <td {...grid.cell(task.id, "schedule")}>
                   {task.start_date ?? "—"} ～ {task.due_date ?? "—"}
                 </td>
               </tr>

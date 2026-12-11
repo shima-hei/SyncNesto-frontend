@@ -285,7 +285,7 @@ export function PlanningPhaseActions({
     string,
     Record<(typeof phaseColumns)[number], GridValue>
   >([
-    ...visiblePhases.map((phase) => {
+    ...(active ? visiblePhases : []).map((phase) => {
       const members = groups.get(String(phase.id)) ?? [];
       return [
         `phase:${phase.id}`,
@@ -299,7 +299,7 @@ export function PlanningPhaseActions({
         },
       ] as const;
     }),
-    ...specialGroups.map(([key, label]) => {
+    ...(active ? specialGroups : []).map(([key, label]) => {
       const members = groups.get(key) ?? [];
       return [
         `phase:${key}`,
