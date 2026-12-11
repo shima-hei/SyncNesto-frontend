@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -812,21 +813,24 @@ function DesignEditor({
         ? `${current.content.method ?? ""} ${current.content.path ?? ""}`.trim()
         : current.content.physical_name;
   const hasUnsaved = dirty || Boolean(groupDraft);
+  const savePending = saved.isPending || groupSave.isPending;
+  const allowDeparture = useCallback(() => {
+    if (savePending) {
+      toast.info("保存が完了してから移動してください。");
+      return false;
+    }
+    return (
+      !hasUnsaved ||
+      window.confirm("未保存の変更があります。この画面を離れますか？")
+    );
+  }, [hasUnsaved, savePending]);
   useEffect(() => {
     if (!onGuard) return;
-    onGuard(
-      () =>
-        !hasUnsaved ||
-        window.confirm("未保存の変更があります。この画面を離れますか？"),
-    );
+    onGuard(allowDeparture);
     return () => onGuard(null);
-  }, [hasUnsaved, onGuard]);
+  }, [allowDeparture, onGuard]);
   const guardNavigation = (event: { preventDefault: () => void }) => {
-    if (
-      hasUnsaved &&
-      !window.confirm("未保存の変更があります。この画面を離れますか？")
-    )
-      event.preventDefault();
+    if (!allowDeparture()) event.preventDefault();
   };
   const navigationOpen = treeOpen ?? false;
   const startLayout = (kind: LayoutKind, targetId?: string) =>

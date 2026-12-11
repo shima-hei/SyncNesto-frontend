@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEventHandler } from "react";
+import { useCallback, useRef, useState, type MouseEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,11 +20,13 @@ export function ScreenLayoutsView({
   projectId,
   canCreate,
   onCreate,
+  onGuard,
   createdId,
 }: {
   projectId: number;
   canCreate: boolean;
   onCreate: MouseEventHandler<HTMLButtonElement>;
+  onGuard: (guard: (() => boolean) | null) => void;
   createdId?: number;
 }) {
   const [page, setPage] = useState(1);
@@ -32,6 +34,18 @@ export function ScreenLayoutsView({
     id: number;
     afterCreation?: number;
   }>();
+  const departureGuard = useRef<(() => boolean) | null>(null);
+  const registerGuard = useCallback(
+    (guard: (() => boolean) | null) => {
+      departureGuard.current = guard;
+      onGuard(guard);
+    },
+    [onGuard],
+  );
+  const allowDeparture = () => departureGuard.current?.() !== false;
+  const create: MouseEventHandler<HTMLButtonElement> = (event) => {
+    if (allowDeparture()) onCreate(event);
+  };
   const layouts = useQuery({
     queryKey: [...designKey(projectId), "shared-layouts", page],
     queryFn: ({ signal }) =>
@@ -79,7 +93,7 @@ export function ScreenLayoutsView({
           </EmptyDescription>
         </EmptyHeader>
         {canCreate && (
-          <Button size="sm" onClick={onCreate}>
+          <Button size="sm" onClick={create}>
             <PlusIcon /> 最初のレイアウトを作成
           </Button>
         )}
@@ -99,12 +113,13 @@ export function ScreenLayoutsView({
             aria-label="編集する共通レイアウト"
             className="h-8 max-w-64 min-w-0 rounded border bg-background px-2"
             value={id}
-            onChange={(event) =>
+            onChange={(event) => {
+              if (!allowDeparture()) return;
               setSelected({
                 id: Number(event.target.value),
                 afterCreation: createdId,
-              })
-            }
+              });
+            }}
           >
             {id && !layouts.data.nodes.some((node) => node.id === id) && (
               <option value={id}>
@@ -119,7 +134,7 @@ export function ScreenLayoutsView({
           </select>
         </label>
         {canCreate && (
-          <Button size="sm" className="ml-auto" onClick={onCreate}>
+          <Button size="sm" className="ml-auto" onClick={create}>
             <PlusIcon /> 共通レイアウトを追加
           </Button>
         )}
@@ -131,13 +146,20 @@ export function ScreenLayoutsView({
           pageSize={50}
           currentCount={layouts.data.nodes.length}
           onPageChange={(next) => {
+            if (!allowDeparture()) return;
             setSelected(undefined);
             setPage(next);
           }}
         />
       )}
       {id && (
-        <SpecificationPage key={id} projectId={projectId} id={id} inline />
+        <SpecificationPage
+          key={id}
+          projectId={projectId}
+          id={id}
+          inline
+          onGuard={registerGuard}
+        />
       )}
     </div>
   );

@@ -1777,6 +1777,7 @@ function DesignBrowser({
                   projectId={projectId}
                   canCreate={canCreate}
                   onCreate={addLayout}
+                  onGuard={setGuard}
                   createdId={
                     create.data?.createdKind === "layout"
                       ? create.data.row.id
