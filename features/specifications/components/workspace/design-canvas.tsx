@@ -16,6 +16,7 @@ import {
 } from "react";
 import {
   AppWindowIcon,
+  ScanIcon,
   ArrowRightIcon,
   GripIcon,
   HandIcon,
@@ -887,7 +888,7 @@ export function DesignCanvas({
     !screenDiagram || measured.size >= nodes.length,
     editor?.trackpad ?? databaseWorkspace,
   );
-  const fitDatabase = (mode: "all" | "selected" | "around") => {
+  const fitNodes = (mode: "all" | "selected" | "around") => {
     const area = viewport.current;
     if (!area) return;
     const ids = new Set(selected);
@@ -906,7 +907,7 @@ export function DesignCanvas({
     const y = Math.min(...list.map((rect) => rect.y));
     const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
     const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
-    if (databaseWorkspace) {
+    if (sharedViewport) {
       navigation.fit({ x, y, width: w, height: h });
       return;
     }
@@ -937,7 +938,7 @@ export function DesignCanvas({
       return;
     }
     if (!screenDiagram) {
-      fitDatabase("all");
+      fitNodes("all");
       return;
     }
     const area = viewport.current;
@@ -2590,16 +2591,27 @@ export function DesignCanvas({
               "全体表示"
             )}
           </Button>
-          {!editor && !screenDiagram && (
+          {(editor || !screenDiagram) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!selected.size}
+              onClick={() => fitNodes("selected")}
+              aria-label="選択にフィット"
+              title="選択にフィット"
+            >
+              {editor ? (
+                <>
+                  <ScanIcon />
+                  <span className="hidden xl:inline">選択にフィット</span>
+                </>
+              ) : (
+                "選択にフィット"
+              )}
+            </Button>
+          )}
+          {!screenDiagram && (
             <>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!selected.size}
-                onClick={() => fitDatabase("selected")}
-              >
-                選択にフィット
-              </Button>
               {onClearSelection && (
                 <Button
                   variant="ghost"
@@ -2617,7 +2629,7 @@ export function DesignCanvas({
                 variant="ghost"
                 size="sm"
                 disabled={!selected.size}
-                onClick={() => fitDatabase("around")}
+                onClick={() => fitNodes("around")}
               >
                 周辺にフィット
               </Button>
@@ -2727,8 +2739,8 @@ export function DesignCanvas({
           <GridContextMenuItem onSelect={fit}>
             図を画面に合わせる
           </GridContextMenuItem>
-          {!screenDiagram && selected.size > 0 && (
-            <GridContextMenuItem onSelect={() => fitDatabase("selected")}>
+          {(editor || !screenDiagram) && selected.size > 0 && (
+            <GridContextMenuItem onSelect={() => fitNodes("selected")}>
               選択にフィット
             </GridContextMenuItem>
           )}
