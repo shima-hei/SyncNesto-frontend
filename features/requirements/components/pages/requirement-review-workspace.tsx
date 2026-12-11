@@ -24,6 +24,10 @@ import {
 import { toast } from "sonner";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
+import {
   CommentPaneResizeHandle,
   useCommentPaneWidth,
 } from "@/components/shared/comments/comment-pane-resize";
@@ -115,6 +119,7 @@ export function RequirementReviewWorkspace({
   const [showTargets, setShowTargets] = useState(true);
   const [showDiscussion, setShowDiscussion] = useState(true);
   const [draft, setDraft] = useState<DiscussionDraft | null>(null);
+  const discussionGuard = useInspectorFormGuard();
   const [highlight, setHighlight] = useState<{
     field: string;
     quote: string;
@@ -238,7 +243,12 @@ export function RequirementReviewWorkspace({
   });
 
   function selectTarget(node: ArtifactNodeRead, moveFocus = false) {
-    if (node.id === selected?.id || mutation.isPending) return;
+    if (
+      node.id === selected?.id ||
+      mutation.isPending ||
+      !discussionGuard.allowLeave()
+    )
+      return;
     setSelectedId(node.id);
     setDraft(null);
     setHighlight(null);
@@ -247,6 +257,7 @@ export function RequirementReviewWorkspace({
   }
 
   function openDiscussion(value: DiscussionDraft) {
+    if (!discussionGuard.allowLeave()) return;
     if (
       document.activeElement instanceof HTMLElement &&
       !discussion.current?.contains(document.activeElement)
@@ -271,6 +282,7 @@ export function RequirementReviewWorkspace({
   }
 
   function openDecision(action: ReviewDecision, trigger: HTMLElement) {
+    if (action !== "remaining" && !discussionGuard.allowLeave()) return;
     decisionTrigger.current = trigger;
     mutation.reset();
     setDecision(action);
@@ -366,6 +378,9 @@ export function RequirementReviewWorkspace({
         <Link
           className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           href={`/projects/joined/${projectId}/requirements/${workflow.document_id}?tab=approvals`}
+          onNavigate={(event) => {
+            if (!discussionGuard.allowLeave()) event.preventDefault();
+          }}
         >
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
           レビュー・合意に戻る
@@ -694,33 +709,35 @@ export function RequirementReviewWorkspace({
                   外部参加者の指摘への返信と修正回答は、その指摘を登録した本人に表示されます。
                 </p>
               ) : null}
-              <ReviewDiscussion
-                key={selected.id}
-                projectId={projectId}
-                requestId={requestId}
-                queryKey={reviewKey}
-                actorName={actorName}
-                refresh={refresh}
-                node={selected}
-                initialThreadId={
-                  selected.id === initialNodeId ? initialThreadId : undefined
-                }
-                version={state?.version ?? workflow.version}
-                canDiscuss={canDiscuss}
-                canCorrect={canCorrect}
-                draft={draft}
-                onDraft={setDraft}
-                onHighlight={(field, quote, start) => {
-                  setHighlight({ field, quote, start });
-                  requestAnimationFrame(() => {
-                    const target = document.getElementById(
-                      `review-field-${field}`,
-                    );
-                    target?.focus({ preventScroll: true });
-                    target?.scrollIntoView({ block: "nearest" });
-                  });
-                }}
-              />
+              <InspectorFormRegistration value={discussionGuard.register}>
+                <ReviewDiscussion
+                  key={selected.id}
+                  projectId={projectId}
+                  requestId={requestId}
+                  queryKey={reviewKey}
+                  actorName={actorName}
+                  refresh={refresh}
+                  node={selected}
+                  initialThreadId={
+                    selected.id === initialNodeId ? initialThreadId : undefined
+                  }
+                  version={state?.version ?? workflow.version}
+                  canDiscuss={canDiscuss}
+                  canCorrect={canCorrect}
+                  draft={draft}
+                  onDraft={setDraft}
+                  onHighlight={(field, quote, start) => {
+                    setHighlight({ field, quote, start });
+                    requestAnimationFrame(() => {
+                      const target = document.getElementById(
+                        `review-field-${field}`,
+                      );
+                      target?.focus({ preventScroll: true });
+                      target?.scrollIntoView({ block: "nearest" });
+                    });
+                  }}
+                />
+              </InspectorFormRegistration>
             </aside>
           ) : null}
         </div>

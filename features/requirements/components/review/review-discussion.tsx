@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, MessageSquarePlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ const requiresMessage = new Set([
 export type DiscussionDraft = {
   kind: RequirementReviewThreadCreate["kind"];
   anchor?: RequirementReviewAnchor;
+  body?: string;
 };
 
 type DiscussionContext = {
@@ -153,6 +155,7 @@ export function ReviewDiscussion({
     },
     onSettled: refresh,
   });
+  useInspectorFormState(Boolean(canDiscuss && draft?.body), create.isPending);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,6 +221,10 @@ export function ReviewDiscussion({
           <Textarea
             id={bodyId}
             name="body"
+            value={draft.body ?? ""}
+            onChange={(event) =>
+              onDraft({ ...draft, body: event.target.value })
+            }
             required
             maxLength={4000}
             placeholder="コメント・指摘の内容"
@@ -422,12 +429,14 @@ function ReviewThreadDetails({
   const [draft, setDraft] = useState<
     RequirementReviewThreadActionInput["action"] | null
   >(null);
+  const [draftBody, setDraftBody] = useState("");
   const bodyId = useId();
   const action = useMutation({
     mutationFn: (data: RequirementReviewThreadActionInput) =>
       actOnThread(projectId, requestId, threadId, data),
     onSuccess: () => {
       setDraft(null);
+      setDraftBody("");
       toast.success("変更を記録しました");
     },
     onSettled: refresh,
@@ -435,6 +444,7 @@ function ReviewThreadDetails({
   const detail = query.data;
   const allowedDraft =
     draft && detail?.available_actions.includes(draft) ? draft : null;
+  useInspectorFormState(Boolean(allowedDraft && draftBody), action.isPending);
 
   function submit(
     event: FormEvent<HTMLFormElement>,
@@ -527,6 +537,8 @@ function ReviewThreadDetails({
               <Textarea
                 id={bodyId}
                 name="body"
+                value={draftBody}
+                onChange={(event) => setDraftBody(event.target.value)}
                 required
                 maxLength={4000}
                 readOnly={action.isPending}
@@ -540,6 +552,7 @@ function ReviewThreadDetails({
                   onClick={() => {
                     action.reset();
                     setDraft(null);
+                    setDraftBody("");
                   }}
                 >
                   キャンセル
