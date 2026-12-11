@@ -1986,8 +1986,9 @@ function DesignBrowser({
       })}
     </div>
   );
-  const createUnconfirmed =
-    create.error && mutationFailure(create.error) === "unknown";
+  const createUnconfirmed = Boolean(
+    create.error && mutationFailure(create.error) === "unknown",
+  );
   function allowCreateDeparture() {
     return (
       !create.isPending &&
@@ -2845,95 +2846,129 @@ function DesignBrowser({
           busy={create.isPending}
           close={closeCreate}
         >
-          <form className="grid gap-3 p-4" onSubmit={saveName}>
-            <p className="text-sm text-muted-foreground">
-              下書きを作成します。{" "}
-              {group && group !== "unclassified"
-                ? groups.find((item) => item.id === group)?.name
-                : "未分類"}
-            </p>
-            <Input
-              aria-label="新しい設計の名前"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={200}
-              autoFocus
-              required
-              placeholder="名称"
-            />
-            {kind === "api" && (
-              <>
+          <form
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+            onSubmit={saveName}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                (event.nativeEvent.isComposing || event.keyCode === 229)
+              )
+                event.preventDefault();
+            }}
+          >
+            <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+              <p className="text-sm text-muted-foreground">
+                下書きを作成します。{" "}
+                {group && group !== "unclassified"
+                  ? groups.find((item) => item.id === group)?.name
+                  : "未分類"}
+              </p>
+              <Input
+                aria-label="新しい設計の名前"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={200}
+                autoFocus
+                required
+                placeholder="名称"
+              />
+              {kind === "api" && (
+                <>
+                  <label className="grid gap-1 text-sm">
+                    HTTPメソッド
+                    <select
+                      className={selectClass}
+                      value={createDetails.method}
+                      onChange={(event) =>
+                        setCreateDetails({
+                          ...createDetails,
+                          method: event.target.value as DraftMethod | "",
+                        })
+                      }
+                    >
+                      <option value="">未定</option>
+                      {draftMethods.map((method) => (
+                        <option key={method} value={method}>
+                          {method}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm">
+                    APIパス
+                    <Input
+                      value={createDetails.path}
+                      maxLength={512}
+                      placeholder="/items"
+                      required={Boolean(createDetails.method)}
+                      onChange={(event) =>
+                        setCreateDetails({
+                          ...createDetails,
+                          path: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  {createDetails.path.trim() && !createDetails.method && (
+                    <p role="status" className="text-xs">
+                      パスとメソッドを一緒に入力してください。
+                    </p>
+                  )}
+                </>
+              )}
+              {kind === "database" && (
                 <label className="grid gap-1 text-sm">
-                  HTTPメソッド
-                  <select
-                    className={selectClass}
-                    value={createDetails.method}
-                    onChange={(event) =>
-                      setCreateDetails({
-                        ...createDetails,
-                        method: event.target.value as DraftMethod | "",
-                      })
-                    }
-                  >
-                    <option value="">未定</option>
-                    {draftMethods.map((method) => (
-                      <option key={method} value={method}>
-                        {method}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid gap-1 text-sm">
-                  APIパス
+                  物理名
                   <Input
-                    value={createDetails.path}
-                    maxLength={512}
-                    placeholder="/items"
-                    required={Boolean(createDetails.method)}
+                    value={createDetails.physical}
+                    maxLength={63}
                     onChange={(event) =>
                       setCreateDetails({
                         ...createDetails,
-                        path: event.target.value,
+                        physical: event.target.value,
                       })
                     }
                   />
                 </label>
-                {createDetails.path.trim() && !createDetails.method && (
-                  <p role="status" className="text-xs">
-                    パスとメソッドを一緒に入力してください。
-                  </p>
-                )}
-              </>
-            )}
-            {kind === "database" && (
+              )}
               <label className="grid gap-1 text-sm">
-                物理名
-                <Input
-                  value={createDetails.physical}
-                  maxLength={63}
+                目的
+                <Textarea
+                  value={createDetails.summary}
+                  maxLength={5000}
                   onChange={(event) =>
                     setCreateDetails({
                       ...createDetails,
-                      physical: event.target.value,
+                      summary: event.target.value,
                     })
                   }
                 />
               </label>
-            )}
-            <label className="grid gap-1 text-sm">
-              目的
-              <Textarea
-                value={createDetails.summary}
-                maxLength={5000}
-                onChange={(event) =>
-                  setCreateDetails({
-                    ...createDetails,
-                    summary: event.target.value,
-                  })
-                }
-              />
-            </label>
-            <div className="flex justify-end gap-2">
+              {create.isPending && <MutationFeedback state="pending" />}
+              <FormApiError error={create.error} />
+              {createUnconfirmed && (
+                <div className="grid gap-2">
+                  <MutationFeedback state="unknown" />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const lookup = await graph.refetch();
+                      if (
+                        !lookup.isError &&
+                        window.confirm("一覧で登録結果を照合しましたか？")
+                      )
+                        create.reset();
+                    }}
+                  >
+                    一覧を再取得して照合
+                  </Button>
+                </div>
+              )}
+            </div>
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-3">
               <Button
                 type="button"
                 variant="outline"
@@ -2945,40 +2980,18 @@ function DesignBrowser({
               <Button
                 type="submit"
                 variant="outline"
-                disabled={create.isPending || !name.trim()}
+                disabled={create.isPending || !name.trim() || createUnconfirmed}
               >
                 下書きを作成
               </Button>
               <Button
                 type="submit"
                 value="detail"
-                disabled={create.isPending || !name.trim()}
+                disabled={create.isPending || !name.trim() || createUnconfirmed}
               >
                 作成して詳細へ
               </Button>
-            </div>
-            {create.isPending && <MutationFeedback state="pending" />}
-            <FormApiError error={create.error} />
-            {createUnconfirmed && (
-              <div className="grid gap-2">
-                <MutationFeedback state="unknown" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    const lookup = await graph.refetch();
-                    if (
-                      !lookup.isError &&
-                      window.confirm("一覧で登録結果を照合しましたか？")
-                    )
-                      create.reset();
-                  }}
-                >
-                  一覧を再取得して照合
-                </Button>
-              </div>
-            )}
+            </footer>
           </form>
         </ScreenWorkPane>
       )}
@@ -3064,7 +3077,13 @@ function DesignBrowser({
               " · 現在の表示条件またはページの範囲外"}
           </p>
         )}
-        <FormApiError error={create.error ?? place.error} />
+        <FormApiError
+          error={
+            creation || quickCreate
+              ? place.error
+              : (create.error ?? place.error)
+          }
+        />
         {create.data?.partial && (
           <p role="status" className="text-sm">
             {create.data.partial}
@@ -3731,9 +3750,12 @@ function DesignBrowser({
                                       追加
                                     </Button>
                                   </form>
-                                  {create.isPending && (
-                                    <MutationFeedback state="pending" />
-                                  )}
+                                  <div className="sticky left-0 max-w-[min(26rem,70vw)]">
+                                    {create.isPending && (
+                                      <MutationFeedback state="pending" />
+                                    )}
+                                    <FormApiError error={create.error} />
+                                  </div>
                                   {createUnconfirmed && (
                                     <p role="status" className="text-xs">
                                       登録結果を一覧で確認してください。
