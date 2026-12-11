@@ -147,7 +147,7 @@ export function EffortControls({
 
   if (compact) {
     return (
-      <GridToolbar>
+      <GridToolbar className="max-w-full">
         {search}
         <GridFilterPopover
           count={
