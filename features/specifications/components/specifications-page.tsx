@@ -3386,6 +3386,7 @@ function DesignBrowser({
                       edges={erSummary?.edges ?? visibleEdges}
                       databaseNeighborhood={useNearby}
                       databaseWorkspace
+                      inspectorOpen={Boolean(inspector)}
                       databaseControls={erControls}
                       focusMode={{
                         active: focusMode,

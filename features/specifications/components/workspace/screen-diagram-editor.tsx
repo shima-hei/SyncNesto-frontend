@@ -1731,6 +1731,7 @@ export function ScreenDiagramEditor({
                 saveNotice={saveNotice}
                 canEdit={canEdit && !collapsed}
                 screenDiagram
+                inspectorOpen={showWideInspector}
                 vertical={vertical}
                 previewNodes={previewNodes}
                 viewScope={contextKey}

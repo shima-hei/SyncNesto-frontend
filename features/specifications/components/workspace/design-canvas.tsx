@@ -16,7 +16,6 @@ import {
 } from "react";
 import {
   AppWindowIcon,
-  ScanIcon,
   ArrowRightIcon,
   GripIcon,
   HandIcon,
@@ -26,6 +25,7 @@ import {
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
+  ScanIcon,
 } from "lucide-react";
 import { useDiagramViewport } from "./use-diagram-viewport";
 import {
@@ -180,6 +180,7 @@ export function DesignCanvas({
   onCaptureWorkspaceViewport,
   getDatabaseDetailHref,
   onClearSelection,
+  inspectorOpen = false,
   viewScope = "fixed",
   editor,
 }: {
@@ -224,6 +225,7 @@ export function DesignCanvas({
   onCaptureWorkspaceViewport?: (capture: (() => () => void) | null) => void;
   getDatabaseDetailHref?: (id: number) => string;
   onClearSelection?: () => void;
+  inspectorOpen?: boolean;
   editor?: {
     mode: "select" | "pan" | "connect";
     trackpad: boolean;
@@ -887,6 +889,7 @@ export function DesignCanvas({
     bounds,
     !screenDiagram || measured.size >= nodes.length,
     editor?.trackpad ?? databaseWorkspace,
+    inspectorOpen,
   );
   const fitNodes = (mode: "all" | "selected" | "around") => {
     const area = viewport.current;
