@@ -15,14 +15,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserPlusIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictFields } from "@/lib/api/conflict";
+import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useListMembersTenantsCurrentMembersGet } from "@/lib/api/generated/tenants/tenants";
 import type { ProjectMemberRead } from "@/lib/api/generated/model";
 
 import { PROJECT_ROLE_KEYS } from "@/features/auth/constants/roles";
 import { getProjectRoleLabel } from "../../constants/project-roles";
 import { useAddProjectMember } from "../../hooks/use-add-project-member";
+import { useCurrentProjectRole } from "../../hooks/use-current-project-role";
 import { useProject } from "../../hooks/use-project";
 import { useProjectMembers } from "../../hooks/use-project-members";
 import { useProjectMemberUsers } from "../../hooks/use-project-member-users";
@@ -69,10 +73,30 @@ export function ProjectMembersPage({
     useState<ProjectMemberUpdateAttempt | null>(null);
   const { project, isLoading: isProjectLoading } = useProject(projectId);
   const { members, isLoading: isMembersLoading } = useProjectMembers(projectId);
-  const { users: memberUsers } = useProjectMemberUsers(projectId, {
-    limit: 100,
+  const { canManageTenant } = useTenant();
+  const tenantManagement = userSelectMode === "directory" && canManageTenant;
+  const { currentProjectRole, isLoading: checkingProjectRole } =
+    useCurrentProjectRole(projectId, tenantManagement);
+  const useTenantDirectory =
+    tenantManagement && !checkingProjectRole && !currentProjectRole?.role;
+  const { users: projectUsers } = useProjectMemberUsers(
+    projectId,
+    { limit: 100 },
+    !tenantManagement || (!checkingProjectRole && !useTenantDirectory),
+  );
+  const tenantMembers = useListMembersTenantsCurrentMembersGet({
+    query: { enabled: useTenantDirectory, retry: false },
   });
   const memberUserIds = members.map((member) => member.user_id);
+  const memberUsers = useTenantDirectory
+    ? (tenantMembers.data ?? [])
+        .filter((person) => memberUserIds.includes(person.user_id))
+        .map((person) => ({
+          id: person.user_id,
+          name: person.display_name,
+          email: person.email,
+        }))
+    : projectUsers;
   const {
     addProjectMember,
     isPending: isAddPending,
@@ -124,10 +148,20 @@ export function ProjectMembersPage({
   const memberList = (
     <div className="flex flex-col gap-3">
       <h2 className="text-base font-semibold">参加メンバー</h2>
+      {useTenantDirectory && tenantMembers.isError && (
+        <DataLoadError
+          resourceName="組織のメンバー情報"
+          onRetry={() => void tenantMembers.refetch()}
+        />
+      )}
       <ProjectMembersTable
         members={members}
         users={memberUsers}
-        isLoading={isMembersLoading}
+        isLoading={
+          isMembersLoading ||
+          (tenantManagement && checkingProjectRole) ||
+          (useTenantDirectory && tenantMembers.isLoading)
+        }
         canManageMembers={canManageMembers}
         currentUserId={currentUser?.id ?? null}
         projectAdminCount={projectAdminCount}
@@ -209,7 +243,9 @@ export function ProjectMembersPage({
                     excludedUserIds={memberUserIds}
                     isPending={isAddPending}
                     error={addError}
-                    userSelectMode={userSelectMode}
+                    userSelectMode={
+                      tenantManagement ? "candidates" : userSelectMode
+                    }
                     onSubmit={async (values) => {
                       await addProjectMember(values);
                       setView("members");

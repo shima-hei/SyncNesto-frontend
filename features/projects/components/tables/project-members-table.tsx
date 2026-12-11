@@ -34,9 +34,14 @@ import {
   getProjectRoleLabel,
 } from "../../constants/project-roles";
 
+type ProjectMemberDisplayUser = Pick<
+  UserSummary,
+  "id" | "name" | "email" | "avatar_url"
+>;
+
 type ProjectMembersTableProps = {
   members: ProjectMemberRead[];
-  users: UserSummary[];
+  users: ProjectMemberDisplayUser[];
   isLoading: boolean;
   isUpdatePending: boolean;
   isRemovePending: boolean;
@@ -145,7 +150,7 @@ function ProjectMemberRow({
   onRemove,
 }: {
   member: ProjectMemberRead;
-  user?: UserSummary;
+  user?: ProjectMemberDisplayUser;
   canManageMembers: boolean;
   currentUserId: number | null;
   projectAdminCount: number;
