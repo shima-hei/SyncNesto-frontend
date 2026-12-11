@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/layout/page-header";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -59,6 +64,7 @@ export function SearchPage({ state }: { state: SearchState }) {
   const router = useRouter();
   const { tenant } = useTenant();
   const [input, setInput] = useListSearchInput(state.q);
+  const searchField = useRef<HTMLInputElement>(null);
   const query = useQuery({
     queryKey: ["resource-search", tenant?.id, state],
     queryFn: ({ signal }) =>
@@ -79,6 +85,28 @@ export function SearchPage({ state }: { state: SearchState }) {
     router.push(searchHref({ ...state, page: 1, ...changes }), {
       scroll: false,
     });
+  const filters: AppliedFilter[] = [];
+  if (state.q)
+    filters.push({
+      key: "q",
+      label: `検索「${state.q}」`,
+      onRemove: () => navigate({ q: "" }),
+    });
+  const category = searchCategories.find(
+    ({ value }) => state.category === value,
+  );
+  if (category)
+    filters.push({
+      key: "category",
+      label: `種類 ${category.label}`,
+      onRemove: () => navigate({ category: undefined }),
+    });
+  if (state.projectId !== undefined)
+    filters.push({
+      key: "project",
+      label: "プロジェクト",
+      onRemove: () => navigate({ projectId: undefined }),
+    });
   const items = query.data?.items ?? [];
   const counts = query.data?.counts;
   const totalBeforeFilter = counts
@@ -93,6 +121,7 @@ export function SearchPage({ state }: { state: SearchState }) {
       />
       <SearchFilterBar
         searchValue={input}
+        searchInputRef={searchField}
         searchLabel="キーワード"
         searchMaxLength={200}
         searchPlaceholder="名前・コード・本文で検索（200文字まで）"
@@ -139,6 +168,15 @@ export function SearchPage({ state }: { state: SearchState }) {
           />
         </Field>
       </SearchFilterBar>
+      <AppliedFilters
+        filters={filters}
+        hasUnappliedSearch={input.trim() !== state.q}
+        returnFocus={() => searchField.current?.focus({ preventScroll: true })}
+        onReset={() => {
+          setInput("");
+          navigate({ q: "", category: undefined, projectId: undefined });
+        }}
+      />
       <p className="text-xs text-muted-foreground">
         閲覧できる最新のデータを検索します。削除済みデータ・履歴・コメント・添付ファイルの中身は対象外です。
       </p>

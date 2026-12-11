@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { SearchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ type SearchFilterBarProps = {
   searchLabel?: string;
   searchPlaceholder: string;
   searchMaxLength?: number;
+  searchInputRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
   variant?: "default" | "compact";
   onSearchValueChange: (value: string) => void;
@@ -24,6 +25,7 @@ export function SearchFilterBar({
   searchLabel,
   searchPlaceholder,
   searchMaxLength,
+  searchInputRef,
   children,
   variant = "default",
   onSearchValueChange,
@@ -59,6 +61,7 @@ export function SearchFilterBar({
             <FieldLabel htmlFor={searchInputId}>{searchLabel}</FieldLabel>
           ) : null}
           <Input
+            ref={searchInputRef}
             id={searchInputId}
             aria-label={searchLabel ? undefined : searchPlaceholder}
             className="w-full min-w-0 flex-1"

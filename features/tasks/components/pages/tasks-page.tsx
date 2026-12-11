@@ -90,7 +90,7 @@ import { TaskListWorkbench } from "../sections/task-list-workbench";
 import { TaskFilterSelect } from "./controls/task-filter-select";
 import { TaskPhaseDialog } from "../sections/task-phase-dialog";
 import { TaskListScopeNav } from "./controls/task-list-scope-nav";
-import { TaskAppliedFilters } from "./controls/task-applied-filters";
+import { AppliedFilters } from "@/components/shared/filters/applied-filters";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useRequirement } from "@/features/requirements/hooks/use-requirement";
 
@@ -632,7 +632,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
             else setSort(value as typeof sort);
           }}
         />
-        <TaskAppliedFilters
+        <AppliedFilters
           filters={appliedFilters}
           hasUnappliedSearch={searchInput.trim() !== q}
           onReset={handleResetFilters}

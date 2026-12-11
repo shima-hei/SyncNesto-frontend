@@ -787,9 +787,7 @@ function Editor({ initial }: { initial: Design }) {
         <DesignInspector
           active={inspector}
           projectId={design.project_id}
-          targetLabel={
-            inspector === "comments" ? commentTargetLabel : activeItem?.code
-          }
+          targetLabel={inspector === "comments" ? undefined : activeItem?.code}
           onChange={setInspector}
           onClose={() => setInspector(null)}
         >

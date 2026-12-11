@@ -1,20 +1,22 @@
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 
-export type AppliedTaskFilter = {
+export type AppliedFilter = {
   key: string;
   label: string;
   onRemove: () => void;
 };
 
-export function TaskAppliedFilters({
+export function AppliedFilters({
   filters,
-  hasUnappliedSearch,
+  hasUnappliedSearch = false,
   onReset,
+  returnFocus,
 }: {
-  filters: AppliedTaskFilter[];
-  hasUnappliedSearch: boolean;
+  filters: AppliedFilter[];
+  hasUnappliedSearch?: boolean;
   onReset: () => void;
+  returnFocus?: () => void;
 }) {
   if (!filters.length && !hasUnappliedSearch) return null;
   return (
@@ -30,7 +32,10 @@ export function TaskAppliedFilters({
           size="sm"
           className="h-auto max-w-full py-1"
           aria-label={`${filter.label}の条件を解除`}
-          onClick={filter.onRemove}
+          onClick={() => {
+            filter.onRemove();
+            returnFocus?.();
+          }}
         >
           <span className="min-w-0 whitespace-normal break-words text-left">
             {filter.label}
@@ -39,7 +44,15 @@ export function TaskAppliedFilters({
         </Button>
       ))}
       {filters.length || hasUnappliedSearch ? (
-        <Button type="button" variant="ghost" size="sm" onClick={onReset}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            onReset();
+            returnFocus?.();
+          }}
+        >
           すべて解除
         </Button>
       ) : null}
