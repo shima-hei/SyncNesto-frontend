@@ -53,10 +53,12 @@ export function RequirementItemActivity({
   projectId,
   documentId,
   requirementId,
+  historyOnly = false,
 }: {
   projectId: number;
   documentId: number;
   requirementId: number;
+  historyOnly?: boolean;
 }) {
   const [requestedPage, setPage] = useState(1);
   const { user } = useAuth();
@@ -67,6 +69,7 @@ export function RequirementItemActivity({
     projectId,
     "requirement_item",
     requirementId,
+    { enabled: !historyOnly },
   );
   const changes = useQuery({
     queryKey: [
@@ -92,7 +95,7 @@ export function RequirementItemActivity({
     retry: false,
   });
   const canReadReviews = Boolean(
-    user?.user_type === "internal" && !user.demo && tenant,
+    !historyOnly && user?.user_type === "internal" && !user.demo && tenant,
   );
   const reviews = useQuery({
     queryKey: [
@@ -123,7 +126,7 @@ export function RequirementItemActivity({
   });
   const records = useMemo(() => {
     const entries = [
-      ...comments.comments.map((comment) => ({
+      ...(historyOnly ? [] : comments.comments).map((comment) => ({
         kind: "comment" as const,
         key: `comment-${comment.id}`,
         date: comment.created_at,
@@ -146,7 +149,13 @@ export function RequirementItemActivity({
       (a, b) =>
         Date.parse(b.date) - Date.parse(a.date) || a.key.localeCompare(b.key),
     );
-  }, [comments.comments, changes.data, canReadReviews, reviews.data]);
+  }, [
+    historyOnly,
+    comments.comments,
+    changes.data,
+    canReadReviews,
+    reviews.data,
+  ]);
   const labels = {
     members: new Map(users.map((user) => [user.id, user.name])),
     chapters: new Map(sections.map((section) => [section.id, section.title])),
@@ -160,7 +169,7 @@ export function RequirementItemActivity({
 
   return (
     <div className="grid min-w-0 gap-3">
-      {comments.error ? (
+      {comments.error && !historyOnly ? (
         <DataLoadError
           resourceName="コメント"
           onRetry={() => void comments.refetch()}
@@ -281,9 +290,13 @@ export function RequirementItemActivity({
             onPageChange={setPage}
           />
         </>
-      ) : !comments.error && !changes.error && !reviews.error ? (
+      ) : (historyOnly || !comments.error) &&
+        !changes.error &&
+        (historyOnly || !reviews.error) ? (
         <p className="text-sm text-muted-foreground">
-          アクティビティはまだありません。
+          {historyOnly
+            ? "変更履歴はありません。"
+            : "アクティビティはまだありません。"}
         </p>
       ) : null}
     </div>

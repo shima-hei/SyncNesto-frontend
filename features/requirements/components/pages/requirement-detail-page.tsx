@@ -139,7 +139,7 @@ export function RequirementDetailPage({
     requestedTab === "approvals" || requestedTab === "history";
   const activeTab =
     legacyHistory || requestedTab === "details" ? "overview" : requestedTab;
-  const [activity, setActivity] = useState("history");
+  const [activity, setActivity] = useState("all");
   const [editRequested, setEditRequested] = useUrlFilterState("edit", "");
   const [editingFromHeader, setEditing] = useState(false);
   const editing = editingFromHeader || editRequested === "1";
@@ -558,7 +558,6 @@ export function RequirementDetailPage({
                     activationMode="manual"
                     value={activity}
                     onValueChange={setActivity}
-                    historyLabel="タイムライン"
                     comments={
                       <SourceCommentTabs
                         projectId={projectId}
@@ -579,6 +578,14 @@ export function RequirementDetailPage({
                         />
                       </SourceCommentTabs>
                     }
+                    combined={
+                      <RequirementItemActivity
+                        key={requirementId}
+                        projectId={projectId}
+                        documentId={documentId}
+                        requirementId={requirementId}
+                      />
+                    }
                     history={
                       <>
                         <RequirementItemActivity
@@ -586,6 +593,7 @@ export function RequirementDetailPage({
                           projectId={projectId}
                           documentId={documentId}
                           requirementId={requirementId}
+                          historyOnly
                         />
                         <details className="mt-4 border-t pt-3">
                           <summary className="cursor-pointer text-sm font-medium">

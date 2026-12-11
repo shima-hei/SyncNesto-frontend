@@ -6,6 +6,7 @@ export function ActivityPanel({
   onValueChange,
   comments,
   history,
+  combined,
   historyLabel = "変更履歴",
   activationMode = "automatic",
   supportsCombined = false,
@@ -15,11 +16,14 @@ export function ActivityPanel({
   onValueChange: (value: string) => void;
   comments: ReactNode;
   history: ReactNode;
+  combined?: ReactNode;
   historyLabel?: string;
   activationMode?: "automatic" | "manual";
   supportsCombined?: boolean;
   id?: string;
 }) {
+  const hasCombined = supportsCombined || combined !== undefined;
+  const reuseComments = supportsCombined && combined === undefined;
   return (
     <section
       id={id}
@@ -38,18 +42,23 @@ export function ActivityPanel({
           variant="line"
           className="justify-start border-b"
         >
-          {supportsCombined && <TabsTrigger value="all">すべて</TabsTrigger>}
+          {hasCombined && <TabsTrigger value="all">すべて</TabsTrigger>}
           <TabsTrigger value="comments">コメント</TabsTrigger>
           <TabsTrigger value="history">{historyLabel}</TabsTrigger>
         </TabsList>
         <TabsContent
-          value={supportsCombined && value === "all" ? "all" : "comments"}
+          value={reuseComments && value === "all" ? "all" : "comments"}
           forceMount
-          hidden={value === "history"}
+          hidden={value !== "comments" && !(reuseComments && value === "all")}
           className="pt-2"
         >
           {comments}
         </TabsContent>
+        {combined !== undefined && (
+          <TabsContent value="all" className="pt-2">
+            {combined}
+          </TabsContent>
+        )}
         <TabsContent value="history" className="pt-2">
           {history}
         </TabsContent>
