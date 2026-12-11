@@ -16,6 +16,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import {
   useTableGrid,
   type GridValue,
@@ -82,14 +89,17 @@ type PhaseNameEditor = {
   restoredSave?: PhaseNameSave;
 };
 
-const phaseColumns = [
-  "name",
-  "taskCount",
-  "estimated",
-  "reserve",
-  "actual",
-  "completed",
-] as const;
+const phaseColumns = {
+  name: { label: "工程", width: 220, required: true },
+  taskCount: { label: "タスク", width: 82 },
+  estimated: { label: "タスク見積", width: 112 },
+  reserve: { label: "工程予備", width: 104 },
+  actual: { label: "実績", width: 105 },
+  completed: { label: "完了 / 全件", width: 112 },
+} as const;
+type PhaseColumn = keyof typeof phaseColumns;
+const phaseActionsWidth = 176;
+
 const specialGroups = [
   ["shared", "共通作業"],
   ["unclassified", "未分類"],
@@ -281,10 +291,7 @@ export function PlanningPhaseActions({
     members.length
       ? `${members.filter((task) => task.status === "done").length} / ${members.length}`
       : "—";
-  const phaseValues = new Map<
-    string,
-    Record<(typeof phaseColumns)[number], GridValue>
-  >([
+  const phaseValues = new Map<string, Record<PhaseColumn, GridValue>>([
     ...(active ? visiblePhases : []).map((phase) => {
       const members = groups.get(String(phase.id)) ?? [];
       return [
@@ -315,17 +322,56 @@ export function PlanningPhaseActions({
     }),
   ]);
   const phaseIds = Array.from(phaseValues.keys());
+  const layout = useOrderedGridColumns<PhaseColumn>(
+    projectId,
+    "planning-phases-columns",
+    phaseColumns,
+    "name",
+    "taskCount",
+  );
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const grid = useTableGrid({
+    regionRef: elementRef,
     rows: phaseIds,
-    columns: phaseColumns,
+    columns: layout.visible,
     value: ({ id, column }) => phaseValues.get(id)?.[column],
-    scope: JSON.stringify([projectId, active, showArchived, phaseIds]),
+    scope: JSON.stringify([
+      projectId,
+      active,
+      showArchived,
+      phaseIds,
+      layout.visible,
+    ]),
   });
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const offsets = new Map<PhaseColumn, number>();
+  let fixedWidth = 0;
+  for (const column of pinned) {
+    const width = layout.widths[column.id];
+    if (fixedWidth + width > viewportWidth - 120) break;
+    offsets.set(column.id, fixedWidth);
+    fixedWidth += width;
+  }
+  const cellPosition = (column: PhaseColumn) => ({
+    insetInlineStart: offsets.get(column),
+  });
+  const cellClass = (column: PhaseColumn) =>
+    cn(
+      "text-right tabular-nums",
+      offsets.has(column) && "sticky z-1 bg-background",
+    );
   const taskRows = (key: string, selection: PhaseAssignment) =>
     expanded.includes(key) && (
       <TableRow>
         <TableCell
-          colSpan={7}
+          colSpan={layout.visible.length + 1}
           className="bg-muted/20 p-2 pl-5 whitespace-normal"
         >
           <PhaseTaskRows
@@ -463,6 +509,12 @@ export function PlanningPhaseActions({
         ) : null}
         <div className="flex flex-wrap gap-2">
           {phases.isSuccess && (
+            <OrderedGridColumnSettings
+              {...layout}
+              widthLimited={viewportWidth > 0 && offsets.size < pinned.length}
+            />
+          )}
+          {phases.isSuccess && (
             <TableCopyButton
               count={visiblePhases.length}
               label="表示中の工程をコピー"
@@ -593,6 +645,8 @@ export function PlanningPhaseActions({
             <div className={styles.gridArea + " min-w-0"}>
               <div
                 {...grid.viewport}
+                ref={measureRef}
+                style={{ scrollPaddingInlineStart: fixedWidth }}
                 role="region"
                 tabIndex={0}
                 aria-label="工程表をスクロール"
@@ -602,39 +656,64 @@ export function PlanningPhaseActions({
                 <Table
                   role="grid"
                   aria-label="工程と工数"
-                  className="min-w-[50rem] table-fixed"
+                  className="table-fixed border-separate border-spacing-0"
+                  style={{
+                    width:
+                      phaseActionsWidth +
+                      layout.visible.reduce(
+                        (sum, id) => sum + layout.widths[id],
+                        0,
+                      ),
+                  }}
                 >
                   <colgroup>
-                    <col className="w-[26%]" />
-                    <col className="w-[8%]" />
-                    <col />
-                    <col />
-                    <col />
-                    <col />
-                    <col className="w-44" />
+                    {layout.visible.map((id) => (
+                      <col key={id} style={{ width: layout.widths[id] }} />
+                    ))}
+                    <col style={{ width: phaseActionsWidth }} />
                   </colgroup>
                   <TableHeader className="sticky top-0 z-10 bg-muted">
                     <TableRow>
-                      <TableHead scope="col">工程</TableHead>
-                      <TableHead scope="col" className="text-right">
-                        タスク
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        タスク見積
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        工程予備
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        実績
-                      </TableHead>
-                      <TableHead
-                        scope="col"
-                        className="text-right"
-                        title="完了件数 / 全タスク（中止を含む）"
-                      >
-                        完了 / 全件
-                      </TableHead>
+                      {layout.columns
+                        .filter((column) => column.visible)
+                        .map(({ id, label, canMove }) => (
+                          <TableHead
+                            key={id}
+                            scope="col"
+                            className={cn(
+                              "relative",
+                              id !== "name" && "text-right",
+                              offsets.has(id) && "sticky z-10 bg-muted",
+                            )}
+                            style={cellPosition(id)}
+                            title={
+                              id === "completed"
+                                ? "完了件数 / 全タスク（中止を含む）"
+                                : undefined
+                            }
+                            {...(canMove ? drag.target(id) : {})}
+                          >
+                            <span
+                              className={cn(
+                                "block truncate",
+                                canMove && "cursor-grab",
+                              )}
+                              {...(canMove ? drag.handle(id, label) : {})}
+                            >
+                              {label}
+                            </span>
+                            <GridColumnResizeHandle
+                              label={label}
+                              width={layout.widths[id]}
+                              onPreview={(width) =>
+                                layout.previewWidth(id, width)
+                              }
+                              onResize={(width) => layout.onWidth(id, width)}
+                              clamp={clampGridColumnWidth}
+                              autoSize
+                            />
+                          </TableHead>
+                        ))}
                       <TableHead scope="col">操作</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -653,7 +732,12 @@ export function PlanningPhaseActions({
                           >
                             <TableCell
                               {...grid.cell(gridId, "name", phaseNameControls)}
-                              className="whitespace-normal"
+                              className={cn(
+                                "whitespace-normal",
+                                offsets.has("name") &&
+                                  "sticky z-1 bg-background",
+                              )}
+                              style={cellPosition("name")}
                             >
                               <div className="flex min-w-0 items-center gap-1">
                                 {canManage && visiblePhases.length > 1 && (
@@ -714,46 +798,34 @@ export function PlanningPhaseActions({
                                 )}
                               </div>
                             </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "taskCount")}
-                              className="text-right tabular-nums"
-                            >
-                              {phase.task_count}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "estimated")}
-                              className="text-right tabular-nums whitespace-normal"
-                            >
-                              {metric(members, "estimated")}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "reserve")}
-                              className="text-right tabular-nums"
-                            >
-                              {reserveLabel(phase)}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "actual")}
-                              className="text-right tabular-nums"
-                            >
-                              {metric(members, "actual")}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "completed")}
-                              className="text-right tabular-nums"
-                            >
-                              {Boolean(phase.task_count) && (
-                                <div className="ml-auto mb-1 h-1 w-14 rounded-full bg-muted">
-                                  <div
-                                    className="h-full rounded-full bg-[var(--status-info-chart)]"
-                                    style={{
-                                      width: `${(100 * (phase.completed_task_count ?? 0)) / phase.task_count!}%`,
-                                    }}
-                                  />
-                                </div>
-                              )}
-                              {completionLabel(phase)}
-                            </TableCell>
+                            {layout.visible
+                              .filter((id) => id !== "name")
+                              .map((id) => (
+                                <TableCell
+                                  key={id}
+                                  {...grid.cell(gridId, id)}
+                                  className={cn(
+                                    cellClass(id),
+                                    id === "estimated" && "whitespace-normal",
+                                  )}
+                                  style={cellPosition(id)}
+                                >
+                                  {id === "completed" &&
+                                    Boolean(phase.task_count) && (
+                                      <div className="ml-auto mb-1 h-1 w-14 rounded-full bg-muted">
+                                        <div
+                                          className="h-full rounded-full bg-[var(--status-info-chart)]"
+                                          style={{
+                                            width: `${(100 * (phase.completed_task_count ?? 0)) / phase.task_count!}%`,
+                                          }}
+                                        />
+                                      </div>
+                                    )}
+                                  {id === "estimated" || id === "actual"
+                                    ? metric(members, id)
+                                    : phaseValues.get(gridId)?.[id]}
+                                </TableCell>
+                              ))}
                             <TableCell>
                               <div className="flex items-center gap-1">
                                 <Button
@@ -832,7 +904,7 @@ export function PlanningPhaseActions({
                     })}
                     {newNameEditor && (
                       <TableRow>
-                        <TableCell colSpan={7}>
+                        <TableCell colSpan={layout.visible.length + 1}>
                           {nameForm(newNameEditor)}
                         </TableCell>
                       </TableRow>
@@ -845,6 +917,11 @@ export function PlanningPhaseActions({
                           <TableRow className="bg-muted/30">
                             <TableCell
                               {...grid.cell(gridId, "name", phaseNameControls)}
+                              className={cn(
+                                offsets.has("name") &&
+                                  "sticky z-1 bg-background",
+                              )}
+                              style={cellPosition("name")}
                             >
                               <Button
                                 data-phase-toggle=""
@@ -861,37 +938,28 @@ export function PlanningPhaseActions({
                                 {label}
                               </Button>
                             </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "taskCount")}
-                              className="text-right"
-                            >
-                              {tasks ? members.length : "—"}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "estimated")}
-                              className="text-right"
-                            >
-                              {metric(members, "estimated")}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "reserve")}
-                              className="text-right text-muted-foreground"
-                              aria-label="工程予備の対象外"
-                            >
-                              —
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "actual")}
-                              className="text-right"
-                            >
-                              {metric(members, "actual")}
-                            </TableCell>
-                            <TableCell
-                              {...grid.cell(gridId, "completed")}
-                              className="text-right"
-                            >
-                              {groupCompletionLabel(members)}
-                            </TableCell>
+                            {layout.visible
+                              .filter((id) => id !== "name")
+                              .map((id) => (
+                                <TableCell
+                                  key={id}
+                                  {...grid.cell(gridId, id)}
+                                  className={cn(
+                                    cellClass(id),
+                                    id === "reserve" && "text-muted-foreground",
+                                  )}
+                                  style={cellPosition(id)}
+                                  aria-label={
+                                    id === "reserve"
+                                      ? "工程予備の対象外"
+                                      : undefined
+                                  }
+                                >
+                                  {id === "estimated" || id === "actual"
+                                    ? metric(members, id)
+                                    : phaseValues.get(gridId)?.[id]}
+                                </TableCell>
+                              ))}
                             <TableCell />
                           </TableRow>
                           {taskRows(key, { kind: key })}

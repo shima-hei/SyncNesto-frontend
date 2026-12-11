@@ -7,6 +7,13 @@ import { XIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
@@ -63,16 +70,16 @@ import styles from "./effort-workspace.module.css";
 
 const selectClass = "h-8 w-full rounded-md border bg-background px-2 text-sm";
 const pageSize = 20;
-const phaseTaskColumns = [
-  { key: "title", label: "タスク" },
-  { key: "phase", label: "工程" },
-  { key: "assignee", label: "担当" },
-  { key: "status", label: "状態" },
-  { key: "estimated", label: "見積" },
-  { key: "actual", label: "実績" },
-  { key: "schedule", label: "予定期間" },
-] as const;
-const phaseTaskColumnIds = phaseTaskColumns.map(({ key }) => key);
+const phaseTaskColumns = {
+  title: { label: "タスク", width: 248, required: true },
+  phase: { label: "工程", width: 152 },
+  assignee: { label: "担当", width: 130 },
+  status: { label: "状態", width: 112 },
+  estimated: { label: "見積", width: 98 },
+  actual: { label: "実績", width: 98 },
+  schedule: { label: "予定期間", width: 212 },
+} as const;
+type PhaseTaskColumn = keyof typeof phaseTaskColumns;
 
 function destinations(phases: PhaseRead[], from: PhaseAssignment) {
   const options: { key: string; label: string; assignment: PhaseAssignment }[] =
@@ -144,9 +151,23 @@ export function PhaseTaskRows({
       },
     ]),
   );
+  const layout = useOrderedGridColumns<PhaseTaskColumn>(
+    projectId,
+    "planning-phase-tasks-columns",
+    phaseTaskColumns,
+    "title",
+    "phase",
+  );
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const grid = useTableGrid({
+    regionRef: elementRef,
     rows: rowIds,
-    columns: phaseTaskColumnIds,
+    columns: layout.visible,
     value: ({ id, column }) => taskValues.get(id)?.[column],
     scope: JSON.stringify([
       projectId,
@@ -154,8 +175,20 @@ export function PhaseTaskRows({
       selection.phase_id,
       page,
       rowIds,
+      layout.visible,
     ]),
   });
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const offsets = new Map<PhaseTaskColumn, number>();
+  let fixedWidth = 0;
+  for (const column of pinned) {
+    const width = layout.widths[column.id];
+    if (fixedWidth + width > viewportWidth - 120) break;
+    offsets.set(column.id, fixedWidth);
+    fixedWidth += width;
+  }
   const choices = destinations(phases, selection);
   const target = choices.find(({ key }) => key === destinationKey);
   const selectedTasks = Object.entries(selected).map(([id, version]) => ({
@@ -184,16 +217,22 @@ export function PhaseTaskRows({
         <h4 className="font-medium">
           所属タスク{list.data ? ` ${list.data.total}件` : ""}
         </h4>
-        <TableCopyButton
-          count={rows.length}
-          label="表示中の所属タスクをコピー"
-          getRows={() => [
-            phaseTaskColumns.map(({ label }) => label),
-            ...rows.map(({ id }) =>
-              phaseTaskColumnIds.map((key) => taskValues.get(id)?.[key]),
-            ),
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <OrderedGridColumnSettings
+            {...layout}
+            widthLimited={viewportWidth > 0 && offsets.size < pinned.length}
+          />
+          <TableCopyButton
+            count={rows.length}
+            label="表示中の所属タスクをコピー"
+            getRows={() => [
+              layout.visible.map((id) => phaseTaskColumns[id].label),
+              ...rows.map(({ id }) =>
+                layout.visible.map((key) => taskValues.get(id)?.[key]),
+              ),
+            ]}
+          />
+        </div>
       </div>
       {list.isError ? (
         <DataLoadError
@@ -264,22 +303,67 @@ export function PhaseTaskRows({
       )}
       <div
         {...grid.viewport}
+        ref={measureRef}
+        style={{ scrollPaddingInlineStart: fixedWidth }}
         className="overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
       >
-        <table role="grid" aria-label="所属タスクの表" className={styles.sheet}>
+        <table
+          role="grid"
+          aria-label="所属タスクの表"
+          className={cn(styles.sheet, "table-fixed")}
+          style={{
+            width: layout.visible.reduce(
+              (sum, id) => sum + layout.widths[id],
+              0,
+            ),
+          }}
+        >
+          <colgroup>
+            {layout.visible.map((id) => (
+              <col key={id} style={{ width: layout.widths[id] }} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              {phaseTaskColumns.map(({ key, label }) => (
-                <th scope="col" key={key}>
-                  {label}
-                </th>
-              ))}
+              {layout.columns
+                .filter((column) => column.visible)
+                .map(({ id, label, canMove }) => (
+                  <th
+                    scope="col"
+                    key={id}
+                    style={{ insetInlineStart: offsets.get(id) }}
+                    {...(canMove ? drag.target(id) : {})}
+                  >
+                    <span
+                      className={cn("block truncate", canMove && "cursor-grab")}
+                      {...(canMove ? drag.handle(id, label) : {})}
+                    >
+                      {label}
+                    </span>
+                    <GridColumnResizeHandle
+                      label={label}
+                      width={layout.widths[id]}
+                      onPreview={(width) => layout.previewWidth(id, width)}
+                      onResize={(width) => layout.onWidth(id, width)}
+                      clamp={clampGridColumnWidth}
+                      autoSize
+                    />
+                  </th>
+                ))}
             </tr>
           </thead>
           <tbody>
             {list.data?.items.map((task) => (
               <tr key={task.id}>
-                <th scope="row" {...grid.cell(task.id, "title")}>
+                <th
+                  scope="row"
+                  {...grid.cell(task.id, "title")}
+                  className={cn(
+                    "truncate",
+                    offsets.has("title") && "sticky z-1 bg-background",
+                  )}
+                  style={{ insetInlineStart: offsets.get("title") }}
+                >
                   <div className="flex items-center gap-2">
                     {canUpdate && (
                       <input
@@ -304,7 +388,8 @@ export function PhaseTaskRows({
                     )}
                     <Link
                       href={`/projects/joined/${projectId}/tasks/${task.id}`}
-                      className="min-w-0 text-sm wrap-anywhere hover:underline"
+                      className="min-w-0 truncate text-sm hover:underline"
+                      title={task.title}
                     >
                       {task.title}{" "}
                       <span className="text-xs text-muted-foreground">
@@ -313,32 +398,38 @@ export function PhaseTaskRows({
                     </Link>
                   </div>
                 </th>
-                <td {...grid.cell(task.id, "phase")}>
-                  <TaskPhaseCell
-                    task={task}
-                    phases={phases}
-                    editable={
-                      canUpdate && !move.isPending && !selectedTasks.length
-                    }
-                  />
-                </td>
-                <td {...grid.cell(task.id, "assignee")}>
-                  {task.assignee_id == null
-                    ? "担当なし"
-                    : getTaskUserLabel(task.assignee_id)}
-                </td>
-                <td {...grid.cell(task.id, "status")}>
-                  <TaskStatusBadge status={task.status} />
-                </td>
-                <td {...grid.cell(task.id, "estimated")} data-number>
-                  {formatEstimateHours(task.estimated_minutes)}
-                </td>
-                <td {...grid.cell(task.id, "actual")} data-number>
-                  {formatEstimateHours(task.actual_minutes)}
-                </td>
-                <td {...grid.cell(task.id, "schedule")}>
-                  {task.start_date ?? "—"} ～ {task.due_date ?? "—"}
-                </td>
+                {layout.visible
+                  .filter((id) => id !== "title")
+                  .map((id) => (
+                    <td
+                      key={id}
+                      {...grid.cell(task.id, id)}
+                      data-number={
+                        id === "estimated" || id === "actual" ? "" : undefined
+                      }
+                      className={cn(
+                        "truncate",
+                        offsets.has(id) && "sticky z-1 bg-background",
+                      )}
+                      style={{ insetInlineStart: offsets.get(id) }}
+                    >
+                      {id === "phase" ? (
+                        <TaskPhaseCell
+                          task={task}
+                          phases={phases}
+                          editable={
+                            canUpdate &&
+                            !move.isPending &&
+                            !selectedTasks.length
+                          }
+                        />
+                      ) : id === "status" ? (
+                        <TaskStatusBadge status={task.status} />
+                      ) : (
+                        taskValues.get(task.id)?.[id]
+                      )}
+                    </td>
+                  ))}
               </tr>
             ))}
           </tbody>
