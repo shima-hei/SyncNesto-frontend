@@ -9,6 +9,7 @@ import {
 } from "@/components/shared/comments/comment-compose-media";
 import { MentionTextarea } from "@/components/shared/comments/mention-textarea";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import {
   CommentComposer,
   CommentSubmit,
@@ -74,6 +75,13 @@ export function TaskCommentForm({
     resetOnSuccess ? "task" : undefined,
   );
   const [errors, setErrors] = useState<TaskCommentFormErrors>({});
+  const initial = initialValues ?? defaultValues;
+  useInspectorFormState(
+    values.body !== initial.body ||
+      values.status !== initial.status ||
+      media.images.length > 0,
+    isPending || media.sending,
+  );
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,

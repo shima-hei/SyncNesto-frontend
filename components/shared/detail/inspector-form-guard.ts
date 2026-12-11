@@ -1,0 +1,60 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
+import { toast } from "sonner";
+
+type FormState = "clean" | "dirty" | "pending";
+type RegisterForm = (state: Exclude<FormState, "clean">) => () => void;
+
+export const InspectorFormRegistration = createContext<RegisterForm | null>(
+  null,
+);
+
+export function useInspectorFormGuard() {
+  const forms = useRef(new Map<symbol, Exclude<FormState, "clean">>());
+  const warnBeforeUnload = useCallback((event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    event.returnValue = "";
+  }, []);
+  const register = useCallback<RegisterForm>(
+    (state) => {
+      const form = Symbol();
+      if (!forms.current.size)
+        window.addEventListener("beforeunload", warnBeforeUnload);
+      forms.current.set(form, state);
+      return () => {
+        forms.current.delete(form);
+        if (!forms.current.size)
+          window.removeEventListener("beforeunload", warnBeforeUnload);
+      };
+    },
+    [warnBeforeUnload],
+  );
+
+  const allowLeave = () => {
+    if ([...forms.current.values()].includes("pending")) {
+      toast.info("保存が完了してから移動してください。");
+      return false;
+    }
+    return (
+      forms.current.size === 0 ||
+      window.confirm("未保存の入力を破棄して移動しますか？")
+    );
+  };
+
+  return { register, allowLeave };
+}
+
+export function useInspectorFormState(dirty: boolean, pending: boolean) {
+  const register = useContext(InspectorFormRegistration);
+  const state: FormState = pending ? "pending" : dirty ? "dirty" : "clean";
+  useEffect(() => {
+    if (state !== "clean") return register?.(state);
+  }, [register, state]);
+}

@@ -45,7 +45,7 @@ export function ResponsiveInspector({
   title: string;
   open: boolean;
   trigger: RefObject<HTMLElement | null>;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (open: boolean) => boolean | void;
   children: ReactNode;
 }) {
   const wide = useSyncExternalStore(subscribe, getWide, getServerWide);
@@ -68,7 +68,7 @@ export function ResponsiveInspector({
   }
 
   function close() {
-    onOpenChange(false);
+    if (onOpenChange(false) === false) return;
     requestAnimationFrame(restoreFocus);
   }
 

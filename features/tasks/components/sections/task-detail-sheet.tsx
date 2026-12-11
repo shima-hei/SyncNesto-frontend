@@ -6,6 +6,7 @@ import { ExternalLinkIcon } from "lucide-react";
 
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { ResponsiveInspector } from "@/components/shared/detail/responsive-inspector";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -49,6 +50,7 @@ type TaskDetailSheetProps = {
   open: boolean;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onOpenChange: (open: boolean) => void;
+  allowLeave: () => boolean;
 };
 
 export function TaskDetailSheet({
@@ -60,7 +62,13 @@ export function TaskDetailSheet({
   open,
   triggerRef,
   onOpenChange,
+  allowLeave,
 }: TaskDetailSheetProps) {
+  const [selection, setSelection] = useState<{
+    taskId: number | null;
+    tab: string;
+  }>();
+  const tab = selection?.taskId === taskId ? selection.tab : "overview";
   const { withReturn } = useListNavigation(
     listPath ?? `/projects/joined/${projectId}/tasks`,
   );
@@ -78,7 +86,11 @@ export function TaskDetailSheet({
       title="タスク詳細"
       open={open}
       trigger={triggerRef}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next && !allowLeave()) return false;
+        if (!next) setSelection(undefined);
+        onOpenChange(next);
+      }}
     >
       {isLoading ? (
         <>
@@ -137,6 +149,9 @@ export function TaskDetailSheet({
                 href={withReturn(
                   `/projects/joined/${projectId}/tasks/${task.id}`,
                 )}
+                onNavigate={(event) => {
+                  if (!allowLeave()) event.preventDefault();
+                }}
               >
                 <ExternalLinkIcon data-icon="inline-start" />
                 詳細ページ
@@ -145,7 +160,12 @@ export function TaskDetailSheet({
             {planningActions?.(task, canUpdate)}
           </header>
           <Tabs
-            defaultValue="overview"
+            value={tab}
+            activationMode="manual"
+            onValueChange={(next) => {
+              if (next !== tab && allowLeave())
+                setSelection({ taskId, tab: next });
+            }}
             className="min-h-0 flex-1 overflow-hidden p-4"
           >
             <TabsList>
@@ -317,6 +337,7 @@ function TaskSheetQuickEdit({
     assigneeId !== (task.assignee_id ? String(task.assignee_id) : "") ||
     startDate !== (task.start_date ?? "") ||
     dueDate !== (task.due_date ?? "");
+  useInspectorFormState(isDirty, isPending);
 
   return (
     <Card>

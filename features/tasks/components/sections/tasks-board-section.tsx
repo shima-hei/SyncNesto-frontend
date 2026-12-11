@@ -19,6 +19,10 @@ import {
 } from "../../lib/task-cache";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
 import type { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
 
 import { TASK_STATUS_OPTIONS } from "../../constants/task-options";
@@ -82,6 +86,7 @@ export function TasksBoardSection({
   const movingTasks = useRef(new Set<number>());
   const moveOrder = useRef(0);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
+  const detailGuard = useInspectorFormGuard();
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const { updateTaskStatus, isAwaitingReason, returnDialog } =
@@ -611,6 +616,11 @@ export function TasksBoardSection({
                                     : []
                                 }
                                 onOpenDetail={(taskId, trigger) => {
+                                  if (
+                                    taskId !== selectedTaskId &&
+                                    !detailGuard.allowLeave()
+                                  )
+                                    return;
                                   detailTrigger.current = trigger;
                                   setSelectedTaskId(taskId);
                                 }}
@@ -668,17 +678,18 @@ export function TasksBoardSection({
             </section>
           ))}
         </div>
-        <TaskDetailSheet
-          projectId={projectId}
-          taskId={selectedTaskId}
-          triggerRef={detailTrigger}
-          open={Boolean(selectedTaskId)}
-          onOpenChange={(open) => {
-            if (!open) {
-              setSelectedTaskId(null);
-            }
-          }}
-        />
+        <InspectorFormRegistration value={detailGuard.register}>
+          <TaskDetailSheet
+            projectId={projectId}
+            taskId={selectedTaskId}
+            triggerRef={detailTrigger}
+            open={Boolean(selectedTaskId)}
+            allowLeave={detailGuard.allowLeave}
+            onOpenChange={(open) => {
+              if (!open) setSelectedTaskId(null);
+            }}
+          />
+        </InspectorFormRegistration>
       </div>
     </div>
   );
