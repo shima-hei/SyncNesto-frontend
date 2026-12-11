@@ -6,6 +6,7 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -189,11 +190,15 @@ export function GanttDependenciesView({
           </Button>
         )}
       </div>
-      <div
-        {...grid.viewport}
-        ref={measureRef}
-        style={{ scrollPaddingInlineStart: fixedWidth }}
-        className="overflow-x-auto rounded-md border [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
+      <GridColumnContextMenu
+        {...layout}
+        viewport={{
+          ...grid.viewport,
+          ref: measureRef,
+          style: { scrollPaddingInlineStart: fixedWidth },
+          className:
+            "overflow-x-auto rounded-md border [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+        }}
       >
         <table
           role="grid"
@@ -220,6 +225,7 @@ export function GanttDependenciesView({
                   <th
                     key={id}
                     scope="col"
+                    data-grid-column-header={id}
                     className={cn(
                       "relative px-3 py-2",
                       fixed.has(id) && "sticky z-10 bg-muted",
@@ -306,7 +312,7 @@ export function GanttDependenciesView({
             )}
           </tbody>
         </table>
-      </div>
+      </GridColumnContextMenu>
       <Sheet
         open={Boolean(selectedTask)}
         onOpenChange={(open) => {

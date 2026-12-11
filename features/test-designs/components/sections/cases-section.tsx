@@ -21,6 +21,7 @@ import {
   GridDensityButton,
   useGridDensity,
 } from "@/components/shared/grids/grid-density";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -841,12 +842,16 @@ export function CasesSection({
             </p>
           )}
           {!query.isPending && !query.error && (
-            <div
-              ref={detailList}
-              tabIndex={0}
-              role="region"
-              aria-label="テストケース一覧"
-              className="max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
+            <GridColumnContextMenu
+              {...columns}
+              viewport={{
+                ref: detailList,
+                tabIndex: 0,
+                role: "region",
+                "aria-label": "テストケース一覧",
+                className:
+                  "max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring",
+              }}
             >
               <table
                 className={cn(
@@ -875,6 +880,7 @@ export function CasesSection({
                         <th
                           key={column.id}
                           scope="col"
+                          data-grid-column-header={column.id}
                           aria-label={column.label}
                           style={{ left: fixedOffsets.get(column.id) }}
                           className={cn(
@@ -951,7 +957,7 @@ export function CasesSection({
                   })}
                 </tbody>
               </table>
-            </div>
+            </GridColumnContextMenu>
           )}
           {!query.isPending && !query.error && !filtered.length && (
             <p className="text-sm text-muted-foreground">

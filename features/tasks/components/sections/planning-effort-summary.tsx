@@ -8,6 +8,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -582,17 +583,20 @@ function EffortBreakdownGrid<
           />
         </div>
       </div>
-      <div
-        {...grid.viewport}
-        ref={measureRef}
-        className={cn(
-          styles.scroller,
-          "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
-        )}
-        role="region"
-        tabIndex={0}
-        aria-label={scrollLabel}
-        style={{ scrollPaddingInlineStart: fixedWidth }}
+      <GridColumnContextMenu
+        {...layout}
+        viewport={{
+          ...grid.viewport,
+          ref: measureRef,
+          className: cn(
+            styles.scroller,
+            "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+          ),
+          role: "region",
+          tabIndex: 0,
+          "aria-label": scrollLabel,
+          style: { scrollPaddingInlineStart: fixedWidth },
+        }}
       >
         <table
           role="grid"
@@ -619,6 +623,7 @@ function EffortBreakdownGrid<
                   <th
                     key={id}
                     scope="col"
+                    data-grid-column-header={id}
                     style={{ insetInlineStart: offsets.get(id) }}
                     {...(canMove ? drag.target(id) : {})}
                   >
@@ -686,7 +691,7 @@ function EffortBreakdownGrid<
             ))}
           </tbody>
         </table>
-      </div>
+      </GridColumnContextMenu>
     </>
   );
 }

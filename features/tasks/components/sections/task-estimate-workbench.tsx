@@ -32,6 +32,7 @@ import {
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import {
   OrderedGridColumnSettings,
@@ -320,6 +321,31 @@ export function TaskEstimateWorkbench({
     else if (isResultColumn(column)) resultLayout.onWidth(column, width);
     else inputLayout.onWidth(column, width);
   }
+  const columnSettings = {
+    columns: displayColumns,
+    widthLimited: viewportWidth > 0 && titleFixed && !pinTitle,
+    onWidth: updateWidth,
+    onFixed(id: EstimateColumn, fixed: boolean) {
+      if (id === "title") setTitleFixed(fixed);
+    },
+    onVisibility(id: EstimateColumn, visible: boolean) {
+      sheet.clearSelection();
+      if (isContextColumn(id)) metadata.onVisibility(id, visible);
+      else if (isResultColumn(id)) resultLayout.onVisibility(id, visible);
+    },
+    onMove(id: EstimateColumn, direction: -1 | 1) {
+      if (!isResultColumn(id)) return;
+      sheet.clearSelection();
+      resultLayout.onMove(id, direction);
+    },
+    reset() {
+      sheet.clearSelection();
+      metadata.reset();
+      inputLayout.reset();
+      resultLayout.reset();
+      setTitleFixed(true);
+    },
+  };
   const drag = useGridColumnDrag<EstimateColumn>((from, to) => {
     if (!isResultColumn(from) || !isResultColumn(to)) return;
     sheet.clearSelection();
@@ -500,32 +526,7 @@ export function TaskEstimateWorkbench({
       <GridToolbar>
         {filters}
         <div className="flex flex-wrap items-center gap-1">
-          <OrderedGridColumnSettings
-            columns={displayColumns}
-            widthLimited={viewportWidth > 0 && titleFixed && !pinTitle}
-            onWidth={updateWidth}
-            onFixed={(id, fixed) => {
-              if (id === "title") setTitleFixed(fixed);
-            }}
-            onVisibility={(id, visible) => {
-              sheet.clearSelection();
-              if (isContextColumn(id)) metadata.onVisibility(id, visible);
-              else if (isResultColumn(id))
-                resultLayout.onVisibility(id, visible);
-            }}
-            onMove={(id, direction) => {
-              if (!isResultColumn(id)) return;
-              sheet.clearSelection();
-              resultLayout.onMove(id, direction);
-            }}
-            reset={() => {
-              sheet.clearSelection();
-              metadata.reset();
-              inputLayout.reset();
-              resultLayout.reset();
-              setTitleFixed(true);
-            }}
-          />
+          <OrderedGridColumnSettings {...columnSettings} />
           <TableCopyButton
             count={copied.length}
             label="表示中の保存済み工数をコピー"
@@ -621,17 +622,20 @@ export function TaskEstimateWorkbench({
       </div>
       <div className={styles.split}>
         <div className={styles.gridArea + " min-w-0"}>
-          <div
-            ref={measureViewport}
-            style={{
-              scrollPaddingInlineStart: pinTitle
-                ? widthOf(leadingOptions[0])
-                : 0,
+          <GridColumnContextMenu
+            {...columnSettings}
+            viewport={{
+              ref: measureViewport,
+              style: {
+                scrollPaddingInlineStart: pinTitle
+                  ? widthOf(leadingOptions[0])
+                  : 0,
+              },
+              className: styles.scroller,
+              tabIndex: 0,
+              role: "region",
+              "aria-label": "見積表をスクロール",
             }}
-            className={styles.scroller}
-            tabIndex={0}
-            role="region"
-            aria-label="見積表をスクロール"
           >
             <table
               className={styles.sheet + " " + styles.estimateSheet}
@@ -711,6 +715,7 @@ export function TaskEstimateWorkbench({
                     return (
                       <th
                         scope="col"
+                        data-grid-column-header={id}
                         key={id}
                         data-number={isContextColumn(id) ? undefined : ""}
                         className={cn(
@@ -1085,7 +1090,7 @@ export function TaskEstimateWorkbench({
                 )}
               </tbody>
             </table>
-          </div>
+          </GridColumnContextMenu>
           <div className="flex flex-wrap justify-between gap-2 px-1 py-2 text-xs text-muted-foreground">
             <span>{tasks.length}件</span>
             <span>

@@ -16,6 +16,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -643,15 +644,19 @@ export function PlanningPhaseActions({
           </dl>
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
-              <div
-                {...grid.viewport}
-                ref={measureRef}
-                style={{ scrollPaddingInlineStart: fixedWidth }}
-                role="region"
-                tabIndex={0}
-                aria-label="工程表をスクロール"
-                data-gantt-scroll
-                className="max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
+              <GridColumnContextMenu
+                {...layout}
+                viewport={{
+                  ...grid.viewport,
+                  ref: measureRef,
+                  style: { scrollPaddingInlineStart: fixedWidth },
+                  role: "region",
+                  tabIndex: 0,
+                  "aria-label": "工程表をスクロール",
+                  "data-gantt-scroll": "",
+                  className:
+                    "max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+                }}
               >
                 <Table
                   role="grid"
@@ -680,6 +685,7 @@ export function PlanningPhaseActions({
                           <TableHead
                             key={id}
                             scope="col"
+                            data-grid-column-header={id}
                             className={cn(
                               "relative",
                               id !== "name" && "text-right",
@@ -968,7 +974,7 @@ export function PlanningPhaseActions({
                     })}
                   </TableBody>
                 </Table>
-              </div>
+              </GridColumnContextMenu>
             </div>
             {selectedPhase && (
               <PhaseDetailPanel

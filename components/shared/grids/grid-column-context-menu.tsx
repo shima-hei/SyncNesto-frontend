@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { GridContextMenu, GridContextMenuItem } from "./grid-context-menu";
 import { measureGridColumn } from "./grid-column-resize-handle";
@@ -14,6 +14,7 @@ export function GridColumnContextMenu<Id extends string>({
   onVisibility,
   onMove,
   autoSize,
+  viewport,
 }: {
   children: ReactElement;
   columns: OrderedGridColumnOption<Id>[];
@@ -22,6 +23,9 @@ export function GridColumnContextMenu<Id extends string>({
   onVisibility: (id: Id, visible: boolean) => void;
   onMove: (id: Id, direction: -1 | 1) => void;
   autoSize?: (id: Id, header: HTMLTableCellElement) => number;
+  viewport?: ComponentProps<"div"> & {
+    [property: `data-${string}`]: string | undefined;
+  };
 }) {
   const visible = columns.filter((column) => column.visible);
   function getHeader(element: Element) {
@@ -105,7 +109,7 @@ export function GridColumnContextMenu<Id extends string>({
         );
       }}
     >
-      {children}
+      {viewport ? <div {...viewport}>{children}</div> : children}
     </GridContextMenu>
   );
 }

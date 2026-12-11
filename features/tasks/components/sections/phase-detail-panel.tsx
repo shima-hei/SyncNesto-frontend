@@ -7,6 +7,7 @@ import { XIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -301,11 +302,15 @@ export function PhaseTaskRows({
           <FormApiError error={move.error} />
         </form>
       )}
-      <div
-        {...grid.viewport}
-        ref={measureRef}
-        style={{ scrollPaddingInlineStart: fixedWidth }}
-        className="overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2"
+      <GridColumnContextMenu
+        {...layout}
+        viewport={{
+          ...grid.viewport,
+          ref: measureRef,
+          style: { scrollPaddingInlineStart: fixedWidth },
+          className:
+            "overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+        }}
       >
         <table
           role="grid"
@@ -330,6 +335,7 @@ export function PhaseTaskRows({
                 .map(({ id, label, canMove }) => (
                   <th
                     scope="col"
+                    data-grid-column-header={id}
                     key={id}
                     style={{ insetInlineStart: offsets.get(id) }}
                     {...(canMove ? drag.target(id) : {})}
@@ -434,7 +440,7 @@ export function PhaseTaskRows({
             ))}
           </tbody>
         </table>
-      </div>
+      </GridColumnContextMenu>
       {list.data && list.data.total > pageSize && (
         <DataPagination
           page={page}
