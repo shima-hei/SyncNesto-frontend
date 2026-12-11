@@ -227,15 +227,16 @@ export function RequirementChangeLogItem({
     headerFieldLabel && headerFieldLabel !== "複数項目"
       ? headerFieldLabel
       : (updatedFieldLabels[0] ?? diffRows[0]?.label);
+  const target = formatRequirementChangeLogTarget(changeLog.target_type);
   const actionLabel =
     timeline && changeLog.action === "updated"
       ? fieldCount > 1
-        ? `要件を更新（${fieldCount}項目）`
+        ? `${target}を更新（${fieldCount}項目）`
         : changedField
           ? `${changedField}を変更`
-          : "要件を更新"
+          : `${target}を更新`
       : timeline && changeLog.action === "created"
-        ? "要件を作成"
+        ? `${target}を作成`
         : formatRequirementChangeLogAction(changeLog.action);
 
   return (

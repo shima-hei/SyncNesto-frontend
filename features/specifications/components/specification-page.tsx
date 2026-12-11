@@ -1937,6 +1937,8 @@ function DesignEditor({
       {conflict && comparison && (
         <ConflictResolutionDialog
           open={Boolean(conflict)}
+          description="項目ごとに選んだ内容を未保存の編集に反映します。確認後に「保存」で更新します。"
+          submitLabel="入力に反映"
           onOpenChange={(open) => {
             if (!open) setConflict(null);
           }}
