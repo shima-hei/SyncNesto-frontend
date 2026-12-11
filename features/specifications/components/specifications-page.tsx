@@ -2858,93 +2858,98 @@ function DesignBrowser({
             }}
           >
             <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
-              <p className="text-sm text-muted-foreground">
-                下書きを作成します。{" "}
-                {group && group !== "unclassified"
-                  ? groups.find((item) => item.id === group)?.name
-                  : "未分類"}
-              </p>
-              <Input
-                aria-label="新しい設計の名前"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={200}
-                autoFocus
-                required
-                placeholder="名称"
-              />
-              {kind === "api" && (
-                <>
+              <fieldset
+                disabled={create.isPending}
+                className="grid min-w-0 gap-3"
+              >
+                <p className="text-sm text-muted-foreground">
+                  下書きを作成します。{" "}
+                  {group && group !== "unclassified"
+                    ? groups.find((item) => item.id === group)?.name
+                    : "未分類"}
+                </p>
+                <Input
+                  aria-label="新しい設計の名前"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={200}
+                  autoFocus
+                  required
+                  placeholder="名称"
+                />
+                {kind === "api" && (
+                  <>
+                    <label className="grid gap-1 text-sm">
+                      HTTPメソッド
+                      <select
+                        className={selectClass}
+                        value={createDetails.method}
+                        onChange={(event) =>
+                          setCreateDetails({
+                            ...createDetails,
+                            method: event.target.value as DraftMethod | "",
+                          })
+                        }
+                      >
+                        <option value="">未定</option>
+                        {draftMethods.map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-sm">
+                      APIパス
+                      <Input
+                        value={createDetails.path}
+                        maxLength={512}
+                        placeholder="/items"
+                        required={Boolean(createDetails.method)}
+                        onChange={(event) =>
+                          setCreateDetails({
+                            ...createDetails,
+                            path: event.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    {createDetails.path.trim() && !createDetails.method && (
+                      <p role="status" className="text-xs">
+                        パスとメソッドを一緒に入力してください。
+                      </p>
+                    )}
+                  </>
+                )}
+                {kind === "database" && (
                   <label className="grid gap-1 text-sm">
-                    HTTPメソッド
-                    <select
-                      className={selectClass}
-                      value={createDetails.method}
-                      onChange={(event) =>
-                        setCreateDetails({
-                          ...createDetails,
-                          method: event.target.value as DraftMethod | "",
-                        })
-                      }
-                    >
-                      <option value="">未定</option>
-                      {draftMethods.map((method) => (
-                        <option key={method} value={method}>
-                          {method}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="grid gap-1 text-sm">
-                    APIパス
+                    物理名
                     <Input
-                      value={createDetails.path}
-                      maxLength={512}
-                      placeholder="/items"
-                      required={Boolean(createDetails.method)}
+                      value={createDetails.physical}
+                      maxLength={63}
                       onChange={(event) =>
                         setCreateDetails({
                           ...createDetails,
-                          path: event.target.value,
+                          physical: event.target.value,
                         })
                       }
                     />
                   </label>
-                  {createDetails.path.trim() && !createDetails.method && (
-                    <p role="status" className="text-xs">
-                      パスとメソッドを一緒に入力してください。
-                    </p>
-                  )}
-                </>
-              )}
-              {kind === "database" && (
+                )}
                 <label className="grid gap-1 text-sm">
-                  物理名
-                  <Input
-                    value={createDetails.physical}
-                    maxLength={63}
+                  目的
+                  <Textarea
+                    value={createDetails.summary}
+                    maxLength={5000}
                     onChange={(event) =>
                       setCreateDetails({
                         ...createDetails,
-                        physical: event.target.value,
+                        summary: event.target.value,
                       })
                     }
                   />
                 </label>
-              )}
-              <label className="grid gap-1 text-sm">
-                目的
-                <Textarea
-                  value={createDetails.summary}
-                  maxLength={5000}
-                  onChange={(event) =>
-                    setCreateDetails({
-                      ...createDetails,
-                      summary: event.target.value,
-                    })
-                  }
-                />
-              </label>
+              </fieldset>
               {create.isPending && <MutationFeedback state="pending" />}
               <FormApiError error={create.error} />
               {createUnconfirmed && (
@@ -3724,6 +3729,7 @@ function DesignBrowser({
                                       aria-label="クイック登録の名称"
                                       placeholder="名称"
                                       value={name}
+                                      readOnly={create.isPending}
                                       required
                                       maxLength={200}
                                       onChange={(event) =>

@@ -647,7 +647,13 @@ export function TaskForm({
             ) : null}
           </FieldGroup>
         </fieldset>
-        <div className="mt-5">
+        <div
+          className={
+            detailedCreate
+              ? "sticky bottom-0 z-10 mt-5 bg-background pb-4"
+              : "mt-5"
+          }
+        >
           <TaskFormActions
             submitLabel={mode === "create" ? "タスクを作成" : "変更を保存"}
             isPending={isPending}
