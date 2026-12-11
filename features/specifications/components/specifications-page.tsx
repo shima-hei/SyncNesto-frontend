@@ -3025,7 +3025,7 @@ function DesignBrowser({
       )}
     </>
   );
-  const footer = view === "list" &&
+  const footer = (view === "list" || dictionaryAll) &&
     !apiId &&
     !detailId &&
     !graphAccessDenied && (
