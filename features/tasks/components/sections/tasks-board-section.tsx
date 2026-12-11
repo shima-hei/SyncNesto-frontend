@@ -624,6 +624,7 @@ export function TasksBoardSection({
                                   detailTrigger.current = trigger;
                                   setSelectedTaskId(taskId);
                                 }}
+                                allowDetailNavigation={detailGuard.allowLeave}
                                 onBrowseChildren={onBrowseChildren}
                               />
                             ))
