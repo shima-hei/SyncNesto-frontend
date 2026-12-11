@@ -222,19 +222,24 @@ export function TaskTreeTable({
     })),
     taskTypes: taskTypes.options(),
   });
+  const {
+    width: viewportWidth,
+    elementRef: scrollRegion,
+    measureRef: measureViewport,
+  } = useGridViewportWidth();
   const grid = useTableGrid<TaskListColumn | "id" | "title">({
+    regionRef: scrollRegion,
     rows: rowIds,
     columns: gridColumns,
     scope: gridScope,
     onPasteCells: canUpdate ? paste.prepare : undefined,
     value: gridValue,
   });
-  const viewport = useGridViewportWidth(grid.viewport.ref);
   const selectionWidth = canUpdate ? 40 : 0;
   const titleOffset = selectionWidth + widths.id;
-  const pinId = titleOffset <= viewport.width - 120;
+  const pinId = titleOffset <= viewportWidth - 120;
   const pinTitle =
-    titleFixed && pinId && titleOffset + widths.title <= viewport.width - 120;
+    titleFixed && pinId && titleOffset + widths.title <= viewportWidth - 120;
   const pinnedIdClass =
     pinId && (canUpdate ? "sticky left-10" : "sticky left-0");
 
@@ -395,7 +400,7 @@ export function TaskTreeTable({
       >
         <div
           {...grid.viewport}
-          ref={viewport.ref}
+          ref={measureViewport}
           style={{
             scrollPaddingInlineStart: pinId
               ? titleOffset + (pinTitle ? widths.title : 0)

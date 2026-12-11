@@ -1461,7 +1461,13 @@ function DesignBrowser({
     label: (id) => specificationCode({ id, kind }),
     titleLabel: kind === "api" ? "API名" : "論理名",
   });
+  const {
+    width: listViewportWidth,
+    elementRef: listScrollRegion,
+    measureRef: measureListViewport,
+  } = useGridViewportWidth();
   const listGrid = useTableGrid({
+    regionRef: listScrollRegion,
     rows: listIds,
     columns: listColumns,
     scope: listSelectionKey,
@@ -1471,17 +1477,16 @@ function DesignBrowser({
       return node ? valuesFor(node)[column] : undefined;
     },
   });
-  const listViewport = useGridViewportWidth(listGrid.viewport.ref);
   const listLayout = kind === "api" ? apiListLayout : dbListLayout;
   const listSelectionWidth = 40;
   const listTitleOffset = listSelectionWidth + listLayout.widths.id;
-  const listPinId = listTitleOffset <= listViewport.width - 120;
+  const listPinId = listTitleOffset <= listViewportWidth - 120;
   const listPinTitle =
     listLayout.titleFixed &&
     listPinId &&
-    listTitleOffset + listLayout.widths.title <= listViewport.width - 120;
+    listTitleOffset + listLayout.widths.title <= listViewportWidth - 120;
   const listPinningLimited =
-    listViewport.width > 0 &&
+    listViewportWidth > 0 &&
     (!listPinId || (listLayout.titleFixed && !listPinTitle));
   const rowsSelected = useGridRowSelection({
     rows: listIds,
@@ -3851,7 +3856,7 @@ function DesignBrowser({
                         }}
                         viewport={{
                           ...listGrid.viewport,
-                          ref: listViewport.ref,
+                          ref: measureListViewport,
                         }}
                         stretchColumn={
                           kind === "api"
