@@ -297,6 +297,7 @@ export function TaskListWorkbench({
         {canUpdate && !busy && !error ? (
           <TaskBulkActions
             projectId={projectId}
+            hideIdle
             selectedCount={selected.length}
             selectionCleared={selection.cleared}
             eligibleCount={eligibleForBulk.length}

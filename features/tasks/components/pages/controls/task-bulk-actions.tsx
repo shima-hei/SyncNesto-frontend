@@ -47,6 +47,7 @@ export function TaskBulkActions({
   feedback,
   actionKinds,
   onOpenAction,
+  hideIdle,
 }: {
   projectId: number;
   selectedCount: number;
@@ -60,6 +61,7 @@ export function TaskBulkActions({
   feedback?: ReactNode;
   actionKinds?: readonly Action[];
   onOpenAction?: () => void;
+  hideIdle?: boolean;
 }) {
   const fieldId = useId();
   const [active, setActive] = useState<Action>();
@@ -80,6 +82,7 @@ export function TaskBulkActions({
   return (
     <GridBulkBar
       count={selectedCount}
+      hideIdle={hideIdle}
       idle={
         selectionCleared
           ? "表示条件が変わったため行の選択を解除しました"

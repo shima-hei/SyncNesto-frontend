@@ -3564,21 +3564,23 @@ function DesignBrowser({
                     )}
                     <GridBulkBar
                       count={rowsSelected.selected.length}
+                      hideIdle
                       afterActions={
-                        view === "list" &&
-                        appliedCatalogFilters.map(({ key, label }) => (
-                          <GridFilterChip
-                            key={key}
-                            label={label}
-                            onClear={() => {
-                              resetListSelection();
-                              setBrowser(
-                                { [key]: "", page: "", table: "" },
-                                true,
-                              );
-                            }}
-                          />
-                        ))
+                        view === "list" && appliedCatalogFilters.length > 0
+                          ? appliedCatalogFilters.map(({ key, label }) => (
+                              <GridFilterChip
+                                key={key}
+                                label={label}
+                                onClear={() => {
+                                  resetListSelection();
+                                  setBrowser(
+                                    { [key]: "", page: "", table: "" },
+                                    true,
+                                  );
+                                }}
+                              />
+                            ))
+                          : undefined
                       }
                       persistentAction={
                         canEdit ? (

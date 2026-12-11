@@ -1663,38 +1663,41 @@ export function ScreenListTable({
         </GridToolbar>
         <GridBulkBar
           count={checked.length}
-          idle={notice || "行のチェックで一括操作"}
+          hideIdle
+          idle={notice || undefined}
           afterActions={
-            <>
-              {groupName && (
-                <span
-                  className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
-                  title={groupName}
-                >
-                  機能グループ {groupName} の直接所属
-                </span>
-              )}
-              {groupName && filterLabels.length > 0 && <span>かつ</span>}
-              {filterLabels.map(({ label, clear }, index) => (
-                <GridFilterChip
-                  key={index}
-                  label={label}
-                  clearLabel={`${label}のフィルタを解除`}
-                  onClear={() => changeFilter(clear)}
-                />
-              ))}
-              {filterLabels.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => changeFilter(clearFilters)}
-                >
-                  フィルタをすべて解除
-                </Button>
-              )}
-            </>
+            groupName || filterLabels.length ? (
+              <>
+                {groupName && (
+                  <span
+                    className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
+                    title={groupName}
+                  >
+                    機能グループ {groupName} の直接所属
+                  </span>
+                )}
+                {groupName && filterLabels.length > 0 && <span>かつ</span>}
+                {filterLabels.map(({ label, clear }, index) => (
+                  <GridFilterChip
+                    key={index}
+                    label={label}
+                    clearLabel={`${label}のフィルタを解除`}
+                    onClear={() => changeFilter(clear)}
+                  />
+                ))}
+                {filterLabels.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => changeFilter(clearFilters)}
+                  >
+                    フィルタをすべて解除
+                  </Button>
+                )}
+              </>
+            ) : undefined
           }
         >
           {canEdit &&
@@ -1794,7 +1797,7 @@ export function ScreenListTable({
             <XIcon /> 行選択を解除
           </Button>
         </GridBulkBar>
-        {notice && (
+        {notice && checked.length > 0 && (
           <span role="status" className="sr-only">
             {notice}
           </span>
