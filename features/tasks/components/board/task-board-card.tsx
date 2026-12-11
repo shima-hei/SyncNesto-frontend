@@ -105,6 +105,7 @@ export function TaskBoardCard({
   return (
     <article
       data-board-rank-id={task.id}
+      tabIndex={-1}
       data-saving={
         feedback === "pending" || feedback === "unknown" ? "true" : undefined
       }
@@ -253,6 +254,7 @@ export function TaskBoardCard({
       <div className="flex min-w-0 items-start justify-between gap-1.5">
         <Link
           href={detailHref}
+          data-board-task-link=""
           prefetch={false}
           draggable={false}
           title={task.title}

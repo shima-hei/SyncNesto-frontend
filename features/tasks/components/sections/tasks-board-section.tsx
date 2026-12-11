@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 
 import type { TaskRead } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,10 @@ import {
 } from "../../lib/task-cache";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
 import {
   InspectorFormRegistration,
   useInspectorFormGuard,
@@ -382,7 +388,12 @@ export function TasksBoardSection({
     void moveTask(task, status, false, placement).catch(() => undefined);
   };
 
-  return (
+  const openTask = (taskId: number, trigger: HTMLButtonElement | null) => {
+    if (taskId !== selectedTaskId && !detailGuard.allowLeave()) return;
+    detailTrigger.current = trigger;
+    setSelectedTaskId(taskId);
+  };
+  const board = (
     <div
       ref={boardRef}
       role="region"
@@ -615,15 +626,7 @@ export function TasksBoardSection({
                                       )
                                     : []
                                 }
-                                onOpenDetail={(taskId, trigger) => {
-                                  if (
-                                    taskId !== selectedTaskId &&
-                                    !detailGuard.allowLeave()
-                                  )
-                                    return;
-                                  detailTrigger.current = trigger;
-                                  setSelectedTaskId(taskId);
-                                }}
+                                onOpenDetail={openTask}
                                 allowDetailNavigation={detailGuard.allowLeave}
                                 onBrowseChildren={onBrowseChildren}
                               />
@@ -693,5 +696,54 @@ export function TasksBoardSection({
         </InspectorFormRegistration>
       </div>
     </div>
+  );
+  return (
+    <GridContextMenu
+      targetFrom={(element) => {
+        if (element.closest("input, textarea, select, [contenteditable]"))
+          return;
+        const card = element.closest<HTMLElement>("[data-board-rank-id]");
+        const link = card?.querySelector<HTMLAnchorElement>(
+          "[data-board-task-link]",
+        );
+        const trigger = card?.querySelector<HTMLButtonElement>(
+          "[data-board-task-id]",
+        );
+        if (card && link && trigger)
+          return { id: Number(card.dataset.boardRankId), link, trigger };
+      }}
+      actions={({ id, link, trigger }) => (
+        <>
+          <GridContextMenuItem asChild>
+            <Link
+              href={`${link.pathname}${link.search}`}
+              prefetch={false}
+              onNavigate={(event) => {
+                if (!detailGuard.allowLeave()) event.preventDefault();
+              }}
+            >
+              詳細を開く
+            </Link>
+          </GridContextMenuItem>
+          <GridContextMenuItem
+            afterClose
+            onSelect={() => openTask(id, trigger)}
+          >
+            概要を開く
+          </GridContextMenuItem>
+          <GridContextMenuItem
+            onSelect={() => {
+              void navigator.clipboard
+                .writeText(new URL(link.pathname, link.origin).href)
+                .catch(() => toast.error("リンクをコピーできませんでした"));
+            }}
+          >
+            リンクをコピー
+          </GridContextMenuItem>
+        </>
+      )}
+    >
+      {board}
+    </GridContextMenu>
   );
 }
