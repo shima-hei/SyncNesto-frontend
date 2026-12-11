@@ -57,6 +57,9 @@ import { EffortControls } from "../sections/effort-controls";
 import {
   filterEffortTasks,
   initialEffortFilter,
+  readEffortFilter,
+  writeEffortFilter,
+  type EffortFilter,
 } from "../../lib/effort-workspace";
 import {
   TaskEstimateWorkbench,
@@ -87,10 +90,11 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     ({ key, placement }) => key === "planning" && placement === "hidden",
   );
   const [unscheduledGroup, setUnscheduledGroup] = useState<string | null>(null);
-  const goToView = (value: string) => {
+  const goToView = (value: string, filter?: EffortFilter) => {
     const url = new URL(window.location.href);
     url.searchParams.set("planningView", value);
     url.searchParams.delete("effortView");
+    if (filter) writeEffortFilter(url.searchParams, filter);
     window.history.pushState(null, "", url);
     if (value !== "gantt") setUnscheduledGroup(null);
   };
@@ -112,7 +116,15 @@ export function PlanningPage({ projectId }: { projectId: number }) {
           "aria-label": planningSubviewLinks.find(({ value }) => value === view)
             ?.label,
         };
-  const [effortFilter, setEffortFilter] = useState(initialEffortFilter);
+  const effortFilter = useMemo(
+    () => readEffortFilter(searchParams),
+    [searchParams],
+  );
+  const setEffortFilter = (filter: EffortFilter) => {
+    const url = new URL(window.location.href);
+    writeEffortFilter(url.searchParams, filter);
+    window.history.replaceState(null, "", url);
+  };
   const [effortUnit, setEffortUnit] = useProjectViewPreference<GanttEffortUnit>(
     projectId,
     "gantt-effort-unit",
@@ -128,11 +140,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const openTaskEstimate = (task: TaskRead) => {
     if (!mayLeaveEffortEditor()) return;
     planning.closeEditor();
-    setEffortFilter({ ...initialEffortFilter, search: task.task_code });
     setEffortRevision((n) => n + 1);
     setLinkedTask(null);
     setEstimateTask(task.id);
-    goToView("estimate");
+    goToView("estimate", { ...initialEffortFilter, search: task.task_code });
   };
   const [search, setSearch] = useUrlFilterState("ganttSearch", "");
   const [focusTaskId, setFocusTaskId] = useUrlFilterState<number | null>(
@@ -696,8 +707,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                 setEstimateTask(null);
                 setLinkedTask(null);
                 setEffortRevision((n) => n + 1);
-                setEffortFilter({ ...effortFilter, ...patch });
-                goToView("estimate");
+                goToView("estimate", { ...effortFilter, ...patch });
                 requestAnimationFrame(() =>
                   page.current?.focus({ preventScroll: true }),
                 );

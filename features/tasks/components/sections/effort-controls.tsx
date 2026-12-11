@@ -75,6 +75,7 @@ export function EffortControls({
       />
       <Input
         type="search"
+        maxLength={200}
         className="h-8 pl-8"
         aria-label="タスクを検索"
         placeholder="タスク名・ID・担当者を検索"
