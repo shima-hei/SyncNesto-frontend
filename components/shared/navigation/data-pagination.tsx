@@ -9,6 +9,7 @@ type DataPaginationProps = {
   pageSize: number;
   total: number;
   currentCount: number;
+  showCount?: boolean;
   isFetching?: boolean;
   isLoading?: boolean;
   onPageChange: (page: number) => void;
@@ -19,6 +20,7 @@ export function DataPagination({
   pageSize,
   total,
   currentCount,
+  showCount = true,
   isFetching = false,
   isLoading = false,
   onPageChange,
@@ -27,11 +29,13 @@ export function DataPagination({
 
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-      <span>
-        {total}件中 {currentCount}件を表示
-        {isFetching && !isLoading ? "・更新中" : ""}
-      </span>
-      <div className="flex items-center gap-2">
+      {showCount && (
+        <span>
+          {total}件中 {currentCount}件を表示
+          {isFetching && !isLoading ? "・更新中" : ""}
+        </span>
+      )}
+      <div className="flex items-center gap-2 sm:ml-auto">
         <Button
           type="button"
           variant="outline"

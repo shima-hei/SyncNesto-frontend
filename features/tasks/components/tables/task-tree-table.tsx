@@ -18,6 +18,8 @@ import {
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { useTaskListPaste } from "../../hooks/use-task-list-paste";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   EllipsisIcon,
@@ -88,6 +90,7 @@ type Props = {
   columns: TaskListColumn[];
   columnLayout: TaskColumnLayout;
   standardDensity: boolean;
+  sort?: string;
   createRow?: ReactNode;
   emptyMessage?: string;
   detailHref: (id: number) => string;
@@ -112,6 +115,7 @@ export function TaskTreeTable({
   columns,
   columnLayout,
   standardDensity,
+  sort,
   createRow,
   emptyMessage = "表示できるタスクがありません。",
   detailHref,
@@ -126,6 +130,18 @@ export function TaskTreeTable({
 }: Props) {
   const { widths, titleFixed, onWidth, previewWidth, moveColumn } =
     columnLayout;
+  const codeSort =
+    sort === "code_asc"
+      ? "ascending"
+      : sort === "code_desc"
+        ? "descending"
+        : undefined;
+  const dueSort =
+    sort === "due_date_asc"
+      ? "ascending"
+      : sort === "due_date_desc"
+        ? "descending"
+        : undefined;
   const orderDrag = useGridColumnDrag<TaskGridColumn>(moveColumn);
   const phases = usePlanningPhases(projectId);
   const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
@@ -423,20 +439,37 @@ export function TaskTreeTable({
                 ) : null}
                 <TableHead
                   scope="col"
+                  aria-sort={codeSort}
                   className={cn(
                     "sticky z-10 bg-background",
                     canUpdate ? "left-10" : "left-0",
                   )}
                 >
                   タスクID
+                  {codeSort === "ascending" && (
+                    <ArrowUpIcon className="ml-1 inline size-3.5" aria-hidden />
+                  )}
+                  {codeSort === "descending" && (
+                    <ArrowDownIcon
+                      className="ml-1 inline size-3.5"
+                      aria-hidden
+                    />
+                  )}
                   {resize("id", "タスクID")}
                 </TableHead>
                 {displayed.map(({ id, canMove }) => {
                   const label = taskGridColumnDefinitions[id].label;
+                  const direction =
+                    id === "due"
+                      ? dueSort
+                      : id === "progress" && sort === "progress_desc"
+                        ? "descending"
+                        : undefined;
                   return (
                     <TableHead
                       scope="col"
                       key={id}
+                      aria-sort={direction}
                       className={cn(
                         "relative",
                         id === "title" &&
@@ -453,6 +486,18 @@ export function TaskTreeTable({
                         {...(canMove ? orderDrag.handle(id, label) : {})}
                       >
                         {label}
+                        {direction === "ascending" && (
+                          <ArrowUpIcon
+                            className="ml-1 inline size-3.5"
+                            aria-hidden
+                          />
+                        )}
+                        {direction === "descending" && (
+                          <ArrowDownIcon
+                            className="ml-1 inline size-3.5"
+                            aria-hidden
+                          />
+                        )}
                       </span>
                       {resize(id, label)}
                     </TableHead>

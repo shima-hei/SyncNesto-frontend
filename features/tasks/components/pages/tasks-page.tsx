@@ -21,7 +21,7 @@ import {
   readTaskListColumns,
   taskGridColumnDefinitions,
 } from "../../lib/task-list-columns";
-import { stagedGridFilter } from "@/components/shared/grids/grid-filter-popover";
+import { immediateGridFilter } from "@/components/shared/grids/grid-filter-popover";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import {
   GridDensityButton,
@@ -446,7 +446,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
         <TaskFilters
           count={appliedFilters.filter((filter) => filter.key !== "q").length}
           extraConditions={[
-            stagedGridFilter(
+            immediateGridFilter(
               "担当者",
               assigneeId,
               (value) => {
@@ -463,7 +463,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
                 />
               ),
             ),
-            stagedGridFilter(
+            immediateGridFilter(
               "関連要件",
               requirementId,
               (value) => {
@@ -479,7 +479,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
                 />
               ),
             ),
-            stagedGridFilter<string>(
+            immediateGridFilter<string>(
               "階層の種類",
               taskListScope.hierarchy,
               taskListScope.setHierarchy,

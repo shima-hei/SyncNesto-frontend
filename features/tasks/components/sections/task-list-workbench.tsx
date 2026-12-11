@@ -407,6 +407,7 @@ export function TaskListWorkbench({
           columns={columns}
           columnLayout={columnLayout}
           standardDensity={standardDensity}
+          sort={query.sort ?? undefined}
           createRow={
             enabled
               ? renderCreate(
@@ -447,6 +448,7 @@ export function TaskListWorkbench({
               pageSize={20}
               total={total}
               currentCount={tasks.length}
+              showCount={false}
               isFetching={isFetching}
               isLoading={false}
               onPageChange={onPageChange}
