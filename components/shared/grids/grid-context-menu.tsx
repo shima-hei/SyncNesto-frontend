@@ -18,11 +18,17 @@ export function GridContextMenu<T>({
   children,
   className = "min-w-0",
   targetFrom,
+  label,
+  focusTarget,
+  wrapGrid,
   actions,
 }: {
   children: ReactElement;
   className?: string;
   targetFrom: (element: Element) => T | undefined;
+  label?: (target: T) => string;
+  focusTarget?: (element: Element) => HTMLElement | SVGElement | undefined;
+  wrapGrid?: (content: ReactElement) => ReactElement;
   actions: (target: T) => ReactNode;
 }) {
   const [target, setTarget] = useState<T>();
@@ -34,6 +40,7 @@ export function GridContextMenu<T>({
     const match = targetFrom(element);
     if (match === undefined) return false;
     focusOrigin.current =
+      focusTarget?.(element) ??
       element.closest<HTMLElement | SVGElement>("a,button,[tabindex]") ??
       element.closest<HTMLElement>("[data-grid-row]");
     setTarget(match);
@@ -70,11 +77,12 @@ export function GridContextMenu<T>({
             event.preventDefault();
         }}
       >
-        {children}
+        {wrapGrid ? wrapGrid(children) : children}
       </div>
       <ContextMenu.Trigger ref={trigger} className="hidden" aria-hidden />
       <ContextMenu.Portal>
         <ContextMenu.Content
+          aria-label={target !== undefined ? label?.(target) : undefined}
           collisionPadding={8}
           onCloseAutoFocus={(event) => {
             event.preventDefault();

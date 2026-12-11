@@ -42,7 +42,7 @@ export function GridColumnResizeHandle({
                 typeof autoSize === "function"
                   ? autoSize()
                   : header
-                    ? measureColumn(header)
+                    ? measureGridColumn(header)
                     : width;
               onResize(clamp(measured));
             }
@@ -75,7 +75,7 @@ export function GridColumnResizeHandle({
   );
 }
 
-function measureColumn(header: HTMLTableCellElement) {
+export function measureGridColumn(header: HTMLTableCellElement) {
   const index = header.cellIndex;
   const table = header.closest("table");
   const context = document.createElement("canvas").getContext("2d");

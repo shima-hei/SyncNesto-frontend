@@ -1,6 +1,8 @@
 "use client";
 
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
 import { DesignStatusBadge } from "./design-status-badge";
@@ -114,6 +116,7 @@ import {
 } from "../../lib/screen-list-clipboard";
 import {
   layoutScreenColumns,
+  defaultScreenColumns,
   readScreenColumnSettings,
   screenColumns,
   screenColumnWidth,
@@ -136,7 +139,10 @@ import {
   screenKinds,
 } from "../../lib/workspace";
 import { DesignReviewRequestDialog } from "./design-review-requests";
-import { ScreenColumnSettings } from "./screen-column-settings";
+import {
+  moveScreenColumn,
+  screenColumnOptions,
+} from "./screen-column-settings";
 import {
   emptyScreenListFilters,
   ScreenListFilters,
@@ -1535,6 +1541,33 @@ export function ScreenListTable({
           column !== "title" &&
           !quickOptionColumns.includes(column as QuickColumn),
       );
+  const columnSettings = {
+    ...screenColumnOptions(settings, [...pinned.keys()]),
+    onWidth: updateWidth,
+    onVisibility(id: Column, visible: boolean) {
+      changeFilter(() =>
+        changeSettings({
+          ...settings,
+          hidden: visible
+            ? settings.hidden.filter((column) => column !== id)
+            : [...settings.hidden, id],
+        }),
+      );
+    },
+    onFixed(id: Column, fixed: boolean) {
+      changeSettings({
+        ...settings,
+        fixed: fixed
+          ? [...settings.fixed, id]
+          : settings.fixed.filter((column) => column !== id),
+      });
+    },
+    onMove(id: Column, direction: -1 | 1) {
+      changeSettings(moveScreenColumn(settings, id, direction));
+    },
+    reset: () => changeFilter(() => changeSettings(defaultScreenColumns)),
+  };
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section
@@ -1628,14 +1661,7 @@ export function ScreenListTable({
           >
             {grouped && <CheckIcon />} グループ化
           </Button>
-          <ScreenColumnSettings
-            settings={settings}
-            fixed={[...pinned.keys()]}
-            onChange={changeSettings}
-            onChangeVisibility={(next) =>
-              changeFilter(() => changeSettings(next))
-            }
-          />
+          <OrderedGridColumnSettings {...columnSettings} />
           <GridDensityButton standard={standardDensity} onChange={setDensity} />
           {canEdit && (
             <DropdownMenu>
@@ -1950,6 +1976,11 @@ export function ScreenListTable({
           />
         ) : (
           <GridContextMenu
+            wrapGrid={(content) => (
+              <GridColumnContextMenu {...columnSettings}>
+                {content}
+              </GridColumnContextMenu>
+            )}
             targetFrom={(element) => {
               if (
                 element.closest(
@@ -2125,6 +2156,7 @@ export function ScreenListTable({
                         sticky(id, true),
                       )}
                       data-screen-column-header={id}
+                      data-grid-column-header={id}
                       {...(id !== "id" && !settings.fixed.includes(id)
                         ? orderDrag.target(id)
                         : {})}

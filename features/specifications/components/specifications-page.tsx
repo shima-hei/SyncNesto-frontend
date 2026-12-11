@@ -6,6 +6,7 @@ import {
   GridContextMenu,
   GridContextMenuItem,
 } from "@/components/shared/grids/grid-context-menu";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
 import { useProject } from "@/features/projects/hooks/use-project";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
@@ -20,6 +21,7 @@ import {
   type FormEvent,
   type MouseEvent,
   type MutableRefObject,
+  type ReactElement,
 } from "react";
 import {
   hashKey,
@@ -1485,6 +1487,13 @@ function DesignBrowser({
     listLayout.titleFixed &&
     listPinId &&
     listTitleOffset + listLayout.widths.title <= listViewportWidth - 120;
+  function withColumnMenu(table: ReactElement) {
+    return kind === "api" ? (
+      <GridColumnContextMenu {...apiListLayout}>{table}</GridColumnContextMenu>
+    ) : (
+      <GridColumnContextMenu {...dbListLayout}>{table}</GridColumnContextMenu>
+    );
+  }
   const listPinningLimited =
     listViewportWidth > 0 &&
     (!listPinId || (listLayout.titleFixed && !listPinTitle));
@@ -3642,6 +3651,7 @@ function DesignBrowser({
                       </Button>
                     </GridBulkBar>
                     <GridContextMenu
+                      wrapGrid={withColumnMenu}
                       targetFrom={(element) => {
                         if (
                           element.closest(
@@ -3705,6 +3715,7 @@ function DesignBrowser({
                       )}
                     >
                       <DesignResults
+                        columnIds={["selection", ...listColumns]}
                         standardDensity={
                           view === "list" ? standardListDensity : undefined
                         }

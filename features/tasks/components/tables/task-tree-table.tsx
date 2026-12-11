@@ -10,6 +10,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import type { OrderedGridColumnOption } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import {
@@ -71,12 +73,15 @@ import {
 } from "../shared/task-badges";
 
 export type TaskColumnLayout = {
-  columns: { id: TaskGridColumn; canMove: boolean }[];
+  columns: (OrderedGridColumnOption<TaskGridColumn> & { canMove: boolean })[];
   widths: Record<TaskGridColumn, number>;
   titleFixed: boolean;
   onWidth: (column: TaskGridColumn, width: number) => void;
   previewWidth: (column: TaskGridColumn, width?: number) => void;
   moveColumn: (column: TaskGridColumn, target: TaskGridColumn) => void;
+  onFixed: (column: TaskGridColumn, fixed: boolean) => void;
+  onVisibility: (column: TaskGridColumn, visible: boolean) => void;
+  onMove: (column: TaskGridColumn, direction: -1 | 1) => void;
 };
 
 type Props = {
@@ -184,7 +189,7 @@ export function TaskTreeTable({
   );
   const rowIds = [...tasksById.keys()];
   const displayed = columnLayout.columns.filter(
-    (entry): entry is { id: Exclude<TaskGridColumn, "id">; canMove: boolean } =>
+    (entry): entry is typeof entry & { id: Exclude<TaskGridColumn, "id"> } =>
       entry.id !== "id" && (entry.id === "title" || columns.includes(entry.id)),
   );
   const gridColumns = ["id", ...displayed.map(({ id }) => id)] as const;
@@ -248,6 +253,17 @@ export function TaskTreeTable({
     if (edit?.address.id === id && edit.address.column === column)
       return { task: edit.task, values: edit.values, onClose: paste.closeEdit };
   };
+  function fitWidth(column: TaskGridColumn) {
+    const label = taskGridColumnDefinitions[column].label;
+    const lengths = rowIds.map(
+      (id) => String(grid.clipboardText({ id, column }, false)).length,
+    );
+    return Math.max(
+      column === "title" ? 160 : 72,
+      Math.max(label.length * 12, ...lengths.map((length) => length * 9)) +
+        (column === "title" ? 64 : 30),
+    );
+  }
   function resize(column: TaskGridColumn, label: string) {
     return (
       <GridColumnResizeHandle
@@ -258,17 +274,7 @@ export function TaskTreeTable({
         }
         onPreview={(width) => previewWidth(column, width)}
         onResize={(width) => onWidth(column, width)}
-        autoSize={() => {
-          const lengths = rowIds.map(
-            (id) => String(grid.clipboardText({ id, column }, false)).length,
-          );
-          return (
-            Math.max(
-              label.length * 12,
-              ...lengths.map((length) => length * 9),
-            ) + (column === "title" ? 64 : 30)
-          );
-        }}
+        autoSize={() => fitWidth(column)}
       />
     );
   }
@@ -342,6 +348,11 @@ export function TaskTreeTable({
         </Button>
       )}
       <GridContextMenu
+        wrapGrid={(content) => (
+          <GridColumnContextMenu {...columnLayout} autoSize={fitWidth}>
+            {content}
+          </GridColumnContextMenu>
+        )}
         targetFrom={(element) => {
           if (
             element.closest(
@@ -460,6 +471,7 @@ export function TaskTreeTable({
                 ) : null}
                 <TableHead
                   scope="col"
+                  data-grid-column-header="id"
                   aria-sort={codeSort}
                   className={cn(
                     "bg-background",
@@ -490,6 +502,7 @@ export function TaskTreeTable({
                     <TableHead
                       scope="col"
                       key={id}
+                      data-grid-column-header={id}
                       aria-sort={direction}
                       className={cn(
                         "relative",

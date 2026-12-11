@@ -26,6 +26,7 @@ import {
 export function DesignResults({
   label,
   headers,
+  columnIds,
   sortedColumn,
   widths,
   stretchColumn,
@@ -43,6 +44,7 @@ export function DesignResults({
 }: {
   label: string;
   headers: ReactNode[];
+  columnIds?: readonly string[];
   sortedColumn?: { index: number; order: "ascending" | "descending" | "other" };
   widths?: number[];
   stretchColumn?: number;
@@ -129,6 +131,7 @@ export function DesignResults({
               return (
                 <th
                   scope="col"
+                  data-grid-column-header={columnIds?.[index]}
                   aria-sort={
                     sortedColumn?.index === index
                       ? sortedColumn.order

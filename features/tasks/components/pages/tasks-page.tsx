@@ -131,6 +131,30 @@ export function TasksPage({ projectId }: TasksPageProps) {
       ? [id]
       : [],
   );
+  const columnSettings = {
+    ...layout,
+    columns: layout.columns.map((column) => ({
+      ...column,
+      visible:
+        column.id === "id" ||
+        column.id === "title" ||
+        columns.includes(column.id),
+    })),
+    onVisibility(id: keyof typeof taskGridColumnDefinitions, visible: boolean) {
+      if (id === "id" || id === "title") return;
+      layout.onVisibility(id, visible);
+      if (legacyColumns) {
+        const next = visible
+          ? [...columns, id]
+          : columns.filter((column) => column !== id);
+        setColumnSetting(next.join(",") || "none");
+      }
+    },
+    reset() {
+      layout.reset();
+      setColumnSetting("");
+    },
+  };
   const [activeTab, setActiveTab] = useUrlTabState({
     values: TASK_TABS,
     defaultValue: "list",
@@ -499,30 +523,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
           toolbarAction={
             activeTab === "list" ? (
               <div className="flex flex-wrap gap-2">
-                <OrderedGridColumnSettings
-                  {...layout}
-                  columns={layout.columns.map((column) => ({
-                    ...column,
-                    visible:
-                      column.id === "id" ||
-                      column.id === "title" ||
-                      columns.includes(column.id),
-                  }))}
-                  onVisibility={(id, visible) => {
-                    if (id === "id" || id === "title") return;
-                    layout.onVisibility(id, visible);
-                    if (legacyColumns) {
-                      const next = visible
-                        ? [...columns, id]
-                        : columns.filter((column) => column !== id);
-                      setColumnSetting(next.join(",") || "none");
-                    }
-                  }}
-                  reset={() => {
-                    layout.reset();
-                    setColumnSetting("");
-                  }}
-                />
+                <OrderedGridColumnSettings {...columnSettings} />
                 <GridDensityButton
                   standard={standardDensity}
                   onChange={setDensity}
@@ -655,7 +656,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
           <TaskListWorkbench
             renderCreate={renderCreate}
             columns={columns}
-            columnLayout={layout}
+            columnLayout={columnSettings}
             standardDensity={standardDensity}
             selectionResetRef={listSelectionResetRef}
             enabled={

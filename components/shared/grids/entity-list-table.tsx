@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { GridColumnContextMenu } from "./grid-column-context-menu";
 import { GridColumnResizeHandle } from "./grid-column-resize-handle";
 import { GridContextMenu, GridContextMenuItem } from "./grid-context-menu";
 import { GridDensityButton, useGridDensity } from "./grid-density";
@@ -161,6 +162,9 @@ export function EntityListTable<
         <GridDensityButton standard={standard} onChange={setStandard} />
       </GridToolbar>
       <GridContextMenu
+        wrapGrid={(content) => (
+          <GridColumnContextMenu {...grid}>{content}</GridColumnContextMenu>
+        )}
         targetFrom={(element) => {
           if (element.closest("input,textarea,button,select,[contenteditable]"))
             return;
@@ -217,6 +221,7 @@ export function EntityListTable<
                     <TableHead
                       key={column.id}
                       scope="col"
+                      data-grid-column-header={column.id}
                       style={cellPosition(column.id)}
                       className={cn(
                         "relative bg-muted/60 pe-3",
