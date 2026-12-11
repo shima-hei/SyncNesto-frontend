@@ -875,6 +875,7 @@ export function CasesSection({
                         <th
                           key={column.id}
                           scope="col"
+                          aria-label={column.label}
                           style={{ left: fixedOffsets.get(column.id) }}
                           className={cn(
                             "relative p-2 pe-4 text-left",
