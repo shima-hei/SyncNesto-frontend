@@ -219,7 +219,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
     createTask,
     isPending: isCreatePending,
     error: createError,
-  } = useCreateTask(projectId);
+  } = useCreateTask(projectId, "inline");
   const parentId =
     taskListScope.scope.kind === "children"
       ? taskListScope.scope.parentTaskId
