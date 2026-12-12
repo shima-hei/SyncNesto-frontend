@@ -80,6 +80,7 @@ export function DesignGrid<T extends Row>({
     occupied,
     offsets,
     widthLimited,
+    scrollable,
     container,
   } = useDesignGridView(path, columns, initiallyHidden);
   const rowIds = rows.map((row, at) => row.id ?? "unidentified:" + at);
@@ -106,6 +107,7 @@ export function DesignGrid<T extends Row>({
     columns: grid.visible,
     scope: JSON.stringify([identity, rowIds, readOnly]),
     regionRef: container,
+    selectOnClick: readOnly,
     value: ({ id, column }) =>
       designClipboardValue(byId.get(id)!, byKey.get(column)!),
     onPasteCells: readOnly ? undefined : paste,
@@ -160,7 +162,15 @@ export function DesignGrid<T extends Row>({
     range?: GridRange<string, string>,
   ) {
     if (readOnly || pending) return;
-    if (editing) {
+    const row = byId.get(current.id);
+    const column = byKey.get(current.column);
+    if (!row || !column) return;
+    if (
+      editing &&
+      (editing.path !== `${path}/${row.id}/${column.key}` ||
+        editing.text !==
+          String(row[column.key] ?? (column.type === "boolean" ? false : "")))
+    ) {
       setMessage(
         "編集中のセルを確定または取り消してから範囲を貼り付けてください。",
       );
@@ -176,11 +186,27 @@ export function DesignGrid<T extends Row>({
         create,
         limit,
       });
-      restore.current =
-        document.activeElement instanceof HTMLElement
+      setMessage("");
+      if (plan.single) {
+        const { at, column, value } = plan.single;
+        const next = apply(rows[at], column, value);
+        if (editCell) {
+          setEditing({
+            path: `${path}/${rows[at].id}/${column.key}`,
+            text: String(next[column.key] ?? ""),
+          });
+        } else if (next[column.key] !== rows[at][column.key]) {
+          update(at, next);
+        }
+        return;
+      }
+      const activeElement = document.activeElement;
+      restore.current = editing
+        ? (activeElement?.closest("td") ?? null)
+        : document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
-      setMessage("");
+      setEditing(undefined);
       setClearBlanks(false);
       setPending({ identity, source: JSON.stringify(rows), plan });
     } catch (error) {
@@ -289,6 +315,11 @@ export function DesignGrid<T extends Row>({
             </Button>
           )}
         </GridToolbar>
+        {scrollable && (
+          <p className="border-b px-3 py-1 text-end text-xs text-muted-foreground">
+            表を左右にスクロール
+          </p>
+        )}
         {message && (
           <p className="px-3 py-2 text-xs" role="status">
             {message}
@@ -307,11 +338,35 @@ export function DesignGrid<T extends Row>({
             if (address)
               return {
                 address,
+                cell: element.closest<HTMLElement>("[data-grid-column]"),
                 selected: !!element.closest("[data-grid-selected=true]"),
               };
           }}
-          actions={({ address, selected }) => (
+          actions={({ address, selected, cell }) => (
             <>
+              {!readOnly &&
+                cell &&
+                byKey.has(address.column) &&
+                !byKey.get(address.column)?.displayOnly && (
+                  <GridContextMenuItem
+                    afterClose
+                    onSelect={() => {
+                      if (
+                        !cell.isConnected ||
+                        cell.dataset.gridRow !== address.id ||
+                        cell.dataset.gridColumn !== address.column
+                      )
+                        return;
+                      if (editCell) cell.click();
+                      else
+                        cell
+                          .querySelector<HTMLElement>("input,select")
+                          ?.focus();
+                    }}
+                  >
+                    セルを編集
+                  </GridContextMenuItem>
+                )}
               <GridContextMenuItem
                 onSelect={() =>
                   void copy(
@@ -336,7 +391,7 @@ export function DesignGrid<T extends Row>({
         >
           <div
             {...cells.viewport}
-            className="min-w-0 overflow-auto rounded-b-md [&_[data-grid-selected=true]]:bg-accent"
+            className="min-w-0 overflow-auto rounded-b-md [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-selected=true]]:inset-ring [&_[data-grid-selected=true]]:inset-ring-ring"
             style={{ scrollPaddingInlineStart: occupied }}
           >
             <table
@@ -439,18 +494,23 @@ export function DesignGrid<T extends Row>({
                         if (
                           inEdit &&
                           !cancel &&
-                          editorValue !== String(value ?? "")
+                          editorValue !==
+                            String(
+                              value ?? (column.type === "boolean" ? false : ""),
+                            )
                         )
                           update(at, apply(row, column, editorValue));
                         setEditing(undefined);
                       };
-                      const begin = () =>
+                      const begin = () => {
+                        cells.clear();
                         setEditing({
                           path: cellPath,
                           text: String(
                             value ?? (column.type === "boolean" ? false : ""),
                           ),
                         });
+                      };
                       return (
                         <td
                           key={column.key}
@@ -463,11 +523,27 @@ export function DesignGrid<T extends Row>({
                             offsets.has(column.key) &&
                               "sticky z-[1] bg-background",
                             (row.id === selected || row.id === highlightedId) &&
-                              "bg-accent/80",
+                              "bg-muted",
                           )}
                           style={{ left: offsets.get(column.key) }}
-                          onDoubleClick={() => {
-                            if (editCell && !locked && !inEdit) begin();
+                          onClick={(event) => {
+                            if (
+                              event.defaultPrevented ||
+                              event.shiftKey ||
+                              event.metaKey ||
+                              event.ctrlKey ||
+                              event.altKey ||
+                              locked ||
+                              inEdit ||
+                              (event.target instanceof Element &&
+                                event.target.closest("input,select"))
+                            )
+                              return;
+                            if (editCell) begin();
+                            else
+                              event.currentTarget
+                                .querySelector<HTMLElement>("input,select")
+                                ?.focus();
                           }}
                           onBlur={(event) => {
                             if (
@@ -543,7 +619,12 @@ export function DesignGrid<T extends Row>({
                               return;
                             const text =
                               event.clipboardData.getData("text/plain");
-                            if (!/[\t\r\n]/.test(text)) return;
+                            if (
+                              !/[\t\r\n]/.test(text) &&
+                              column.type !== "boolean" &&
+                              !column.choices
+                            )
+                              return;
                             event.preventDefault();
                             event.stopPropagation();
                             paste(text, { id: rowIds[at], column: column.key });
@@ -584,6 +665,7 @@ export function DesignGrid<T extends Row>({
                             />
                           ) : column.choices ? (
                             <select
+                              data-grid-fit-value=""
                               className="h-8 w-full min-w-0 rounded bg-transparent px-1"
                               autoFocus={inEdit}
                               aria-label={cellLabel}
@@ -599,6 +681,7 @@ export function DesignGrid<T extends Row>({
                             </select>
                           ) : (
                             <Input
+                              data-grid-fit-value=""
                               className="h-8 border-transparent bg-transparent shadow-none focus-visible:border-input"
                               type={
                                 column.type === "number" ? "number" : "text"

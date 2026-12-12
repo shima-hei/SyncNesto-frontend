@@ -207,6 +207,17 @@ export function prepareDesignPaste<T extends Row>({
     return { changes, updated: invalid || !changed ? undefined : next };
   }
   return {
+    single:
+      items.length === 1 &&
+      items[0].input !== "" &&
+      !items[0].column.displayOnly &&
+      !items[0].parsed.error
+        ? {
+            at: items[0].at,
+            column: items[0].column,
+            value: items[0].parsed.value,
+          }
+        : undefined,
     hasBlanks: items.some(({ column, input }) => !column.displayOnly && !input),
     preview,
   };

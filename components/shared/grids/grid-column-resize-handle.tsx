@@ -100,12 +100,20 @@ export function measureGridColumn(header: HTMLElement) {
   if (!context) return header.offsetWidth;
   let measured = 72;
   for (const cell of displayedCells(header)) {
-    const style = getComputedStyle(cell);
+    const editor = cell.querySelector<HTMLInputElement | HTMLSelectElement>(
+      "input[data-grid-fit-value],select[data-grid-fit-value]",
+    );
+    const style = getComputedStyle(editor ?? cell);
     context.font = style.font;
-    for (const line of cell.innerText.split("\n")) {
+    const content =
+      editor instanceof HTMLSelectElement
+        ? (editor.selectedOptions[0]?.text ?? "")
+        : (editor?.value ?? cell.innerText);
+    for (const line of content.split("\n")) {
       measured = Math.max(
         measured,
-        context.measureText(line.trim()).width + 36,
+        context.measureText(editor ? line : line.trim()).width +
+          (editor ? 52 : 36),
       );
     }
   }

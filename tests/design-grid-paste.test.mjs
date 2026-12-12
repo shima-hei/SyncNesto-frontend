@@ -107,6 +107,24 @@ test("選択の起点と表示列順に従い、確認中に追加行のIDを割
     ["同じ名称", "同じ名称"],
   );
 });
+test("通常編集に渡すのは有効な単一セルだけ", () => {
+  const at = (column) => ({ id: "a", column });
+  assert.equal(
+    plan("文字列", { current: at("data_type") }).single.value,
+    "varchar",
+  );
+  assert.equal(
+    plan("選択肢外", { current: at("data_type") }).single,
+    undefined,
+  );
+  assert.equal(plan("PK", { current: at("identity") }).single, undefined);
+  assert.equal(plan("").single, undefined);
+  assert.equal(
+    plan("値", { range: { anchor: current, end: { id: "b", column: "name" } } })
+      .single,
+    undefined,
+  );
+});
 test("表計算向けの式保護と型・表示専用列の往復", () => {
   const row = { ...rows[0], name: "  =1+1" };
   const text = toSpreadsheetTsv([

@@ -98,5 +98,6 @@ export function useDesignGridView<T>(
     standard,
     setStandard,
     widthLimited: offsets.size < fixed.length,
+    scrollable: width > 0 && tableWidth > width,
   };
 }
