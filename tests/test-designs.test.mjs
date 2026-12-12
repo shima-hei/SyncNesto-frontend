@@ -31,7 +31,7 @@ function load(file) {
 }
 const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
-const { parseTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
+const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
 const sheets = load("features/test-designs/lib/sheets.ts");
 const matrix = load("features/test-designs/lib/matrix.ts");
@@ -558,18 +558,33 @@ test("生成上限まで登録済みでも再生成は重複しない", () => {
 test("タスクの一括登録はCSVの引用・改行、行番号、行数制限を維持する", () => {
   const input =
     '\uFEFFタスク名,説明\r\n"タスク, A","一行目\r\n二行目"\r\nタスクB,';
-  assert.deepEqual(parseTaskBatch(input, ","), [
+  assert.deepEqual(planTaskBatch(input, ",").tasks, [
     { line: 2, title: "タスク, A", description: "一行目\r\n二行目" },
     { line: 4, title: "タスクB", description: "" },
   ]);
   assert.throws(
-    () => parseTaskBatch("タスク名\n" + "追加\n".repeat(21), "\t"),
+    () => planTaskBatch("タスク名\n" + "追加\n".repeat(21), "\t"),
     /20行/,
   );
   assert.throws(
-    () => parseTaskBatch("タスク名\nタスク\t追加情報", "\t"),
+    () => planTaskBatch("タスク名\nタスク\t追加情報", "\t"),
     /2行目/,
   );
+});
+
+test("見出し順を解決し、同じ名前・説明だけを物理行番号で重複として識別する", () => {
+  const input =
+    '説明,タスク名\n"改行\nあり", 確認 \n"改行\nあり",確認\n別,確認';
+  assert.deepEqual(planTaskBatch(input, ","), {
+    headers: ["説明", "タスク名"],
+    tasks: [
+      { line: 2, title: "確認", description: "改行\nあり" },
+      { line: 4, title: "確認", description: "改行\nあり", duplicateOf: 2 },
+      { line: 6, title: "確認", description: "別" },
+    ],
+  });
+  assert.throws(() => planTaskBatch("タスク名,タスク名\nA,B", ","), /1行目/);
+  assert.throws(() => planTaskBatch("説明,タスク名\nA", ","), /2行目/);
 });
 
 test("一覧のTSVは式風の文字列をテキストにし、負数の工数は数値のまま扱う", () => {
