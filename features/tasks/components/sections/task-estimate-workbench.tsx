@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useListNavigation } from "@/hooks/use-list-navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   CornerDownRightIcon,
+  PanelRightOpenIcon,
 } from "lucide-react";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { PlanningAssigneeCell } from "../shared/planning-assignee-cell";
@@ -351,6 +354,9 @@ export function TaskEstimateWorkbench({
     sheet.clearSelection();
     resultLayout.moveColumn(from, to);
   });
+  const { withReturn } = useListNavigation(
+    "/projects/joined/" + projectId + "/planning",
+  );
   const current = allTasks.find((t) => t.id === currentId);
 
   const restore = () =>
@@ -867,20 +873,7 @@ export function TaskEstimateWorkbench({
                                 scope="row"
                                 className={cn(pinTitle && styles.rowTitle)}
                               >
-                                <button
-                                  data-cell="title"
-                                  aria-expanded={currentId === task.id}
-                                  disabled={!!draft || sheet.pending}
-                                  title={
-                                    task.parent_summary
-                                      ? task.parent_summary.title +
-                                        " › " +
-                                        task.title
-                                      : task.title
-                                  }
-                                  className="flex min-h-8 max-w-full items-center gap-1 text-left"
-                                  onClick={(e) => select(task, e.currentTarget)}
-                                >
+                                <div className="flex min-w-0 items-center gap-1 text-left">
                                   {task.parent_task_id && (
                                     <CornerDownRightIcon
                                       aria-label="子タスク"
@@ -888,8 +881,46 @@ export function TaskEstimateWorkbench({
                                       className="shrink-0 text-muted-foreground"
                                     />
                                   )}
-                                  <span className="truncate">{task.title}</span>
-                                </button>
+                                  <Link
+                                    href={withReturn(
+                                      "/projects/joined/" +
+                                        projectId +
+                                        "/tasks/" +
+                                        task.id,
+                                    )}
+                                    prefetch={false}
+                                    onNavigate={(event) => {
+                                      if (!mayLeaveEffortEditor())
+                                        event.preventDefault();
+                                    }}
+                                    title={
+                                      task.parent_summary
+                                        ? task.parent_summary.title +
+                                          " › " +
+                                          task.title
+                                        : task.title
+                                    }
+                                    className="min-w-0 truncate rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    {task.title}
+                                  </Link>
+                                  <Button
+                                    type="button"
+                                    data-cell="title"
+                                    size="icon-xs"
+                                    variant="ghost"
+                                    className="ml-auto shrink-0"
+                                    aria-label={task.title + "の見積を表示"}
+                                    title="見積を表示"
+                                    aria-expanded={currentId === task.id}
+                                    disabled={!!draft || sheet.pending}
+                                    onClick={(event) =>
+                                      select(task, event.currentTarget)
+                                    }
+                                  >
+                                    <PanelRightOpenIcon />
+                                  </Button>
+                                </div>
                               </th>
                               {metadata.visible.includes("phase") && (
                                 <td>

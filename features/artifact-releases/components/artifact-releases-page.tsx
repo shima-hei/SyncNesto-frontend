@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon } from "lucide-react";
@@ -30,7 +30,10 @@ import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { listColumns } from "@/components/shared/grids/list-columns";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
 import type {
   ArtifactReleaseSummary,
   ArtifactPreview,
@@ -159,6 +162,13 @@ function ReleaseWorkspace({
   const cache = useQueryClient();
   const [page, setPage] = useUrlFilterState("page", 1);
   const [selected, setSelected] = useUrlFilterState("release", "");
+  const releaseHref = useViewDetailHref("release");
+  const detail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!selected || !detail.current) return;
+    detail.current.focus({ preventScroll: true });
+    detail.current.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const [includedSources, setIncludedSources] = useState<ArtifactSource[]>([]);
   const [confirmed, setConfirmed] = useState<{
     preview: ArtifactPreview;
@@ -367,6 +377,22 @@ function ReleaseWorkspace({
                 label="固定版一覧"
                 rows={releases.data.items}
                 {...releaseColumns}
+                getHref={(item) => releaseHref(item.id)}
+                linkOnly
+                renderCell={(item, column) =>
+                  column === "title" ? (
+                    <Link
+                      href={releaseHref(item.id)}
+                      scroll={false}
+                      prefetch={false}
+                      className="block rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {releaseColumns.renderCell(item, column)}
+                    </Link>
+                  ) : (
+                    releaseColumns.renderCell(item, column)
+                  )
+                }
                 identifier="title"
                 title="title"
                 pinnable="version"
@@ -402,6 +428,8 @@ function ReleaseWorkspace({
         <section
           className="flex min-w-0 flex-col gap-6"
           aria-label="選択した版"
+          ref={detail}
+          tabIndex={-1}
         >
           <Card>
             <CardHeader>

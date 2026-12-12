@@ -42,7 +42,7 @@ export function useTableGrid<
   regionRef?: RefObject<HTMLDivElement | null>;
   scope: string;
   revealRow?: (id: Row) => boolean;
-  selectOnClick?: boolean;
+  selectOnClick?: boolean | ((address: GridAddress<Row, Column>) => boolean);
 }) {
   type Address = GridAddress<Row, Column>;
   const localRegion = useRef<HTMLDivElement>(null);
@@ -195,7 +195,13 @@ export function useTableGrid<
     )
       return;
     const end = getAddress(event.target);
-    if (!end) return;
+    if (
+      !end ||
+      (!event.shiftKey &&
+        typeof selectOnClick === "function" &&
+        !selectOnClick(end))
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     const anchor = event.shiftKey

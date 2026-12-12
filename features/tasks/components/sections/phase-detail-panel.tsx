@@ -499,7 +499,7 @@ export function PhaseDetailPanel({
           tabIndex={-1}
           className="min-w-0 font-medium wrap-anywhere"
         >
-          {label}の工程設定
+          {label}の{canManage ? "工程設定" : "工程詳細"}
         </h3>
         <Button
           type="button"
@@ -711,6 +711,7 @@ function PhaseDetailsForm({
   }
   return (
     <form
+      data-phase-dirty={!!draft && (invalidReserve || changed.length > 0)}
       className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();

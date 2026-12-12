@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useSearchParams } from "next/navigation";
+import { viewDetailHref } from "@/lib/navigation/list-return";
 
 type Setter<T> = (next: T | ((current: T) => T)) => void;
 
@@ -56,4 +57,11 @@ export function useUrlFilterState<T extends string | number | null>(
     [fallback, key, parse],
   );
   return [value, setValue] as const;
+}
+
+// A link to a detail displayed within the current view must retain its list filters.
+// Only the target parameter changes, even when the link opens in a new tab.
+export function useViewDetailHref(key: string) {
+  const params = useSearchParams();
+  return (id: number | string) => viewDetailHref(params, key, id);
 }
