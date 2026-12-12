@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useSharedDetailHref } from "@/features/artifact-publications/components/shared-navigation";
 import Link from "next/link";
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -20,7 +22,9 @@ export function GuestComments({
   participationId?: string;
   preview?: boolean;
 }) {
-  const [page, setPage] = useState(1);
+  const detailHref = useSharedDetailHref();
+  const [currentPage, setPage] = useUrlFilterState("commentPage", 1);
+  const page = preview ? 1 : currentPage;
   const root = useRef<HTMLDivElement>(null);
   const pageSize = preview ? 4 : 20;
   const load = useCallback(
@@ -75,7 +79,9 @@ export function GuestComments({
                 <li key={item.id} className="grid gap-2 pb-3">
                   <Link
                     prefetch={false}
-                    href={`/shared/publications/${item.publication_id}?thread=${item.id}#${target}`}
+                    href={detailHref(
+                      `/shared/publications/${item.publication_id}?thread=${item.id}#${target}`,
+                    )}
                     className="text-sm font-medium break-words underline-offset-4 hover:underline"
                   >
                     {item.anchor && (

@@ -13,6 +13,7 @@ export function useUrlFilterState(
 export function useUrlFilterState(
   key: string,
   fallback: string,
+  maxLength?: number,
 ): readonly [string, Setter<string>];
 export function useUrlFilterState<T extends string | number | null>(
   key: string,
@@ -21,6 +22,7 @@ export function useUrlFilterState<T extends string | number | null>(
 export function useUrlFilterState<T extends string | number | null>(
   key: string,
   fallback: T,
+  maxLength = 200,
 ) {
   const params = useSearchParams();
   const parse = useCallback(
@@ -34,9 +36,9 @@ export function useUrlFilterState<T extends string | number | null>(
             : fallback
         ) as T;
       }
-      return raw.slice(0, 200) as T;
+      return raw.slice(0, maxLength) as T;
     },
-    [fallback],
+    [fallback, maxLength],
   );
   const value = parse(params.get(key));
   const setValue = useCallback(

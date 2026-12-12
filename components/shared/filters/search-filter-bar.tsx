@@ -17,6 +17,7 @@ type SearchFilterBarProps = {
   searchInputRef?: Ref<HTMLInputElement>;
   applied?: {
     query: string;
+    hasUnappliedSearch?: boolean;
     clearQuery: () => void;
     filters?: AppliedFilter[];
   };
@@ -119,7 +120,9 @@ export function SearchFilterBar({
               : []),
             ...(applied.filters ?? []),
           ]}
-          hasUnappliedSearch={searchValue.trim() !== applied.query}
+          hasUnappliedSearch={
+            applied.hasUnappliedSearch ?? searchValue.trim() !== applied.query
+          }
           onReset={() => {
             applied.clearQuery();
             for (const filter of applied.filters ?? []) filter.onRemove();

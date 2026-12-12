@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useSharedDetailHref } from "@/features/artifact-publications/components/shared-navigation";
 import Link from "next/link";
 import {
   ChevronRightIcon,
@@ -39,8 +41,15 @@ export function SharedRequirementReviewList({
   const heading = formal
     ? "あなたへの正式承認依頼"
     : "あなたへの認識合わせ依頼";
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState("all");
+  const detailHref = useSharedDetailHref(publicationId);
+  const key = formal ? "formal" : "review";
+  const [currentPage, setPage] = useUrlFilterState(key + "Page", 1);
+  const [filter, setView] = useUrlFilterState(key, "all");
+  const page = compact ? 1 : currentPage;
+  const view =
+    !compact && (filter === "pending" || filter === "responded")
+      ? filter
+      : "all";
   const root = useRef<HTMLDivElement>(null);
   const mask = useCallback((hidden: boolean) => {
     if (root.current) root.current.hidden = hidden;
@@ -107,6 +116,16 @@ export function SharedRequirementReviewList({
         </ToggleGroup>
       )}
       <div ref={root}>
+        {value && !compact && value.total <= pageSize && page === 1 && (
+          <p role="status" className="mb-2 text-sm text-muted-foreground">
+            {view === "pending"
+              ? "要対応"
+              : view === "responded"
+                ? "回答済み"
+                : "すべて"}{" "}
+            {value.total}件
+          </p>
+        )}
         {error ? (
           <DataLoadError
             resourceName={heading}
@@ -119,7 +138,9 @@ export function SharedRequirementReviewList({
             {value.items.map((item) => (
               <li key={item.id}>
                 <Link
-                  href={`/shared/publications/${item.publication_id}/${formal ? "requirement-approvals" : "requirement-reviews"}/${item.id}`}
+                  href={detailHref(
+                    `/shared/publications/${item.publication_id}/${formal ? "requirement-approvals" : "requirement-reviews"}/${item.id}`,
+                  )}
                   prefetch={false}
                   className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-sm py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
                 >
