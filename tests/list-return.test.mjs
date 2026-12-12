@@ -43,3 +43,16 @@ test("タスク詳細から見積の条件へ戻り、別案件や外部の復�
     assert.equal(safeListReturn(bad, base), base);
   }
 });
+
+test("見積の条件変更で元のページだけを解除し他ビューの指定を保持する", () => {
+  const { writeEffortFilter, initialEffortFilter } = loadTypeScript(
+    new URL("../features/tasks/lib/effort-workspace.ts", import.meta.url),
+  );
+  const params = new URLSearchParams(
+    "planningView=estimate&estimatePage=7&phaseDetail=3",
+  );
+  writeEffortFilter(params, { ...initialEffortFilter, search: "次の日程" });
+  assert.equal(params.has("estimatePage"), false);
+  assert.equal(params.get("phaseDetail"), "3");
+  assert.equal(params.get("effortSearch"), "次の日程");
+});

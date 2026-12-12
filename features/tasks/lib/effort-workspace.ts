@@ -68,6 +68,7 @@ export function writeEffortFilter(
   params: URLSearchParams,
   filter: EffortFilter,
 ) {
+  params.delete("estimatePage");
   Object.entries(effortFilterParams).forEach(([key, param]) => {
     const value = filter[key as keyof EffortFilter];
     if (value) params.set(param, value.slice(0, 200));

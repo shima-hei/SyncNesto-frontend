@@ -46,6 +46,12 @@ import {
   readSource,
 } from "../lib/api";
 import { safeArtifactOrigin, type ArtifactKind } from "../lib/navigation";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
+import {
+  changePreservationDraft,
+  emptyPreservationDraft,
+  type PreservationDrafts,
+} from "../lib/preservation-draft";
 import { AttachmentPreservations } from "./attachment-preservations";
 import { IncludedSourcesPicker } from "./included-sources-picker";
 import { SnapshotContent } from "./snapshot-content";
@@ -104,6 +110,10 @@ export function ArtifactReleasesPage({
   from: string | null;
 }) {
   const { user } = useAuth();
+  const { key: workspaceKey } = useProjectViewKey(
+    projectId,
+    "artifact-releases",
+  );
   const role = useCurrentProjectRole(projectId);
   const allowed =
     user?.user_type === "internal" &&
@@ -143,7 +153,7 @@ export function ArtifactReleasesPage({
         </Alert>
       ) : (
         <ReleaseWorkspace
-          key={`${projectId}:${source?.kind}:${source?.id}`}
+          key={`${workspaceKey || user?.id}:${projectId}:${source?.kind}:${source?.id}`}
           projectId={projectId}
           source={source}
         />
@@ -163,6 +173,8 @@ function ReleaseWorkspace({
   const [page, setPage] = useUrlFilterState("page", 1);
   const [selected, setSelected] = useUrlFilterState("release", "");
   const releaseHref = useViewDetailHref("release");
+  // Retain unsubmitted choices only within this user's mounted release workspace.
+  const [drafts, setDrafts] = useState<PreservationDrafts>(() => new Map());
   const detail = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!selected || !detail.current) return;
@@ -450,6 +462,12 @@ function ReleaseWorkspace({
           </Card>
           <AttachmentPreservations
             key={selected}
+            draft={drafts.get(selected) ?? emptyPreservationDraft}
+            updateDraft={(change) =>
+              setDrafts((previous) =>
+                changePreservationDraft(previous, selected, change),
+              )
+            }
             projectId={projectId}
             releaseId={selected}
           />

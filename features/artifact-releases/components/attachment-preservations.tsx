@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useIsMutating,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { DownloadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,9 +51,7 @@ import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import type {
   DocumentAttachmentRead,
-  PreservationPreview,
   PreservationRead,
-  PreservationSource,
 } from "@/lib/api/generated/model";
 import {
   advancePreservation,
@@ -62,7 +65,11 @@ import {
 } from "../lib/api";
 import { displayBytes, displayDate } from "../lib/display";
 
-type Choice = PreservationSource & { filename: string; byte_size: number };
+import {
+  confirmPreservation,
+  finishPreservation,
+  type PreservationDraft,
+} from "../lib/preservation-draft";
 const statuses = {
   preparing: "準備中",
   ready: "保全完了",
@@ -73,20 +80,25 @@ const statuses = {
 export function AttachmentPreservations({
   projectId,
   releaseId,
+  draft,
+  updateDraft,
 }: {
   projectId: number;
   releaseId: string;
+  draft: PreservationDraft;
+  updateDraft: (
+    change: (current: PreservationDraft) => PreservationDraft,
+  ) => void;
 }) {
   const cache = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [documentPage, setDocumentPage] = useState(1);
-  const [documentId, setDocumentId] = useState(0);
+  const { search, documentPage, documentId, choices, confirmed } = draft;
   const [page, setPage] = useState(1);
-  const [choices, setChoices] = useState<Choice[]>([]);
-  const [confirmed, setConfirmed] = useState<{
-    value: PreservationPreview;
-    requestId: string;
-  } | null>(null);
+  const mutationKey = [
+    "attachment-preservation-selection",
+    projectId,
+    releaseId,
+  ];
+  const busy = useIsMutating({ mutationKey }) > 0;
   const [active, setActive] = useState<string | null>(null);
   const docs = useQuery({
     queryKey: ["preservation-documents", projectId, search, documentPage],
@@ -115,6 +127,7 @@ export function AttachmentPreservations({
       queryKey: ["attachment-preservations", projectId, releaseId],
     });
   const preview = useMutation({
+    mutationKey,
     mutationFn: () =>
       previewPreservation(projectId, releaseId, {
         attachments: choices.map(({ document_id, attachment_id }) => ({
@@ -122,10 +135,15 @@ export function AttachmentPreservations({
           attachment_id,
         })),
       }),
-    onSuccess: (value) =>
-      setConfirmed({ value, requestId: crypto.randomUUID() }),
+    onSuccess: (value) => {
+      const confirmation = { value, requestId: crypto.randomUUID() };
+      updateDraft((current) =>
+        confirmPreservation(current, choices, confirmation),
+      );
+    },
   });
   const reserve = useMutation({
+    mutationKey,
     mutationFn: () =>
       reservePreservation(projectId, releaseId, {
         attachments: confirmed!.value.files.map(
@@ -135,8 +153,9 @@ export function AttachmentPreservations({
         expected_plan_digest: confirmed!.value.plan_digest,
       }),
     onSuccess: async () => {
-      setConfirmed(null);
-      setChoices([]);
+      updateDraft((current) =>
+        finishPreservation(current, confirmed!.requestId),
+      );
       setPage(1);
       await refresh();
       toast.success(
@@ -174,13 +193,14 @@ export function AttachmentPreservations({
       ),
   });
   function toggle(file: DocumentAttachmentRead, checked: boolean) {
-    setConfirmed(null);
     preview.reset();
     reserve.reset();
-    setChoices((current) =>
-      checked
+    updateDraft((current) => ({
+      ...current,
+      confirmed: null,
+      choices: checked
         ? [
-            ...current,
+            ...current.choices,
             {
               document_id: documentId,
               attachment_id: file.id,
@@ -188,8 +208,8 @@ export function AttachmentPreservations({
               byte_size: file.byte_size,
             },
           ]
-        : current.filter((item) => item.attachment_id !== file.id),
-    );
+        : current.choices.filter((item) => item.attachment_id !== file.id),
+    }));
   }
   return (
     <>
@@ -210,8 +230,12 @@ export function AttachmentPreservations({
                 id="preservation-document-search"
                 value={search}
                 onChange={(event) => {
-                  setSearch(event.target.value);
-                  setDocumentPage(1);
+                  const search = event.target.value;
+                  updateDraft((current) => ({
+                    ...current,
+                    search,
+                    documentPage: 1,
+                  }));
                 }}
                 placeholder="資料名"
               />
@@ -222,7 +246,12 @@ export function AttachmentPreservations({
               </FieldLabel>
               <Select
                 value={documentId ? String(documentId) : ""}
-                onValueChange={(value) => setDocumentId(Number(value))}
+                onValueChange={(value) =>
+                  updateDraft((current) => ({
+                    ...current,
+                    documentId: Number(value),
+                  }))
+                }
               >
                 <SelectTrigger id="preservation-document">
                   <SelectValue placeholder="資料を選択" />
@@ -252,7 +281,9 @@ export function AttachmentPreservations({
               pageSize={20}
               total={docs.data.total}
               currentCount={docs.data.items.length}
-              onPageChange={setDocumentPage}
+              onPageChange={(documentPage) =>
+                updateDraft((current) => ({ ...current, documentPage }))
+              }
             />
           )}
           {documentId > 0 ? (
@@ -279,11 +310,7 @@ export function AttachmentPreservations({
                         <Checkbox
                           id={`attachment-${file.id}`}
                           checked={checked}
-                          disabled={
-                            preview.isPending ||
-                            reserve.isPending ||
-                            (!checked && choices.length >= 20)
-                          }
+                          disabled={busy || (!checked && choices.length >= 20)}
                           onCheckedChange={(value) =>
                             toggle(file, value === true)
                           }
@@ -320,15 +347,16 @@ export function AttachmentPreservations({
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={preview.isPending || reserve.isPending}
+                      disabled={busy}
                       onClick={() => {
-                        setChoices((current) =>
-                          current.filter(
+                        updateDraft((current) => ({
+                          ...current,
+                          choices: current.choices.filter(
                             (item) =>
                               item.attachment_id !== choice.attachment_id,
                           ),
-                        );
-                        setConfirmed(null);
+                          confirmed: null,
+                        }));
                       }}
                     >
                       選択解除
@@ -341,11 +369,9 @@ export function AttachmentPreservations({
           <div>
             <Button
               variant="outline"
-              disabled={
-                !choices.length || preview.isPending || reserve.isPending
-              }
+              disabled={!choices.length || busy}
               onClick={() => {
-                setConfirmed(null);
+                updateDraft((current) => ({ ...current, confirmed: null }));
                 reserve.reset();
                 preview.mutate();
               }}
@@ -362,10 +388,7 @@ export function AttachmentPreservations({
                 {displayBytes(confirmed.value.total_bytes)}を保全します。
               </p>
               <div>
-                <Button
-                  disabled={reserve.isPending}
-                  onClick={() => reserve.mutate()}
-                >
+                <Button disabled={busy} onClick={() => reserve.mutate()}>
                   {reserve.isPending ? (
                     <Spinner data-icon="inline-start" />
                   ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -152,7 +153,10 @@ export function TaskEstimateWorkbench({
   linkedId: number | null;
   onSelect: (id: number | null) => void;
 }) {
-  const [requestedPage, setPage] = useState<number | null>(null);
+  const [requestedPage, setPage] = useUrlFilterState<number | null>(
+    "estimatePage",
+    null,
+  );
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [editing, setEditing] = useState<{
     task: TaskRead;
@@ -434,7 +438,7 @@ export function TaskEstimateWorkbench({
       !mayLeaveEffortEditor()
     )
       return;
-    setPage(page);
+    setPage(page === 1 ? null : page);
     trigger.current = button;
     onSelect(task.id);
   };
@@ -910,7 +914,9 @@ export function TaskEstimateWorkbench({
                                     size="icon-xs"
                                     variant="ghost"
                                     className="ml-auto shrink-0"
-                                    aria-label={task.title + "の見積を表示"}
+                                    aria-label={
+                                      task.title.trim() + "の見積を表示"
+                                    }
                                     title="見積を表示"
                                     aria-expanded={currentId === task.id}
                                     disabled={!!draft || sheet.pending}
@@ -1136,7 +1142,8 @@ export function TaskEstimateWorkbench({
               total={ordered.length}
               currentCount={visible.length}
               onPageChange={(p) => {
-                if (!editing) setPage(p);
+                if (!editing)
+                  setPage(p === 1 && !linkedId && !currentId ? null : p);
               }}
             />
           )}
