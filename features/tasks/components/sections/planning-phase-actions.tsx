@@ -425,6 +425,7 @@ export function PlanningPhaseActions({
           className="bg-muted/20 p-2 pl-5 whitespace-normal"
         >
           <PhaseTaskRows
+            availableWidth={viewportWidth}
             active={active}
             projectId={projectId}
             selection={selection}

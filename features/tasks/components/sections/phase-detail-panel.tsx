@@ -7,6 +7,14 @@ import { XIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
+import { GridSelectionToolbar } from "@/components/shared/grids/grid-toolbar";
+import { useGridRowSelection } from "@/components/shared/grids/use-grid-row-selection";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -70,7 +78,7 @@ import { getTaskStatusLabel } from "../../constants/task-options";
 import styles from "./effort-workspace.module.css";
 
 const selectClass = "h-8 w-full rounded-md border bg-background px-2 text-sm";
-const pageSize = 20;
+const pageSizes = [20, 50, 100] as const;
 const phaseTaskColumns = {
   title: { label: "タスク", width: 248, required: true },
   phase: { label: "工程", width: 152 },
@@ -106,12 +114,14 @@ function destinations(phases: PhaseRead[], from: PhaseAssignment) {
 }
 
 export function PhaseTaskRows({
+  availableWidth,
   active,
   projectId,
   selection,
   phases,
   canUpdate,
 }: {
+  availableWidth: number;
   active: boolean;
   projectId: number;
   selection: PhaseAssignment;
@@ -120,7 +130,7 @@ export function PhaseTaskRows({
 }) {
   const client = useQueryClient();
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Record<number, number>>({});
+  const [pageSize, setPageSize] = useState<number>(pageSizes[0]);
   const [destinationKey, setDestinationKey] = useState("");
   const { getTaskUserLabel } = useTaskUserMap(projectId);
   const list = useListTasksProjectsProjectIdTasksGet(
@@ -133,7 +143,7 @@ export function PhaseTaskRows({
     },
     { query: { enabled: active, retry: false } },
   );
-  const rows = active ? (list.data?.items ?? []) : [];
+  const rows = active && !list.isError ? (list.data?.items ?? []) : [];
   const rowIds = rows.map(({ id }) => id);
   const taskValues = new Map(
     rows.map((task) => [
@@ -192,10 +202,21 @@ export function PhaseTaskRows({
   }
   const choices = destinations(phases, selection);
   const target = choices.find(({ key }) => key === destinationKey);
-  const selectedTasks = Object.entries(selected).map(([id, version]) => ({
-    id: Number(id),
-    version,
-  }));
+  // A refreshed row version invalidates a selection made against the old data.
+  const selectionScope = JSON.stringify([
+    projectId,
+    selection.kind,
+    selection.phase_id,
+    canUpdate,
+    page,
+    pageSize,
+    rows.map(({ id, version }) => [id, version]),
+  ]);
+  const checks = useGridRowSelection({ rows: rowIds, scope: selectionScope });
+  const selectedTasks = rows
+    .filter(({ id }) => checks.checked.has(id))
+    .map(({ id, version }) => ({ id, version }));
+  const count = canUpdate ? selectedTasks.length : 0;
   const move = useMutation({
     mutationFn: (destination: PhaseAssignment) =>
       transferPhaseTasksProjectsProjectIdPhasesTransferTasksPost(projectId, {
@@ -203,7 +224,7 @@ export function PhaseTaskRows({
         destination,
       }),
     onSuccess: async ({ moved_count }) => {
-      setSelected({});
+      checks.clear();
       setDestinationKey("");
       setPage(1);
       await invalidateTaskProjectSurfaces(client, projectId, {
@@ -212,29 +233,149 @@ export function PhaseTaskRows({
       toast.success(`${moved_count}件の所属を変更しました。`);
     },
   });
+  function clearSelection() {
+    checks.clear();
+    setDestinationKey("");
+    move.reset();
+  }
   return (
-    <section aria-label="所属タスク" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-medium">
-          所属タスク{list.data ? ` ${list.data.total}件` : ""}
-        </h4>
-        <div className="flex flex-wrap items-center gap-2">
-          <OrderedGridColumnSettings
-            {...layout}
-            widthLimited={viewportWidth > 0 && offsets.size < pinned.length}
-          />
-          <TableCopyButton
-            count={rows.length}
-            label="表示中の所属タスクをコピー"
-            getRows={() => [
-              layout.visible.map((id) => phaseTaskColumns[id].label),
-              ...rows.map(({ id }) =>
-                layout.visible.map((key) => taskValues.get(id)?.[key]),
-              ),
-            ]}
-          />
-        </div>
-      </div>
+    <section
+      aria-label="所属タスク"
+      className="sticky left-5 min-w-0 space-y-2"
+      style={{
+        maxWidth: availableWidth ? Math.max(0, availableWidth - 28) : undefined,
+      }}
+    >
+      <GridSelectionToolbar
+        selected={count > 0}
+        search={
+          <>
+            <h4 className="min-w-0 truncate font-medium">
+              所属タスク{list.data ? " " + list.data.total + "件" : ""}
+            </h4>
+            <TableCopyButton
+              count={rows.length}
+              compactLabel="コピー"
+              label="表示中の所属タスクをコピー"
+              getRows={() => [
+                layout.visible.map((id) => phaseTaskColumns[id].label),
+                ...rows.map(({ id }) =>
+                  layout.visible.map((key) => taskValues.get(id)?.[key]),
+                ),
+              ]}
+            />
+          </>
+        }
+        selection={
+          count > 0 && (
+            <GridBulkBar
+              count={count}
+              hideIdle
+              label="選択したタスクの所属変更"
+            >
+              <Popover
+                onOpenChange={(open) => {
+                  if (!open) setDestinationKey("");
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={move.isPending}
+                  >
+                    {move.isPending ? "変更中…" : "所属を変更"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  aria-label="所属の変更"
+                  collisionPadding={8}
+                >
+                  <form
+                    className="flex min-w-0 flex-col gap-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (count > 0 && target && !move.isPending)
+                        move.mutate(target.assignment);
+                    }}
+                  >
+                    <label className="flex min-w-0 flex-col gap-1">
+                      {count}件の移動先
+                      <select
+                        className="h-8 w-full min-w-0 rounded-md border bg-background px-2"
+                        required
+                        value={destinationKey}
+                        disabled={move.isPending}
+                        onChange={(event) =>
+                          setDestinationKey(event.target.value)
+                        }
+                      >
+                        <option value="">移動先を選択</option>
+                        {choices.map(({ key, label }) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Button
+                      size="sm"
+                      type="submit"
+                      disabled={!target || move.isPending}
+                    >
+                      {move.isPending ? "変更中…" : count + "件の所属を変更"}
+                    </Button>
+                    <FormApiError error={move.error} />
+                  </form>
+                </PopoverContent>
+              </Popover>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="選択を解除"
+                title="選択を解除"
+                disabled={move.isPending}
+                onClick={() => {
+                  const reload = move.isError;
+                  clearSelection();
+                  if (reload) void list.refetch();
+                }}
+              >
+                <XIcon />
+              </Button>
+            </GridBulkBar>
+          )
+        }
+      >
+        <OrderedGridColumnSettings
+          {...layout}
+          widthLimited={viewportWidth > 0 && offsets.size < pinned.length}
+        />
+        {list.data && list.data.total > pageSizes[0] && (
+          <label className="inline-flex items-center gap-1 text-xs">
+            表示件数
+            <select
+              aria-label="所属タスクの表示件数"
+              className="h-7 rounded-md border bg-background px-1"
+              value={pageSize}
+              onChange={(event) => {
+                clearSelection();
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              {pageSizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}件
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </GridSelectionToolbar>
       {list.isError ? (
         <DataLoadError
           resourceName="所属タスク"
@@ -251,56 +392,6 @@ export function PhaseTaskRows({
         <p className="text-sm text-muted-foreground">
           所属タスクはありません。
         </p>
-      )}
-      {canUpdate && selectedTasks.length > 0 && (
-        <form
-          className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (target && !move.isPending) move.mutate(target.assignment);
-          }}
-        >
-          <label className="flex items-center gap-2 whitespace-nowrap text-sm">
-            {selectedTasks.length}件選択 · 移動先
-            <select
-              className="h-8 rounded-md border bg-background px-2"
-              disabled={move.isPending}
-              value={destinationKey}
-              onChange={(event) => setDestinationKey(event.target.value)}
-              required
-            >
-              <option value="">移動先を選択</option>
-              {choices.map(({ key, label }) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              type="submit"
-              disabled={!target || move.isPending}
-            >
-              所属を変更
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              variant="ghost"
-              disabled={move.isPending}
-              onClick={() => {
-                setSelected({});
-                move.reset();
-                void list.refetch();
-              }}
-            >
-              選択を解除
-            </Button>
-          </div>
-          <FormApiError error={move.error} />
-        </form>
       )}
       <GridColumnContextMenu
         {...layout}
@@ -340,12 +431,34 @@ export function PhaseTaskRows({
                     style={{ insetInlineStart: offsets.get(id) }}
                     {...(canMove ? drag.target(id) : {})}
                   >
-                    <span
-                      className={cn("block truncate", canMove && "cursor-grab")}
-                      {...(canMove ? drag.handle(id, label) : {})}
-                    >
-                      {label}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {canUpdate && id === "title" && (
+                        <input
+                          type="checkbox"
+                          className="size-4 shrink-0 accent-primary"
+                          aria-label="表示中の所属タスクをすべて選択"
+                          disabled={!rows.length || move.isPending}
+                          checked={checks.hasAll}
+                          ref={(node) => {
+                            if (node)
+                              node.indeterminate = count > 0 && !checks.hasAll;
+                          }}
+                          onChange={(event) => {
+                            checks.selectAll(event.target.checked);
+                            move.reset();
+                          }}
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "block min-w-0 flex-1 truncate",
+                          canMove && "cursor-grab",
+                        )}
+                        {...(canMove ? drag.handle(id, label) : {})}
+                      >
+                        {label}
+                      </span>
+                    </div>
                     <GridColumnResizeHandle
                       label={label}
                       width={layout.widths[id]}
@@ -359,7 +472,7 @@ export function PhaseTaskRows({
             </tr>
           </thead>
           <tbody>
-            {list.data?.items.map((task) => (
+            {rows.map((task) => (
               <tr key={task.id}>
                 <th
                   scope="row"
@@ -376,18 +489,15 @@ export function PhaseTaskRows({
                         type="checkbox"
                         className="mt-0.5 size-4 shrink-0 accent-primary"
                         aria-label={`${task.title}を選択`}
-                        checked={Object.hasOwn(selected, task.id)}
-                        disabled={
-                          move.isPending ||
-                          (selectedTasks.length >= 100 &&
-                            !Object.hasOwn(selected, task.id))
-                        }
+                        checked={checks.checked.has(task.id)}
+                        disabled={move.isPending}
                         onChange={(event) => {
-                          const next = { ...selected };
-                          if (event.target.checked)
-                            next[task.id] = task.version;
-                          else delete next[task.id];
-                          setSelected(next);
+                          checks.toggle(
+                            task.id,
+                            event.target.checked,
+                            event.nativeEvent instanceof MouseEvent &&
+                              event.nativeEvent.shiftKey,
+                          );
                           move.reset();
                         }}
                       />
@@ -447,7 +557,12 @@ export function PhaseTaskRows({
           pageSize={pageSize}
           total={list.data.total}
           currentCount={list.data.items.length}
-          onPageChange={setPage}
+          isFetching={list.isFetching}
+          onPageChange={(next) => {
+            if (move.isPending) return;
+            clearSelection();
+            setPage(next);
+          }}
         />
       )}
     </section>
