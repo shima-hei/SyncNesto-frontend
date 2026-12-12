@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ThemeProvider } from "next-themes";
 
 import { AuthProvider } from "@/features/auth/providers/auth-provider";
+import { themeStorageKey } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -32,7 +33,7 @@ export function Providers({
       nonce={nonce}
       attribute="class"
       defaultTheme="system"
-      storageKey="syncnesto-theme"
+      storageKey={themeStorageKey}
       enableSystem
       disableTransitionOnChange
     >

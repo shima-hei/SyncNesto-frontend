@@ -15,7 +15,7 @@ export function PublicInformationLinks() {
   return (
     <nav
       aria-label="サービスについて"
-      className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
+      className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-foreground/75"
     >
       {PUBLIC_INFORMATION_LINKS.map(({ href, label }) => (
         <Link
