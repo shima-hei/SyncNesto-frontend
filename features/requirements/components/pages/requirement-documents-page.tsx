@@ -22,7 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canCreateRequirement } from "@/features/auth/utils/authorization";
+import {
+  canCreateRequirement,
+  canUpdateRequirement,
+} from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 
 import { REQUIREMENT_DOCUMENT_STATUS_OPTIONS } from "../../constants/requirement-options";
@@ -50,17 +53,24 @@ export function RequirementDocumentsPage({
   const [searchInput, setSearchInput] = useListSearchInput(q);
   const [status, setStatus] = useUrlFilterState("status", ALL_STATUSES);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
-  const { documents, total, isLoading, isFetching, error, refetch } =
-    useRequirementDocuments(
-      projectId,
-      {
-        page,
-        page_size: PAGE_SIZE,
-        q: q || undefined,
-        status: status === ALL_STATUSES ? undefined : status,
-      },
-      !smart || entry.kind === "multiple",
-    );
+  const {
+    documents,
+    total,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    error,
+    refetch,
+  } = useRequirementDocuments(
+    projectId,
+    {
+      page,
+      page_size: PAGE_SIZE,
+      q: q || undefined,
+      status: status === ALL_STATUSES ? undefined : status,
+    },
+    !smart || entry.kind === "multiple",
+  );
 
   const singleId = entry.kind === "single" ? entry.documentId : null;
   useEffect(() => {
@@ -154,6 +164,9 @@ export function RequirementDocumentsPage({
               <RequirementDocumentsTable
                 projectId={projectId}
                 documents={documents}
+                canUpdate={
+                  canUpdateRequirement(currentProjectRole) && !isPlaceholderData
+                }
                 isLoading={isLoading}
                 emptyMessage={
                   q || status !== ALL_STATUSES

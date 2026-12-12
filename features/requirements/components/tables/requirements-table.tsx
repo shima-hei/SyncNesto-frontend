@@ -11,7 +11,14 @@ import {
 } from "lucide-react";
 
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
-import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import {
+  RequirementGridPastePreview,
+  RequirementGridTitle,
+} from "./requirement-grid-editing";
+import {
+  readRequirementProjectsProjectIdRequirementsRequirementIdGet as readRequirement,
+  updateRequirementProjectsProjectIdRequirementsRequirementIdPatch as updateRequirement,
+} from "@/lib/api/generated/requirements/requirements";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
@@ -39,7 +46,7 @@ import {
   getRequirementPriorityLabel,
 } from "../../constants/requirement-options";
 import { useUpdateRequirementListItem } from "../../hooks/use-update-requirement-list-item";
-import { useRequirementPriorityPaste } from "../../hooks/use-requirement-priority-paste";
+import { useRequirementGridPaste } from "../../hooks/use-requirement-grid-paste";
 import { useRequirementItemWorkflow } from "../../hooks/use-requirement-item-workflow";
 import {
   getRequirementItemReviewLabel,
@@ -121,9 +128,10 @@ export function RequirementsTable({
   );
   const { updateRequirementListItem, refreshRequirementListItem, isPending } =
     useUpdateRequirementListItem(projectId);
-  const paste = useRequirementPriorityPaste({
-    projectId,
-    requirements,
+  const read = (id: number) => readRequirement(projectId, id);
+  const paste = useRequirementGridPaste({
+    read,
+    items: requirements,
     canUpdate,
     save: updateRequirementListItem,
     refresh: refreshRequirementListItem,
@@ -250,7 +258,7 @@ export function RequirementsTable({
             )
           : undefined
       }
-      renderCell={(requirement, column) => {
+      renderCell={(requirement, column, moveByTab) => {
         switch (column) {
           case "code":
             return (
@@ -269,7 +277,20 @@ export function RequirementsTable({
             );
           case "title":
             return (
-              <div className="whitespace-normal">
+              <RequirementGridTitle
+                item={requirement}
+                canUpdate={canUpdate && !paste.pending && !paste.unknown}
+                paste={paste}
+                moveByTab={moveByTab}
+                read={read}
+                save={(title, version) =>
+                  updateRequirement(projectId, requirement.id, {
+                    title,
+                    version,
+                  })
+                }
+                refresh={refreshRequirementListItem}
+              >
                 <ReviewableRequirementText
                   documentId={documentId}
                   requirement={requirement}
@@ -295,7 +316,7 @@ export function RequirementsTable({
                     {requirement.title}
                   </Link>
                 </ReviewableRequirementText>
-              </div>
+              </RequirementGridTitle>
             );
           case "type":
             return (
@@ -327,13 +348,14 @@ export function RequirementsTable({
                 onSelectRequirement={onSelectRequirement}
                 onSelectReviewAnchor={onSelectReviewAnchor}
               >
-                {paste.single?.row.id === requirement.id ? (
+                {paste.single?.row.id === requirement.id &&
+                paste.single.values.priority ? (
                   <div
                     className="space-y-1"
                     onClick={(event) => event.stopPropagation()}
                   >
                     <RequirementInlineSelect
-                      value={paste.single.value}
+                      value={paste.single.values.priority}
                       ariaLabel={`${requirement.requirement_code} 優先度（未保存）`}
                       disabled={paste.pending}
                       options={REQUIREMENT_PRIORITY_OPTIONS}
@@ -345,7 +367,7 @@ export function RequirementsTable({
                         aria-label={`${requirement.requirement_code}の優先度を保存`}
                         disabled={
                           paste.pending ||
-                          paste.single.value === requirement.priority
+                          paste.single.values.priority === requirement.priority
                         }
                         onClick={() => void paste.apply()}
                       >
@@ -365,7 +387,9 @@ export function RequirementsTable({
                   <RequirementInlineSelect
                     value={requirement.priority ?? ""}
                     ariaLabel={`${requirement.requirement_code} 優先度`}
-                    disabled={isPending || paste.pending}
+                    disabled={
+                      isPending || paste.pending || Boolean(paste.unknown)
+                    }
                     options={REQUIREMENT_PRIORITY_OPTIONS}
                     onValueChange={(priority) =>
                       updateRequirementListItem(requirement, { priority })
@@ -437,40 +461,7 @@ export function RequirementsTable({
   );
   return (
     <>
-      <GridPastePreview
-        description="選んだ要件の優先度を更新します。空欄は変更しません。"
-        rows={paste.preview?.rows}
-        pending={paste.pending}
-        onClose={paste.close}
-        restoreFocus={paste.restoreFocus}
-        onApply={() => void paste.apply()}
-        approveDisabled={paste.preview?.rows.some(({ error }) => error)}
-        partialSave={
-          paste.preview && paste.preview.changes.length > 1
-            ? {
-                unit: "要件",
-                accepted: paste.allowPartial,
-                onChange: paste.setAllowPartial,
-              }
-            : undefined
-        }
-      />
-      {paste.status && (
-        <p role="status" className="mb-2 text-sm wrap-anywhere">
-          {paste.status}
-        </p>
-      )}
-      {paste.unknown && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="mb-2"
-          disabled={paste.pending}
-          onClick={() => void paste.reconcile()}
-        >
-          保存結果を照合
-        </Button>
-      )}
+      <RequirementGridPastePreview paste={paste} unit="要件" />
       {table}
     </>
   );

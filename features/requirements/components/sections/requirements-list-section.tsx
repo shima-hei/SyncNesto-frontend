@@ -94,23 +94,27 @@ export function RequirementsListSection({
   const [sort, setSort] = useUrlFilterState<
     (typeof REQUIREMENT_SORT_OPTIONS)[number]["value"]
   >("sort", "updated_desc");
-  const { requirements, total, isLoading, isFetching, error } = useRequirements(
-    projectId,
-    {
-      page,
-      page_size: PAGE_SIZE,
-      document_id: documentId,
-      section_id: sectionId || undefined,
-      unclassified: sectionId === UNCLASSIFIED_SECTION_ID || undefined,
-      q: q || undefined,
-      status: status === ALL_REQUIREMENT_STATUSES ? undefined : status,
-      requirement_type:
-        requirementType === ALL_REQUIREMENT_TYPES ? undefined : requirementType,
-      priority: priority === ALL_REQUIREMENT_PRIORITIES ? undefined : priority,
-      owner_id: ownerId ?? undefined,
-      sort,
-    },
-  );
+  const {
+    requirements,
+    total,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    error,
+  } = useRequirements(projectId, {
+    page,
+    page_size: PAGE_SIZE,
+    document_id: documentId,
+    section_id: sectionId || undefined,
+    unclassified: sectionId === UNCLASSIFIED_SECTION_ID || undefined,
+    q: q || undefined,
+    status: status === ALL_REQUIREMENT_STATUSES ? undefined : status,
+    requirement_type:
+      requirementType === ALL_REQUIREMENT_TYPES ? undefined : requirementType,
+    priority: priority === ALL_REQUIREMENT_PRIORITIES ? undefined : priority,
+    owner_id: ownerId ?? undefined,
+    sort,
+  });
   const coverage = useQuery({
     queryKey: ["requirement-test-coverage", projectId, documentId],
     queryFn: () => readCoverage(projectId, { document_id: documentId }),
@@ -247,7 +251,7 @@ export function RequirementsListSection({
                 : "ready"
           }
           isLoading={isLoading}
-          canUpdate={canUpdate}
+          canUpdate={canUpdate && !isPlaceholderData}
           showType={showType}
           showUpdatedAt={showUpdatedAt}
           selectedRequirementId={selectedRequirementId}

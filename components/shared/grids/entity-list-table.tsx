@@ -71,7 +71,11 @@ export function EntityListTable<
   title: Column;
   rows: readonly Row[];
   getHref: (row: Row) => string;
-  renderCell: (row: Row, column: Column) => ReactNode;
+  renderCell: (
+    row: Row,
+    column: Column,
+    moveByTab: (backward: boolean) => void,
+  ) => ReactNode;
   getRowProps?: (row: Row) => EntityListRowProps;
   clipboardValue?: (row: Row, column: Column) => GridValue;
   onPaste?: (paste: EntityListPaste<Column>) => void;
@@ -129,6 +133,10 @@ export function EntityListTable<
       onPaste &&
       ((text, address, range) => {
         try {
+          if (contentRef.current?.querySelector("[data-grid-title-input]")) {
+            toast.error("編集中の名称を保存または取り消してください。");
+            return;
+          }
           const planned = planGridPaste(
             text,
             rowIds,
@@ -176,17 +184,32 @@ export function EntityListTable<
           if (row)
             return {
               row,
+              rename:
+                element
+                  .closest("[data-grid-column]")
+                  ?.getAttribute("data-grid-column") === title
+                  ? element
+                      .closest("[data-grid-column]")
+                      ?.querySelector<HTMLButtonElement>(
+                        "[data-grid-title-edit]",
+                      )
+                  : undefined,
               address: clipboardValue ? cells.getAddress(element) : undefined,
               selected: element.closest("[data-grid-selected=true]") !== null,
             };
         }}
-        actions={({ row, address, selected }) => (
+        actions={({ row, address, selected, rename }) => (
           <>
             <GridContextMenuItem asChild>
               <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
                 詳細を開く
               </Link>
             </GridContextMenuItem>
+            {rename && (
+              <GridContextMenuItem afterClose onSelect={() => rename.click()}>
+                名称を変更
+              </GridContextMenuItem>
+            )}
             {address && (
               <GridContextMenuItem
                 onSelect={() => {
@@ -297,6 +320,33 @@ export function EntityListTable<
                                 event.stopPropagation();
                             })
                           }
+                          onClick={
+                            id === title
+                              ? (event) => {
+                                  if (
+                                    event.defaultPrevented ||
+                                    event.shiftKey ||
+                                    event.ctrlKey ||
+                                    event.metaKey ||
+                                    window.getSelection()?.toString() ||
+                                    !(event.target instanceof Element) ||
+                                    event.target.closest(
+                                      "a,button,input,textarea,[data-grid-native-selection]",
+                                    )
+                                  )
+                                    return;
+                                  const edit =
+                                    event.currentTarget.querySelector<HTMLButtonElement>(
+                                      "[data-grid-title-edit]",
+                                    );
+                                  if (edit) {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    edit.click();
+                                  }
+                                }
+                              : undefined
+                          }
                           style={cellPosition(id)}
                           className={cn(
                             "overflow-hidden px-2 py-1 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
@@ -305,7 +355,12 @@ export function EntityListTable<
                               "sticky z-10 bg-background group-hover:bg-muted/95 group-data-[state=selected]:bg-muted",
                           )}
                         >
-                          {renderCell(row, id)}
+                          {renderCell(row, id, (backward) =>
+                            cells.moveFocusByTab(
+                              { id: row.id, column: id },
+                              backward,
+                            ),
+                          )}
                         </TableCell>
                       );
                     })}

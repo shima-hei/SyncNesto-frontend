@@ -30,7 +30,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  PencilIcon,
   ArrowLeftIcon,
   XIcon,
   PanelLeftIcon,
@@ -46,6 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EllipsisIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { GridTitleEditor } from "@/components/shared/grids/grid-title-editor";
 import { useGridTitlePaste } from "@/components/shared/grids/use-grid-title-paste";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
@@ -4002,8 +4002,19 @@ function DesignBrowser({
                                 </Link>
                               )}
                               {editableTitle && (
-                                <QuickTitle
-                                  projectId={projectId}
+                                <GridTitleEditor
+                                  maxLength={200}
+                                  saveTitle={(title, version) =>
+                                    saveDesignTitle(
+                                      projectId,
+                                      node.id,
+                                      title,
+                                      version,
+                                    )
+                                  }
+                                  readTitle={() =>
+                                    readSpecification(projectId, node.id)
+                                  }
                                   node={node}
                                   pasteEdit={pastedTitle}
                                   onPasteClose={paste.closeSingle}
@@ -4403,253 +4414,6 @@ async function saveDesignTitle(
     content: row.content,
     version,
   });
-}
-
-function QuickTitle({
-  projectId,
-  node,
-  pasteEdit,
-  onPasteClose,
-  onSave,
-  onTab,
-}: {
-  projectId: number;
-  node: DesignNode;
-  pasteEdit?: { after: string; version: number };
-  onPasteClose: () => void;
-  onSave: (row: SpecificationRead) => Promise<void>;
-  onTab: (backward: boolean) => void;
-}) {
-  const [draft, setDraft] = useState<{ value: string; version: number }>();
-  const edit =
-    draft ??
-    (pasteEdit && { value: pasteEdit.after, version: pasteEdit.version });
-  const value = edit?.value ?? node.title;
-  const [checkedTitle, setCheckedTitle] = useState<string>();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const inFlight = useRef(false);
-  const [showSuccess, setShowSuccess] = useState(false);
-  useEffect(() => {
-    if (!showSuccess) return;
-    const timer = window.setTimeout(() => setShowSuccess(false), 1600);
-    return () => window.clearTimeout(timer);
-  }, [showSuccess]);
-  const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
-  const close = (focus?: () => void) => {
-    setDraft(undefined);
-    if (pasteEdit) onPasteClose();
-    setCheckedTitle(undefined);
-    if (focus) requestAnimationFrame(focus);
-  };
-  const save = useMutation({
-    mutationFn: async (returnFocus?: () => void) => {
-      if (!edit) throw new Error("編集中の名称を取得できませんでした。");
-      if (document.visibilityState === "visible") {
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-      }
-      const saved = await saveDesignTitle(
-        projectId,
-        node.id,
-        value.trim(),
-        edit.version,
-      );
-      return { returnFocus, saved };
-    },
-    onSuccess: async ({ returnFocus, saved }) => {
-      await onSave(saved);
-      setShowSuccess(true);
-      close(returnFocus);
-    },
-    onSettled: () => {
-      inFlight.current = false;
-    },
-  });
-  const failure = save.error ? mutationFailure(save.error) : undefined;
-  const submit = (returnFocus?: () => void) => {
-    if (inFlight.current || failure === "unknown" || failure === "conflict")
-      return;
-    inFlight.current = true;
-    save.mutate(returnFocus);
-  };
-  const check = useMutation({
-    mutationFn: () => readSpecification(projectId, node.id),
-    onSuccess: async (latest) => {
-      await onSave(latest);
-      if (latest.title === value.trim()) {
-        setShowSuccess(true);
-        close(focusTrigger);
-      } else {
-        setCheckedTitle(latest.title);
-        setDraft({ value, version: latest.version });
-      }
-      save.reset();
-    },
-  });
-  if (!edit) {
-    return (
-      <div className="relative min-w-0">
-        <Button
-          ref={trigger}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          data-grid-edit=""
-          aria-label={`${node.title}の名前を編集`}
-          onClick={() => {
-            save.reset();
-            setDraft({ value: node.title, version: node.version });
-          }}
-        >
-          <PencilIcon className="size-3.5 text-muted-foreground" aria-hidden />
-        </Button>
-        {showSuccess && (
-          <span className="sr-only">
-            <MutationFeedback state="success" />
-          </span>
-        )}
-      </div>
-    );
-  }
-  return (
-    <form
-      className={cn("relative py-1", pasteEdit && "w-full")}
-      style={
-        pasteEdit
-          ? {
-              maxInlineSize:
-                "min(13rem, max(7rem, calc(100dvi - var(--design-list-fixed-offset, 0px) - 4rem)))",
-            }
-          : undefined
-      }
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (save.isPending || check.isPending) return;
-        if (value.trim() && value.trim() !== node.title) submit(focusTrigger);
-        else if (value.trim()) close(focusTrigger);
-      }}
-    >
-      <Input
-        className="h-7"
-        autoFocus
-        value={value}
-        required
-        readOnly={save.isPending || check.isPending}
-        aria-label={`${node.title}の名前`}
-        maxLength={200}
-        onChange={(event) =>
-          setDraft({ value: event.target.value, version: edit.version })
-        }
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) {
-            if (event.key === "Enter" || event.key === "Tab")
-              event.preventDefault();
-            return;
-          }
-          if (
-            event.key === "Tab" &&
-            !save.isPending &&
-            !check.isPending &&
-            !failure
-          ) {
-            event.preventDefault();
-            if (!value.trim()) {
-              event.currentTarget.reportValidity();
-              return;
-            }
-            const backward = event.shiftKey;
-            const advance = () => onTab(backward);
-            if (value.trim() !== node.title) submit(advance);
-            else close(advance);
-            return;
-          }
-          if (
-            event.key === "Escape" &&
-            !event.nativeEvent.isComposing &&
-            !save.isPending &&
-            !check.isPending
-          ) {
-            event.preventDefault();
-            close(focusTrigger);
-          }
-        }}
-        onBlur={() => {
-          if (pasteEdit) return;
-          if (
-            value.trim() &&
-            value.trim() !== node.title &&
-            !save.isPending &&
-            !check.isPending &&
-            !save.error
-          )
-            submit();
-          else if (
-            !save.isPending &&
-            !check.isPending &&
-            !save.error &&
-            value === node.title
-          ) {
-            close();
-          }
-        }}
-      />
-      {pasteEdit && (
-        <div className="mt-1 flex flex-wrap gap-1">
-          <Button
-            type="submit"
-            size="sm"
-            disabled={
-              save.isPending ||
-              check.isPending ||
-              failure === "unknown" ||
-              failure === "conflict"
-            }
-          >
-            保存
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={save.isPending || check.isPending}
-            onClick={() => close(focusTrigger)}
-          >
-            取消
-          </Button>
-        </div>
-      )}
-      {checkedTitle !== undefined && !save.isPending && !failure && (
-        <p role="status" className="text-xs break-words text-muted-foreground">
-          最新の名前　{checkedTitle}
-        </p>
-      )}
-      {save.isPending && (
-        <span className="pointer-events-none absolute top-full right-0 z-20 rounded bg-background px-1 shadow">
-          <MutationFeedback state="pending" />
-        </span>
-      )}
-      {failure && (
-        <div className="relative z-10">
-          <MutationFeedback state={failure} />
-          <FormApiError error={save.error} />
-          {(failure === "unknown" || failure === "conflict") && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={check.isPending}
-              onClick={() => check.mutate()}
-            >
-              最新の名前を確認する
-            </Button>
-          )}
-          <FormApiError error={check.error} />
-        </div>
-      )}
-    </form>
-  );
 }
 
 function NodeInspector({

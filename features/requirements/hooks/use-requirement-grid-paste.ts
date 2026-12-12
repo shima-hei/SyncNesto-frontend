@@ -2,43 +2,38 @@
 
 import { useRef, useState } from "react";
 import type { EntityListPaste } from "@/components/shared/grids/entity-list-table";
-import type { GridPastePreviewRow } from "@/components/shared/grids/grid-paste-preview";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
-import type { RequirementRead } from "@/lib/api/generated/model";
-import { readRequirementProjectsProjectIdRequirementsRequirementIdGet as readRequirement } from "@/lib/api/generated/requirements/requirements";
 import {
-  getRequirementPriorityLabel,
-  REQUIREMENT_PRIORITY_OPTIONS,
-} from "../constants/requirement-options";
+  planRequirementGridPaste,
+  requirementGridCode,
+  type RequirementGridRow,
+  type RequirementGridValues,
+  type RequirementGridChange,
+} from "../lib/requirement-grid-paste";
+import { getRequirementPriorityLabel } from "../constants/requirement-options";
 
-type Change = { row: RequirementRead; value: string };
-type Draft = {
-  rows: GridPastePreviewRow[];
-  changes: Change[];
-  single: boolean;
-};
-
-export function useRequirementPriorityPaste({
-  projectId,
-  requirements,
+export function useRequirementGridPaste<Row extends RequirementGridRow>({
+  items,
   canUpdate,
   save,
+  read,
   refresh,
 }: {
-  projectId: number;
-  requirements: readonly RequirementRead[];
+  items: readonly Row[];
   canUpdate: boolean;
-  save: (row: RequirementRead, data: { priority: string }) => Promise<unknown>;
-  refresh: (row: RequirementRead) => Promise<void>;
+  save: (row: Row, data: RequirementGridValues) => Promise<unknown>;
+  read: (id: number) => Promise<Row>;
+  refresh: (row: Row) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState<Draft>();
+  const [draft, setDraft] =
+    useState<ReturnType<typeof planRequirementGridPaste<Row>>>();
   const [allowPartial, setAllowPartial] = useState(false);
   const [pending, setPending] = useState(false);
-  const [unknown, setUnknown] = useState<Change>();
+  const [unknown, setUnknown] = useState<RequirementGridChange<Row>>();
   const [status, setStatus] = useState("");
   const busy = useRef(false);
   const restore = useRef<() => void>(undefined);
-  const findRow = (id: number) => requirements.find((row) => row.id === id);
+  const findRow = (id: number) => items.find((row) => row.id === id);
   const restoreFocus = () => restore.current?.();
   if (
     draft &&
@@ -51,52 +46,23 @@ export function useRequirementPriorityPaste({
     if (busy.current || !canUpdate) return;
     if (unknown) {
       setStatus(
-        `${unknown.row.requirement_code} の保存結果を先に確認してください。`,
+        `${requirementGridCode(unknown.row)} の保存結果を先に確認してください。`,
       );
       return;
     }
     if (draft?.single) {
-      setStatus("編集中の優先度を保存または取り消してください。");
+      setStatus("編集中の値を保存または取り消してください。");
       return;
     }
     setStatus("");
     setAllowPartial(false);
-    const changes: Change[] = [];
-    const rows: GridPastePreviewRow[] = [];
-    for (const { address, value } of paste.cells) {
-      const row = findRow(address.id);
-      const input = value.trim();
-      if (!input) continue;
-      const priority = REQUIREMENT_PRIORITY_OPTIONS.find(
-        ({ value, label }) =>
-          input.toLowerCase() === value.toLowerCase() ||
-          input.toLowerCase() === label.toLowerCase(),
-      );
-      const editable = address.column === "priority" && row;
-      if (editable && priority?.value === row.priority) continue;
-      rows.push({
-        key: `${address.id}:${address.column}`,
-        label: `${row?.requirement_code ?? address.id}${address.column === "priority" ? " · 優先度" : ""}`,
-        before: editable ? getRequirementPriorityLabel(row.priority) : "",
-        after: editable && priority ? priority.label : input,
-        error: !editable
-          ? "貼り付けで更新できない列です。"
-          : !priority
-            ? "優先度の候補にない値です。"
-            : undefined,
-      });
-      if (editable && priority) changes.push({ row, value: priority.value });
-    }
-    if (!rows.length) {
-      setStatus("貼り付けで変わる優先度はありません。");
+    const plan = planRequirementGridPaste(paste.cells, items);
+    if (!plan.rows.length) {
+      setStatus("貼り付けで変わる値はありません。");
       return;
     }
     restore.current = paste.restoreFocus;
-    setDraft({
-      rows,
-      changes,
-      single: paste.cells.length === 1 && changes.length === 1,
-    });
+    setDraft(plan);
   }
 
   function close() {
@@ -127,8 +93,8 @@ export function useRequirementPriorityPaste({
     try {
       for (const change of draft.changes) {
         try {
-          await save(change.row, { priority: change.value });
-          saved.push(change.row.requirement_code);
+          await save(change.row, change.values);
+          saved.push(requirementGridCode(change.row));
         } catch (error) {
           const failureState = mutationFailure(error);
           const label =
@@ -137,7 +103,7 @@ export function useRequirementPriorityPaste({
               : failureState === "conflict"
                 ? "版の競合"
                 : "失敗";
-          failure = `${change.row.requirement_code} ${label}`;
+          failure = `${requirementGridCode(change.row)} ${label}`;
           if (failureState === "unknown") setUnknown(change);
           break;
         }
@@ -150,7 +116,7 @@ export function useRequirementPriorityPaste({
           `保存済み ${saved.length}件`,
           failure,
           remaining.length
-            ? `未処理（${remaining.map(({ row }) => row.requirement_code).join("、")}）`
+            ? `未処理（${remaining.map(({ row }) => requirementGridCode(row)).join("、")}）`
             : "",
         ]
           .filter(Boolean)
@@ -168,17 +134,25 @@ export function useRequirementPriorityPaste({
     busy.current = true;
     setPending(true);
     try {
-      const latest = await readRequirement(projectId, unknown.row.id);
+      const latest = await read(unknown.row.id);
       if (latest.id !== unknown.row.id || latest.version < unknown.row.version)
         throw new Error();
       await refresh(latest);
+      const current = [
+        unknown.values.title !== undefined
+          ? `現在の名前は ${latest.title} です。`
+          : "",
+        unknown.values.priority !== undefined && "requirement_code" in latest
+          ? `現在の優先度は ${getRequirementPriorityLabel(latest.priority)} です。`
+          : "",
+      ];
       setStatus(
-        `${latest.requirement_code} の版 ${latest.version} を取得。現在の優先度は ${getRequirementPriorityLabel(latest.priority)} です。`,
+        `${requirementGridCode(latest)} の版 ${latest.version} を取得。${current.join("")}`,
       );
       setUnknown(undefined);
     } catch {
       setStatus(
-        `${unknown.row.requirement_code} の保存結果を確認できませんでした。`,
+        `${requirementGridCode(unknown.row)} の保存結果を確認できませんでした。`,
       );
     } finally {
       setPending(false);
@@ -202,7 +176,7 @@ export function useRequirementPriorityPaste({
         draft?.single
           ? {
               ...draft,
-              changes: [{ ...draft.changes[0], value }],
+              changes: [{ ...draft.changes[0], values: { priority: value } }],
             }
           : draft,
       ),
