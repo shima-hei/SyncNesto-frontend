@@ -1182,6 +1182,7 @@ function GridBody({
       >
         <textarea
           ref={input}
+          data-design-editing={editing ? "" : undefined}
           tabIndex={-1}
           aria-label={`${active.row + 1}行目 ${columns[active.col]?.label ?? "セル"}`}
           readOnly={

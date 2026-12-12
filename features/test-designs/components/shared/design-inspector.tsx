@@ -145,6 +145,14 @@ export function DesignInspector({
                 : "data-[side=right]:w-[min(640px,95vw)] data-[side=right]:sm:max-w-none"
             }
             showCloseButton={false}
+            onEscapeKeyDown={(event) => {
+              // Sheetは子のキー処理より先にEscapeを受け取る。最初のEscは編集中の値だけを取り消す。
+              if (
+                event.target instanceof HTMLElement &&
+                event.target.hasAttribute("data-design-editing")
+              )
+                event.preventDefault();
+            }}
             onOpenAutoFocus={() => {
               if (!expanded)
                 opener.current = document.activeElement as HTMLElement;

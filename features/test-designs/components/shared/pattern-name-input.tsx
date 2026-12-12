@@ -31,6 +31,7 @@ export function PatternNameInput({
       id={id}
       aria-label={label}
       defaultValue={name}
+      data-design-editing=""
       maxLength={maxLength}
       disabled={disabled}
       className="min-h-9 min-w-0 border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-input"
@@ -44,6 +45,8 @@ export function PatternNameInput({
           event.currentTarget.blur();
         }
         if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
           event.currentTarget.value = name;
           event.currentTarget.blur();
         }

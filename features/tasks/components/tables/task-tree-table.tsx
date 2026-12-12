@@ -812,10 +812,6 @@ export function TaskTreeTable({
                               editControl: "[data-grid-edit]",
                               activateControl: "a",
                             })}
-                            onKeyDownCapture={(event) => {
-                              if (event.target instanceof HTMLInputElement)
-                                guardCellComposition(event);
-                            }}
                             className={cn(
                               "min-w-0 max-w-xl whitespace-normal",
                               pinTitle &&
@@ -847,7 +843,13 @@ export function TaskTreeTable({
                                   aria-hidden="true"
                                 />
                               )}
-                              <div className="flex min-w-0 flex-1 items-center gap-1.5 [&>button:first-child]:min-w-0">
+                              <div
+                                className="flex min-w-0 flex-1 items-center gap-1.5 [&>button:first-child]:min-w-0"
+                                onKeyDown={(event) => {
+                                  if (event.target instanceof HTMLInputElement)
+                                    guardCellComposition(event);
+                                }}
+                              >
                                 <Link
                                   href={detailHref(task.id)}
                                   className="min-w-0 truncate rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
