@@ -3229,7 +3229,7 @@ function DesignBrowser({
                 key={`openapi-import:${selectedSet.id}`}
                 projectId={projectId}
                 collection={selectedSet}
-                onImported={() => void refresh()}
+                onRefresh={refresh}
               />
             )}
             {
