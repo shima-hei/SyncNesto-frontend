@@ -34,7 +34,7 @@ export function RequirementGridTitle<Row extends RequirementGridRow>({
   );
   if (!canUpdate) return link;
   return (
-    <div className="flex min-w-0 items-start gap-1">
+    <div className="flex min-w-0 max-w-(--entity-title-width) items-start gap-1">
       <GridTitleEditor
         explicit
         node={item}

@@ -226,7 +226,33 @@ export function EntityListTable<
       >
         <div
           ref={contentRef}
-          className="min-w-0 rounded-md border [&_[data-grid-selected=true]]:bg-accent"
+          className="min-w-0 rounded-md border [&>[data-slot=table-container]]:scroll-ps-(--entity-fixed-width) [&_[data-grid-selected=true]]:bg-accent"
+          style={
+            {
+              "--entity-fixed-width": `${occupied}px`,
+              "--entity-title-width": viewport
+                ? `calc(${viewport - (offsets.get(title) ?? occupied)}px - 1rem)`
+                : undefined,
+            } as CSSProperties
+          }
+          onFocusCapture={(event) => {
+            if (
+              offsets.has(title) ||
+              !event.target.closest(
+                "[data-grid-title-input],[data-grid-title-edit]",
+              )
+            )
+              return;
+            const cell = event.target.closest("[data-grid-column]");
+            const host = cell?.closest<HTMLElement>(
+              '[data-slot="table-container"]',
+            );
+            if (!host || !cell) return;
+            const left =
+              cell.getBoundingClientRect().left -
+              host.getBoundingClientRect().left;
+            if (left < occupied) host.scrollLeft += left - occupied;
+          }}
           {...(clipboardValue && cells.viewport)}
         >
           <Table
