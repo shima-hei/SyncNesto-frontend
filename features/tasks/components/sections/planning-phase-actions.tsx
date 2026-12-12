@@ -82,6 +82,8 @@ import { PlanningPlacementDialog } from "./planning-placement-dialog";
 import { PhaseEditor } from "./task-phase-dialog";
 import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
 import { PlanningPhaseNameInput } from "./planning-phase-name-input";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
+import { usePhaseTaskTransfer } from "../../hooks/use-phase-task-transfer";
 import { usePhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
 import type {
   PhaseDetailsRecovery,
@@ -141,6 +143,7 @@ export function PlanningPhaseActions({
 }) {
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
+  const transfer = usePhaseTaskTransfer(projectId, canUpdate);
   const journal = usePhaseRecoveryJournal(projectId, canManage);
   const [nameEditors, setNameEditors] = useState<
     Map<PhaseEditorKey, PhaseNameEditor>
@@ -425,6 +428,7 @@ export function PlanningPhaseActions({
           className="bg-muted/20 p-2 pl-5 whitespace-normal"
         >
           <PhaseTaskRows
+            transfer={transfer}
             availableWidth={viewportWidth}
             active={active}
             projectId={projectId}
@@ -556,6 +560,27 @@ export function PlanningPhaseActions({
         <h2 ref={heading} tabIndex={-1} className="text-sm font-medium">
           工程一覧
         </h2>
+        {!!transfer.uncertain && (
+          <div className="flex flex-wrap items-center gap-2">
+            <MutationFeedback
+              state={transfer.busy ? "pending" : "unknown"}
+              label={
+                transfer.busy
+                  ? "所属を確認中…"
+                  : transfer.uncertain + "件の所属変更の結果が不明です。"
+              }
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={transfer.busy}
+              onClick={() => void transfer.check()}
+            >
+              所属の変更結果を確認
+            </Button>
+          </div>
+        )}
         {phases.isPending ? (
           <span role="status" className="text-sm text-muted-foreground">
             工程を取得中…
@@ -749,7 +774,10 @@ export function PlanningPhaseActions({
                   viewport={{
                     ...grid.viewport,
                     ref: measureRef,
-                    style: { scrollPaddingInlineStart: fixedWidth },
+                    style: {
+                      scrollPaddingInlineStart: fixedWidth,
+                      scrollPaddingBlockStart: 44,
+                    },
                     role: "region",
                     tabIndex: 0,
                     "aria-label": "工程表をスクロール",

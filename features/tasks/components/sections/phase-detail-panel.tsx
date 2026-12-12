@@ -50,7 +50,6 @@ import type {
 } from "@/lib/api/generated/model";
 import {
   archivePhaseWithTransferProjectsProjectIdPhasesPhaseIdArchiveWithTransferPost,
-  transferPhaseTasksProjectsProjectIdPhasesTransferTasksPost,
   usePreviewPhaseArchiveProjectsProjectIdPhasesPhaseIdArchivePreviewGet,
 } from "@/lib/api/generated/phase-transfers/phase-transfers";
 import {
@@ -65,6 +64,7 @@ import { phaseColors } from "../../lib/phase-colors";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { TaskStatusBadge } from "../shared/task-badges";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
+import type { PhaseTaskTransfer } from "../../hooks/use-phase-task-transfer";
 import { usePhaseResultCheck } from "../../hooks/use-phase-result-check";
 import type { PhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
 import type {
@@ -114,6 +114,7 @@ function destinations(phases: PhaseRead[], from: PhaseAssignment) {
 }
 
 export function PhaseTaskRows({
+  transfer,
   availableWidth,
   active,
   projectId,
@@ -121,6 +122,7 @@ export function PhaseTaskRows({
   phases,
   canUpdate,
 }: {
+  transfer: PhaseTaskTransfer;
   availableWidth: number;
   active: boolean;
   projectId: number;
@@ -128,7 +130,6 @@ export function PhaseTaskRows({
   phases: PhaseRead[];
   canUpdate: boolean;
 }) {
-  const client = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(pageSizes[0]);
   const [destinationKey, setDestinationKey] = useState("");
@@ -218,21 +219,18 @@ export function PhaseTaskRows({
     .map(({ id, version }) => ({ id, version }));
   const count = canUpdate ? selectedTasks.length : 0;
   const move = useMutation({
-    mutationFn: (destination: PhaseAssignment) =>
-      transferPhaseTasksProjectsProjectIdPhasesTransferTasksPost(projectId, {
-        tasks: selectedTasks,
-        destination,
-      }),
-    onSuccess: async ({ moved_count }) => {
+    mutationFn: transfer.send,
+    retry: false,
+    onSuccess: (result) => {
       checks.clear();
       setDestinationKey("");
+      if (!result) return;
       setPage(1);
-      await invalidateTaskProjectSurfaces(client, projectId, {
-        includeBoard: true,
-      });
-      toast.success(`${moved_count}件の所属を変更しました。`);
+      toast.success(result.moved_count + "件の所属を変更しました。");
     },
   });
+  const locked = move.isPending || transfer.busy || !!transfer.uncertain;
+  const conflict = move.isError && mutationFailure(move.error) === "conflict";
   function clearSelection() {
     checks.clear();
     setDestinationKey("");
@@ -250,20 +248,22 @@ export function PhaseTaskRows({
         selected={count > 0}
         search={
           <>
-            <h4 className="min-w-0 truncate font-medium">
+            <h4 className="shrink-0 font-medium">
               所属タスク{list.data ? " " + list.data.total + "件" : ""}
             </h4>
-            <TableCopyButton
-              count={rows.length}
-              compactLabel="コピー"
-              label="表示中の所属タスクをコピー"
-              getRows={() => [
-                layout.visible.map((id) => phaseTaskColumns[id].label),
-                ...rows.map(({ id }) =>
-                  layout.visible.map((key) => taskValues.get(id)?.[key]),
-                ),
-              ]}
-            />
+            <div className="@container min-w-0 flex-1">
+              <TableCopyButton
+                count={rows.length}
+                compactLabel="コピー"
+                label="表示中の所属タスクをコピー"
+                getRows={() => [
+                  layout.visible.map((id) => phaseTaskColumns[id].label),
+                  ...rows.map(({ id }) =>
+                    layout.visible.map((key) => taskValues.get(id)?.[key]),
+                  ),
+                ]}
+              />
+            </div>
           </>
         }
         selection={
@@ -274,6 +274,7 @@ export function PhaseTaskRows({
               label="選択したタスクの所属変更"
             >
               <Popover
+                key={selectionScope}
                 onOpenChange={(open) => {
                   if (!open) setDestinationKey("");
                 }}
@@ -283,7 +284,7 @@ export function PhaseTaskRows({
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={move.isPending}
+                    disabled={locked}
                   >
                     {move.isPending ? "変更中…" : "所属を変更"}
                   </Button>
@@ -297,8 +298,11 @@ export function PhaseTaskRows({
                     className="flex min-w-0 flex-col gap-3"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      if (count > 0 && target && !move.isPending)
-                        move.mutate(target.assignment);
+                      if (count > 0 && target && !locked && !conflict)
+                        move.mutate({
+                          tasks: selectedTasks,
+                          destination: target.assignment,
+                        });
                     }}
                   >
                     <label className="flex min-w-0 flex-col gap-1">
@@ -307,7 +311,7 @@ export function PhaseTaskRows({
                         className="h-8 w-full min-w-0 rounded-md border bg-background px-2"
                         required
                         value={destinationKey}
-                        disabled={move.isPending}
+                        disabled={locked || conflict}
                         onChange={(event) =>
                           setDestinationKey(event.target.value)
                         }
@@ -323,11 +327,31 @@ export function PhaseTaskRows({
                     <Button
                       size="sm"
                       type="submit"
-                      disabled={!target || move.isPending}
+                      disabled={!target || locked || conflict}
                     >
-                      {move.isPending ? "変更中…" : count + "件の所属を変更"}
+                      {locked ? "変更中…" : count + "件の所属を変更"}
                     </Button>
-                    <FormApiError error={move.error} />
+                    {conflict ? (
+                      <>
+                        <MutationFeedback
+                          state="conflict"
+                          label="所属または版が変更されました。"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            clearSelection();
+                            void list.refetch();
+                          }}
+                        >
+                          最新の一覧から選び直す
+                        </Button>
+                      </>
+                    ) : (
+                      <FormApiError error={move.error} />
+                    )}
                   </form>
                 </PopoverContent>
               </Popover>
@@ -337,7 +361,7 @@ export function PhaseTaskRows({
                 size="icon-xs"
                 aria-label="選択を解除"
                 title="選択を解除"
-                disabled={move.isPending}
+                disabled={locked}
                 onClick={() => {
                   const reload = move.isError;
                   clearSelection();
@@ -361,6 +385,7 @@ export function PhaseTaskRows({
               aria-label="所属タスクの表示件数"
               className="h-7 rounded-md border bg-background px-1"
               value={pageSize}
+              disabled={locked}
               onChange={(event) => {
                 clearSelection();
                 setPageSize(Number(event.target.value));
@@ -437,7 +462,7 @@ export function PhaseTaskRows({
                           type="checkbox"
                           className="size-4 shrink-0 accent-primary"
                           aria-label="表示中の所属タスクをすべて選択"
-                          disabled={!rows.length || move.isPending}
+                          disabled={!rows.length || locked}
                           checked={checks.hasAll}
                           ref={(node) => {
                             if (node)
@@ -490,7 +515,7 @@ export function PhaseTaskRows({
                         className="mt-0.5 size-4 shrink-0 accent-primary"
                         aria-label={`${task.title}を選択`}
                         checked={checks.checked.has(task.id)}
-                        disabled={move.isPending}
+                        disabled={locked || conflict}
                         onChange={(event) => {
                           checks.toggle(
                             task.id,
@@ -534,9 +559,7 @@ export function PhaseTaskRows({
                           task={task}
                           phases={phases}
                           editable={
-                            canUpdate &&
-                            !move.isPending &&
-                            !selectedTasks.length
+                            canUpdate && !locked && !selectedTasks.length
                           }
                         />
                       ) : id === "status" ? (
@@ -559,7 +582,7 @@ export function PhaseTaskRows({
           currentCount={list.data.items.length}
           isFetching={list.isFetching}
           onPageChange={(next) => {
-            if (move.isPending) return;
+            if (locked) return;
             clearSelection();
             setPage(next);
           }}
