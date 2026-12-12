@@ -22,14 +22,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
+import { verificationSortFields } from "../lib/verification-sort";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -51,6 +46,14 @@ const states: Record<VerificationCandidate["state"], string> = {
   blocked: "保留",
   not_applicable: "直近実行は対象外",
 };
+
+function comparisonLabel(item: VerificationCandidate) {
+  return item.comparison === "same"
+    ? "同じ内容"
+    : item.comparison === "changed"
+      ? "内容に変更あり"
+      : "未照合";
+}
 
 export function VerificationEvidence({
   projectId,
@@ -145,14 +148,14 @@ export function VerificationEvidence({
   if (rowId) returnParams.set("row", rowId);
   const returnTo = `${pathname}?${returnParams}`;
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>3. 現在のケースと直近実行</CardTitle>
         <CardDescription>
-          保存した確認項目の参照情報です。実行時の要件版は未記録のため、採用時には固定要件との対応を今確認する必要があります。
+          保存した確認項目の参照情報です。各ケースの結果は要件全体の合否を示しません。実行時の要件版は未記録のため、採用時には固定要件との対応を今確認する必要があります。
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-col gap-4">
         {!rowId ? (
           <p className="text-sm text-muted-foreground">
             確認項目を保存し、「実行候補を見る」から選んでください。
@@ -181,22 +184,33 @@ export function VerificationEvidence({
               </Alert>
             ) : null}
             {items.length ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>確認対象</TableHead>
-                    <TableHead>項目・組み合わせ</TableHead>
-                    <TableHead>直近実行</TableHead>
-                    <TableHead>現在のテスト内容との比較</TableHead>
-                    <TableHead>元の記録</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item) => (
-                    <TableRow
-                      key={`${item.item_id}:${item.pattern_id ?? "single"}`}
-                    >
-                      <TableCell>
+              <EntityListTable
+                projectId={projectId}
+                preference="verification:candidates:columns"
+                label="現在のケースと直近実行"
+                rows={items.map((item) => ({
+                  ...item,
+                  id: item.item_id + ":" + (item.pattern_id ?? "single"),
+                }))}
+                identifier="scope"
+                title="item"
+                sortParam="candidateSort"
+                {...listColumns<
+                  VerificationCandidate & { id: string },
+                  (typeof verificationSortFields.candidateSort)[number]
+                >("page", {
+                  scope: {
+                    label: "確認対象",
+                    width: 100,
+                    required: true,
+                    text: (item) =>
+                      item.state === "inactive"
+                        ? "無効"
+                        : scopeSelected(item)
+                          ? "対象"
+                          : "未選択",
+                    render: (item) => (
+                      <>
                         {item.pattern_id && canPrepare ? (
                           <Field orientation="horizontal">
                             <Checkbox
@@ -237,39 +251,63 @@ export function VerificationEvidence({
                                 : "未選択"}
                           </Badge>
                         )}
-                      </TableCell>
-                      <TableCell className="max-w-64 whitespace-normal break-words">
+                      </>
+                    ),
+                  },
+                  item: {
+                    label: "項目・組み合わせ",
+                    width: 222,
+                    required: true,
+                    text: (item) =>
+                      (item.item_title || "内容未入力") +
+                      " " +
+                      (item.pattern_name ?? "単独の項目"),
+                    render: (item) => (
+                      <div className="whitespace-normal wrap-anywhere">
                         {item.item_title || "内容未入力"}
                         <p className="text-xs text-muted-foreground">
                           {item.pattern_name ?? "単独の項目"}
                         </p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{states[item.state]}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {item.comparison === "same"
-                          ? "同じ内容"
-                          : item.comparison === "changed"
-                            ? "内容に変更あり"
-                            : "未照合"}
-                        <p className="text-xs text-muted-foreground">
-                          ケースの結果です。要件全体の合格とは別です
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="link" size="sm" asChild>
-                          <Link
-                            href={`/projects/joined/${projectId}/test-designs/${item.design_id}?${new URLSearchParams({ tab: "cases", ...(item.case_id ? { case: item.case_id } : {}), verificationReturn: returnTo })}`}
-                          >
-                            テストを開く
-                          </Link>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </div>
+                    ),
+                  },
+                  state: {
+                    label: "直近実行",
+                    width: 166,
+                    text: (item) => states[item.state],
+                    render: (item) => (
+                      <Badge
+                        variant="secondary"
+                        className="whitespace-normal wrap-anywhere"
+                      >
+                        {states[item.state]}
+                      </Badge>
+                    ),
+                  },
+                  comparison: {
+                    label: "現在のテスト内容との比較",
+                    width: 214,
+                    text: comparisonLabel,
+                    render: (item) => (
+                      <span className="whitespace-normal">
+                        {comparisonLabel(item)}
+                      </span>
+                    ),
+                  },
+                })}
+                actionLabel="元の記録"
+                rowActions={(item) => (
+                  <Button variant="link" size="sm" asChild>
+                    <Link
+                      href={`/projects/joined/${projectId}/test-designs/${item.design_id}?${new URLSearchParams({ tab: "cases", ...(item.case_id ? { case: item.case_id } : {}), verificationReturn: returnTo })}`}
+                    >
+                      テストを開く
+                    </Link>
+                  </Button>
+                )}
+                actionWidth={146}
+                emptyMessage="表示する実行候補がありません"
+              />
             ) : (
               <p className="text-sm text-muted-foreground">
                 表示する実行候補がありません。確認方法とテストの関連を確認してください。
