@@ -95,6 +95,14 @@ export function RequirementDocumentsTable({
         identifier="code"
         title="title"
         rows={documents}
+        localOrder={{
+          scope: "page",
+          fields: [
+            { key: "code", read: (row) => row.document_code },
+            { key: "title", read: (row) => row.title },
+            { key: "updated", read: (row) => Date.parse(row.updated_at) },
+          ],
+        }}
         getHref={href}
         clipboardValue={(document, column) => {
           switch (column) {

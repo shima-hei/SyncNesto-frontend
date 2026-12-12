@@ -12,6 +12,13 @@ import Link from "next/link";
 import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  orderList,
+  parseListOrder,
+  type ListOrder,
+} from "@/lib/tables/list-order";
+import { ListOrderControl } from "./list-order-control";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { planGridPaste } from "@/lib/tables/grid-paste";
 import { cn } from "@/lib/utils";
@@ -53,7 +60,9 @@ export function EntityListTable<
   columns,
   identifier,
   title,
-  rows,
+  rows: originalRows,
+  localOrder,
+  serverOrder,
   getHref,
   renderCell,
   getRowProps,
@@ -70,6 +79,11 @@ export function EntityListTable<
   identifier: Column;
   title: Column;
   rows: readonly Row[];
+  localOrder?: {
+    scope: "page" | "all";
+    fields: readonly { key: Column; read: (row: Row) => string | number }[];
+  };
+  serverOrder?: ListOrder;
   getHref: (row: Row) => string;
   renderCell: (
     row: Row,
@@ -91,6 +105,13 @@ export function EntityListTable<
     title,
   );
   const [standard, setStandard] = useGridDensity(projectId, preference);
+  const [sort, setSort] = useUrlFilterState("listSort", "");
+  const order = localOrder
+    ? parseListOrder(sort, localOrder.fields)
+    : serverOrder;
+  const rows = localOrder
+    ? orderList(originalRows, localOrder.fields, order)
+    : originalRows;
   const drag = useGridColumnDrag(grid.moveColumn);
   const contentRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(0);
@@ -163,6 +184,26 @@ export function EntityListTable<
   return (
     <div className="grid min-w-0 gap-2">
       <GridToolbar label={label + "の表示設定"}>
+        {localOrder?.scope === "all" && (
+          <span
+            className="text-sm tabular-nums text-muted-foreground"
+            role="status"
+          >
+            {rows.length}件
+          </span>
+        )}
+        {localOrder && (
+          <ListOrderControl
+            allowDefault
+            pageOnly={localOrder.scope === "page"}
+            fields={localOrder.fields.map(({ key }) => ({
+              key,
+              label: columns[key].label,
+            }))}
+            onChange={setSort}
+            order={order}
+          />
+        )}
         <OrderedGridColumnSettings
           {...grid}
           widthLimited={offsets.size !== fixed.length}
@@ -270,6 +311,13 @@ export function EntityListTable<
                     <TableHead
                       key={column.id}
                       scope="col"
+                      aria-sort={
+                        order?.key === column.id
+                          ? order.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
                       data-grid-column-header={column.id}
                       style={cellPosition(column.id)}
                       className={cn(
@@ -285,6 +333,11 @@ export function EntityListTable<
                           : {})}
                       >
                         {column.label}
+                        {order?.key === column.id && (
+                          <span aria-hidden="true">
+                            {order.direction === "asc" ? " ↑" : " ↓"}
+                          </span>
+                        )}
                       </span>
                       <GridColumnResizeHandle
                         label={column.label}

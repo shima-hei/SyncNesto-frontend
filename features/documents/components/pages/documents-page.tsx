@@ -71,6 +71,14 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
       <SearchFilterBar
         searchValue={search}
         searchLabel="ドキュメントを検索"
+        applied={{
+          query: q,
+          clearQuery: () => {
+            setPage(1);
+            setSearch("");
+            setQ("");
+          },
+        }}
         searchPlaceholder="タイトル・本文で検索"
         searchMaxLength={200}
         onSearchValueChange={setSearch}
@@ -98,6 +106,15 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
               identifier="id"
               title="title"
               rows={items}
+              localOrder={{
+                scope: "page",
+                fields: [
+                  { key: "id", read: (row) => row.id },
+                  { key: "title", read: (row) => row.title },
+                  { key: "version", read: (row) => row.version },
+                  { key: "updated", read: (row) => Date.parse(row.updated_at) },
+                ],
+              }}
               getHref={(document) => documentsHref(projectId, document.id)}
               clipboardValue={(document, column) => {
                 switch (column) {

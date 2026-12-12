@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
+import type { ListOrder } from "@/lib/tables/list-order";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import {
   EditIcon,
@@ -89,6 +90,7 @@ type RequirementsTableProps = {
   projectId: number;
   documentId: number;
   requirements: RequirementRead[];
+  order?: ListOrder;
   coverageByRequirement?: Record<number, number>;
   coverageState?: "loading" | "error" | "ready";
   isLoading: boolean;
@@ -110,6 +112,7 @@ export function RequirementsTable({
   projectId,
   documentId,
   requirements,
+  order,
   coverageByRequirement = {},
   coverageState = "ready",
   isLoading,
@@ -163,6 +166,7 @@ export function RequirementsTable({
       identifier="code"
       title="title"
       rows={requirements}
+      serverOrder={order}
       getHref={hrefFor}
       onPaste={canUpdate ? paste.prepare : undefined}
       clipboardValue={(row, column) => {

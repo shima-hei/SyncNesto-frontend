@@ -9,6 +9,7 @@ import {
   EmptyContent,
 } from "@/components/ui/empty";
 
+import { parseListOrder } from "@/lib/tables/list-order";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 
@@ -26,6 +27,7 @@ import {
   ALL_REQUIREMENT_STATUSES,
   ALL_REQUIREMENT_TYPES,
   REQUIREMENT_SORT_OPTIONS,
+  REQUIREMENT_SORT_FIELDS,
   UNCLASSIFIED_SECTION_ID,
 } from "../../constants/requirement-view-options";
 import { useRequirementSections } from "../../hooks/use-requirement-sections";
@@ -91,9 +93,13 @@ export function RequirementsListSection({
     "ownerId",
     null,
   );
-  const [sort, setSort] = useUrlFilterState<
+  const [sortParam, setSort] = useUrlFilterState<
     (typeof REQUIREMENT_SORT_OPTIONS)[number]["value"]
   >("sort", "updated_desc");
+  const sort =
+    REQUIREMENT_SORT_OPTIONS.find(({ value }) => value === sortParam)?.value ??
+    "updated_desc";
+  const order = parseListOrder(sort, REQUIREMENT_SORT_FIELDS);
   const {
     requirements,
     total,
@@ -196,7 +202,13 @@ export function RequirementsListSection({
         requirementType={requirementType}
         priority={priority}
         ownerId={ownerId}
-        sort={sort}
+        order={order}
+        appliedQuery={q}
+        onClearQuery={() => {
+          setPage(1);
+          setSearchInput("");
+          setQ("");
+        }}
         onSearchInputChange={setSearchInput}
         onSearch={handleSearch}
         onStatusChange={handleStatusChange}
@@ -242,6 +254,7 @@ export function RequirementsListSection({
           projectId={projectId}
           documentId={documentId}
           requirements={requirements}
+          order={isPlaceholderData ? undefined : order}
           coverageByRequirement={coverageByRequirement}
           coverageState={
             coverage.isPending

@@ -180,6 +180,13 @@ export function DesignsPage({
         <SearchFilterBar
           searchValue={searchInput}
           searchLabel="テスト設計書を検索"
+          applied={{
+            query: search,
+            clearQuery: () => {
+              setSearchInput("");
+              setSearch("");
+            },
+          }}
           searchPlaceholder="設計書名、説明"
           searchMaxLength={200}
           variant="compact"
@@ -307,6 +314,15 @@ export function DesignsPage({
           identifier="id"
           title="title"
           rows={visibleDesigns ?? []}
+          localOrder={{
+            scope: "all",
+            fields: [
+              { key: "id", read: (row) => row.id },
+              { key: "title", read: (row) => row.name },
+              { key: "version", read: (row) => row.version },
+              { key: "updated", read: (row) => Date.parse(row.updated_at) },
+            ],
+          }}
           getHref={designHref}
           clipboardValue={(design, column) => {
             switch (column) {

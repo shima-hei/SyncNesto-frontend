@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, useRef, type ReactNode, type Ref } from "react";
+import { AppliedFilters, type AppliedFilter } from "./applied-filters";
 import { SearchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,11 @@ type SearchFilterBarProps = {
   searchPlaceholder: string;
   searchMaxLength?: number;
   searchInputRef?: Ref<HTMLInputElement>;
+  applied?: {
+    query: string;
+    clearQuery: () => void;
+    filters?: AppliedFilter[];
+  };
   children?: ReactNode;
   variant?: "default" | "compact";
   onSearchValueChange: (value: string) => void;
@@ -26,12 +32,14 @@ export function SearchFilterBar({
   searchPlaceholder,
   searchMaxLength,
   searchInputRef,
+  applied,
   children,
   variant = "default",
   onSearchValueChange,
   onSearch,
 }: SearchFilterBarProps) {
   const searchInputId = useId();
+  const form = useRef<HTMLFormElement>(null);
   const handleSubmit = (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
@@ -48,6 +56,7 @@ export function SearchFilterBar({
       )}
     >
       <form
+        ref={form}
         className={cn(
           "grid w-full min-w-0 gap-2",
           variant === "default" &&
@@ -96,6 +105,28 @@ export function SearchFilterBar({
           {children}
         </div>
       ) : null}
+      {applied && (
+        <AppliedFilters
+          filters={[
+            ...(applied.query
+              ? [
+                  {
+                    key: "q",
+                    label: "検索 · " + applied.query,
+                    onRemove: applied.clearQuery,
+                  },
+                ]
+              : []),
+            ...(applied.filters ?? []),
+          ]}
+          hasUnappliedSearch={searchValue.trim() !== applied.query}
+          onReset={() => {
+            applied.clearQuery();
+            for (const filter of applied.filters ?? []) filter.onRemove();
+          }}
+          returnFocus={() => form.current?.querySelector("input")?.focus()}
+        />
+      )}
     </div>
   );
 }

@@ -28,7 +28,10 @@ import {
 } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 
-import { REQUIREMENT_DOCUMENT_STATUS_OPTIONS } from "../../constants/requirement-options";
+import {
+  REQUIREMENT_DOCUMENT_STATUS_OPTIONS,
+  getRequirementDocumentStatusLabel,
+} from "../../constants/requirement-options";
 import { useRequirementDocuments } from "../../hooks/use-requirement-documents";
 import { RequirementDocumentsTable } from "../tables/requirement-documents-table";
 import { useRequirementEntry } from "../../hooks/use-requirement-entry";
@@ -128,6 +131,26 @@ export function RequirementDocumentsPage({
           <SearchFilterBar
             searchValue={searchInput}
             searchLabel="要件定義書を検索"
+            applied={{
+              query: q,
+              clearQuery: () => {
+                setPage(1);
+                setQ("");
+                setSearchInput("");
+              },
+              filters:
+                status === ALL_STATUSES
+                  ? []
+                  : [
+                      {
+                        key: "status",
+                        label:
+                          "ステータス · " +
+                          getRequirementDocumentStatusLabel(status),
+                        onRemove: () => handleStatusChange(ALL_STATUSES),
+                      },
+                    ],
+            }}
             searchPlaceholder="タイトル、コード、目的で検索"
             searchMaxLength={200}
             onSearchValueChange={setSearchInput}

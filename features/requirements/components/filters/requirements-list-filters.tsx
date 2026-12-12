@@ -1,10 +1,10 @@
 "use client";
 
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
-import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
+import { ListOrderControl } from "@/components/shared/grids/list-order-control";
+import type { ListOrder } from "@/lib/tables/list-order";
 import { GridFilterPopover } from "@/components/shared/grids/grid-filter-popover";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -24,7 +24,7 @@ import {
   ALL_REQUIREMENT_PRIORITIES,
   ALL_REQUIREMENT_STATUSES,
   ALL_REQUIREMENT_TYPES,
-  REQUIREMENT_SORT_OPTIONS,
+  REQUIREMENT_SORT_FIELDS,
 } from "../../constants/requirement-view-options";
 import { RequirementOwnerFilter } from "./requirement-owner-filter";
 
@@ -35,7 +35,9 @@ type RequirementsListFiltersProps = {
   requirementType: string;
   priority: string;
   ownerId: number | null;
-  sort: string;
+  order?: ListOrder;
+  appliedQuery: string;
+  onClearQuery: () => void;
   onSearchInputChange: (value: string) => void;
   onSearch: () => void;
   onStatusChange: (value: string) => void;
@@ -52,7 +54,9 @@ export function RequirementsListFilters({
   requirementType,
   priority,
   ownerId,
-  sort,
+  order,
+  appliedQuery,
+  onClearQuery,
   onSearchInputChange,
   onSearch,
   onStatusChange,
@@ -96,6 +100,31 @@ export function RequirementsListFilters({
     <SearchFilterBar
       searchValue={searchInput}
       searchLabel="要件を検索"
+      searchMaxLength={200}
+      applied={{
+        query: appliedQuery,
+        clearQuery: onClearQuery,
+        filters: [
+          ...active.map((condition) => ({
+            key: condition.label,
+            label:
+              condition.label +
+              " · " +
+              (condition.options.find(({ value }) => value === condition.value)
+                ?.label ?? condition.value),
+            onRemove: () => condition.onValueChange(condition.allValue),
+          })),
+          ...(ownerId !== null
+            ? [
+                {
+                  key: "owner",
+                  label: "担当者 · ID " + ownerId,
+                  onRemove: () => onOwnerChange(null),
+                },
+              ]
+            : []),
+        ],
+      }}
       searchPlaceholder="要件コード、タイトル、説明"
       variant="compact"
       onSearchValueChange={onSearchInputChange}
@@ -133,38 +162,11 @@ export function RequirementsListFilters({
             },
           ]}
         />
-        <RequirementFilterSelect
-          label="並び順"
-          value={sort}
-          placeholder="並び順を選択"
-          options={REQUIREMENT_SORT_OPTIONS}
-          onValueChange={onSortChange}
-          compact
+        <ListOrderControl
+          fields={REQUIREMENT_SORT_FIELDS}
+          order={order}
+          onChange={onSortChange}
         />
-        {active.map((condition) => (
-          <GridFilterChip
-            key={condition.label}
-            label={`${condition.label} · ${condition.options.find(({ value }) => value === condition.value)?.label ?? condition.value}`}
-            onClear={() => condition.onValueChange(condition.allValue)}
-          />
-        ))}
-        {ownerId !== null && (
-          <GridFilterChip label="担当者" onClear={() => onOwnerChange(null)} />
-        )}
-        {count > 1 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              for (const condition of active)
-                condition.onValueChange(condition.allValue);
-              if (ownerId !== null) onOwnerChange(null);
-            }}
-          >
-            フィルタをすべて解除
-          </Button>
-        )}
       </GridToolbar>
     </SearchFilterBar>
   );
@@ -178,7 +180,6 @@ type RequirementFilterSelectProps = {
   allValue?: string;
   allLabel?: string;
   onValueChange: (value: string) => void;
-  compact?: boolean;
 };
 
 function RequirementFilterSelect({
@@ -189,17 +190,12 @@ function RequirementFilterSelect({
   allValue,
   allLabel,
   onValueChange,
-  compact = false,
 }: RequirementFilterSelectProps) {
   return (
-    <Field className={compact ? "w-auto" : undefined}>
-      {!compact && <FieldLabel>{label}</FieldLabel>}
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger
-          className="w-full"
-          size={compact ? "sm" : "default"}
-          aria-label={label}
-        >
+        <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

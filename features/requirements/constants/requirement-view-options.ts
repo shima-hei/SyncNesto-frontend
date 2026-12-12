@@ -11,3 +11,9 @@ export const REQUIREMENT_SORT_OPTIONS = [
   { value: "title_asc", label: "タイトル 昇順" },
   { value: "title_desc", label: "タイトル 降順" },
 ] as const;
+
+export const REQUIREMENT_SORT_FIELDS = [
+  { key: "updated", label: "更新日時" },
+  { key: "code", label: "要件コード" },
+  { key: "title", label: "タイトル" },
+] as const;
