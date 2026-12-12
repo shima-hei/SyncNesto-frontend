@@ -610,6 +610,7 @@ function Editor({ initial }: { initial: Design }) {
               focusRowId={selectedItem}
               focusColumnKey={focusColumnKey}
               sheet="items"
+              viewScope={{ projectId: design.project_id, designId: design.id }}
               appendRow
               onSelection={(rowId, columnKey) => {
                 const item = design.items.find((value) => value.id === rowId);

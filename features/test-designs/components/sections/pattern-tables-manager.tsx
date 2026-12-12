@@ -286,6 +286,7 @@ export function PatternTablesManager({
                 <TabsContent value="combinations" className="mt-0">
                   <PatternMatrix
                     key={`${table.id}:${commentFocus?.request ?? 0}`}
+                    tableId={table.id}
                     design={scoped}
                     change={(mutate) =>
                       change((d) => editPatternTable(d, table.id, mutate))

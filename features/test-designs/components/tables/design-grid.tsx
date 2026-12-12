@@ -14,6 +14,13 @@ import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { frozenColumnCount, projectSelection } from "../../lib/grid-view";
 import {
   BoldIcon,
   HelpCircleIcon,
@@ -86,7 +93,9 @@ function defaultColumnWidth(sheet: string, key: string) {
         : 120
     : 180;
 }
+type ViewScope = { projectId: number; designId: number; tableId?: string };
 type Props = {
+  viewScope?: ViewScope;
   viewOnly?: boolean;
   columnAddLabel?: string;
   focusRowId?: string;
@@ -119,10 +128,51 @@ type Props = {
   onRedo: () => void;
 };
 
-export function DesignGrid({
+export function DesignGrid(props: Props) {
+  if (!props.viewScope || props.viewOnly) return <GridBody {...props} />;
+  return <PersonalGrid {...props} viewScope={props.viewScope} />;
+}
+
+function PersonalGrid(props: Props & { viewScope: ViewScope }) {
+  const { projectId, designId, tableId } = props.viewScope;
+  const { columns, sheet, layout, focusColumnKey } = props;
+  const matrix = sheet === "matrix";
+  const definitions = Object.fromEntries(
+    columns.map(({ key, label }, i) => [
+      key,
+      {
+        label,
+        width:
+          layout.widths?.[`${sheet}:${key}`] ?? defaultColumnWidth(sheet, key),
+        required: i === 0 || (matrix && i === 1) || key === focusColumnKey,
+      },
+    ]),
+  );
+  const view = useOrderedGridColumns<string>(
+    projectId,
+    `test-design:${designId}:${sheet}:${tableId ?? ""}:columns`,
+    definitions,
+    columns[0].key,
+    columns[1]?.key ?? null,
+    { titleFixedByDefault: matrix, keepTitleSecond: matrix },
+  );
+  const byKey = new Map(columns.map((column) => [column.key, column]));
+  return (
+    <GridColumnContextMenu {...view}>
+      <GridBody
+        {...props}
+        columns={view.visible.map((id) => byKey.get(id)!)}
+        view={view}
+      />
+    </GridColumnContextMenu>
+  );
+}
+
+function GridBody({
   viewOnly = false,
   sheet,
-  columns,
+  columns: currentColumns,
+  view,
   rows: dataRows,
   layout,
   readOnly,
@@ -150,7 +200,18 @@ export function DesignGrid({
   focusRowId,
   focusColumnKey,
   columnAddLabel = "列を追加",
-}: Props) {
+}: Props & { view?: ReturnType<typeof useOrderedGridColumns<string>> }) {
+  const drag = useGridColumnDrag<string>((id, target) =>
+    view?.moveColumn(id, target),
+  );
+  const [editing, setEditing] = useState<{
+    point: Point;
+    value: string;
+    select?: boolean;
+  } | null>(null);
+  const [previous, setPrevious] = useState(currentColumns);
+  // 別タブでの表示変更が IME 入力や編集の確定先を変えないよう、編集中は列を維持。
+  const columns = editing ? previous : currentColumns;
   const [pasted, setPasted] = useState<DraftPasteCell[]>();
   const [clearBlanks, setClearBlanks] = useState(false);
   const dataLength = dataRows.length;
@@ -190,11 +251,24 @@ export function DesignGrid({
   const anchor = clampPoint(anchorState);
   const active = clampPoint(activeState);
   const focusedOnMount = useRef(false);
-  const [editing, setEditing] = useState<{
-    point: Point;
-    value: string;
-    select?: boolean;
-  } | null>(null);
+  if (!editing && currentColumns !== previous) {
+    setPrevious(currentColumns);
+    if (
+      view &&
+      (previous.length !== columns.length ||
+        previous.some((column, i) => column.key !== columns[i].key))
+    ) {
+      const point = projectSelection(
+        previous.map((c) => c.key),
+        columns.map((c) => c.key),
+        activeState,
+      );
+      setAnchor(point);
+      setActive(point);
+      setSelectionKind("cell");
+      setHasSelection(false);
+    }
+  }
   const editingRef = useRef(editing);
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -213,7 +287,20 @@ export function DesignGrid({
   }, [editing]);
   const [scrollTop, setScrollTop] = useState(0);
   const [horizontal, setHorizontal] = useState({ left: 0, width: 1600 });
-  const frozenColumns = horizontal.width < 600 ? 1 : 2;
+  const requested = view
+    ? view.titleFixed && columns[1]?.key === view.columns[1]?.id
+      ? 2
+      : 1
+    : sheet === "matrix" && horizontal.width >= 600
+      ? 2
+      : 1;
+  const frozenColumns = view
+    ? frozenColumnCount(
+        horizontal.width,
+        columns.slice(0, requested).map((c) => view.widths[c.key]),
+        requested,
+      )
+    : requested;
   useEffect(() => {
     const node = container.current;
     if (!node) return;
@@ -233,6 +320,7 @@ export function DesignGrid({
   const minCol = Math.min(anchor.col, active.col),
     maxCol = Math.min(columns.length - 1, Math.max(anchor.col, active.col));
   const styleKey = (r: string, key: string) => `${sheet}:${r}:${key}`;
+  const personalWidths = view?.widths;
   const autoHeights = useMemo(
     () =>
       new Map(
@@ -243,14 +331,15 @@ export function DesignGrid({
             ...Object.entries(row.values).map(([key, value]) =>
               textHeight(
                 value,
-                layout.widths?.[`${sheet}:${key}`] ??
+                personalWidths?.[key] ??
+                  layout.widths?.[`${sheet}:${key}`] ??
                   defaultColumnWidth(sheet, key),
               ),
             ),
           ),
         ]),
       ),
-    [rows, layout.widths, sheet],
+    [rows, layout.widths, sheet, personalWidths],
   );
   const height = (row: GridRow) =>
     Math.max(
@@ -260,7 +349,8 @@ export function DesignGrid({
       editing && rows[editing.point.row]?.id === row.id
         ? textHeight(
             editing.value,
-            layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
+            personalWidths?.[columns[editing.point.col].key] ??
+              layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
               defaultColumnWidth(sheet, columns[editing.point.col].key),
           )
         : 36,
@@ -284,18 +374,20 @@ export function DesignGrid({
         .reduce(
           (total, column) =>
             total +
-            (layout.widths?.[`${sheet}:${column.key}`] ??
+            (personalWidths?.[column.key] ??
+              layout.widths?.[`${sheet}:${column.key}`] ??
               defaultColumnWidth(sheet, column.key)),
           48,
         );
       const frozenWidth =
-        sheet === "matrix" && initialPoint.col >= frozenColumns
+        initialPoint.col >= frozenColumns
           ? columns
               .slice(0, frozenColumns)
               .reduce(
                 (total, column) =>
                   total +
-                  (layout.widths?.[`${sheet}:${column.key}`] ??
+                  (personalWidths?.[column.key] ??
+                    layout.widths?.[`${sheet}:${column.key}`] ??
                     defaultColumnWidth(sheet, column.key)),
                 48,
               )
@@ -311,6 +403,7 @@ export function DesignGrid({
     focusColumnKey,
     initialPoint,
     layout.widths,
+    personalWidths,
     offsets,
     sheet,
     frozenColumns,
@@ -325,7 +418,9 @@ export function DesignGrid({
   const width = (key: string) =>
     !dragSize?.row && dragSize?.key === key
       ? dragSize.value
-      : (layout.widths?.[`${sheet}:${key}`] ?? defaultColumnWidth(sheet, key));
+      : (personalWidths?.[key] ??
+        layout.widths?.[`${sheet}:${key}`] ??
+        defaultColumnWidth(sheet, key));
   const totalWidth = columns.reduce((n, c) => n + width(c.key), 48);
   let columnLeft = 48;
   const visibleColumns: { column: GridColumn; c: number; left: number }[] = [];
@@ -363,12 +458,12 @@ export function DesignGrid({
         .slice(0, next.col)
         .reduce((n, c) => n + width(c.key), 48);
       const frozenWidth =
-        sheet === "matrix" && next.col >= frozenColumns
+        next.col >= frozenColumns
           ? columns
               .slice(0, frozenColumns)
               .reduce((n, c) => n + width(c.key), 48)
           : 0;
-      if (sheet === "matrix" && next.col < frozenColumns) return;
+      if (next.col < frozenColumns) return;
       if (left < el.scrollLeft + frozenWidth)
         el.scrollLeft = Math.max(0, left - frozenWidth);
       else if (
@@ -938,25 +1033,39 @@ export function DesignGrid({
                 <span className="text-xs text-muted-foreground">サイズ</span>
                 {selectionKind === "column" && (
                   <label className="text-sm">
-                    列幅
+                    設計書の列幅
                     <input
-                      aria-label="列幅"
+                      aria-label="設計書の列幅"
                       type="number"
                       min={60}
                       max={1200}
                       className="w-16"
                       disabled={readOnly}
-                      value={width(columns[active.col]?.key ?? "")}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        if (n >= 60 && n <= 1200)
-                          onLayout({
-                            ...layout,
-                            widths: {
-                              ...layout.widths,
-                              [`${sheet}:${columns[active.col].key}`]: n,
-                            },
-                          });
+                      key={`${columns[active.col].key}:${layout.widths?.[`${sheet}:${columns[active.col].key}`]}`}
+                      defaultValue={
+                        layout.widths?.[
+                          `${sheet}:${columns[active.col].key}`
+                        ] ?? defaultColumnWidth(sheet, columns[active.col].key)
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") event.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
+                        const n = e.currentTarget.valueAsNumber;
+                        const key = columns[active.col].key;
+                        if (!Number.isFinite(n) || n < 60 || n > 1200) {
+                          e.currentTarget.value = e.currentTarget.defaultValue;
+                          return;
+                        }
+                        if (n === Number(e.currentTarget.defaultValue)) return;
+                        view?.clearWidth(key);
+                        onLayout({
+                          ...layout,
+                          widths: {
+                            ...layout.widths,
+                            [`${sheet}:${columns[active.col].key}`]: n,
+                          },
+                        });
                       }}
                     />
                   </label>
@@ -988,6 +1097,12 @@ export function DesignGrid({
                 )}
               </>
             )}
+          {view && (
+            <OrderedGridColumnSettings
+              {...view}
+              widthLimited={frozenColumns < requested}
+            />
+          )}
           <Popover>
             <PopoverTrigger asChild>
               <Button
@@ -1002,6 +1117,8 @@ export function DesignGrid({
             <PopoverContent align="end" className="w-80 text-xs">
               {" "}
               <p className="pt-1">
+                {view &&
+                  "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
                 {dataLength}行{" "}
                 {appendRow && "· 末尾の空行へ入力すると項目を作成"} · ドラッグ /
                 Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
@@ -1078,9 +1195,7 @@ export function DesignGrid({
               columns
                 .slice(0, active.col)
                 .reduce((n, c) => n + width(c.key), 48) +
-              (sheet === "matrix" && active.col < frozenColumns
-                ? horizontal.left
-                : 0),
+              (active.col < frozenColumns ? horizontal.left : 0),
             top: 36 + (offsets[active.row] ?? 0),
             width: width(columns[active.col]?.key ?? ""),
             height: rows[active.row] ? height(rows[active.row]) : 36,
@@ -1160,8 +1275,14 @@ export function DesignGrid({
           {visibleColumns.map(({ column, c, left }) => (
             <div
               role="columnheader"
+              data-grid-column-header={view ? column.key : undefined}
+              {...(view?.columns.find((option) => option.id === column.key)
+                ?.canMove
+                ? drag.target(column.key)
+                : {})}
               tabIndex={0}
               onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   event.stopPropagation();
@@ -1179,16 +1300,18 @@ export function DesignGrid({
                       zIndex: c < frozenColumns ? 2 : 0,
                       background: "var(--muted)",
                     } as const)
-                  : c === 0
+                  : c < frozenColumns
                     ? {
                         position: "sticky" as const,
-                        left: 48,
+                        left,
                         zIndex: 2,
                         background: "var(--muted)",
                       }
                     : {}),
               }}
-              onClick={() => {
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('[role="separator"]'))
+                  return;
                 setHasSelection(true);
                 setSelectionKind("column");
                 setAnchor({ row: 0, col: c });
@@ -1197,18 +1320,46 @@ export function DesignGrid({
                 container.current?.focus({ preventScroll: true });
               }}
             >
-              {sheet === "matrix" && c === 0 && scrollTop > 0
-                ? `因子 · ${rows[Math.max(0, contextRow - (offsets[contextRow] === scrollTop ? 0 : 1))]?.groupLabel ?? ""}`
-                : column.label}
               <span
-                role="separator"
-                aria-label={`${column.label}の幅`}
-                aria-orientation="vertical"
-                className="absolute inset-y-0 right-0 w-1 cursor-col-resize"
-                onPointerDown={(e) =>
-                  resize(e, column.key, false, width(column.key))
-                }
-              />
+                className="block truncate"
+                {...(view?.columns.find((option) => option.id === column.key)
+                  ?.canMove
+                  ? drag.handle(column.key, column.label)
+                  : {})}
+              >
+                {sheet === "matrix" && c === 0 && scrollTop > 0
+                  ? `因子 · ${rows[Math.max(0, contextRow - (offsets[contextRow] === scrollTop ? 0 : 1))]?.groupLabel ?? ""}`
+                  : column.label}
+              </span>
+              {view ? (
+                <GridColumnResizeHandle
+                  label={column.label}
+                  width={width(column.key)}
+                  clamp={clampGridColumnWidth}
+                  autoSize
+                  onPreview={(value) =>
+                    setDragSize(
+                      value === undefined
+                        ? null
+                        : { key: column.key, row: false, value },
+                    )
+                  }
+                  onResize={(value) => {
+                    if (value !== view.widths[column.key])
+                      view.onWidth(column.key, value);
+                  }}
+                />
+              ) : (
+                <span
+                  role="separator"
+                  aria-label={`${column.label}の幅`}
+                  aria-orientation="vertical"
+                  className="absolute inset-y-0 right-0 w-1 cursor-col-resize"
+                  onPointerDown={(e) =>
+                    resize(e, column.key, false, width(column.key))
+                  }
+                />
+              )}
             </div>
           ))}
           {sheet === "matrix" && onAddColumn && !viewOnly && (
@@ -1277,6 +1428,7 @@ export function DesignGrid({
                   return (
                     <div
                       role="gridcell"
+                      data-grid-column={view ? col.key : undefined}
                       title={row.values[col.key] || undefined}
                       id={`${sheet}-${r}-${c}`}
                       aria-colindex={c + 2}
@@ -1309,10 +1461,10 @@ export function DesignGrid({
                                 height: "100%",
                                 zIndex: c < frozenColumns ? 1 : 0,
                               } as const)
-                            : c === 0
+                            : c < frozenColumns
                               ? {
                                   position: "sticky" as const,
-                                  left: 48,
+                                  left,
                                   zIndex: 1,
                                 }
                               : {}),

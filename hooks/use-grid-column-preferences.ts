@@ -73,6 +73,7 @@ export function useGridColumnPreferences<Id extends string>(
       .filter((column) => column.visible)
       .map((column) => column.id),
     onWidth: (id: Id, width: number) => save(id, width),
+    clearWidth: (id: Id) => save(id, undefined),
     onVisibility: (id: Id, visible: boolean) =>
       save(
         id,

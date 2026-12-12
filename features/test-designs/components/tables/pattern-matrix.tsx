@@ -32,6 +32,7 @@ import {
 
 export function PatternMatrix({
   viewOnly = false,
+  tableId,
   design,
   change,
   readOnly,
@@ -43,6 +44,7 @@ export function PatternMatrix({
   onOpenComments,
 }: {
   viewOnly?: boolean;
+  tableId?: string;
   design: Design;
   change: (mutate: (d: Design) => void) => void;
   readOnly: boolean;
@@ -93,6 +95,11 @@ export function PatternMatrix({
     <div className="flex min-w-0 flex-col gap-2">
       <DesignGrid
         viewOnly={viewOnly}
+        viewScope={
+          tableId
+            ? { projectId: design.project_id, designId: design.id, tableId }
+            : undefined
+        }
         sheet="matrix"
         toggleOnClick
         toggleStartRow={0}

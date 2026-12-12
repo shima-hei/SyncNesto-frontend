@@ -41,6 +41,7 @@ export function OrderedGridColumnSettings<Id extends string>({
   widthLimited?: boolean;
 }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const groups = [
     {
@@ -52,7 +53,13 @@ export function OrderedGridColumnSettings<Id extends string>({
       columns: columns.filter((column) => column.visible && !column.fixed),
     },
     { label: "非表示", columns: columns.filter((column) => !column.visible) },
-  ];
+  ].map((group) => ({
+    ...group,
+    firstMovable: group.columns.findIndex((column) => column.canMove !== false),
+    lastMovable: group.columns.findLastIndex(
+      (column) => column.canMove !== false,
+    ),
+  }));
 
   function restoreFocus(...ids: string[]) {
     requestAnimationFrame(() => {
@@ -67,7 +74,12 @@ export function OrderedGridColumnSettings<Id extends string>({
   }
 
   return (
-    <Popover onOpenChange={(open) => !open && setAdvanced(false)}>
+    <Popover
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setAdvanced(false);
+      }}
+    >
       <PopoverTrigger asChild>
         <Button type="button" size="sm" variant="outline">
           <Columns3Icon /> 列設定
@@ -95,117 +107,115 @@ export function OrderedGridColumnSettings<Id extends string>({
         >
           幅・順序の詳細
         </Button>
-        {groups
-          .filter((group) => group.columns.length > 0)
-          .map(({ label, columns: group }) => (
-            <fieldset key={label} className="min-w-0 divide-y border-t">
-              <legend className="pe-2 text-xs font-medium text-muted-foreground">
-                {label}
-              </legend>
-              {group.map((column, index) => {
-                const fieldId = `${id}-${column.id}`;
-                return (
-                  <div
-                    key={column.id}
-                    className="flex min-w-0 items-center gap-1 py-1 text-xs"
-                  >
-                    <label
-                      className="flex min-w-0 flex-1 items-center gap-1"
-                      title={column.label}
+        {open &&
+          groups
+            .filter((group) => group.columns.length > 0)
+            .map(({ label, columns: group, firstMovable, lastMovable }) => (
+              <fieldset key={label} className="min-w-0 divide-y border-t">
+                <legend className="pe-2 text-xs font-medium text-muted-foreground">
+                  {label}
+                </legend>
+                {group.map((column, index) => {
+                  const fieldId = `${id}-${column.id}`;
+                  return (
+                    <div
+                      key={column.id}
+                      className="flex min-w-0 items-center gap-1 py-1 text-xs"
                     >
-                      <input
-                        id={`${fieldId}-visible`}
-                        type="checkbox"
-                        checked={column.visible}
-                        disabled={column.required}
-                        onChange={(event) => {
-                          onVisibility(column.id, event.target.checked);
-                          restoreFocus(`${fieldId}-visible`);
-                        }}
-                      />
-                      <span className="truncate">{column.label}</span>
-                    </label>
-                    {column.canFix && (
-                      <label className="flex shrink-0 items-center gap-0.5">
+                      <label
+                        className="flex min-w-0 flex-1 items-center gap-1"
+                        title={column.label}
+                      >
                         <input
-                          id={`${fieldId}-fixed`}
+                          id={`${fieldId}-visible`}
                           type="checkbox"
-                          checked={column.fixed}
-                          aria-label={`${column.label}を固定`}
+                          checked={column.visible}
+                          disabled={column.required}
                           onChange={(event) => {
-                            onFixed(column.id, event.target.checked);
-                            restoreFocus(`${fieldId}-fixed`);
+                            onVisibility(column.id, event.target.checked);
+                            restoreFocus(`${fieldId}-visible`);
                           }}
                         />
-                        固定
+                        <span className="truncate">{column.label}</span>
                       </label>
-                    )}
-                    {advanced && (
-                      <>
-                        <Input
-                          type="number"
-                          min={72}
-                          max={640}
-                          step={8}
-                          key={column.width}
-                          defaultValue={column.width}
-                          aria-label={`${column.label}の幅`}
-                          className="h-7 w-[3.65rem] px-1 text-xs"
-                          onBlur={(event) => {
-                            const width = event.target.valueAsNumber;
-                            if (!Number.isFinite(width))
-                              event.target.value = String(column.width);
-                            else if (width !== column.width)
-                              onWidth(column.id, clampGridColumnWidth(width));
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter")
-                              event.currentTarget.blur();
-                          }}
-                        />
-                        {([-1, 1] as const).map((direction) => {
-                          const earlier = direction === -1;
-                          const candidates = earlier
-                            ? group.slice(0, index)
-                            : group.slice(index + 1);
-                          const side = earlier ? "before" : "after";
-                          return (
-                            <Button
-                              key={direction}
-                              id={`${fieldId}-${side}`}
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              className="size-6"
-                              aria-label={`${column.label}を${earlier ? "前" : "後ろ"}へ`}
-                              disabled={
-                                column.canMove === false ||
-                                !candidates.some(
-                                  (candidate) => candidate.canMove !== false,
-                                )
-                              }
-                              onClick={() => {
-                                onMove(column.id, direction);
-                                restoreFocus(
-                                  `${fieldId}-${side}`,
-                                  `${fieldId}-${earlier ? "after" : "before"}`,
-                                  `${fieldId}-visible`,
-                                  `${fieldId}-fixed`,
-                                  `${id}-advanced`,
-                                );
-                              }}
-                            >
-                              {earlier ? <ArrowUpIcon /> : <ArrowDownIcon />}
-                            </Button>
-                          );
-                        })}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </fieldset>
-          ))}
+                      {column.canFix && (
+                        <label className="flex shrink-0 items-center gap-0.5">
+                          <input
+                            id={`${fieldId}-fixed`}
+                            type="checkbox"
+                            checked={column.fixed}
+                            aria-label={`${column.label}を固定`}
+                            onChange={(event) => {
+                              onFixed(column.id, event.target.checked);
+                              restoreFocus(`${fieldId}-fixed`);
+                            }}
+                          />
+                          固定
+                        </label>
+                      )}
+                      {advanced && (
+                        <>
+                          <Input
+                            type="number"
+                            min={72}
+                            max={640}
+                            step={8}
+                            key={column.width}
+                            defaultValue={column.width}
+                            aria-label={`${column.label}の幅`}
+                            className="h-7 w-[3.65rem] px-1 text-xs"
+                            onBlur={(event) => {
+                              const width = event.target.valueAsNumber;
+                              if (!Number.isFinite(width))
+                                event.target.value = String(column.width);
+                              else if (width !== column.width)
+                                onWidth(column.id, clampGridColumnWidth(width));
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter")
+                                event.currentTarget.blur();
+                            }}
+                          />
+                          {([-1, 1] as const).map((direction) => {
+                            const earlier = direction === -1;
+                            const side = earlier ? "before" : "after";
+                            return (
+                              <Button
+                                key={direction}
+                                id={`${fieldId}-${side}`}
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                className="size-6"
+                                aria-label={`${column.label}を${earlier ? "前" : "後ろ"}へ`}
+                                disabled={
+                                  column.canMove === false ||
+                                  (earlier
+                                    ? index <= firstMovable
+                                    : index >= lastMovable)
+                                }
+                                onClick={() => {
+                                  onMove(column.id, direction);
+                                  restoreFocus(
+                                    `${fieldId}-${side}`,
+                                    `${fieldId}-${earlier ? "after" : "before"}`,
+                                    `${fieldId}-visible`,
+                                    `${fieldId}-fixed`,
+                                    `${id}-advanced`,
+                                  );
+                                }}
+                              >
+                                {earlier ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                              </Button>
+                            );
+                          })}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </fieldset>
+            ))}
         <Button type="button" variant="ghost" size="sm" onClick={reset}>
           初期設定に戻す
         </Button>

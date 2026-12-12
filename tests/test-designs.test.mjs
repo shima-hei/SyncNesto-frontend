@@ -33,6 +33,29 @@ const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
 const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { frozenColumnCount, projectSelection } = load(
+  "features/test-designs/lib/grid-view.ts",
+);
+
+test("テスト表は行番号と操作できる領域を残して固定し、幅が戻ると復帰する", () => {
+  assert.equal(frozenColumnCount(464, [140, 180], 2), 2);
+  assert.equal(frozenColumnCount(463, [140, 180], 2), 1);
+  assert.equal(frozenColumnCount(390, [640, 180], 2), 0);
+  assert.equal(frozenColumnCount(900, [640, 180], 1), 1);
+});
+
+test("表示列を移動したときは同じ列を追い、非表示なら識別列に戻る", () => {
+  const before = ["code", "content", "expected"];
+  const point = { row: 9, col: 1 };
+  assert.deepEqual(
+    projectSelection(before, ["code", "expected", "content"], point),
+    { row: 9, col: 2 },
+  );
+  assert.deepEqual(projectSelection(before, ["code", "expected"], point), {
+    row: 9,
+    col: 0,
+  });
+});
 const sheets = load("features/test-designs/lib/sheets.ts");
 const matrix = load("features/test-designs/lib/matrix.ts");
 const tables = load("features/test-designs/lib/pattern-tables.ts");

@@ -29,12 +29,12 @@ export function GridColumnContextMenu<Id extends string>({
 }) {
   const visible = columns.filter((column) => column.visible);
   function getHeader(element: Element) {
-    return element.closest<HTMLTableCellElement>("th[data-grid-column-header]");
+    return element.closest<HTMLElement>("[data-grid-column-header]");
   }
   return (
     <GridContextMenu<{
       column: OrderedGridColumnOption<Id>;
-      header: HTMLTableCellElement;
+      header: HTMLElement;
     }>
       className="contents"
       label={({ column }) => `${column.label}の列操作`}
@@ -65,7 +65,9 @@ export function GridColumnContextMenu<Id extends string>({
                 onWidth(
                   id,
                   clampGridColumnWidth(
-                    autoSize ? autoSize(id, header) : measureGridColumn(header),
+                    autoSize && header instanceof HTMLTableCellElement
+                      ? autoSize(id, header)
+                      : measureGridColumn(header),
                   ),
                 )
               }
@@ -91,11 +93,13 @@ export function GridColumnContextMenu<Id extends string>({
               <GridContextMenuItem
                 afterClose
                 onSelect={() => {
-                  const table = header.closest("table");
+                  const table = header.closest('table,[role="grid"]');
                   onVisibility(id, false);
                   requestAnimationFrame(() => {
                     table
-                      ?.querySelector<HTMLElement>('thead [role="separator"]')
+                      ?.querySelector<HTMLElement>(
+                        '[data-grid-column-header] [role="separator"]',
+                      )
                       ?.focus({
                         preventScroll: true,
                       });

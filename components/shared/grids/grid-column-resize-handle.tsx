@@ -37,7 +37,9 @@ export function GridColumnResizeHandle({
       onDoubleClick={
         autoSize
           ? (event) => {
-              const header = event.currentTarget.closest("th");
+              const header = event.currentTarget.closest<HTMLElement>(
+                'th, [role="columnheader"]',
+              );
               const measured =
                 typeof autoSize === "function"
                   ? autoSize()
@@ -75,15 +77,29 @@ export function GridColumnResizeHandle({
   );
 }
 
-export function measureGridColumn(header: HTMLTableCellElement) {
-  const index = header.cellIndex;
-  const table = header.closest("table");
+function* displayedCells(header: HTMLElement) {
+  if (header instanceof HTMLTableCellElement) {
+    const table = header.closest("table");
+    if (!table) return;
+    for (const row of table.rows) {
+      const cell = row.cells[header.cellIndex];
+      if (cell?.colSpan === 1) yield cell;
+    }
+    return;
+  }
+  yield header;
+  const grid = header.closest('[role="grid"]');
+  if (!grid) return;
+  for (const cell of grid.querySelectorAll<HTMLElement>("[data-grid-column]")) {
+    if (cell.dataset.gridColumn === header.dataset.gridColumnHeader) yield cell;
+  }
+}
+
+export function measureGridColumn(header: HTMLElement) {
   const context = document.createElement("canvas").getContext("2d");
-  if (!table || !context) return header.offsetWidth;
+  if (!context) return header.offsetWidth;
   let measured = 72;
-  for (const row of table.rows) {
-    const cell = row.cells[index];
-    if (!cell || cell.colSpan !== 1) continue;
+  for (const cell of displayedCells(header)) {
     const style = getComputedStyle(cell);
     context.font = style.font;
     for (const line of cell.innerText.split("\n")) {
