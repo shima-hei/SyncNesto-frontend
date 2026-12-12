@@ -14,6 +14,7 @@ import {
   DesignTreeStatus,
 } from "./design-tree-feedback";
 import { cn } from "@/lib/utils";
+import { indexDesignGroups, noGroup } from "../../lib/design-groups";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { designKey, readDesignDiagram } from "../../lib/workspace";
 import { DesignNodeList, type DesignExplorerNode } from "./design-node-list";
@@ -43,7 +44,6 @@ type ExplorerProps = {
 };
 
 const pageSize = 50;
-const noGroup = "unclassified";
 const indexPageSize = 100;
 
 async function readExplorerIndex(
@@ -143,26 +143,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
     "",
   );
   const open = new Set(stored.split(",").filter(Boolean));
-  const groupContents = useMemo(() => {
-    const items = new Map(groups.map((group) => [group.id, group]));
-    const members = new Map<string, Set<number>>();
-    for (const node of index.data ?? []) {
-      for (const groupId of node.group_ids?.length
-        ? node.group_ids
-        : [noGroup]) {
-        let current: string | null | undefined = groupId;
-        const visited = new Set<string>();
-        while (current && !visited.has(current)) {
-          visited.add(current);
-          const entries = members.get(current) ?? new Set<number>();
-          entries.add(node.id);
-          members.set(current, entries);
-          current = items.get(current)?.parent_id;
-        }
-      }
-    }
-    return members;
-  }, [groups, index.data]);
+  const groupContents = useMemo(
+    () => indexDesignGroups(groups, index.data ?? []),
+    [groups, index.data],
+  );
   const selectedGroups = new Set([scope]);
   let ancestor = groups.find(({ id }) => id === scope)?.parent_id;
   while (ancestor && !selectedGroups.has(ancestor)) {
@@ -217,10 +201,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
     const expanded = open.has(id);
     const name = group?.name ?? "未分類";
     const lineage = new Set([...ancestry, id]);
-    const direct =
-      index.data?.filter(({ group_ids }) =>
-        id === noGroup ? !group_ids?.length : group_ids?.includes(id),
-      ) ?? [];
+    const contents = groupContents.get(id);
+    const direct = contents?.direct ?? [];
+    const total = contents?.total ?? 0;
+    const nested = total !== direct.length;
     return (
       <li key={id}>
         <div className="flex min-w-0 items-center gap-0.5">
@@ -239,17 +223,29 @@ export function DesignCollectionTree(props: ExplorerProps) {
             size="sm"
             variant={scope === id ? "secondary" : "ghost"}
             aria-current={scope === id ? "true" : undefined}
-            className="min-w-0 flex-1 justify-start px-1"
+            className={cn(
+              "min-w-0 flex-1 justify-start px-1",
+              nested && "h-auto flex-col items-start gap-0 py-1",
+            )}
             onClick={() => {
               onScope(id);
               if (!expanded) toggle(id);
             }}
           >
-            <span className="truncate" title={name}>
+            <span className="max-w-full truncate" title={name}>
               {name}
             </span>
-            <span className="ml-auto text-muted-foreground">
-              {groupContents.get(id)?.size ?? 0}
+            <span
+              className={cn(
+                "text-muted-foreground tabular-nums",
+                nested
+                  ? "max-w-full whitespace-normal text-left text-xs"
+                  : "ml-auto",
+              )}
+            >
+              {nested
+                ? "直属" + direct.length + "件・子を含む" + total + "件"
+                : direct.length}
             </span>
           </Button>
           {group && onEdit && (

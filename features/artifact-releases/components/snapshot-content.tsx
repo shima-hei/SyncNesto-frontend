@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import type { ArtifactNodeRead } from "@/lib/api/generated/model";
+import { FixedDesignDetails } from "@/features/specifications/components/workspace/fixed-design-details";
 import type { Content } from "@/features/specifications/lib/specification";
 import { readNodes } from "../lib/api";
 
@@ -41,28 +42,36 @@ const kindLabels: Record<string, string> = {
 
 export function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
   const content = node.payload.content;
-  const structured =
+  const values =
     node.node_kind === "specification" &&
     content &&
     typeof content === "object" &&
     "type" in content &&
-    ["api", "screen"].includes(String(content.type));
+    ["api", "screen", "database"].includes(String(content.type))
+      ? {
+          title: String(node.payload.title ?? ""),
+          summary: String(node.payload.summary ?? ""),
+          content: content as Content,
+        }
+      : null;
   return (
     <article className="min-w-0 border-b pb-5 last:border-b-0">
       <p className="text-xs text-muted-foreground">
         {kindLabels[node.node_kind] ?? node.node_kind}
         {node.source_version ? `・元の版 ${node.source_version}` : ""}
       </p>
-      {structured ? (
-        <SpecificationFields
-          values={{
-            title: String(node.payload.title ?? ""),
-            summary: String(node.payload.summary ?? ""),
-            content: content as Content,
-          }}
-          onChange={() => undefined}
-          readOnly
-        />
+      {values ? (
+        <div className="mt-2 min-w-0 space-y-4">
+          <SpecificationFields
+            values={values}
+            onChange={() => undefined}
+            readOnly
+            liveLinks={false}
+          />
+          {node.source_version !== null && (
+            <FixedDesignDetails values={values} version={node.source_version} />
+          )}
+        </div>
       ) : (
         <>
           {typeof node.payload.title === "string" ? (
