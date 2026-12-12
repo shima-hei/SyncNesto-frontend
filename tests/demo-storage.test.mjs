@@ -30,8 +30,7 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
       "@/lib/api/tenant-context": { getTenantSelectionSnapshot: () => tenant },
     },
   );
-  const key = () => useProjectViewKey(3, "fields");
-  const saved = key();
+  const saved = useProjectViewKey(3, "fields");
   assert.equal(saved.key, "syncnesto:project-view:v2:normal:1:8:3:fields");
   assert.equal(saved.previousKey, "syncnesto:screen-view:v1:1:3:fields");
   assert.equal(
@@ -39,16 +38,17 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
     "syncnesto:screen-view:v1:1:3:gantt-columns",
   );
   tenant = 9;
-  assert.notEqual(key().key, saved.key);
+  const otherTenant = useProjectViewKey(3, "fields");
+  assert.notEqual(otherTenant.key, saved.key);
   user = { id: 1, demo: { id: "A" } };
-  assert.equal(key().previousKey, "");
-  assert.equal(key().sessionOnly, true);
-  assert.equal(useProjectViewKey(3, "fields", false).key, key().key);
-  const first = key();
+  const first = useProjectViewKey(3, "fields");
+  assert.equal(first.previousKey, "");
+  assert.equal(first.sessionOnly, true);
+  assert.equal(useProjectViewKey(3, "fields", false).key, first.key);
   user = { id: 1, demo: { id: "B" } };
-  assert.notEqual(key().key, first.key);
+  assert.notEqual(useProjectViewKey(3, "fields").key, first.key);
   tenant = null;
-  assert.equal(key().key, "");
+  assert.equal(useProjectViewKey(3, "fields").key, "");
 });
 
 test("デモを終了するとそのデモの一時表示設定だけを破棄する", () => {
