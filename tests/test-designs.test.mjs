@@ -39,6 +39,42 @@ const tables = load("features/test-designs/lib/pattern-tables.ts");
 const caseDiff = load("features/test-designs/lib/case-diff.ts");
 const { textHeight } = load("features/test-designs/lib/row-height.ts");
 
+test("一覧と専用編集で利用者・組織・案件・設計書・デモの下書きを分離する", () => {
+  const row = { project_id: 7, id: 23 };
+  const key = (id = 3, tenant = 5, design = row, demo = null) =>
+    domain.designDraftKey({ id, demo }, tenant, design);
+  assert.equal(key(), "3:tenant:5:7:23");
+  assert.equal(key(3, 5, row, { id: 1 }), "demo:1:3:tenant:5:7:23");
+  assert.equal(
+    new Set([
+      key(),
+      key(4),
+      key(3, 6),
+      key(3, 5, { ...row, id: 24 }),
+      key(3, 5, { ...row, project_id: 8 }),
+      key(3, 5, row, { id: 1 }),
+      key(3, 5, row, { id: 2 }),
+    ]).size,
+    7,
+  );
+});
+
+test("名称保存でも取得した項目順・組合せ・期待値・書式をそのまま送り編集開始時の版を使う", () => {
+  const content = {
+    name: "当初",
+    version: 9,
+    items: [{ code: "T010" }, { code: "T002" }],
+    values: [{ id: "v" }],
+    expected_selections: [{ id: "e" }],
+    layout: { widths: { content: 300 } },
+  };
+  const row = { ...content, id: 2, project_id: 3, updated_at: "now" };
+  const request = domain.designSaveBody({ ...row, name: "改名" }, 8);
+  assert.deepEqual(request, { ...content, name: "改名", version: 8 });
+  assert.equal(row.name, "当初");
+  assert.equal(row.version, 9);
+});
+
 test("設計変更は既存の差分処理で変更フィールドだけを表示する", () => {
   const before = {
     item: {

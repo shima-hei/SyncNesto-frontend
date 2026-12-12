@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { GridTitleEditor } from "@/components/shared/grids/grid-title-editor";
+import { EntityTitleEditor } from "@/components/shared/grids/grid-title-editor";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { Button } from "@/components/ui/button";
 import type { useRequirementGridPaste } from "../../hooks/use-requirement-grid-paste";
@@ -29,30 +29,25 @@ export function RequirementGridTitle<Row extends RequirementGridRow>({
   children: ReactNode;
 }) {
   const single = paste.single?.row.id === item.id ? paste.single : undefined;
-  const link = (
-    <div className="min-w-0 flex-1 whitespace-normal">{children}</div>
-  );
-  if (!canUpdate) return link;
+  if (!canUpdate)
+    return <div className="min-w-0 whitespace-normal">{children}</div>;
   return (
-    <div className="flex min-w-0 max-w-(--entity-title-width) items-start gap-1">
-      <GridTitleEditor
-        explicit
-        node={item}
-        maxLength={255}
-        saveTitle={save}
-        readTitle={() => read(item.id)}
-        onSave={refresh}
-        onTab={moveByTab}
-        pasteEdit={
-          single?.values.title
-            ? { after: single.values.title, version: single.row.version }
-            : undefined
-        }
-        onPasteClose={paste.close}
-      >
-        {link}
-      </GridTitleEditor>
-    </div>
+    <EntityTitleEditor
+      node={item}
+      maxLength={255}
+      saveTitle={save}
+      readTitle={() => read(item.id)}
+      onSave={refresh}
+      onTab={moveByTab}
+      pasteEdit={
+        single?.values.title
+          ? { after: single.values.title, version: single.row.version }
+          : undefined
+      }
+      onPasteClose={paste.close}
+    >
+      {children}
+    </EntityTitleEditor>
   );
 }
 

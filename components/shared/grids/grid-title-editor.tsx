@@ -14,6 +14,38 @@ import { cn } from "@/lib/utils";
 
 type Title = { title: string; version: number };
 
+export class TitleEditBlocked extends Error {
+  constructor(
+    message: string,
+    readonly conflict = false,
+  ) {
+    super(message);
+  }
+}
+
+function TitleError({ error }: { error: Error | null }) {
+  return error instanceof TitleEditBlocked ? (
+    <p role="alert" className="text-xs text-destructive">
+      {error.message}
+    </p>
+  ) : (
+    <FormApiError error={error} />
+  );
+}
+
+export function EntityTitleEditor<Saved extends Title>({
+  children,
+  ...props
+}: Omit<Parameters<typeof GridTitleEditor<Saved>>[0], "explicit">) {
+  return (
+    <div className="flex min-w-0 max-w-(--entity-title-width) items-start gap-1">
+      <GridTitleEditor {...props} explicit>
+        <div className="min-w-0 flex-1 whitespace-normal">{children}</div>
+      </GridTitleEditor>
+    </div>
+  );
+}
+
 export function GridTitleEditor<Saved extends Title>({
   saveTitle,
   readTitle,
@@ -33,7 +65,7 @@ export function GridTitleEditor<Saved extends Title>({
   readTitle: () => Promise<Saved>;
   saveTitle: (title: string, version: number) => Promise<Saved>;
   pasteEdit?: { after: string; version: number };
-  onPasteClose: () => void;
+  onPasteClose?: () => void;
   onSave: (row: Saved) => Promise<void>;
   onTab: (backward: boolean) => void;
 }) {
@@ -54,7 +86,7 @@ export function GridTitleEditor<Saved extends Title>({
   const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
   const close = (focus?: () => void) => {
     setDraft(undefined);
-    if (pasteEdit) onPasteClose();
+    if (pasteEdit) onPasteClose?.();
     setCheckedTitle(undefined);
     if (focus) requestAnimationFrame(focus);
   };
@@ -78,7 +110,14 @@ export function GridTitleEditor<Saved extends Title>({
       inFlight.current = false;
     },
   });
-  const failure = save.error ? mutationFailure(save.error) : undefined;
+  const failure =
+    save.error instanceof TitleEditBlocked
+      ? save.error.conflict
+        ? "conflict"
+        : "error"
+      : save.error
+        ? mutationFailure(save.error)
+        : undefined;
   const submit = (returnFocus?: () => void) => {
     if (inFlight.current || failure === "unknown" || failure === "conflict")
       return;
@@ -88,8 +127,8 @@ export function GridTitleEditor<Saved extends Title>({
   const check = useMutation({
     mutationFn: readTitle,
     onSuccess: async (latest) => {
-      await onSave(latest);
       if (latest.title === value.trim()) {
+        await onSave(latest);
         setShowSuccess(true);
         close(focusTrigger);
       } else {
@@ -151,7 +190,8 @@ export function GridTitleEditor<Saved extends Title>({
       onSubmit={(event) => {
         event.preventDefault();
         if (save.isPending || check.isPending) return;
-        if (value.trim() && value.trim() !== node.title) submit(focusTrigger);
+        if (value.trim() && value.trim() !== (checkedTitle ?? node.title))
+          submit(focusTrigger);
         else if (value.trim()) close(focusTrigger);
       }}
     >
@@ -188,7 +228,7 @@ export function GridTitleEditor<Saved extends Title>({
             }
             const backward = event.shiftKey;
             const advance = () => onTab(backward);
-            if (value.trim() !== node.title) submit(advance);
+            if (value.trim() !== (checkedTitle ?? node.title)) submit(advance);
             else close(advance);
             return;
           }
@@ -266,7 +306,7 @@ export function GridTitleEditor<Saved extends Title>({
       {failure && (
         <div className="relative z-10">
           <MutationFeedback state={failure} />
-          <FormApiError error={save.error} />
+          <TitleError error={save.error} />
           {(failure === "unknown" || failure === "conflict") && (
             <Button
               type="button"
@@ -278,7 +318,7 @@ export function GridTitleEditor<Saved extends Title>({
               最新の名前を確認する
             </Button>
           )}
-          <FormApiError error={check.error} />
+          <TitleError error={check.error} />
         </div>
       )}
     </form>

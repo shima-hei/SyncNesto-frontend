@@ -11,7 +11,12 @@ import {
   readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
   updateTestDesignProjectsProjectIdTestDesignsDesignIdPut as updateDesign,
 } from "@/lib/api/generated/test-designs/test-designs";
-import { withOrderedItemCodes, type Design } from "../lib/design";
+import {
+  designDraftKey,
+  designSaveBody,
+  withOrderedItemCodes,
+  type Design,
+} from "../lib/design";
 import {
   readDraft,
   readPendingDesignSave,
@@ -34,9 +39,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   const { user } = useAuth();
   const { tenant } = useTenant();
   const draftKey =
-    canEdit && user
-      ? `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenant?.id}:${initial.project_id}:${initial.id}`
-      : null;
+    canEdit && user ? designDraftKey(user, tenant?.id, initial) : null;
   const [recovery, setRecovery] = useState<DesignDraft | null>(null);
   const [draftError, setDraftError] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -247,12 +250,11 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
           return;
         }
       }
-      const { id, project_id, updated_at: _updated, ...body } = design;
-      void _updated;
-      const result = await updateDesign(project_id, id, {
-        ...body,
-        version: attempt.baseVersion,
-      });
+      const result = await updateDesign(
+        design.project_id,
+        design.id,
+        designSaveBody(design, attempt.baseVersion),
+      );
       await finishAttempt(attempt);
       adoptSaved(result, attempt);
       toast.success("テスト設計を保存しました");

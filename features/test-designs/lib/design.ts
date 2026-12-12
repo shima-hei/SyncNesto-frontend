@@ -1,7 +1,31 @@
-import type { TestDesignRead, TestItemInput } from "@/lib/api/generated/model";
+import type {
+  CurrentUserRead,
+  TestDesignRead,
+  TestItemInput,
+} from "@/lib/api/generated/model";
 
 export type Design = TestDesignRead;
 export type DesignContent = Omit<Design, "id" | "project_id" | "updated_at">;
+export function designDraftKey(
+  user: Pick<CurrentUserRead, "id" | "demo">,
+  tenantId: number | undefined,
+  design: Pick<Design, "id" | "project_id">,
+) {
+  return `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenantId}:${design.project_id}:${design.id}`;
+}
+
+export function designSaveBody(design: Design, version: number): DesignContent {
+  const {
+    id: _id,
+    project_id: _project,
+    updated_at: _updated,
+    ...body
+  } = design;
+  void _id;
+  void _project;
+  void _updated;
+  return { ...body, version };
+}
 export const uid = () => crypto.randomUUID();
 export const itemColumns = [
   ["code", "テスト項目ID"],

@@ -2,21 +2,32 @@
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import {
+  EntityTitleEditor,
+  TitleEditBlocked,
+} from "@/components/shared/grids/grid-title-editor";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { Button } from "@/components/ui/button";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import type { DocumentListItem } from "@/lib/api/generated/model";
-import { canCreateDocument } from "@/features/auth/utils/authorization";
+import {
+  canCreateDocument,
+  canUpdateDocument,
+} from "@/features/auth/utils/authorization";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import { listDocumentsProjectsProjectIdDocumentsGet as listDocuments } from "@/lib/api/generated/documents/documents";
+import {
+  listDocumentsProjectsProjectIdDocumentsGet as listDocuments,
+  readDocumentProjectsProjectIdDocumentsDocumentIdGet as readDocument,
+  updateDocumentProjectsProjectIdDocumentsDocumentIdPatch as updateDocument,
+} from "@/lib/api/generated/documents/documents";
 import { formatDateTime } from "@/lib/format/date";
 import { documentKeys, documentsHref } from "../../lib/document";
 import { DocumentLoadError } from "../shared/document-feedback";
@@ -34,6 +45,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
   const [q, setQ] = useUrlFilterState("q", "");
   const [search, setSearch] = useListSearchInput(q);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const cache = useQueryClient();
   const query = useQuery({
     queryKey: [...documentKeys.all(projectId), "list", page, q],
     queryFn: () =>
@@ -104,7 +116,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                   ? "条件に一致するドキュメントがありません。"
                   : "ドキュメントがありません。"
               }
-              renderCell={(document, column) => {
+              renderCell={(document, column, moveByTab) => {
                 switch (column) {
                   case "id":
                     return (
@@ -112,14 +124,53 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                         {document.id}
                       </span>
                     );
-                  case "title":
-                    return (
+                  case "title": {
+                    const link = (
                       <TableDetailLink
                         href={documentsHref(projectId, document.id)}
                         label={document.title}
                         className="w-full max-w-none"
                       />
                     );
+                    if (
+                      !canUpdateDocument(currentProjectRole) ||
+                      query.isPlaceholderData
+                    )
+                      return link;
+                    const read = () => readDocument(projectId, document.id);
+                    return (
+                      <EntityTitleEditor
+                        node={document}
+                        maxLength={200}
+                        readTitle={read}
+                        saveTitle={async (title, version) => {
+                          const current = await read();
+                          if (current.version !== version)
+                            throw new TitleEditBlocked(
+                              "ドキュメントが更新されています。最新の名前を確認してください。",
+                              true,
+                            );
+                          return updateDocument(projectId, document.id, {
+                            title,
+                            version,
+                            body: current.body,
+                          });
+                        }}
+                        onSave={async (saved) => {
+                          cache.setQueryData(
+                            documentKeys.detail(projectId, saved.id),
+                            saved,
+                          );
+                          await cache.invalidateQueries({
+                            queryKey: documentKeys.all(projectId),
+                          });
+                        }}
+                        onTab={moveByTab}
+                      >
+                        {link}
+                      </EntityTitleEditor>
+                    );
+                  }
                   case "version":
                     return (
                       <span className="tabular-nums">{document.version}</span>

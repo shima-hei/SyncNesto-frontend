@@ -35,6 +35,7 @@ import {
 import { useDesignPermissions } from "../../hooks/use-design-permissions";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { CasesSection } from "../sections/cases-section";
+import { DesignListTitle } from "../sections/design-list-title";
 import { TestProgressSection } from "../sections/test-progress-section";
 
 type DesignColumn =
@@ -360,7 +361,7 @@ export function DesignsPage({
                 )
               : undefined
           }
-          renderCell={(design, column) => {
+          renderCell={(design, column, moveByTab) => {
             switch (column) {
               case "id":
                 return (
@@ -368,14 +369,26 @@ export function DesignsPage({
                     {design.id}
                   </span>
                 );
-              case "title":
-                return (
+              case "title": {
+                const link = (
                   <TableDetailLink
                     href={designHref(design)}
                     label={design.name}
                     className="w-full max-w-none"
                   />
                 );
+                return permissions.edit && !query.isPlaceholderData ? (
+                  <DesignListTitle
+                    row={design}
+                    projectId={projectId}
+                    onTab={moveByTab}
+                  >
+                    {link}
+                  </DesignListTitle>
+                ) : (
+                  link
+                );
+              }
               case "description":
                 return (
                   <span
