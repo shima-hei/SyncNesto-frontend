@@ -31,6 +31,7 @@ type Scope = {
   value: (address: Address) => GridValue;
   assignees: Parameters<typeof planTaskListPaste>[0]["assignees"];
   taskTypes: Parameters<typeof planTaskListPaste>[0]["taskTypes"];
+  phases: NonNullable<Parameters<typeof planTaskListPaste>[0]["phases"]>;
 };
 
 export function useTaskListPaste({
@@ -42,6 +43,7 @@ export function useTaskListPaste({
   value,
   assignees,
   taskTypes,
+  phases,
 }: Scope) {
   const client = useQueryClient();
   const [draft, setDraft] = useState<{
@@ -51,6 +53,7 @@ export function useTaskListPaste({
     previousText: Map<string, string>;
     assignees: Scope["assignees"];
     taskTypes: Scope["taskTypes"];
+    phases: Scope["phases"];
   }>();
   const [edit, setEdit] = useState<{
     scope: string;
@@ -83,6 +86,7 @@ export function useTaskListPaste({
       blankMode: mode,
       assignees: input.assignees,
       taskTypes: input.taskTypes,
+      phases: input.phases,
     });
   const preview = draft && makePlan(draft, blankMode);
   const close = () => setDraft(undefined);
@@ -114,7 +118,15 @@ export function useTaskListPaste({
           String(value(address) ?? ""),
         );
       }
-      const input = { scope, cells, tasks, previousText, assignees, taskTypes };
+      const input = {
+        scope,
+        cells,
+        tasks,
+        previousText,
+        assignees,
+        taskTypes,
+        phases,
+      };
       const first = cells[0];
       if (cells.length === 1 && first.value.trim()) {
         const single = makePlan(input, "keep");

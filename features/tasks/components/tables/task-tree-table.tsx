@@ -64,6 +64,7 @@ import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useTaskTypes } from "../../hooks/use-task-types";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
+import { getTaskPhaseOptions } from "../../lib/task-phase-options";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";
 import {
   TaskPriorityBadge,
@@ -226,6 +227,11 @@ export function TaskTreeTable({
       label: name,
     })),
     taskTypes: taskTypes.options(),
+    phases: phases.isSuccess
+      ? getTaskPhaseOptions(phases.data ?? [], "").filter(
+          (option) => !option.disabled,
+        )
+      : [],
   });
   const {
     width: viewportWidth,
@@ -251,7 +257,14 @@ export function TaskTreeTable({
   const pasteEditFor = (id: number, column: TaskGridColumn) => {
     const edit = paste.edit;
     if (edit?.address.id === id && edit.address.column === column)
-      return { task: edit.task, values: edit.values, onClose: paste.closeEdit };
+      return {
+        task: edit.task,
+        values: edit.values,
+        onClose: () => {
+          paste.closeEdit();
+          if (column === "phase") requestAnimationFrame(grid.restorePasteFocus);
+        },
+      };
   };
   function fitWidth(column: TaskGridColumn) {
     const label = taskGridColumnDefinitions[column].label;
@@ -660,7 +673,16 @@ export function TaskTreeTable({
                         )}
                       </>
                     ),
-                    phase: (
+                    phase: pasteEditFor(task.id, "phase") ? (
+                      edit(
+                        "phase",
+                        "phase",
+                        "工程を編集",
+                        String(
+                          gridValue({ id: task.id, column: "phase" }) ?? "",
+                        ),
+                      )
+                    ) : (
                       <TaskPhaseCell
                         task={task}
                         quiet

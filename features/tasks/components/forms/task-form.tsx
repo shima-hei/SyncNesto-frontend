@@ -620,6 +620,7 @@ export function TaskForm({
                 </FieldDescription>
               </>
             )}
+            {section === "phase" && phaseField}
             {section === "estimate" && (
               <>
                 {phaseField}

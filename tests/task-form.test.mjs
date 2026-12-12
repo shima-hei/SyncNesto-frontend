@@ -665,3 +665,54 @@ test("task paste reports protected cells and rejects invalid dates, ambiguous us
   );
   assert.match(planned.problems.at(-1), /差し戻し.+理由/);
 });
+
+test("task paste accepts active phase keys or names and separates blank values from unclassified", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const options = [
+    { value: "unclassified", label: "未分類" },
+    { value: "shared", label: "共通作業" },
+    { value: "phase:12", label: "実装" },
+    { value: "phase:17", label: "検証" },
+    { value: "phase:18", label: "検証" },
+  ];
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    phase_scope: "phase",
+    phase_id: 5,
+  };
+  const plan = (value, blankMode = "keep") =>
+    planTaskListPaste({
+      cells: [{ address: { id: 12, column: "phase" }, value }],
+      tasks: new Map([[task.id, task]]),
+      before: () => "準備",
+      blankMode,
+      assignees: [],
+      taskTypes: [],
+      phases: options,
+    });
+  for (const input of ["実装", "phase:12", "12"]) {
+    const result = plan(input);
+    assert.deepEqual(
+      result.changes.map(({ data }) => data),
+      [{ version: 7, phase_assignment: { kind: "phase", phase_id: 12 } }],
+    );
+    assert.equal(result.rows[0].after, "実装");
+  }
+  assert.deepEqual(plan("共通作業").changes[0].data.phase_assignment, {
+    kind: "shared",
+    phase_id: null,
+  });
+  assert.deepEqual(plan("").changes, []);
+  assert.deepEqual(plan("", "clear").changes[0].data.phase_assignment, {
+    kind: "unclassified",
+    phase_id: null,
+  });
+  assert.equal(plan("検証").problems.length, 1);
+  assert.equal(plan("phase:19").problems.length, 1);
+});

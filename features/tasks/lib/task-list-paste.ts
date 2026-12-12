@@ -20,6 +20,7 @@ type EditableField = keyof Pick<
   | "assigneeId"
   | "startDate"
   | "dueDate"
+  | "phaseAssignment"
   | "priority"
   | "progressPercent"
   | "taskType"
@@ -31,6 +32,7 @@ const fields: Partial<Record<TaskGridColumn, EditableField>> = {
   assignee: "assigneeId",
   start: "startDate",
   due: "dueDate",
+  phase: "phaseAssignment",
   priority: "priority",
   progress: "progressPercent",
   type: "taskType",
@@ -38,9 +40,14 @@ const fields: Partial<Record<TaskGridColumn, EditableField>> = {
 
 const nullableColumns = new Set<TaskGridColumn>(["assignee", "start", "due"]);
 
-function readChoice(input: string, options: readonly Option[]) {
+function readChoice(
+  input: string,
+  options: readonly Option[],
+  idValue?: string,
+) {
   const matches = options.filter(
-    ({ value, label }) => input === value || input === label,
+    ({ value, label }) =>
+      input === value || input === label || idValue === value,
   );
   return matches.length === 1 ? matches[0] : undefined;
 }
@@ -48,7 +55,11 @@ function readChoice(input: string, options: readonly Option[]) {
 function parseCell(
   column: TaskGridColumn,
   value: string,
-  options: { assignees: readonly Option[]; taskTypes: readonly Option[] },
+  options: {
+    assignees: readonly Option[];
+    taskTypes: readonly Option[];
+    phases: readonly Option[];
+  },
 ):
   | { value: string; label?: string; error?: never }
   | { error: string; value?: never; label?: never } {
@@ -75,6 +86,12 @@ function parseCell(
         ? { value: String(Number(progress)), label: `${Number(progress)}%` }
         : { error: "進捗率は0〜100の整数で入力してください。" };
     }
+    case "phase":
+      return (
+        readChoice(value, options.phases, `phase:${value}`) ?? {
+          error: "今使える工程を名前またはIDで一意に指定してください。",
+        }
+      );
     case "status":
     case "priority":
     case "assignee":
@@ -104,6 +121,7 @@ export function planTaskListPaste({
   blankMode,
   assignees,
   taskTypes,
+  phases = [],
 }: {
   cells: Cell[];
   tasks: ReadonlyMap<number, TaskRead>;
@@ -111,6 +129,7 @@ export function planTaskListPaste({
   blankMode: "keep" | "clear";
   assignees: readonly Option[];
   taskTypes: readonly Option[];
+  phases?: readonly Option[];
 }) {
   const groups = new Map<
     number,
@@ -133,8 +152,12 @@ export function planTaskListPaste({
     const result: ReturnType<typeof parseCell> =
       !task || !field
         ? { error: "貼り付けで更新できない行または列です。" }
-        : input
-          ? parseCell(column, input, { assignees, taskTypes })
+        : input || column === "phase"
+          ? parseCell(column, input || "unclassified", {
+              assignees,
+              taskTypes,
+              phases,
+            })
           : nullableColumns.has(column)
             ? { value: "" }
             : { error: "この項目は空欄にできません。" };
