@@ -17,6 +17,7 @@ import { GridDensityButton } from "@/components/shared/grids/grid-density";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
 import {
   applyDesignValue as apply,
@@ -67,6 +68,7 @@ export function DesignGrid<T extends Row>({
 }) {
   const [selected, setSelected] = useState<string>();
   const [editing, setEditing] = useState<{ path: string; text: string }>();
+  const original = useRef<{ path: string; value: T[keyof T] } | null>(null);
   const [batchSize, setBatchSize] = useState(2);
   const [message, setMessage] = useState("");
   const {
@@ -555,8 +557,7 @@ export function DesignGrid<T extends Row>({
                           onKeyDown={(event) => {
                             if (
                               event.defaultPrevented ||
-                              event.nativeEvent.isComposing ||
-                              event.keyCode === 229 ||
+                              guardCellComposition(event) ||
                               event.altKey ||
                               event.ctrlKey ||
                               event.metaKey
@@ -565,6 +566,28 @@ export function DesignGrid<T extends Row>({
                             cell.onKeyDown(event);
                             if (event.defaultPrevented || readOnly) return;
                             if (!editCell) {
+                              if (
+                                !locked &&
+                                event.target instanceof HTMLInputElement &&
+                                event.target.type !== "checkbox" &&
+                                (event.key === "Escape" ||
+                                  event.key === "Enter")
+                              ) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                const start = original.current;
+                                if (
+                                  event.key === "Escape" &&
+                                  start?.path === cellPath &&
+                                  start.value !== value
+                                )
+                                  update(at, {
+                                    ...row,
+                                    [column.key]: start.value,
+                                  });
+                                focusCell(at, offset);
+                                return;
+                              }
                               if (
                                 !locked &&
                                 event.target === event.currentTarget &&
@@ -686,6 +709,13 @@ export function DesignGrid<T extends Row>({
                               type={
                                 column.type === "number" ? "number" : "text"
                               }
+                              onFocus={() => {
+                                if (!editCell)
+                                  original.current = { path: cellPath, value };
+                              }}
+                              onBlur={() => {
+                                original.current = null;
+                              }}
                               autoFocus={inEdit}
                               aria-label={cellLabel}
                               value={editorValue}

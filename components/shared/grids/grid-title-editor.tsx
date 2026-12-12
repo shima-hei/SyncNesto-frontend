@@ -11,6 +11,7 @@ import {
   mutationFailure,
 } from "@/components/shared/forms/mutation-feedback";
 import { cn } from "@/lib/utils";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 
 type Title = { title: string; version: number };
 
@@ -210,11 +211,7 @@ export function GridTitleEditor<Saved extends Title>({
           setDraft({ value: event.target.value, version: edit.version });
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) {
-            if (event.key === "Enter" || event.key === "Tab")
-              event.preventDefault();
-            return;
-          }
+          if (guardCellComposition(event)) return;
           if (
             event.key === "Tab" &&
             !save.isPending &&
@@ -232,12 +229,7 @@ export function GridTitleEditor<Saved extends Title>({
             else close(advance);
             return;
           }
-          if (
-            event.key === "Escape" &&
-            !event.nativeEvent.isComposing &&
-            !save.isPending &&
-            !check.isPending
-          ) {
+          if (event.key === "Escape" && !save.isPending && !check.isPending) {
             event.preventDefault();
             close(focusTrigger);
           }

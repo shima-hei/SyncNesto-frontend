@@ -14,6 +14,7 @@ import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-con
 import type { OrderedGridColumnOption } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 import {
   GridContextMenu,
   GridContextMenuItem,
@@ -811,6 +812,10 @@ export function TaskTreeTable({
                               editControl: "[data-grid-edit]",
                               activateControl: "a",
                             })}
+                            onKeyDownCapture={(event) => {
+                              if (event.target instanceof HTMLInputElement)
+                                guardCellComposition(event);
+                            }}
                             className={cn(
                               "min-w-0 max-w-xl whitespace-normal",
                               pinTitle &&

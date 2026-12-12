@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 
 export function PatternNameInput({
   name,
@@ -34,7 +35,7 @@ export function PatternNameInput({
       disabled={disabled}
       className="min-h-9 min-w-0 border-transparent bg-transparent shadow-none hover:border-input focus-visible:border-input"
       onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (guardCellComposition(event)) return;
         if (
           event.key === "Enter" &&
           ((!multiline && !event.altKey) || event.ctrlKey || event.metaKey)

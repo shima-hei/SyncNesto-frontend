@@ -12,6 +12,7 @@ import type { EstimateWorksheetRow, TaskRead } from "@/lib/api/generated/model";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
 import { getAdjacentGridCell } from "@/lib/tables/grid-geometry";
 import { useGridPointerRange } from "@/components/shared/grids/use-grid-pointer-range";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 import type { Measure } from "../lib/effort-workspace";
 import { ApiError } from "@/lib/api/error";
 import {
@@ -508,7 +509,7 @@ export function useEstimateWorksheet(
     cell: CellAddress,
     editing: boolean,
   ) {
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (guardCellComposition(e)) return;
     if (
       (e.ctrlKey || e.metaKey) &&
       e.key.toLowerCase() === "d" &&

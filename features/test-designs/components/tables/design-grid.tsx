@@ -20,6 +20,7 @@ import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-gri
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 import { frozenColumnCount, projectSelection } from "../../lib/grid-view";
 import {
   BoldIcon,
@@ -519,8 +520,7 @@ function GridBody({
   }
 
   function keyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (composing.current || e.nativeEvent.isComposing || e.keyCode === 229)
-      return;
+    if (guardCellComposition(e, composing.current)) return;
     if (e.target !== e.currentTarget && e.target !== input.current) {
       if ((e.target as HTMLElement).tagName === "SELECT" && e.key === "Tab") {
         e.preventDefault();
@@ -1235,14 +1235,7 @@ function GridBody({
             else commit();
           }}
           onKeyDown={(e) => {
-            if (
-              composing.current ||
-              e.nativeEvent.isComposing ||
-              e.keyCode === 229
-            ) {
-              e.stopPropagation();
-              return;
-            }
+            if (guardCellComposition(e, composing.current)) return;
             if (!editingRef.current) return;
             e.stopPropagation();
             if (e.key === "Enter" && e.altKey) {

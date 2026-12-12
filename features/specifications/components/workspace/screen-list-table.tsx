@@ -1,5 +1,6 @@
 "use client";
 
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -1033,7 +1034,7 @@ export function ScreenListTable({
     row: ScreenListRow,
     column: Column,
   ) => {
-    if (isComposing(event) || event.defaultPrevented) return;
+    if (event.defaultPrevented || guardCellComposition(event)) return;
     if (choice?.id === row.id && choice.column === column) return;
     const editing = edit?.id === row.id && edit.column === column;
     const target = event.target;
@@ -2472,7 +2473,10 @@ export function ScreenListTable({
                               setQuickName(event.target.value);
                             }}
                             onKeyDown={(event) => {
-                              if (event.key !== "Enter" || isComposing(event))
+                              if (
+                                guardCellComposition(event) ||
+                                event.key !== "Enter"
+                              )
                                 return;
                               event.preventDefault();
                               void addQuick();
