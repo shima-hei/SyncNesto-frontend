@@ -14,7 +14,6 @@ import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,14 +25,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
+import type { SearchItem } from "@/lib/api/generated/model";
 import { searchResourcesSearchGet as searchResources } from "@/lib/api/generated/search/search";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
@@ -57,6 +51,76 @@ function MatchText({ text, q }: { text: string; q: string }) {
     ) : (
       <span key={index}>{part.text}</span>
     ),
+  );
+}
+
+function searchColumns(q: string) {
+  return listColumns<{ id: string; item: SearchItem }, "result" | "project">(
+    "page",
+    {
+      result: {
+        label: "検索結果",
+        width: 560,
+        required: true,
+        sortBy: ({ item }) => item.title,
+        text: ({ item }) =>
+          [searchKindLabels[item.kind], item.code, item.title, item.excerpt]
+            .filter(Boolean)
+            .join(" "),
+        render: ({ item }) => (
+          <div className="flex whitespace-normal min-w-0 flex-col gap-1.5 py-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{searchKindLabels[item.kind]}</Badge>
+              {item.code ? (
+                <span className="break-all text-xs text-muted-foreground">
+                  <MatchText text={item.code} q={q} />
+                </span>
+              ) : null}
+            </div>
+            <Link
+              prefetch={false}
+              className="break-words font-medium hover:underline"
+              href={searchResultHref(item)}
+            >
+              <MatchText text={item.title} q={q} />
+            </Link>
+            {item.excerpt ? (
+              <p className="line-clamp-3 break-words text-sm text-muted-foreground">
+                <MatchText text={item.excerpt} q={q} />
+              </p>
+            ) : null}
+            <Link
+              prefetch={false}
+              className="break-words text-xs text-muted-foreground hover:underline md:hidden"
+              data-grid-native-selection=""
+              href={`/projects/joined/${item.project_id}`}
+            >
+              {item.project_name} · {item.project_code}
+            </Link>
+          </div>
+        ),
+      },
+      project: {
+        label: "プロジェクト",
+        width: 216,
+        text: ({ item }) => [item.project_name, item.project_code].join(" "),
+        render: ({ item }) => (
+          <div className="whitespace-normal">
+            <Link
+              data-grid-native-selection=""
+              prefetch={false}
+              className="break-words hover:underline"
+              href={`/projects/joined/${item.project_id}`}
+            >
+              {item.project_name}
+            </Link>
+            <p className="break-all text-xs text-muted-foreground">
+              {item.project_code}
+            </p>
+          </div>
+        ),
+      },
+    },
   );
 }
 
@@ -203,74 +267,22 @@ export function SearchPage({ state }: { state: SearchState }) {
           {query.isPending ? (
             <TableListSkeleton message="" widths={["w-48", "w-28"]} />
           ) : (
-            <Table className="table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>検索結果</TableHead>
-                  <TableHead className="hidden w-52 md:table-cell">
-                    プロジェクト
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.length ? (
-                  items.map((item) => (
-                    <TableRow key={`${item.kind}:${item.id}`}>
-                      <TableCell className="whitespace-normal">
-                        <div className="flex min-w-0 flex-col gap-1.5 py-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">
-                              {searchKindLabels[item.kind]}
-                            </Badge>
-                            {item.code ? (
-                              <span className="break-all text-xs text-muted-foreground">
-                                <MatchText text={item.code} q={state.q} />
-                              </span>
-                            ) : null}
-                          </div>
-                          <Link
-                            prefetch={false}
-                            className="break-words font-medium hover:underline"
-                            href={searchResultHref(item)}
-                          >
-                            <MatchText text={item.title} q={state.q} />
-                          </Link>
-                          {item.excerpt ? (
-                            <p className="line-clamp-3 break-words text-sm text-muted-foreground">
-                              <MatchText text={item.excerpt} q={state.q} />
-                            </p>
-                          ) : null}
-                          <Link
-                            prefetch={false}
-                            className="break-words text-xs text-muted-foreground hover:underline md:hidden"
-                            href={`/projects/joined/${item.project_id}`}
-                          >
-                            {item.project_name} · {item.project_code}
-                          </Link>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden whitespace-normal md:table-cell">
-                        <Link
-                          prefetch={false}
-                          className="break-words hover:underline"
-                          href={`/projects/joined/${item.project_id}`}
-                        >
-                          {item.project_name}
-                        </Link>
-                        <p className="break-all text-xs text-muted-foreground">
-                          {item.project_code}
-                        </p>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableEmptyRow
-                    colSpan={2}
-                    message="条件に一致するデータがありません。キーワードや絞り込み条件を変更してください。"
-                  />
-                )}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId="organization"
+              preference="resource-search"
+              label="検索結果"
+              rows={items.map((item) => ({
+                id: `${item.kind}:${item.id}`,
+                item,
+              }))}
+              {...searchColumns(state.q)}
+              identifier="result"
+              title="result"
+              pinnable="project"
+              getHref={({ item }) => searchResultHref(item)}
+              linkOnly
+              emptyMessage="条件に一致するデータがありません。キーワードや絞り込み条件を変更してください。"
+            />
           )}
           <DataPagination
             page={state.page}

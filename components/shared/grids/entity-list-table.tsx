@@ -46,13 +46,50 @@ type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
   [key: `data-${string}`]: string | number | undefined;
 };
 
-export type EntityListPaste<Column extends string> = {
-  cells: ReturnType<typeof planGridPaste<number, Column>>;
+function EntityRow({
+  href,
+  hasDetailLink,
+  expanded,
+  colSpan,
+  ...props
+}: EntityListRowProps & {
+  href?: string;
+  hasDetailLink: boolean;
+  expanded?: ReactNode;
+  colSpan: number;
+}) {
+  const content = href ? (
+    <ClickableTableRow {...props} href={href} hasDetailLink={hasDetailLink} />
+  ) : (
+    <TableRow {...props} />
+  );
+  return (
+    <>
+      {content}
+      {expanded && (
+        <TableRow>
+          <TableCell
+            colSpan={colSpan}
+            className="whitespace-normal break-words"
+          >
+            {expanded}
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+}
+
+export type EntityListPaste<
+  Column extends string,
+  Id extends number | string = number,
+> = {
+  cells: ReturnType<typeof planGridPaste<Id, Column>>;
   restoreFocus: () => void;
 };
 
 export function EntityListTable<
-  Row extends { id: number },
+  Row extends { id: number | string },
   Column extends string,
 >({
   projectId,
@@ -65,13 +102,16 @@ export function EntityListTable<
   rows: originalRows,
   localOrder,
   serverOrder,
+  sortParam = "listSort",
   getHref,
+  linkOnly,
   renderCell,
   getRowProps,
   clipboardValue,
   onPaste,
   onNavigate,
   rowActions,
+  rowDetails,
   actionLabel = "操作",
   actionWidth = 88,
   emptyMessage,
@@ -89,7 +129,9 @@ export function EntityListTable<
     fields: readonly { key: Column; read: (row: Row) => string | number }[];
   };
   serverOrder?: ListOrder;
-  getHref: (row: Row) => string;
+  sortParam?: string;
+  getHref?: (row: Row) => string;
+  linkOnly?: boolean;
   renderCell: (
     row: Row,
     column: Column,
@@ -97,9 +139,10 @@ export function EntityListTable<
   ) => ReactNode;
   getRowProps?: (row: Row) => EntityListRowProps;
   clipboardValue?: (row: Row, column: Column) => GridValue;
-  onPaste?: (paste: EntityListPaste<Column>) => void;
+  onPaste?: (paste: EntityListPaste<Column, Row["id"]>) => void;
   onNavigate?: (row: Row) => void;
   rowActions?: (row: Row) => ReactNode;
+  rowDetails?: (row: Row) => ReactNode;
   actionLabel?: string;
   actionWidth?: number;
   emptyMessage: string;
@@ -112,7 +155,7 @@ export function EntityListTable<
     pinnable,
   );
   const [standard, setStandard] = useGridDensity(projectId, preference);
-  const [sort, setSort] = useUrlFilterState("listSort", "");
+  const [sort, setSort] = useUrlFilterState(sortParam, "");
   const order = localOrder
     ? parseListOrder(sort, localOrder.fields)
     : serverOrder;
@@ -146,12 +189,12 @@ export function EntityListTable<
     actionsWidth,
   );
   const byId = new Map(rows.map((row) => [String(row.id), row]));
-  const rowIds = clipboardValue ? rows.map(({ id }) => id) : [];
-  const cells = useTableGrid({
+  const rowIds: Row["id"][] = clipboardValue ? rows.map(({ id }) => id) : [];
+  const cells = useTableGrid<Column, Row["id"]>({
     rows: rowIds,
     columns: grid.visible,
     regionRef: contentRef,
-    selectOnClick: false,
+    selectOnClick: !getHref || linkOnly === true,
     scope: JSON.stringify([projectId, preference, rowIds, grid.visible]),
     value: ({ id, column }) => {
       const row = byId.get(String(id));
@@ -233,7 +276,10 @@ export function EntityListTable<
           );
           const row =
             elementRow && byId.get(elementRow.dataset.entityListId ?? "");
-          if (row)
+          const address = clipboardValue
+            ? cells.getAddress(element)
+            : undefined;
+          if (row && (getHref || address))
             return {
               row,
               rename:
@@ -246,17 +292,19 @@ export function EntityListTable<
                         "[data-grid-title-edit]",
                       )
                   : undefined,
-              address: clipboardValue ? cells.getAddress(element) : undefined,
+              address,
               selected: element.closest("[data-grid-selected=true]") !== null,
             };
         }}
         actions={({ row, address, selected, rename }) => (
           <>
-            <GridContextMenuItem asChild>
-              <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
-                詳細を開く
-              </Link>
-            </GridContextMenuItem>
+            {getHref && (
+              <GridContextMenuItem asChild>
+                <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
+                  詳細を開く
+                </Link>
+              </GridContextMenuItem>
+            )}
             {rename && (
               <GridContextMenuItem afterClose onSelect={() => rename.click()}>
                 名称を変更
@@ -373,13 +421,15 @@ export function EntityListTable<
               {rows.map((row) => {
                 const props = getRowProps?.(row);
                 return (
-                  <ClickableTableRow
+                  <EntityRow
                     {...props}
                     key={row.id}
+                    expanded={rowDetails?.(row)}
+                    colSpan={grid.visible.length + Number(Boolean(rowActions))}
                     data-entity-list-id={row.id}
                     data-grid-row={row.id}
                     tabIndex={props?.tabIndex ?? -1}
-                    href={getHref(row)}
+                    href={linkOnly ? undefined : getHref?.(row)}
                     hasDetailLink={props?.tabIndex !== 0}
                     className={cn("group", props?.className)}
                     onClick={(event) => {
@@ -455,7 +505,7 @@ export function EntityListTable<
                       );
                     })}
                     {rowActions && <TableCell>{rowActions(row)}</TableCell>}
-                  </ClickableTableRow>
+                  </EntityRow>
                 );
               })}
               {!rows.length && (

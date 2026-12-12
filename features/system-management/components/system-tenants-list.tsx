@@ -196,16 +196,7 @@ export function SystemTenantsList({
             pinnable="status"
             rows={query.data.items}
             getHref={href}
-            getRowProps={() => ({
-              className: "cursor-default",
-              onClick: (event) => {
-                if (!(
-                  event.target instanceof Element &&
-                  event.target.closest("a,button")
-                ))
-                  event.preventDefault();
-              },
-            })}
+            linkOnly
             localOrder={{
               scope: "page",
               fields: [

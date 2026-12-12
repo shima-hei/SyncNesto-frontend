@@ -150,6 +150,7 @@ export function ProjectMembersPage({
         />
       )}
       <ProjectMembersTable
+        projectId={projectId}
         members={members}
         users={memberUsers}
         isLoading={
@@ -283,7 +284,12 @@ export function ProjectMembersPage({
             <TabsTrigger value="guests">ゲスト</TabsTrigger>
             <TabsTrigger value="invitations">招待中</TabsTrigger>
           </TabsList>
-          <TabsContent value="members" className="min-w-0">
+          <TabsContent
+            value="members"
+            forceMount
+            hidden={view !== "members"}
+            className="min-w-0 data-[state=inactive]:hidden"
+          >
             {memberList}
           </TabsContent>
           <TabsContent

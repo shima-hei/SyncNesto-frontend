@@ -16,14 +16,8 @@ import {
   FieldLabel,
   FieldDescription,
 } from "@/components/ui/field";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
@@ -236,6 +230,7 @@ export function GuestInvitationsPanel({
   newInvitationId?: string;
 }) {
   const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: ["guest-invitations", projectId, page],
@@ -260,33 +255,97 @@ export function GuestInvitationsPanel({
         />
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>招待先</TableHead>
-                <TableHead>招待・送信状態</TableHead>
-                <TableHead>返答・参加期限</TableHead>
-                <TableHead>操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4}>まだ招待はありません。</TableCell>
-                </TableRow>
-              ) : (
-                query.data.items.map((row) => (
-                  <InvitationRow
-                    key={row.id}
-                    row={row}
-                    projectId={projectId}
-                    onRefresh={refresh}
-                    highlighted={row.id === newInvitationId}
-                  />
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <EntityListTable
+            projectId={projectId}
+            preference="guest-invitations"
+            label="ゲストの招待"
+            sortParam="inviteSort"
+            rows={query.data.items}
+            identifier="person"
+            title="person"
+            pinnable="state"
+            {...listColumns<InvitationRead, "person" | "state" | "expires">(
+              "page",
+              {
+                person: {
+                  label: "招待先",
+                  width: 240,
+                  required: true,
+                  text: (row) => row.display_label + " " + row.email,
+                  render: (row) => (
+                    <div className="whitespace-normal break-all">
+                      <p>{row.display_label}</p>
+                      <p className="text-xs text-muted-foreground break-all">
+                        {row.email}
+                      </p>
+                    </div>
+                  ),
+                },
+                state: {
+                  label: "招待・送信状態",
+                  width: 164,
+                  required: true,
+                  text: (row) =>
+                    invitationStateLabel(row.state) +
+                    " " +
+                    deliveryStateLabel(row.delivery_state),
+                  render: (row) => (
+                    <div className="whitespace-normal">
+                      <Badge variant="secondary">
+                        {invitationStateLabel(row.state)}
+                      </Badge>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {deliveryStateLabel(row.delivery_state)}
+                      </p>
+                    </div>
+                  ),
+                },
+                expires: {
+                  label: "返答・参加期限",
+                  width: 229,
+                  text: (row) =>
+                    invitationDate(row.expires_at) +
+                    " 参加：" +
+                    invitationDate(row.participation_expires_at),
+                  sortBy: (row) => row.expires_at,
+                  render: (row) => (
+                    <div className="whitespace-normal">
+                      <p>{invitationDate(row.expires_at)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        参加：{invitationDate(row.participation_expires_at)}
+                      </p>
+                    </div>
+                  ),
+                },
+              },
+            )}
+            getRowProps={(row) => ({
+              "data-state": row.id === newInvitationId ? "selected" : undefined,
+            })}
+            actionWidth={222}
+            rowActions={(row) => (
+              <InvitationActions
+                row={row}
+                projectId={projectId}
+                onRefresh={refresh}
+                showEvents={expanded.has(row.id)}
+                onToggle={() =>
+                  setExpanded((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(row.id)) next.delete(row.id);
+                    else next.add(row.id);
+                    return next;
+                  })
+                }
+              />
+            )}
+            rowDetails={(row) =>
+              expanded.has(row.id) && (
+                <InvitationHistory row={row} projectId={projectId} />
+              )
+            }
+            emptyMessage="まだ招待はありません。"
+          />
           <DataPagination
             page={page}
             pageSize={20}
@@ -300,33 +359,20 @@ export function GuestInvitationsPanel({
   );
 }
 
-function InvitationRow({
+function InvitationActions({
   row,
   projectId,
   onRefresh,
-  highlighted,
+  showEvents,
+  onToggle,
 }: {
   row: InvitationRead;
-  highlighted: boolean;
   projectId: number;
   onRefresh: () => Promise<unknown>;
+  showEvents: boolean;
+  onToggle: () => void;
 }) {
-  const [showEvents, setShowEvents] = useState(false);
-  const [eventPage, setEventPage] = useState(1);
   const attempt = useRef<ReturnType<typeof invitationCommand> | null>(null);
-  const query = useQuery({
-    queryKey: [
-      "guest-invitation-events",
-      projectId,
-      row.id,
-      row.version,
-      eventPage,
-    ],
-    queryFn: () =>
-      events(projectId, row.id, { page: eventPage, page_size: 20 }),
-    enabled: showEvents,
-    retry: false,
-  });
   const sending = useMutation({
     mutationFn: () => {
       if (attempt.current?.version !== row.version)
@@ -337,6 +383,63 @@ function InvitationRow({
       attempt.current = null;
       await onRefresh();
     },
+  });
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {row.state === "pending" ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={sending.isPending}
+              onClick={() => sending.mutate()}
+            >
+              再送する
+            </Button>
+            <RevokeAccessDialog
+              label="招待を取り消す"
+              description="この招待と確認中のリンクを無効にします。既に受諾済みの参加資格はここでは停止できません。"
+              version={row.version}
+              onConfirm={(data) => revoke(projectId, row.id, data)}
+              onRefresh={onRefresh}
+            />
+          </>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={showEvents}
+          onClick={onToggle}
+        >
+          {showEvents ? "履歴を閉じる" : "履歴"}
+        </Button>
+      </div>
+      <FormApiError error={sending.error} />
+    </>
+  );
+}
+function InvitationHistory({
+  row,
+  projectId,
+}: {
+  row: InvitationRead;
+  projectId: number;
+}) {
+  const [eventPage, setEventPage] = useState(1);
+  const query = useQuery({
+    queryKey: [
+      "guest-invitation-events",
+      projectId,
+      row.id,
+      row.version,
+      eventPage,
+    ],
+    queryFn: () =>
+      events(projectId, row.id, { page: eventPage, page_size: 20 }),
+
+    retry: false,
   });
   const eventLabel = (kind: string) =>
     ({
@@ -351,98 +454,39 @@ function InvitationRow({
       revoked: "招待を取消",
       expired: "招待期限切れ",
     })[kind] ?? "招待の記録";
+
   return (
-    <>
-      <TableRow data-state={highlighted ? "selected" : undefined}>
-        <TableCell>
-          <p>{row.display_label}</p>
-          <p className="text-xs text-muted-foreground break-all">{row.email}</p>
-        </TableCell>
-        <TableCell>
-          <Badge variant="secondary">{invitationStateLabel(row.state)}</Badge>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {deliveryStateLabel(row.delivery_state)}
-          </p>
-        </TableCell>
-        <TableCell>
-          <p>{invitationDate(row.expires_at)}</p>
-          <p className="text-xs text-muted-foreground">
-            参加：{invitationDate(row.participation_expires_at)}
-          </p>
-        </TableCell>
-        <TableCell>
-          <div className="flex flex-wrap gap-2">
-            {row.state === "pending" ? (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={sending.isPending}
-                  onClick={() => sending.mutate()}
-                >
-                  再送する
-                </Button>
-                <RevokeAccessDialog
-                  label="招待を取り消す"
-                  description="この招待と確認中のリンクを無効にします。既に受諾済みの参加資格はここでは停止できません。"
-                  version={row.version}
-                  onConfirm={(data) => revoke(projectId, row.id, data)}
-                  onRefresh={onRefresh}
-                />
-              </>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-expanded={showEvents}
-              onClick={() => setShowEvents(!showEvents)}
-            >
-              {showEvents ? "履歴を閉じる" : "履歴"}
-            </Button>
-          </div>
-          <FormApiError error={sending.error} />
-        </TableCell>
-      </TableRow>
-      {showEvents ? (
-        <TableRow>
-          <TableCell colSpan={4}>
-            <div className="flex flex-col gap-3">
-              <h3 className="font-medium">{row.display_label}への招待履歴</h3>
-              {query.isPending ? (
-                <p>履歴を読み込んでいます…</p>
-              ) : query.error ? (
-                <DataLoadError
-                  resourceName="招待履歴"
-                  onRetry={() => void query.refetch()}
-                />
-              ) : (
-                <>
-                  <ol className="flex flex-col gap-2">
-                    {query.data.items.map((event) => (
-                      <li key={event.id}>
-                        {eventLabel(event.kind)} · {invitationActorLabel(event)}{" "}
-                        · {invitationDate(event.occurred_at)}
-                        {event.reason ? (
-                          <p className="text-muted-foreground">
-                            {event.reason}
-                          </p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                  <DataPagination
-                    page={eventPage}
-                    pageSize={20}
-                    total={query.data.total}
-                    currentCount={query.data.items.length}
-                    onPageChange={setEventPage}
-                  />
-                </>
-              )}
-            </div>
-          </TableCell>
-        </TableRow>
-      ) : null}
-    </>
+    <div className="flex flex-col gap-3">
+      <h3 className="font-medium">{row.display_label}への招待履歴</h3>
+      {query.isPending ? (
+        <p>履歴を読み込んでいます…</p>
+      ) : query.error ? (
+        <DataLoadError
+          resourceName="招待履歴"
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <>
+          <ol className="flex flex-col gap-2">
+            {query.data.items.map((event) => (
+              <li key={event.id}>
+                {eventLabel(event.kind)} · {invitationActorLabel(event)} ·{" "}
+                {invitationDate(event.occurred_at)}
+                {event.reason ? (
+                  <p className="text-muted-foreground">{event.reason}</p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+          <DataPagination
+            page={eventPage}
+            pageSize={20}
+            total={query.data.total}
+            currentCount={query.data.items.length}
+            onPageChange={setEventPage}
+          />
+        </>
+      )}
+    </div>
   );
 }

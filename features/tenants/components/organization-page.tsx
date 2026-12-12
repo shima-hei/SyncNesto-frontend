@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { Button } from "@/components/ui/button";
@@ -29,14 +28,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import type { TenantMemberRead } from "@/lib/api/generated/model";
@@ -54,6 +47,56 @@ import { TENANT_ROLE_LABELS } from "../constants/roles";
 
 type Role = keyof typeof TENANT_ROLE_LABELS;
 const TABS = ["members", "settings"] as const;
+
+const memberColumns = listColumns<
+  TenantMemberRead,
+  "user" | "department" | "role" | "status"
+>("all", {
+  user: {
+    label: "ユーザー",
+    width: 270,
+    required: true,
+    text: (member) => [member.display_name, member.email].join(" "),
+    render: (member) => (
+      <div className="flex min-w-0 flex-col">
+        <UserDisplay name={member.display_name} truncate />
+        <span
+          className="truncate text-xs text-muted-foreground"
+          title={member.email}
+        >
+          {member.email}
+        </span>
+      </div>
+    ),
+  },
+  department: {
+    label: "部署・役職",
+    width: 206,
+    text: (member) =>
+      [member.department, member.position].filter(Boolean).join(" / ") || "—",
+    render: (member) => (
+      <span className="whitespace-normal break-all">
+        {[member.department, member.position].filter(Boolean).join(" / ") ||
+          "—"}
+      </span>
+    ),
+  },
+  role: {
+    label: "組織内の役割",
+    width: 180,
+    text: (member) => TENANT_ROLE_LABELS[member.role_key],
+  },
+  status: {
+    label: "状態",
+    width: 115,
+    text: (member) => (member.status === "active" ? "有効" : "停止中"),
+    render: (member) => (
+      <Badge variant={member.status === "active" ? "secondary" : "outline"}>
+        {member.status === "active" ? "有効" : "停止中"}
+      </Badge>
+    ),
+  },
+});
 
 export function OrganizationPage() {
   return (
@@ -96,7 +139,7 @@ function OrganizationContent() {
   });
   if (!tenant) return null;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title={tenant.name}
         description="組織内の所属・権限・プロフィールを管理します。"
@@ -116,13 +159,13 @@ function OrganizationContent() {
           <TabsTrigger value="members">メンバー</TabsTrigger>
           <TabsTrigger value="settings">組織設定</TabsTrigger>
         </TabsList>
-        <TabsContent value="members" className="flex flex-col gap-4">
+        <TabsContent value="members" className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {members.data?.length ?? 0}人 ·
               Projectの業務権限はProject所属で設定
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setEdit("add")}>
                 登録済みユーザーを追加
               </Button>
@@ -139,81 +182,44 @@ function OrganizationContent() {
               onRetry={() => void members.refetch()}
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ユーザー</TableHead>
-                  <TableHead>部署・役職</TableHead>
-                  <TableHead>組織Role</TableHead>
-                  <TableHead>状態</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!members.data.length && (
-                  <TableEmptyRow
-                    colSpan={5}
-                    message="組織メンバーはまだ登録されていません。"
-                  />
-                )}
-                {members.data.map((member) => (
-                  <TableRow key={member.id}>
-                    <TableCell>
-                      <div className="flex max-w-64 flex-col">
-                        <UserDisplay name={member.display_name} truncate />
-                        <span
-                          className="truncate text-xs text-muted-foreground"
-                          title={member.email}
-                        >
-                          {member.email}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {[member.department, member.position]
-                        .filter(Boolean)
-                        .join(" / ") || "—"}
-                    </TableCell>
-                    <TableCell>{TENANT_ROLE_LABELS[member.role_key]}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          member.status === "active" ? "secondary" : "outline"
-                        }
-                      >
-                        {member.status === "active" ? "有効" : "停止中"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            member.role_key === "tenant_owner" &&
-                            tenant.role_key !== "tenant_owner"
-                          }
-                          onClick={() => setEdit(member)}
-                        >
-                          編集
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={
-                            member.role_key === "tenant_owner" &&
-                            tenant.role_key !== "tenant_owner"
-                          }
-                          onClick={() => setRemoving(member)}
-                        >
-                          所属削除
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId="organization"
+              preference="members"
+              label="組織メンバー"
+              identifier="user"
+              title="user"
+              pinnable="department"
+              rows={members.data}
+              {...memberColumns}
+              actionWidth={164}
+              rowActions={(member) => (
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={
+                      member.role_key === "tenant_owner" &&
+                      tenant.role_key !== "tenant_owner"
+                    }
+                    onClick={() => setEdit(member)}
+                  >
+                    編集
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={
+                      member.role_key === "tenant_owner" &&
+                      tenant.role_key !== "tenant_owner"
+                    }
+                    onClick={() => setRemoving(member)}
+                  >
+                    所属削除
+                  </Button>
+                </div>
+              )}
+              emptyMessage="組織メンバーはまだ登録されていません。"
+            />
           )}
         </TabsContent>
         <TabsContent value="settings">

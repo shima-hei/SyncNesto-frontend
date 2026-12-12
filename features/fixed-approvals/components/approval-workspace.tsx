@@ -14,14 +14,9 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
-  TableHead,
-  TableHeader,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
+import type { FixedApprovalHistoryItem } from "@/lib/api/generated/model";
 import { approvalKindLabels } from "@/features/guest-fixed-approvals/lib/display";
 import { formatDateTime } from "@/lib/format/date";
 import { listApprovals } from "../lib/api";
@@ -36,6 +31,20 @@ import { ChoiceField } from "./choice-field";
 import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
 import { GridFilterPopover } from "@/components/shared/grids/grid-filter-popover";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+
+const statusLabel = (item: FixedApprovalHistoryItem) =>
+  item.migrated_to
+    ? "新方式へ切替済み"
+    : `${item.scheme === "legacy" ? "従来：" : ""}${statusLabels[item.status] ?? item.status}`;
+const hasMismatch = (item: FixedApprovalHistoryItem) =>
+  item.scheme === "legacy" &&
+  evidenceIssues(item.evidence).some((issue) => issue.includes("異なり"));
+const targetLabel = (item: FixedApprovalHistoryItem) =>
+  (item.scheme === "legacy"
+    ? "従来承認・対象版未固定"
+    : (approvalKindLabels[item.target_kind] ?? "固定内容への判断")) +
+  "・" +
+  (item.audience === "guest" ? "外部依頼" : "社内記録");
 
 export function ApprovalWorkspace({
   projectId,
@@ -234,23 +243,34 @@ export function ApprovalWorkspace({
             <p>依頼を読み込んでいます…</p>
           ) : history.data?.items.length ? (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>対象</TableHead>
-                    <TableHead>状態</TableHead>
-                    <TableHead>承認者</TableHead>
-                    <TableHead>申請日時</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {history.data.items.map((item) => (
-                    <TableRow key={`${item.scheme}:${item.id}`}>
-                      <TableCell>
+              <EntityListTable
+                projectId={projectId}
+                preference="approval-history"
+                sortParam="approvalSort"
+                label="従来の承認・その他の成果物"
+                identifier="target"
+                title="target"
+                pinnable="state"
+                rows={history.data.items.map((item) => ({
+                  id: `${item.scheme}:${item.id}`,
+                  item,
+                }))}
+                {...listColumns<
+                  { id: string; item: FixedApprovalHistoryItem },
+                  "target" | "state" | "approver" | "created"
+                >("page", {
+                  target: {
+                    label: "対象",
+                    width: 328,
+                    required: true,
+                    sortBy: ({ item }) => item.title,
+                    text: ({ item }) => item.title + " " + targetLabel(item),
+                    render: ({ item }) => (
+                      <div className="whitespace-normal break-words">
                         {item.scheme === "fixed" ? (
                           <Link
                             href={approvalPath(projectId, item.id)}
-                            className="inline-flex max-w-sm items-baseline gap-1 rounded-sm font-medium whitespace-normal break-words underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
+                            className="inline-flex max-w-full items-baseline gap-1 rounded-sm font-medium whitespace-normal break-words underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
                           >
                             <span className="min-w-0">{item.title}</span>
                             <ChevronRightIcon
@@ -262,19 +282,14 @@ export function ApprovalWorkspace({
                           <Button
                             type="button"
                             variant="link"
-                            className="h-auto max-w-sm justify-start px-0 py-0 text-left whitespace-normal break-words"
+                            className="h-auto max-w-full justify-start px-0 py-0 text-left whitespace-normal break-words"
                             onClick={() => setSelectedLegacy(Number(item.id))}
                           >
                             {item.title}
                           </Button>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          {item.scheme === "legacy"
-                            ? "従来承認・対象版未固定"
-                            : (approvalKindLabels[item.target_kind] ??
-                              "固定内容への判断")}
-                          ・
-                          {item.audience === "guest" ? "外部依頼" : "社内記録"}
+                          {targetLabel(item)}
                         </p>
                         {item.migrated_to ? (
                           <Link
@@ -284,8 +299,20 @@ export function ApprovalWorkspace({
                             切替先を確認
                           </Link>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
+                      </div>
+                    ),
+                  },
+                  state: {
+                    label: "状態",
+                    width: 211,
+                    required: true,
+                    text: ({ item }) =>
+                      statusLabel(item) +
+                      (hasMismatch(item)
+                        ? " 実操作者と指定先が異なります"
+                        : ""),
+                    render: ({ item }) => (
+                      <div className="whitespace-normal">
                         <Badge
                           variant="outline"
                           className={
@@ -296,35 +323,44 @@ export function ApprovalWorkspace({
                                 : undefined
                           }
                         >
-                          {item.migrated_to
-                            ? "新方式へ切替済み"
-                            : `${item.scheme === "legacy" ? "従来：" : ""}${statusLabels[item.status] ?? item.status}`}
+                          {statusLabel(item)}
                         </Badge>
-                        {item.scheme === "legacy" &&
-                        evidenceIssues(item.evidence).some((issue) =>
-                          issue.includes("異なり"),
-                        ) ? (
+                        {hasMismatch(item) ? (
                           <p className="text-xs text-muted-foreground">
                             実操作者と指定先が異なります
                           </p>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
-                        <p className="max-w-64 whitespace-normal break-words text-sm">
-                          {approvalUserLabel(
-                            item.approver_name,
-                            item.approver_id,
-                            user?.id,
-                          )}
-                        </p>
-                      </TableCell>
-                      <TableCell className="tabular-nums text-muted-foreground">
-                        {formatDateTime(item.created_at)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </div>
+                    ),
+                  },
+                  approver: {
+                    label: "承認者",
+                    width: 190,
+                    text: ({ item }) =>
+                      approvalUserLabel(
+                        item.approver_name,
+                        item.approver_id,
+                        user?.id,
+                      ),
+                    render: ({ item }) => (
+                      <p className="max-w-64 whitespace-normal break-words text-sm">
+                        {approvalUserLabel(
+                          item.approver_name,
+                          item.approver_id,
+                          user?.id,
+                        )}
+                      </p>
+                    ),
+                  },
+                  created: {
+                    label: "申請日時",
+                    width: 188,
+                    text: ({ item }) => formatDateTime(item.created_at),
+                    sortBy: ({ item }) => item.created_at,
+                  },
+                })}
+                emptyMessage="この条件に該当する依頼はありません。"
+              />
               <DataPagination
                 page={page}
                 pageSize={20}

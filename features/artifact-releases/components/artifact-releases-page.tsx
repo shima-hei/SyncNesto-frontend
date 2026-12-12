@@ -26,18 +26,13 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import type {
+  ArtifactReleaseSummary,
   ArtifactPreview,
   ArtifactSource,
 } from "@/lib/api/generated/model";
@@ -62,6 +57,39 @@ const kinds: Record<string, string> = {
   section: "セクション",
   requirement_detail: "種別別の詳細",
 };
+
+const releaseColumns = listColumns<
+  ArtifactReleaseSummary,
+  "title" | "version" | "created"
+>("page", {
+  title: {
+    label: "対象",
+    width: 363,
+    required: true,
+    text: (item) => item.title + " " + kinds[item.source_kind],
+    render: (item) => (
+      <div className="whitespace-normal break-words">
+        {item.title}
+        <p className="text-xs text-muted-foreground">
+          {kinds[item.source_kind]}
+        </p>
+      </div>
+    ),
+  },
+  version: {
+    label: "元の版",
+    width: 118,
+    required: true,
+    text: (item) => String(item.source_version),
+    sortBy: (item) => item.source_version,
+  },
+  created: {
+    label: "保存日時",
+    width: 216,
+    text: (item) => displayDate(item.created_at),
+    sortBy: (item) => item.created_at,
+  },
+});
 
 export function ArtifactReleasesPage({
   projectId,
@@ -333,43 +361,31 @@ function ReleaseWorkspace({
             </Empty>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>対象</TableHead>
-                    <TableHead>元の版</TableHead>
-                    <TableHead>保存日時</TableHead>
-                    <TableHead>操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {releases.data.items.map((item) => (
-                    <TableRow
-                      key={item.id}
-                      data-state={selected === item.id ? "selected" : undefined}
-                    >
-                      <TableCell className="max-w-80 whitespace-normal break-words">
-                        {item.title}
-                        <p className="text-xs text-muted-foreground">
-                          {kinds[item.source_kind]}
-                        </p>
-                      </TableCell>
-                      <TableCell>{item.source_version}</TableCell>
-                      <TableCell>{displayDate(item.created_at)}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={selected === item.id}
-                          onClick={() => setSelected(item.id)}
-                        >
-                          確認する
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <EntityListTable
+                projectId={projectId}
+                preference="artifact-releases"
+                label="固定版一覧"
+                rows={releases.data.items}
+                {...releaseColumns}
+                identifier="title"
+                title="title"
+                pinnable="version"
+                getRowProps={(item) => ({
+                  "data-state": selected === item.id ? "selected" : undefined,
+                })}
+                actionWidth={118}
+                rowActions={(item) => (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={selected === item.id}
+                    onClick={() => setSelected(item.id)}
+                  >
+                    確認する
+                  </Button>
+                )}
+                emptyMessage="固定版はありません。"
+              />
               <DataPagination
                 page={page}
                 pageSize={20}

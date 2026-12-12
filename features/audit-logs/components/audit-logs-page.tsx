@@ -5,20 +5,15 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { AppliedFilters } from "@/components/shared/filters/applied-filters";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +48,97 @@ const project = (row: AuditLogRead) =>
   row.project_name ??
   (row.project_id === null ? "組織全体" : `プロジェクト ${row.project_id}`);
 
+const fields = [
+  ["from", "開始日", "date", ""],
+  ["to", "終了日", "date", ""],
+  ["actor", "操作者ID", "text", "例：12"],
+  ["project", "プロジェクトID", "text", "例：3"],
+  ["event", "操作種別", "text", "例：task.updated"],
+] as const;
+const auditColumns = listColumns<
+  AuditLogRead,
+  "time" | "action" | "actor" | "project"
+>("page", {
+  time: {
+    label: "日時",
+    width: 183,
+    required: true,
+    text: (row) => date(row.created_at),
+    sortBy: (row) => row.created_at,
+    render: (row) => (
+      <div className="whitespace-normal">
+        <time dateTime={row.created_at}>{date(row.created_at)}</time>
+      </div>
+    ),
+  },
+  action: {
+    label: "操作",
+    width: 240,
+    required: true,
+    text: (row) =>
+      [
+        eventLabel(row.event_type),
+        row.event_type,
+        row.source === "mcp" ? "MCP" : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    render: (row) => (
+      <div className="whitespace-normal break-all">
+        <div className="max-w-64 whitespace-normal break-words">
+          {eventLabel(row.event_type)}
+        </div>
+        <div className="text-xs text-muted-foreground">{row.event_type}</div>
+        {row.source === "mcp" ? <Badge variant="secondary">MCP</Badge> : null}
+      </div>
+    ),
+  },
+  actor: {
+    label: "操作者",
+    width: 160,
+    text: (row) =>
+      actor(row) +
+      (row.actor_user_id !== null ? " ID " + row.actor_user_id : ""),
+    render: (row) => (
+      <>
+        <div className="max-w-48 whitespace-normal break-words">
+          {actor(row)}
+        </div>
+        {row.actor_user_id !== null ? (
+          <div className="text-xs text-muted-foreground">
+            ID {row.actor_user_id}
+          </div>
+        ) : null}
+      </>
+    ),
+  },
+  project: {
+    label: "プロジェクト・対象",
+    width: 246,
+    text: (row) =>
+      [
+        project(row),
+        row.project_id !== null ? "案件ID " + row.project_id : "",
+        row.resource_type ?? "対象なし",
+        row.resource_id !== null ? "#" + row.resource_id : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    render: (row) => (
+      <div className="whitespace-normal break-all">
+        <div className="max-w-64 whitespace-normal break-words">
+          {project(row)}
+        </div>
+        <div className="text-xs text-muted-foreground">
+          {row.project_id !== null ? `案件ID ${row.project_id} · ` : ""}
+          {row.resource_type ?? "対象なし"}
+          {row.resource_id !== null ? ` #${row.resource_id}` : ""}
+        </div>
+      </div>
+    ),
+  },
+});
+
 export function AuditLogsPage() {
   return (
     <TenantAdminGuard>
@@ -65,6 +151,7 @@ function AuditLogsContent() {
   const { tenant } = useTenant();
   const id = useId();
   const [filters, setFilters] = useState<AuditFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<AuditFilters>(EMPTY_FILTERS);
   const [params, setParams] =
     useState<ListAuditLogsTenantsCurrentAuditLogsGetParams>(() =>
       auditParams(EMPTY_FILTERS),
@@ -84,6 +171,7 @@ function AuditLogsContent() {
     event.preventDefault();
     try {
       setParams(auditParams(filters));
+      setApplied(filters);
       setError("");
     } catch (reason) {
       setError(
@@ -95,6 +183,7 @@ function AuditLogsContent() {
   }
   function reset() {
     setFilters(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
     setParams(auditParams(EMPTY_FILTERS));
     setError("");
   }
@@ -111,15 +200,7 @@ function AuditLogsContent() {
       />
       <form onSubmit={submit} className="flex flex-col gap-3">
         <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {(
-            [
-              ["from", "開始日", "date", ""],
-              ["to", "終了日", "date", ""],
-              ["actor", "操作者ID", "text", "例：12"],
-              ["project", "プロジェクトID", "text", "例：3"],
-              ["event", "操作種別", "text", "例：task.updated"],
-            ] as const
-          ).map(([key, label, type, placeholder]) => (
+          {fields.map(([key, label, type, placeholder]) => (
             <Field key={key}>
               <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
               <Input
@@ -172,6 +253,27 @@ function AuditLogsContent() {
           </p>
         ) : null}
       </form>
+      <AppliedFilters
+        onReset={reset}
+        returnFocus={() => document.getElementById(id + "-from")?.focus()}
+        filters={fields.flatMap(([key, label]) =>
+          applied[key].trim()
+            ? [
+                {
+                  key,
+                  label: label + " " + applied[key].trim(),
+                  onRemove: () => {
+                    const next = { ...applied, [key]: "" };
+                    setParams(auditParams(next));
+                    setApplied(next);
+                    setFilters((current) => ({ ...current, [key]: "" }));
+                    setError("");
+                  },
+                },
+              ]
+            : [],
+        )}
+      />
       <p className="text-sm text-muted-foreground">
         本文・接続情報は表示しません。組織に紐づかないログイン記録などは、この一覧の対象外です。
       </p>
@@ -188,76 +290,31 @@ function AuditLogsContent() {
       ) : (
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {logs.data.total}件 · 新しい記録から表示
+            {logs.data.total}件 · 既定は新しい記録から表示
           </p>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>日時</TableHead>
-                <TableHead>操作</TableHead>
-                <TableHead>操作者</TableHead>
-                <TableHead>プロジェクト・対象</TableHead>
-                <TableHead>
-                  <span className="sr-only">詳細</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.data.items.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>
-                    <time dateTime={row.created_at}>
-                      {date(row.created_at)}
-                    </time>
-                  </TableCell>
-                  <TableCell>
-                    <div className="max-w-64 whitespace-normal break-words">
-                      {eventLabel(row.event_type)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {row.event_type}
-                    </div>
-                    {row.source === "mcp" ? (
-                      <Badge variant="secondary">MCP</Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <div className="max-w-48 whitespace-normal break-words">
-                      {actor(row)}
-                    </div>
-                    {row.actor_user_id !== null ? (
-                      <div className="text-xs text-muted-foreground">
-                        ID {row.actor_user_id}
-                      </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <div className="max-w-64 whitespace-normal break-words">
-                      {project(row)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {row.project_id !== null
-                        ? `案件ID ${row.project_id} · `
-                        : ""}
-                      {row.resource_type ?? "対象なし"}
-                      {row.resource_id !== null ? ` #${row.resource_id}` : ""}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      aria-label={`監査ログ ${row.id} の詳細`}
-                      onClick={() => setSelected(row)}
-                    >
-                      詳細
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <EntityListTable
+            projectId="organization"
+            preference="audit"
+            label="監査ログ"
+            rows={logs.data.items}
+            {...auditColumns}
+            identifier="time"
+            title="action"
+            pinnable="action"
+            actionLabel="詳細"
+            rowActions={(row) => (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                aria-label={`監査ログ ${row.id} の詳細`}
+                onClick={() => setSelected(row)}
+              >
+                詳細
+              </Button>
+            )}
+            emptyMessage="条件に一致する監査ログはありません。"
+          />
         </div>
       )}
       <nav

@@ -4,6 +4,35 @@ import { loadTypeScript } from "./load-typescript.mjs";
 const { orderList, parseListOrder } = loadTypeScript(
   new URL("../lib/tables/list-order.ts", import.meta.url),
 );
+const { listColumns } = loadTypeScript(
+  new URL("../components/shared/grids/list-columns.ts", import.meta.url),
+);
+test("複合IDが異なる同番号の行を別々に並べ、コピーには表示項目だけを渡す", () => {
+  const table = listColumns("page", {
+    status: {
+      label: "状態",
+      width: 136,
+      text: (row) => row.label,
+      sortBy: (row) => row.priority,
+      render: (row) => "[" + row.label + "]",
+    },
+  });
+  const input = [
+    { id: "a:1", label: "A", priority: 7, internal: "非表示" },
+    { id: "b:1", label: "B", priority: 1, internal: "非表示" },
+  ];
+  const ordered = orderList(input, table.localOrder.fields, {
+    key: "status",
+    direction: "asc",
+  });
+  assert.deepEqual(
+    ordered.map((row) => row.id),
+    ["b:1", "a:1"],
+  );
+  assert.equal(table.renderCell(ordered[0], "status"), "[B]");
+  assert.equal(table.clipboardValue(ordered[0], "status"), "B");
+  assert.equal(table.localOrder.scope, "page");
+});
 const fields = [
   { key: "title", read: (row) => row.title },
   { key: "version", read: (row) => row.version },

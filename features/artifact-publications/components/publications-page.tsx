@@ -41,14 +41,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { canApproveRequirement } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
@@ -63,6 +57,8 @@ import {
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import type {
   ArtifactSource,
+  PublicationSummary,
+  PublicFile,
   PublicationNodeRead,
   PublicationPreview,
   PublicationPreviewRequest,
@@ -88,6 +84,69 @@ import { GuestRequirementReviewRequest } from "@/features/guest-requirement-revi
 import { RequirementFormalApprovalDialog } from "@/features/requirements/components/forms/requirement-formal-approval-dialog";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const publicationColumns = listColumns<
+  PublicationSummary,
+  "title" | "created" | "state"
+>("page", {
+  title: {
+    label: "確認する内容",
+    width: 351,
+    required: true,
+    text: (p) => p.title,
+    render: (p) => (
+      <div className="whitespace-normal break-words">{p.title}</div>
+    ),
+  },
+  created: {
+    label: "保存日時",
+    width: 214,
+    text: (p) => displayDate(p.created_at),
+    sortBy: (p) => p.created_at,
+  },
+  state: {
+    label: "状態",
+    width: 153,
+    required: true,
+    text: (p) => publicationStateLabel(p.state ?? "prepared"),
+    render: (p) => (
+      <Badge variant="secondary">
+        {publicationStateLabel(p.state ?? "prepared")}
+      </Badge>
+    ),
+  },
+});
+const fileColumns = listColumns<PublicFile, "name" | "type" | "digest">("all", {
+  name: {
+    label: "ファイル名",
+    width: 270,
+    required: true,
+    text: (f) => f.filename,
+    render: (f) => (
+      <div className="whitespace-normal break-all">{f.filename}</div>
+    ),
+  },
+  type: {
+    label: "種類・容量",
+    width: 215,
+    text: (f) => f.content_type + " / " + displayBytes(f.byte_size),
+    render: (f) => (
+      <div className="whitespace-normal break-all">
+        {f.content_type} / {displayBytes(f.byte_size)}
+      </div>
+    ),
+  },
+  digest: {
+    label: "内容識別",
+    width: 296,
+    text: (f) => f.content_digest,
+    render: (f) => (
+      <code className="text-xs whitespace-normal break-all">
+        {f.content_digest}
+      </code>
+    ),
+  },
+});
 
 export function PublicationsPage({ projectId }: { projectId: number }) {
   const { user } = useAuth();
@@ -508,43 +567,31 @@ function Workspace({ projectId }: { projectId: number }) {
           </Empty>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>確認する内容</TableHead>
-                  <TableHead>保存日時</TableHead>
-                  <TableHead>状態・操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {listing.data.items.map((p) => (
-                  <TableRow
-                    key={p.id}
-                    data-state={publication === p.id ? "selected" : undefined}
-                  >
-                    <TableCell className="max-w-96 whitespace-normal break-words">
-                      {p.title}
-                    </TableCell>
-                    <TableCell>{displayDate(p.created_at)}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary">
-                          {publicationStateLabel(p.state ?? "prepared")}
-                        </Badge>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={publication === p.id}
-                          onClick={() => setPublication(p.id)}
-                        >
-                          全文を確認
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId={projectId}
+              preference="artifact-publications"
+              label="公開内容一覧"
+              rows={listing.data.items}
+              {...publicationColumns}
+              identifier="title"
+              title="title"
+              pinnable="state"
+              getRowProps={(p) => ({
+                "data-state": publication === p.id ? "selected" : undefined,
+              })}
+              actionWidth={128}
+              rowActions={(p) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={publication === p.id}
+                  onClick={() => setPublication(p.id)}
+                >
+                  全文を確認
+                </Button>
+              )}
+              emptyMessage="公開内容はありません。"
+            />
             <DataPagination
               page={page}
               pageSize={20}
@@ -646,32 +693,18 @@ function Detail({
       >
         <h3 className="text-base font-semibold">添付ファイル</h3>
         {content.files.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ファイル名</TableHead>
-                <TableHead>種類・容量</TableHead>
-                <TableHead>内容識別</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {content.files.map((f) => (
-                <TableRow key={f.id}>
-                  <TableCell className="max-w-80 whitespace-normal break-words">
-                    {f.filename}
-                  </TableCell>
-                  <TableCell>
-                    {f.content_type} / {displayBytes(f.byte_size)}
-                  </TableCell>
-                  <TableCell>
-                    <code className="break-all text-xs">
-                      {f.content_digest}
-                    </code>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <EntityListTable
+            projectId={projectId}
+            preference="publication-files"
+            label="公開する添付一覧"
+            sortParam="fileSort"
+            rows={content.files}
+            {...fileColumns}
+            identifier="name"
+            title="name"
+            pinnable="type"
+            emptyMessage="添付なし"
+          />
         ) : (
           <p className="text-sm text-muted-foreground">添付なし</p>
         )}

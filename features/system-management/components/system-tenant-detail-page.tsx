@@ -6,29 +6,95 @@ import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import {
   getSystemTenantSystemTenantsTenantIdGet,
   listSystemTenantMembersSystemTenantsTenantIdMembersGet,
 } from "@/lib/api/generated/system-management/system-management";
-import type { ListSystemTenantMembersSystemTenantsTenantIdMembersGetParams } from "@/lib/api/generated/model";
+import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
+import type {
+  SystemTenantMemberRead,
+  ListSystemTenantMembersSystemTenantsTenantIdMembersGetParams,
+} from "@/lib/api/generated/model";
 import { TENANT_ROLE_LABELS } from "@/features/tenants/constants/roles";
 import { formatDateTime } from "@/lib/format/date";
 import { useSystemQuery } from "../hooks/use-system-query";
 import { SystemStatusFilter } from "./system-status-filter";
 
 const PAGE_SIZE = 20;
+
+const userHref = (member: SystemTenantMemberRead, tenantId: number) =>
+  `/system/users/${member.user_id}?fromTenant=${tenantId}`;
+function tenantMemberColumns(tenantId: number) {
+  return listColumns<
+    SystemTenantMemberRead,
+    "user" | "role" | "department" | "status" | "account" | "login"
+  >("page", {
+    user: {
+      label: "ユーザー",
+      width: 260,
+      required: true,
+      text: (member) => [member.display_name, member.email].join(" "),
+      render: (member) => (
+        <TableDetailLink
+          href={userHref(member, tenantId)}
+          className="w-full max-w-full"
+          label={member.display_name}
+          secondary={member.email}
+        />
+      ),
+    },
+    role: {
+      label: "組織内の役割",
+      width: 145,
+      text: (member) => TENANT_ROLE_LABELS[member.role_key],
+    },
+    department: {
+      label: "部署・役職",
+      width: 164,
+      text: (member) =>
+        [member.department ?? "-", member.position ?? "-"].join(" "),
+      render: (member) => (
+        <div className="whitespace-normal break-all">
+          {member.department ?? "-"}
+          <p className="text-xs text-muted-foreground">
+            {member.position ?? "-"}
+          </p>
+        </div>
+      ),
+    },
+    status: {
+      label: "所属状態",
+      width: 121,
+      text: (member) => (member.status === "active" ? "有効" : "停止中"),
+      render: (member) => (
+        <Badge variant={member.status === "active" ? "secondary" : "outline"}>
+          {member.status === "active" ? "有効" : "停止中"}
+        </Badge>
+      ),
+    },
+    account: {
+      label: "アカウント全体",
+      width: 161,
+      text: (member) => (member.account_is_active ? "有効" : "全体停止"),
+      render: (member) => (
+        <Badge variant={member.account_is_active ? "secondary" : "outline"}>
+          {member.account_is_active ? "有効" : "全体停止"}
+        </Badge>
+      ),
+    },
+    login: {
+      label: "最終ログイン",
+      width: 196,
+      text: (member) => formatDateTime(member.last_login_at),
+      sortBy: (member) => member.last_login_at ?? "",
+    },
+  });
+}
 
 export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
   const query = useSystemQuery(["tenant", tenantId], ({ signal }) =>
@@ -123,6 +189,31 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
           </p>
         </div>
         <SearchFilterBar
+          variant="compact"
+          applied={{
+            query: q,
+            clearQuery: () => {
+              setPage(1);
+              setQ("");
+              setInput("");
+            },
+            filters:
+              status === "all"
+                ? []
+                : [
+                    {
+                      key: "status",
+                      label:
+                        status === "active"
+                          ? "組織への所属状態 有効"
+                          : "組織への所属状態 停止中",
+                      onRemove: () => {
+                        setPage(1);
+                        setStatus("all");
+                      },
+                    },
+                  ],
+          }}
           searchLabel="所属ユーザーを検索"
           searchValue={input}
           searchPlaceholder="氏名・メール・部署・役職で検索"
@@ -150,72 +241,19 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
           />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ユーザー</TableHead>
-                  <TableHead>組織内の役割</TableHead>
-                  <TableHead>部署・役職</TableHead>
-                  <TableHead>所属状態</TableHead>
-                  <TableHead>アカウント全体</TableHead>
-                  <TableHead>最終ログイン</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.data.items.length ? (
-                  members.data.items.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell>
-                        <Link
-                          href={`/system/users/${member.user_id}?fromTenant=${tenantId}`}
-                          className="font-medium text-primary underline underline-offset-4"
-                        >
-                          {member.display_name}
-                        </Link>
-                        <p className="text-xs text-muted-foreground break-all">
-                          {member.email}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        {TENANT_ROLE_LABELS[member.role_key]}
-                      </TableCell>
-                      <TableCell>
-                        {member.department ?? "-"}
-                        <p className="text-xs text-muted-foreground">
-                          {member.position ?? "-"}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            member.status === "active" ? "secondary" : "outline"
-                          }
-                        >
-                          {member.status === "active" ? "有効" : "停止中"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            member.account_is_active ? "secondary" : "outline"
-                          }
-                        >
-                          {member.account_is_active ? "有効" : "全体停止"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {formatDateTime(member.last_login_at)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableEmptyRow
-                    colSpan={6}
-                    message="条件に一致する所属ユーザーがいません。"
-                  />
-                )}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId="system"
+              preference={`tenant-members:${tenantId}`}
+              label="所属ユーザー"
+              identifier="user"
+              title="user"
+              pinnable="role"
+              rows={members.data.items}
+              {...tenantMemberColumns(tenantId)}
+              getHref={(member) => userHref(member, tenantId)}
+              linkOnly
+              emptyMessage="条件に一致する所属ユーザーがいません。"
+            />
             <DataPagination
               page={page}
               pageSize={PAGE_SIZE}
