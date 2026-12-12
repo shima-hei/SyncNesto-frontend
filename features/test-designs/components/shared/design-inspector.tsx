@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
   type CSSProperties,
@@ -11,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useInspectorContent } from "@/components/shared/detail/use-inspector-content";
-import { XIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -55,7 +56,10 @@ export function DesignInspector({
   onChange: (value: "patterns" | "comments" | "requirements") => void;
   children: ReactNode;
 }) {
-  const overlay = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const narrow = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const [expanded, setExpanded] = useState(false);
+  if (!active && expanded) setExpanded(false);
+  const overlay = narrow || expanded;
   const { user } = useAuth();
   const { tenant } = useTenant();
   const paneId = useId();
@@ -64,6 +68,7 @@ export function DesignInspector({
     paneWidths,
   );
   const panel = useRef<HTMLElement>(null);
+  const enlarge = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const { contentNode, placeContent, protectContent } = useInspectorContent();
   useEffect(() => {
@@ -71,7 +76,8 @@ export function DesignInspector({
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && panel.current?.contains(focused))
       return;
-    if (focused instanceof HTMLElement) opener.current = focused;
+    if (focused instanceof HTMLElement && focused !== document.body)
+      opener.current = focused;
     const frame = requestAnimationFrame(() =>
       panel.current
         ?.querySelector<HTMLButtonElement>(
@@ -133,14 +139,22 @@ export function DesignInspector({
           }}
         >
           <SheetContent
-            className="data-[side=right]:w-[min(640px,95vw)] data-[side=right]:sm:max-w-none"
+            className={
+              expanded
+                ? "data-[side=right]:w-[min(1280px,95vw)] data-[side=right]:sm:max-w-none"
+                : "data-[side=right]:w-[min(640px,95vw)] data-[side=right]:sm:max-w-none"
+            }
             showCloseButton={false}
             onOpenAutoFocus={() => {
-              opener.current = document.activeElement as HTMLElement;
+              if (!expanded)
+                opener.current = document.activeElement as HTMLElement;
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              opener.current?.focus({ preventScroll: true });
+              (enlarge.current?.closest("aside:not([hidden])")
+                ? enlarge.current
+                : opener.current
+              )?.focus({ preventScroll: true });
             }}
             onInteractOutside={protectContent}
           >
@@ -155,7 +169,20 @@ export function DesignInspector({
                 <XIcon aria-hidden />
               </Button>
             </SheetClose>
-            <SheetHeader className="pe-12">
+            {expanded && !narrow && (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label="並列表示に戻す"
+                title="並列表示に戻す"
+                className="absolute top-3 right-12"
+                onClick={() => setExpanded(false)}
+              >
+                <Minimize2Icon aria-hidden />
+              </Button>
+            )}
+            <SheetHeader className={expanded ? "pe-24" : "pe-12"}>
               <SheetTitle>
                 {title}
                 {targetLabel ? ` · ${targetLabel}` : ""}
@@ -182,10 +209,21 @@ export function DesignInspector({
           onKeyDown={onInlineEscape}
         >
           <div className="sticky top-0 z-30 mb-3 flex items-center justify-between border-b bg-background pb-2">
-            <h2 className="text-sm font-semibold">
+            <h2 className="min-w-0 flex-1 text-sm font-semibold">
               {title}
               {targetLabel ? ` · ${targetLabel}` : ""}
             </h2>
+            <Button
+              ref={enlarge}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="補助ペインを拡大"
+              title="補助ペインを拡大"
+              onClick={() => setExpanded(true)}
+            >
+              <Maximize2Icon aria-hidden />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"

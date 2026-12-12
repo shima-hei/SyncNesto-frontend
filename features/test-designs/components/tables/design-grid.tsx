@@ -1147,16 +1147,17 @@ function GridBody({
         }
         tabIndex={0}
         className="relative h-[max(360px,calc(100dvh-340px))] max-w-full overflow-auto border outline-none focus:ring-2 focus:ring-ring"
-        style={
-          sheet === "matrix"
-            ? {
-                height: Math.min(
-                  560,
-                  Math.max(200, (offsets.at(-1) ?? 0) + 40),
-                ),
-              }
-            : undefined
-        }
+        style={{
+          height:
+            sheet === "matrix"
+              ? Math.min(560, Math.max(200, (offsets.at(-1) ?? 0) + 40))
+              : undefined,
+          scrollPaddingInlineStart: view
+            ? columns
+                .slice(0, frozenColumns)
+                .reduce((n, c) => n + width(c.key), 48)
+            : undefined,
+        }}
         onScroll={(e) => {
           setScrollTop(e.currentTarget.scrollTop);
           setHorizontal({
