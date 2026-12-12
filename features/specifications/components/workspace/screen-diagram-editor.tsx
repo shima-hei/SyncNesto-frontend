@@ -90,6 +90,7 @@ import {
   DesignInspectorContent,
   DesignInspectorPane,
 } from "./design-inspector-shell";
+import type { TreeScreen } from "../../lib/screen-tree";
 import {
   DiagramMemberships,
   DiagramTree,
@@ -162,7 +163,7 @@ export function ScreenDiagramEditor({
   onSave,
   footerAlert,
   dialogs,
-  groupLoading,
+  groupStatus,
 }: {
   projectId: number;
   view: "diagram" | "list" | "layouts";
@@ -195,7 +196,7 @@ export function ScreenDiagramEditor({
   onSave: () => Promise<void>;
   footerAlert?: ReactNode;
   dialogs?: ReactNode;
-  groupLoading: boolean;
+  groupStatus?: ReactNode;
 }) {
   const collapsed = !groupId && !screenId && !expanded;
   const contextKey = screenId
@@ -324,7 +325,7 @@ export function ScreenDiagramEditor({
   const [confirmExpand, setConfirmExpand] = useState(false);
   const [groupChange, setGroupChange] = useState<GroupChange | null>(null);
   const [classify, setClassify] = useState(false);
-  const [choice, setChoice] = useState<DesignNode>();
+  const [choice, setChoice] = useState<TreeScreen>();
   const [sourceChoice, setSourceChoice] = useState(false);
   const [sourceSearch, setSourceSearch] = useState("");
   const [jumped, setJumped] = useState("");
@@ -771,7 +772,7 @@ export function ScreenDiagramEditor({
   }
 
   function focusFromTree(
-    node: DesignNode,
+    node: TreeScreen,
     treeGroup: string,
     multiple = false,
     forcedGroup?: string,
@@ -1232,7 +1233,7 @@ export function ScreenDiagramEditor({
                   searchRef={treeSearch}
                   projectId={projectId}
                   groups={groups}
-                  nodes={rawNodes}
+                  groupStatus={groupStatus}
                   group={
                     view === "list"
                       ? listGroup
@@ -1698,7 +1699,9 @@ export function ScreenDiagramEditor({
             </header>
             {graphError ? (
               <DataLoadError resourceName="画面遷移図" onRetry={onRetry} />
-            ) : loading || (groupLoading && collapsed) ? (
+            ) : groupStatus && collapsed ? (
+              groupStatus
+            ) : loading ? (
               <p role="status" className="p-4 text-sm">
                 図を読み込み中…
               </p>

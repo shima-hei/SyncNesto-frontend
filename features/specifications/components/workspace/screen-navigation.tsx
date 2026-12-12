@@ -11,6 +11,7 @@ import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-pro
 import { specificationHref, specificationKeys } from "../../lib/specification";
 import { designKey, readDesignCollections } from "../../lib/workspace";
 import { DiagramTree, type GroupChange } from "./diagram-groups";
+import { DesignTreeStatus } from "./design-tree-feedback";
 
 export function ScreenNavigation({
   projectId,
@@ -47,7 +48,11 @@ export function ScreenNavigation({
       <DiagramTree
         projectId={projectId}
         groups={groups}
-        nodes={[]}
+        groupStatus={
+          catalog.isPending || catalog.isError ? (
+            <DesignTreeStatus query={catalog} />
+          ) : null
+        }
         group=""
         overview={false}
         canCreate={canCreateDocument(currentProjectRole)}

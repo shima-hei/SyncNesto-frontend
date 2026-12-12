@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import {
   CheckIcon,
   ArrowUpRightIcon,
@@ -51,11 +51,17 @@ import { specificationCode } from "../../lib/specification";
 import {
   createDesignCollection,
   designKey,
-  readDesignDiagram,
   updateDesignCollection,
   updateMemberships,
 } from "../../lib/workspace";
-import { readScreenCandidates } from "../../lib/screen-graph";
+import { readScreenTreePage } from "../../lib/screen-graph";
+import type { TreeScreen } from "../../lib/screen-tree";
+import {
+  DesignTreeStatus,
+  DesignTreeCount,
+  DesignTreeMore,
+  deniedTreeRead,
+} from "./design-tree-feedback";
 import { DesignExplorer } from "./design-workspace-shell";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { DiagramAction } from "./diagram-action";
@@ -81,7 +87,7 @@ export function DiagramTree({
   searchRef,
   projectId,
   groups,
-  nodes,
+  groupStatus,
   group,
   overview,
   view = "diagram",
@@ -102,7 +108,7 @@ export function DiagramTree({
   searchRef?: Ref<HTMLInputElement>;
   projectId: number;
   groups: CollectionRead[];
-  nodes: DesignNode[];
+  groupStatus?: ReactNode;
   group: string;
   overview: boolean;
   view?: "diagram" | "list" | "layouts";
@@ -115,8 +121,8 @@ export function DiagramTree({
   onChange: (value: GroupChange | null) => void;
   onGroup: (id: string) => void;
   onView: (value: string) => void;
-  onSelect: (node: DesignNode, treeGroup: string, multiple: boolean) => void;
-  onOpen: (node: DesignNode) => void;
+  onSelect: (node: TreeScreen, treeGroup: string, multiple: boolean) => void;
+  onOpen: (node: TreeScreen) => void;
   onSave: () => Promise<void>;
   onClose?: () => void;
 }) {
@@ -135,13 +141,13 @@ export function DiagramTree({
     "",
   );
   const [dragged, setDragged] = useState<string>();
-  const [draggedScreen, setDraggedScreen] = useState<DesignNode>();
+  const [draggedScreen, setDraggedScreen] = useState<TreeScreen>();
   const addMembership = useMutation({
     mutationFn: ({
       node,
       destination,
     }: {
-      node: DesignNode;
+      node: TreeScreen;
       destination: CollectionRead;
     }) =>
       updateMemberships(projectId, node.id, {
@@ -151,11 +157,6 @@ export function DiagramTree({
     onSuccess: onSave,
   });
   const term = useDeferredValue(text.trim());
-  const found = useQuery({
-    queryKey: [...designKey(projectId), "diagram-tree-search", term],
-    queryFn: ({ signal }) => readScreenCandidates(projectId, term, signal),
-    enabled: Boolean(term),
-  });
   const add = (parent: string) => {
     setOpen((previous) => ({ ...previous, [parent]: true }));
     onChange({ kind: "add", parent });
@@ -335,7 +336,6 @@ export function DiagramTree({
                 <TreeScreens
                   projectId={projectId}
                   group={item.id}
-                  nodes={nodes}
                   selected={selected}
                   onSelect={onSelect}
                   onOpen={onOpen}
@@ -425,83 +425,69 @@ export function DiagramTree({
       }
     >
       <FormApiError error={addMembership.error} />
-      {term ? (
-        <ul className="space-y-0.5">
-          {inline("")}
-          {found.isPending ? (
-            <li role="status" className="text-xs">
-              検索中…
+      {groupStatus ??
+        (term ? (
+          <ul className="space-y-0.5">
+            {inline("")}
+            <TreeScreens
+              projectId={projectId}
+              query={term}
+              group=""
+              selected={selected}
+              onSelect={onSelect}
+              onOpen={onOpen}
+              onDrag={canEdit ? setDraggedScreen : undefined}
+            />
+          </ul>
+        ) : (
+          <ul className="space-y-0.5">
+            {inline("")}
+            {branches(null)}
+            <li>
+              <div className="flex items-center">
+                <DiagramAction
+                  label="未分類を展開・折りたたむ"
+                  className="size-7 shrink-0"
+                  aria-expanded={!!open.unclassified}
+                  onClick={() =>
+                    setOpen((value) => ({
+                      ...value,
+                      unclassified: !value.unclassified,
+                    }))
+                  }
+                >
+                  <ChevronRightIcon
+                    className={cn("size-3.5", open.unclassified && "rotate-90")}
+                  />
+                </DiagramAction>
+                <button
+                  type="button"
+                  className={cn(
+                    rowButton,
+                    "px-0.5",
+                    unclassified && "bg-accent font-semibold",
+                  )}
+                  aria-current={unclassified ? "true" : undefined}
+                  onClick={() => onView("unclassified")}
+                >
+                  未分類
+                </button>
+              </div>
+              {open.unclassified && (
+                <ul className="ml-3 border-l pl-1">
+                  <TreeScreens
+                    projectId={projectId}
+                    group=""
+                    selected={selected}
+                    onSelect={onSelect}
+                    onOpen={onOpen}
+                    onDrag={canEdit ? setDraggedScreen : undefined}
+                  />
+                </ul>
+              )}
             </li>
-          ) : found.isError ? (
-            <li role="alert" className="text-xs">
-              画面を検索できません。
-            </li>
-          ) : (
-            found.data?.map((node) => (
-              <ScreenRow
-                key={node.id}
-                node={node}
-                active={selected.has(node.id)}
-                onSelect={(multiple) => onSelect(node, "", multiple)}
-                onOpen={() => onOpen(node)}
-                onDrag={canEdit ? setDraggedScreen : undefined}
-              />
-            ))
-          )}
-          {found.data?.length === 0 && (
-            <li className="text-xs">一致する画面はありません。</li>
-          )}
-        </ul>
-      ) : (
-        <ul className="space-y-0.5">
-          {inline("")}
-          {branches(null)}
-          <li>
-            <div className="flex items-center">
-              <DiagramAction
-                label="未分類を展開・折りたたむ"
-                className="size-7 shrink-0"
-                aria-expanded={!!open.unclassified}
-                onClick={() =>
-                  setOpen((value) => ({
-                    ...value,
-                    unclassified: !value.unclassified,
-                  }))
-                }
-              >
-                <ChevronRightIcon
-                  className={cn("size-3.5", open.unclassified && "rotate-90")}
-                />
-              </DiagramAction>
-              <button
-                type="button"
-                className={cn(
-                  rowButton,
-                  "px-0.5",
-                  unclassified && "bg-accent font-semibold",
-                )}
-                aria-current={unclassified ? "true" : undefined}
-                onClick={() => onView("unclassified")}
-              >
-                未分類
-              </button>
-            </div>
-            {open.unclassified && (
-              <ul className="ml-3 border-l pl-1">
-                <TreeScreens
-                  projectId={projectId}
-                  group=""
-                  nodes={nodes}
-                  selected={selected}
-                  onSelect={onSelect}
-                  onOpen={onOpen}
-                  onDrag={canEdit ? setDraggedScreen : undefined}
-                />
-              </ul>
-            )}
-          </li>
-        </ul>
-      )}
+          </ul>
+        ))}
       {(change?.kind === "move" || change?.kind === "remove") && (
         <GroupDialog
           key={`${change.kind}:${change.group.id}`}
@@ -538,11 +524,11 @@ function ScreenRow({
   onOpen,
   onDrag,
 }: {
-  node: DesignNode;
+  node: TreeScreen;
   active: boolean;
   onSelect: (multiple: boolean) => void;
   onOpen: () => void;
-  onDrag?: (node?: DesignNode) => void;
+  onDrag?: (node?: TreeScreen) => void;
 }) {
   return (
     <li className="group/screen flex min-w-0 items-center">
@@ -554,6 +540,7 @@ function ScreenRow({
           active && "bg-primary/12 font-semibold text-foreground",
         )}
         aria-pressed={active}
+        title={node.title}
         draggable={Boolean(onDrag)}
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = "copy";
@@ -583,7 +570,7 @@ function ScreenRow({
 function TreeScreens({
   projectId,
   group,
-  nodes,
+  query = "",
   selected,
   onSelect,
   onOpen,
@@ -591,27 +578,49 @@ function TreeScreens({
 }: {
   projectId: number;
   group: string;
-  nodes: DesignNode[];
+  query?: string;
   selected: Set<number>;
-  onSelect: (node: DesignNode, group: string, multiple: boolean) => void;
-  onOpen: (node: DesignNode) => void;
-  onDrag?: (node?: DesignNode) => void;
+  onSelect: (node: TreeScreen, group: string, multiple: boolean) => void;
+  onOpen: (node: TreeScreen) => void;
+  onDrag?: (node?: TreeScreen) => void;
 }) {
-  const catalog = useQuery({
-    queryKey: [...designKey(projectId), "diagram-tree-group", group],
-    queryFn: ({ signal }) =>
-      readDesignDiagram(
-        projectId,
-        { kind: "screen", group_id: group || undefined, page_size: 100 },
-        { signal },
-      ),
-    enabled: Boolean(group),
+  const catalog = useInfiniteQuery({
+    queryKey: [...designKey(projectId), "screen-tree", group, query],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      readScreenTreePage(projectId, group, query, pageParam, signal),
+    getNextPageParam: (last) => last.next,
+    retry: false,
   });
-  const rows = (catalog.data?.nodes ?? nodes).filter((node) =>
-    group ? node.group_ids?.includes(group) : !node.group_ids?.length,
-  );
+  if (
+    catalog.isPending ||
+    (catalog.isError &&
+      (!catalog.isFetchNextPageError || deniedTreeRead(catalog.error)))
+  ) {
+    return (
+      <li>
+        <DesignTreeStatus query={catalog} />
+      </li>
+    );
+  }
+  const pages = catalog.data.pages;
+  const rows = [
+    ...new Map(
+      pages.flatMap((page) => page.nodes).map((node) => [node.id, node]),
+    ).values(),
+  ];
+  const total = pages[0].total;
   return (
     <>
+      <li>
+        <DesignTreeCount
+          total={total}
+          loaded={rows.length}
+          empty={
+            query ? "一致する画面はありません。" : "該当する画面はありません。"
+          }
+        />
+      </li>
       {rows.map((node) => (
         <ScreenRow
           key={node.id}
@@ -622,9 +631,9 @@ function TreeScreens({
           onDrag={onDrag}
         />
       ))}
-      {(catalog.data?.total ?? 0) > 100 && (
-        <li className="px-2 text-xs text-muted-foreground">
-          画面構成の検索で絞り込めます。
+      {catalog.hasNextPage && (
+        <li>
+          <DesignTreeMore query={catalog} />
         </li>
       )}
     </>

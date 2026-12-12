@@ -190,6 +190,7 @@ import { ScreenWorkPane } from "./workspace/screen-work-pane";
 import { DesignQuickAddRow } from "./workspace/design-quick-add-row";
 import { DesignBulkGroups } from "./workspace/design-bulk-groups";
 import { DesignBatchCreate } from "./workspace/design-batch-create";
+import { DesignTreeStatus } from "./workspace/design-tree-feedback";
 import { ScreenCreatePane } from "./workspace/screen-create-pane";
 import { DesignStatusBadge } from "./workspace/design-status-badge";
 import { DesignFormats, OpenApiImportPanel } from "./workspace/design-formats";
@@ -781,6 +782,10 @@ function DesignBrowser({
     queryKey: [...designKey(projectId), "collections"],
     queryFn: () => readDesignCollections(projectId),
   });
+  const groupStatus =
+    collections.isError || collections.isPending ? (
+      <DesignTreeStatus query={collections} />
+    ) : null;
   const groups =
     collections.data?.filter((item) => item.kind === "group") ?? [];
   const sets =
@@ -1848,7 +1853,7 @@ function DesignBrowser({
         canEdit={canEdit}
         canCreate={canCreate}
         groups={groups}
-        groupLoading={collections.isPending}
+        groupStatus={groupStatus}
         graph={graph.data}
         loading={graph.isPending}
         graphError={graph.error}
@@ -2448,52 +2453,54 @@ function DesignBrowser({
                     空のグループを表示
                   </Button>
                 )}
-              <DesignCollectionTree
-                projectId={projectId}
-                kind={kind}
-                groups={groups}
-                collections={sets}
-                showEmptyGroups={showEmptyGroups}
-                scope={group}
-                set={setId}
-                schema={schema}
-                term={explorerQuery}
-                sort={kind === "api" ? apiSort : databaseSort}
-                selected={
-                  detailId
-                    ? new Set([detailId])
-                    : view === "dictionary" && dictionaryNode
-                      ? new Set([dictionaryNode.id])
-                      : selected
-                }
-                onSelect={(value) => {
-                  if (detailId || view === "list") {
-                    if (
-                      inlineGuard.current?.() === false ||
-                      !allowCreateDeparture()
-                    )
-                      return;
-                    router.push(
-                      designDetailHref(projectId, value, view, browserParams),
-                    );
-                    return;
+              {groupStatus ?? (
+                <DesignCollectionTree
+                  projectId={projectId}
+                  kind={kind}
+                  groups={groups}
+                  collections={sets}
+                  showEmptyGroups={showEmptyGroups}
+                  scope={group}
+                  set={setId}
+                  schema={schema}
+                  term={explorerQuery}
+                  sort={kind === "api" ? apiSort : databaseSort}
+                  selected={
+                    detailId
+                      ? new Set([detailId])
+                      : view === "dictionary" && dictionaryNode
+                        ? new Set([dictionaryNode.id])
+                        : selected
                   }
-                  selectFromExplorer(value);
-                }}
-                onScope={(id) => {
-                  if (detailId) {
-                    if (inlineGuard.current?.() === false) return;
-                    onNavigate({
-                      view,
-                      group: id,
-                      page: "",
-                      api: "",
-                      table: "",
-                    });
-                  } else setGroup(id);
-                }}
-                onEdit={canEdit ? setCollectionEditor : undefined}
-              />
+                  onSelect={(value) => {
+                    if (detailId || view === "list") {
+                      if (
+                        inlineGuard.current?.() === false ||
+                        !allowCreateDeparture()
+                      )
+                        return;
+                      router.push(
+                        designDetailHref(projectId, value, view, browserParams),
+                      );
+                      return;
+                    }
+                    selectFromExplorer(value);
+                  }}
+                  onScope={(id) => {
+                    if (detailId) {
+                      if (inlineGuard.current?.() === false) return;
+                      onNavigate({
+                        view,
+                        group: id,
+                        page: "",
+                        api: "",
+                        table: "",
+                      });
+                    } else setGroup(id);
+                  }}
+                  onEdit={canEdit ? setCollectionEditor : undefined}
+                />
+              )}
             </>
           )}
         </DesignExplorer>

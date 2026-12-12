@@ -7,6 +7,12 @@ import { Button } from "@/components/ui/button";
 import type { CollectionRead, DesignNode } from "@/lib/api/generated/model";
 import { ApiError } from "@/lib/api/error";
 import { apiClient } from "@/lib/api/client";
+import {
+  deniedTreeRead,
+  DesignTreeCount,
+  DesignTreeMore,
+  DesignTreeStatus,
+} from "./design-tree-feedback";
 import { cn } from "@/lib/utils";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { designKey, readDesignDiagram } from "../../lib/workspace";
@@ -174,26 +180,8 @@ export function DesignCollectionTree(props: ExplorerProps) {
   );
 
   if (query) return <CollectionNodes {...props} query={query} group={scope} />;
-  if (index.isPending)
-    return (
-      <p role="status" className="p-1 text-xs">
-        探索を読み込み中…
-      </p>
-    );
-  if (index.isError) {
-    const rejected =
-      index.error instanceof ApiError &&
-      [401, 403].includes(index.error.status);
-    return rejected ? (
-      <p className="p-1 text-xs text-muted-foreground">
-        探索を表示する権限がありません
-      </p>
-    ) : (
-      <Button size="sm" variant="ghost" onClick={() => void index.refetch()}>
-        探索の取得に失敗しました。再試行
-      </Button>
-    );
-  }
+  if (index.isPending || index.isError)
+    return <DesignTreeStatus query={index} />;
   if (sort !== "group") {
     const names = new Map(props.collections?.map(({ id, name }) => [id, name]));
     const branches = buildClassification(index.data ?? [], (node) =>
@@ -337,6 +325,7 @@ function CollectionNodes({
       group,
       query,
     ],
+    retry: false,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       readDesignDiagram(
@@ -366,36 +355,21 @@ function CollectionNodes({
     [lookup.data, group],
   );
 
-  if (lookup.isPending)
-    return (
-      <p role="status" className="p-1 text-xs">
-        探索を読み込み中…
-      </p>
-    );
-  if (lookup.isError && !lookup.data) {
-    if (
-      lookup.error instanceof ApiError &&
-      [401, 403].includes(lookup.error.status)
-    )
-      return (
-        <p className="p-1 text-xs text-muted-foreground">
-          探索を表示する権限がありません
-        </p>
-      );
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => void lookup.refetch()}
-      >
-        探索の取得に失敗しました。再試行
-      </Button>
-    );
+  if (
+    lookup.isPending ||
+    (lookup.isError &&
+      (!lookup.isFetchNextPageError || deniedTreeRead(lookup.error)))
+  ) {
+    return <DesignTreeStatus query={lookup} />;
   }
   return (
     <>
-      {nodes.length > 0 ? (
+      <DesignTreeCount
+        total={lookup.data.pages[0].total}
+        loaded={nodes.length}
+        empty="該当する設計はありません"
+      />
+      {nodes.length > 0 && (
         <DesignNodeList
           nodes={nodes}
           selected={selected}
@@ -405,28 +379,8 @@ function CollectionNodes({
           kind={kind}
           preferIdentifier={kind === "database"}
         />
-      ) : (
-        <p className="p-1 text-xs text-muted-foreground">
-          {lookup.hasNextPage
-            ? "取得済みの範囲に一致する項目はありません"
-            : "該当する設計はありません"}
-        </p>
       )}
-      {lookup.hasNextPage && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={lookup.isFetchingNextPage}
-          onClick={() => void lookup.fetchNextPage()}
-        >
-          {lookup.isFetchingNextPage
-            ? "取得中…"
-            : lookup.isFetchNextPageError
-              ? "続きを再取得"
-              : "続きを表示"}
-        </Button>
-      )}
+      {lookup.hasNextPage && <DesignTreeMore query={lookup} />}
     </>
   );
 }
