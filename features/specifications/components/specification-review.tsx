@@ -33,12 +33,11 @@ import {
 } from "@/components/shared/comments/comment-composer";
 import { formatDateTime } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
+import { createComment, resolveComment } from "../lib/api";
 import {
-  listComments,
-  createComment,
-  listRevisions,
-  resolveComment,
-} from "../lib/api";
+  specificationComments,
+  specificationHistory,
+} from "../lib/specification-activity-queries";
 import { designKey } from "../lib/workspace";
 import {
   initialValues,
@@ -94,7 +93,8 @@ export function SpecificationReview({
   };
   const media = useCommentComposeMedia(projectId, "specification");
   const [showResolved, setShowResolved] = useState(false);
-  const key = [...specificationKeys.detail(projectId, row.id), "comments"];
+  const commentOptions = specificationComments(projectId, row.id);
+  const key = commentOptions.queryKey;
   const refreshComments = () =>
     Promise.all([
       cache.invalidateQueries({ queryKey: key }),
@@ -103,20 +103,12 @@ export function SpecificationReview({
       }),
     ]);
   const query = useInfiniteQuery({
-    queryKey: key,
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
-      listComments(projectId, row.id, { page: pageParam, page_size: 100 }),
-    getNextPageParam: (last, pages) =>
-      last.length === 100 ? pages.length + 1 : undefined,
+    ...commentOptions,
     enabled: active,
-    retry: false,
   });
   const revisions = useQuery({
-    queryKey: [...specificationKeys.detail(projectId, row.id), "history"],
-    queryFn: () => listRevisions(projectId, row.id),
+    ...specificationHistory(projectId, row.id),
     enabled: active && showRevisions,
-    retry: false,
   });
   const post = useMutation({
     mutationFn: (imageIds: string[]) =>

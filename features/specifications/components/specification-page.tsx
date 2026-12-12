@@ -62,10 +62,13 @@ import {
   updateSpecification,
   updateStatus,
   deleteSpecification,
-  listRevisions,
   readRevision,
   listLinks,
 } from "../lib/api";
+import {
+  specificationComments,
+  specificationHistory,
+} from "../lib/specification-activity-queries";
 import {
   initialValues,
   kindLabels,
@@ -796,6 +799,19 @@ function DesignEditor({
     return () => cancelAnimationFrame(frame);
   }, [specSection, focused]);
   const chooseTab = (value: string, focus?: string, version?: number) => {
+    // Start the requested first read alongside navigation. Mounted queries
+    // own subsequent refreshes, including changes of version or permissions.
+    if (!activityOpen && !unsent && user?.user_type === "internal") {
+      if (value === "review") {
+        const options = specificationComments(projectId, row.id);
+        if (!cache.getQueryState(options.queryKey))
+          void cache.prefetchInfiniteQuery(options);
+      } else if (value === "history") {
+        const options = specificationHistory(projectId, row.id);
+        if (!cache.getQueryState(options.queryKey))
+          void cache.prefetchQuery(options);
+      }
+    }
     const next = new URLSearchParams(window.location.search);
     next.set("tab", value);
     if (["links", "impact", "review", "history"].includes(value))
@@ -2098,11 +2114,7 @@ function DesignHistory({
         ? "screen-spec"
         : "content",
   );
-  const revisions = useQuery({
-    queryKey: [...specificationKeys.detail(projectId, row.id), "history"],
-    queryFn: () => listRevisions(projectId, row.id),
-    retry: false,
-  });
+  const revisions = useQuery(specificationHistory(projectId, row.id));
   const fixed = useQuery({
     queryKey: [
       ...specificationKeys.detail(projectId, row.id),
