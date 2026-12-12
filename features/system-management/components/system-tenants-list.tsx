@@ -1,24 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { listSystemTenantsSystemTenantsGet } from "@/lib/api/generated/system-management/system-management";
 import type {
   SystemTenantRead,
@@ -28,6 +26,78 @@ import { useSystemQuery } from "../hooks/use-system-query";
 import { SystemStatusFilter } from "./system-status-filter";
 
 const PAGE_SIZE = 20;
+type Column = "name" | "status" | "owners" | "members";
+const columns: GridColumns<Column> = {
+  name: { label: "組織", width: 260, required: true },
+  status: { label: "状態", width: 112 },
+  owners: { label: "Owner", width: 246 },
+  members: { label: "所属ユーザー", width: 146 },
+};
+const href = (tenant: SystemTenantRead) => `/system/tenants/${tenant.id}`;
+const statusLabel = (status: string) =>
+  status === "active" ? "有効" : "停止中";
+
+function tenantText(tenant: SystemTenantRead, column: Column) {
+  switch (column) {
+    case "name":
+      return [tenant.name, tenant.slug].join(" ");
+    case "status":
+      return statusLabel(tenant.status);
+    case "owners":
+      return (
+        tenant.owners.map((owner) => owner.display_name).join("、") ||
+        "有効なOwnerなし"
+      );
+    case "members":
+      return `${tenant.member_count}人 有効 ${tenant.active_member_count}人`;
+  }
+}
+
+function tenantCell(tenant: SystemTenantRead, column: Column) {
+  switch (column) {
+    case "name":
+      return (
+        <TableDetailLink
+          href={href(tenant)}
+          className="w-full max-w-full"
+          label={tenant.name}
+          secondary={tenant.slug}
+        />
+      );
+    case "status":
+      return (
+        <Badge variant={tenant.status === "active" ? "secondary" : "outline"}>
+          {statusLabel(tenant.status)}
+        </Badge>
+      );
+    case "owners":
+      return tenant.owners.length ? (
+        tenant.owners.map((owner) => (
+          <div key={owner.user_id}>
+            <Link
+              href={`/system/users/${owner.user_id}?fromTenant=${tenant.id}`}
+              className="block truncate underline underline-offset-4"
+              title={owner.display_name}
+              data-grid-native-selection=""
+            >
+              {owner.display_name}
+            </Link>
+          </div>
+        ))
+      ) : (
+        <span className="text-muted-foreground">有効なOwnerなし</span>
+      );
+    case "members":
+      return (
+        <>
+          <span className="tabular-nums">{tenant.member_count}人</span>
+          <p className="text-xs text-muted-foreground">
+            有効 {tenant.active_member_count}人
+          </p>
+        </>
+      );
+  }
+}
 
 export function SystemTenantsList({
   onWelcome,
@@ -51,9 +121,30 @@ export function SystemTenantsList({
   const query = useSystemQuery(["tenants", params], ({ signal }) =>
     listSystemTenantsSystemTenantsGet(params, { signal }),
   );
+  const searchField = useRef<HTMLInputElement>(null);
+  const filters: AppliedFilter[] = [];
+  if (q)
+    filters.push({
+      key: "q",
+      label: `検索「${q}」`,
+      onRemove: () => {
+        setPage(1);
+        setQ("");
+      },
+    });
+  if (status !== "all")
+    filters.push({
+      key: "status",
+      label: `組織の状態 ${statusLabel(status)}`,
+      onRemove: () => {
+        setPage(1);
+        setStatus("all");
+      },
+    });
   return (
     <section className="flex flex-col gap-4" aria-label="組織一覧">
       <SearchFilterBar
+        searchInputRef={searchField}
         searchLabel="組織を検索"
         searchValue={input}
         searchPlaceholder="組織名・識別子で検索"
@@ -73,6 +164,17 @@ export function SystemTenantsList({
           }}
         />
       </SearchFilterBar>
+      <AppliedFilters
+        filters={filters}
+        hasUnappliedSearch={input.trim() !== q}
+        returnFocus={() => searchField.current?.focus({ preventScroll: true })}
+        onReset={() => {
+          setPage(1);
+          setInput("");
+          setQ("");
+          setStatus("all");
+        }}
+      />
       {query.isPending ? (
         <TableListSkeleton />
       ) : query.isError ? (
@@ -84,86 +186,55 @@ export function SystemTenantsList({
         />
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>組織</TableHead>
-                <TableHead>状態</TableHead>
-                <TableHead>Owner</TableHead>
-                <TableHead>所属ユーザー</TableHead>
-                <TableHead>発行案内</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data.items.length ? (
-                query.data.items.map((tenant) => (
-                  <TableRow key={tenant.id}>
-                    <TableCell>
-                      <TableDetailLink
-                        href={`/system/tenants/${tenant.id}`}
-                        label={tenant.name}
-                        secondary={tenant.slug}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          tenant.status === "active" ? "secondary" : "outline"
-                        }
-                      >
-                        {tenant.status === "active" ? "有効" : "停止中"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {tenant.owners.length ? (
-                        tenant.owners.map((owner) => (
-                          <div key={owner.user_id}>
-                            <Link
-                              href={`/system/users/${owner.user_id}?fromTenant=${tenant.id}`}
-                              className="underline underline-offset-4"
-                            >
-                              {owner.display_name}
-                            </Link>
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-muted-foreground">
-                          有効なOwnerなし
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <span className="tabular-nums">
-                        {tenant.member_count}人
-                      </span>
-                      <p className="text-xs text-muted-foreground">
-                        有効 {tenant.active_member_count}人
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={disabled || tenant.status !== "active"}
-                        onClick={() => onWelcome(tenant)}
-                      >
-                        案内メール
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+          <EntityListTable<SystemTenantRead, Column>
+            projectId="system"
+            preference="tenants"
+            label="組織一覧"
+            columns={columns}
+            identifier="name"
+            title="name"
+            pinnable="status"
+            rows={query.data.items}
+            getHref={href}
+            getRowProps={() => ({
+              className: "cursor-default",
+              onClick: (event) => {
+                if (!(
+                  event.target instanceof Element &&
+                  event.target.closest("a,button")
                 ))
-              ) : (
-                <TableEmptyRow
-                  colSpan={5}
-                  message={
-                    q || status !== "all"
-                      ? "条件に一致する組織がありません。"
-                      : "組織はまだ登録されていません。"
-                  }
-                />
-              )}
-            </TableBody>
-          </Table>
+                  event.preventDefault();
+              },
+            })}
+            localOrder={{
+              scope: "page",
+              fields: [
+                { key: "name", read: (row) => row.name },
+                { key: "status", read: (row) => statusLabel(row.status) },
+                { key: "owners", read: (row) => tenantText(row, "owners") },
+                { key: "members", read: (row) => row.member_count },
+              ],
+            }}
+            clipboardValue={tenantText}
+            renderCell={tenantCell}
+            actionLabel="発行案内"
+            actionWidth={136}
+            rowActions={(tenant) => (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={disabled || tenant.status !== "active"}
+                onClick={() => onWelcome(tenant)}
+              >
+                案内メール
+              </Button>
+            )}
+            emptyMessage={
+              q || status !== "all"
+                ? "条件に一致する組織がありません。"
+                : "組織はまだ登録されていません。"
+            }
+          />
           <DataPagination
             page={page}
             pageSize={PAGE_SIZE}

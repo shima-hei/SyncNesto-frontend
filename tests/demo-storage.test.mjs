@@ -18,6 +18,43 @@ function load(path, dependencies = {}) {
 }
 
 const demo = load("../lib/demo/session.ts");
+test("案件一覧は選択組織別、システム管理一覧は組織未所属でも利用者別に保存する", () => {
+  let user = { id: 7 };
+  let tenant = 1;
+  const { useProjectViewKey } = load(
+    "../hooks/use-project-view-preference.ts",
+    {
+      react: { useSyncExternalStore: (_, snapshot) => snapshot() },
+      "@/lib/demo/session": demo,
+      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+      "@/lib/api/tenant-context": { getTenantSelectionSnapshot: () => tenant },
+    },
+  );
+  const projects = () => useProjectViewKey("organization", "joined");
+  const users = () => useProjectViewKey("system", "users");
+  const first = projects();
+  const admin = users();
+  assert.ok(first.key && admin.key);
+  assert.equal(first.previousKey, "");
+  assert.equal(admin.previousKey, "");
+  assert.notEqual(
+    first.key,
+    useProjectViewKey("organization", "management").key,
+  );
+  tenant = 2;
+  assert.notEqual(first.key, projects().key);
+  tenant = null;
+  assert.equal(projects().key, "");
+  assert.equal(users().key, admin.key);
+  user = { id: 8 };
+  assert.notEqual(users().key, admin.key);
+  user = { id: 7, demo: { id: "one" } };
+  assert.notEqual(users().key, admin.key);
+  assert.equal(users().sessionOnly, true);
+  user = null;
+  assert.equal(users().key, "");
+});
+
 test("表示設定は別組織・別デモと分離し、通常利用時だけ旧設定を引き継ぐ", () => {
   let user = { id: 1, demo: null };
   let tenant = 8;

@@ -2,9 +2,12 @@
 
 import { ListIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
+import {
+  useProjectViewPreference,
+  type ViewScope,
+} from "@/hooks/use-project-view-preference";
 
-export function useGridDensity(projectId: number, view: string) {
+export function useGridDensity(projectId: ViewScope, view: string) {
   return useProjectViewPreference<boolean>(
     projectId,
     `${view}:standard-density`,

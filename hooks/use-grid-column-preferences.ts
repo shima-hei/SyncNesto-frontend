@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
-import { useProjectViewPreference } from "./use-project-view-preference";
+import {
+  useProjectViewPreference,
+  type ViewScope,
+} from "./use-project-view-preference";
 
 export type GridColumns<Id extends string> = Record<
   Id,
@@ -30,7 +33,7 @@ function readPreferences<Id extends string>(
 }
 
 export function useGridColumnPreferences<Id extends string>(
-  projectId: number,
+  projectId: ViewScope,
   key: string,
   definitions: GridColumns<Id>,
   fallback = "",

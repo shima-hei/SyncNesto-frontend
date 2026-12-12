@@ -1,6 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/layout/page-header";
@@ -68,6 +72,32 @@ export function UsersPage({
     setActiveFilter(value);
   };
 
+  const searchField = useRef<HTMLInputElement>(null);
+  const filters: AppliedFilter[] = [];
+  if (q)
+    filters.push({
+      key: "q",
+      label: `検索「${q}」`,
+      onRemove: () => {
+        setPage(1);
+        setQ("");
+      },
+    });
+  if (activeFilter !== "all")
+    filters.push({
+      key: "active",
+      label: `ユーザーの状態 ${activeFilter === "active" ? "有効" : "無効"}`,
+      onRemove: () => handleActiveFilterChange("all"),
+    });
+  if (membershipFilter === "unassigned")
+    filters.push({
+      key: "membership",
+      label: "有効な組織所属なし",
+      onRemove: () => {
+        setPage(1);
+        setMembershipFilter("all");
+      },
+    });
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -80,6 +110,7 @@ export function UsersPage({
         }
       />
       <SearchFilterBar
+        searchInputRef={searchField}
         searchValue={searchInput}
         searchPlaceholder="名前、メール、部署、役職で検索"
         searchMaxLength={200}
@@ -116,6 +147,18 @@ export function UsersPage({
           </SelectContent>
         </Select>
       </SearchFilterBar>
+      <AppliedFilters
+        filters={filters}
+        hasUnappliedSearch={searchInput.trim() !== q}
+        returnFocus={() => searchField.current?.focus({ preventScroll: true })}
+        onReset={() => {
+          setPage(1);
+          setSearchInput("");
+          setQ("");
+          setActiveFilter("all");
+          setMembershipFilter("all");
+        }}
+      />
       {error ? (
         <DataLoadError
           error={error}

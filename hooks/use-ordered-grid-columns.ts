@@ -5,10 +5,13 @@ import {
   useGridColumnPreferences,
   type GridColumns,
 } from "./use-grid-column-preferences";
-import { useProjectViewPreference } from "./use-project-view-preference";
+import {
+  useProjectViewPreference,
+  type ViewScope,
+} from "./use-project-view-preference";
 
 export function useOrderedGridColumns<Id extends string>(
-  projectId: number,
+  projectId: ViewScope,
   field: string,
   definitions: GridColumns<Id>,
   primaryId: Id,

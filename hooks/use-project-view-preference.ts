@@ -12,6 +12,8 @@ const ignoreSubscription = () => () => {};
 const emptySnapshot = () => undefined;
 const changed = "syncnesto-screen-view-preference";
 
+export type ViewScope = number | "organization" | "system";
+
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
   window.addEventListener(changed, listener);
@@ -22,29 +24,34 @@ function subscribe(listener: () => void) {
 }
 
 export function useProjectViewKey(
-  projectId: number,
+  projectId: ViewScope,
   field: string,
   tenantScoped = true,
 ) {
   const { user } = useAuth();
   const demoId = user?.demo?.id;
-  const scoped = tenantScoped || Boolean(demoId);
+  const scoped =
+    tenantScoped || Boolean(demoId) || typeof projectId === "string";
+  const withTenant = scoped && projectId !== "system";
   const tenantId = useSyncExternalStore(
-    scoped ? subscribeTenantSelection : ignoreSubscription,
-    scoped ? getTenantSelectionSnapshot : emptySnapshot,
+    withTenant ? subscribeTenantSelection : ignoreSubscription,
+    withTenant ? getTenantSelectionSnapshot : emptySnapshot,
     emptySnapshot,
   );
   const legacyKey =
-    !demoId && user?.id && projectId
+    !demoId && user?.id && typeof projectId === "number" && projectId
       ? `syncnesto:screen-view:v1:${user.id}:${projectId}:${field}`
       : "";
   const prefix = demoId
     ? demoViewPrefix(demoId)
     : "syncnesto:project-view:v2:normal:";
+  // System administration lists belong to the signed-in operator, even
+  // when they have no membership. Project lists need a selected tenant.
+  const owner = projectId === "system" ? "global" : tenantId;
   const key = !scoped
     ? legacyKey
-    : user?.id && projectId && tenantId != null
-      ? `${prefix}${user.id}:${tenantId}:${projectId}:${field}`
+    : user?.id && projectId && owner != null
+      ? `${prefix}${user.id}:${owner}:${projectId}:${field}`
       : "";
   return {
     key,
@@ -54,7 +61,7 @@ export function useProjectViewKey(
 }
 
 export function useProjectViewPreference<T extends boolean | number | string>(
-  projectId: number,
+  projectId: ViewScope,
   field: string,
   defaultValue: T,
   tenantScoped = false,

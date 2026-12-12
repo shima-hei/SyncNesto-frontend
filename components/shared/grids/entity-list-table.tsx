@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import type { ViewScope } from "@/hooks/use-project-view-preference";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
@@ -60,6 +61,7 @@ export function EntityListTable<
   columns,
   identifier,
   title,
+  pinnable = title,
   rows: originalRows,
   localOrder,
   serverOrder,
@@ -70,14 +72,17 @@ export function EntityListTable<
   onPaste,
   onNavigate,
   rowActions,
+  actionLabel = "操作",
+  actionWidth = 88,
   emptyMessage,
 }: {
-  projectId: number;
+  projectId: ViewScope;
   preference: string;
   label: string;
   columns: GridColumns<Column>;
   identifier: Column;
   title: Column;
+  pinnable?: Column;
   rows: readonly Row[];
   localOrder?: {
     scope: "page" | "all";
@@ -95,6 +100,8 @@ export function EntityListTable<
   onPaste?: (paste: EntityListPaste<Column>) => void;
   onNavigate?: (row: Row) => void;
   rowActions?: (row: Row) => ReactNode;
+  actionLabel?: string;
+  actionWidth?: number;
   emptyMessage: string;
 }) {
   const grid = useOrderedGridColumns(
@@ -102,7 +109,7 @@ export function EntityListTable<
     preference,
     columns,
     identifier,
-    title,
+    pinnable,
   );
   const [standard, setStandard] = useGridDensity(projectId, preference);
   const [sort, setSort] = useUrlFilterState("listSort", "");
@@ -133,7 +140,7 @@ export function EntityListTable<
     offsets.set(column.id, occupied);
     occupied += width;
   }
-  const actionsWidth = rowActions ? 88 : 0;
+  const actionsWidth = rowActions ? actionWidth : 0;
   const totalWidth = grid.visible.reduce(
     (sum, id) => sum + grid.widths[id],
     actionsWidth,
@@ -215,7 +222,11 @@ export function EntityListTable<
           <GridColumnContextMenu {...grid}>{content}</GridColumnContextMenu>
         )}
         targetFrom={(element) => {
-          if (element.closest("input,textarea,button,select,[contenteditable]"))
+          if (
+            element.closest(
+              "input,textarea,button,select,[contenteditable],a[data-grid-native-selection]",
+            )
+          )
             return;
           const elementRow = element.closest<HTMLElement>(
             "[data-entity-list-id]",
@@ -353,7 +364,7 @@ export function EntityListTable<
                   ))}
                 {rowActions && (
                   <TableHead scope="col" style={{ width: actionsWidth }}>
-                    操作
+                    {actionLabel}
                   </TableHead>
                 )}
               </TableRow>
