@@ -26,7 +26,11 @@ export function useCommentPaneWidth(userId: number | undefined) {
   );
 }
 
-export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
+export function useResizablePaneWidth(
+  key: string,
+  bounds: PaneWidths,
+  previousKey?: string,
+) {
   const { user } = useAuth();
   const demoId = user?.demo?.id;
   const storageKey = demoId ? demoViewPrefix(demoId) + key : key;
@@ -38,7 +42,10 @@ export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
     () => {
       try {
         const storage = demoId ? sessionStorage : localStorage;
-        const value = Number(storage.getItem(storageKey));
+        const value = Number(
+          storage.getItem(storageKey) ??
+            (previousKey && !demoId ? storage.getItem(previousKey) : null),
+        );
         return value > 0 && Number.isFinite(value)
           ? clampWidth(value)
           : bounds.initial;

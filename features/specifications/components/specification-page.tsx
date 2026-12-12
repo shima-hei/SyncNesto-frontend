@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type RefObject,
   type ReactNode,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,6 +18,8 @@ import { PageHeader } from "@/components/shared/layout/page-header";
 import { ArtifactReleaseLink } from "@/features/artifact-releases/components/artifact-release-link";
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
 import { ActivityPanel } from "@/components/shared/detail/activity-panel";
+import { ResponsiveInspector } from "@/components/shared/detail/responsive-inspector";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
@@ -250,9 +253,11 @@ export function SpecificationPage({
 
 function SpecificationActions({
   condensed,
+  trigger,
   children,
 }: {
   condensed: boolean;
+  trigger: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -265,7 +270,7 @@ function SpecificationActions({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="outline" className="ml-auto">
+        <Button ref={trigger} size="sm" variant="outline" className="ml-auto">
           レビュー・履歴ほか
         </Button>
       </PopoverTrigger>
@@ -416,6 +421,8 @@ function DesignEditor({
   const retainedSection =
     row.kind === "api" && tab === "contract" ? contractPart : tab;
   const tabList = useRef<HTMLDivElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const detailViewport = useGridViewportWidth();
   useLayoutEffect(() => {
     const list = tabList.current;
     if (!list) return;
@@ -1073,7 +1080,7 @@ function DesignEditor({
               未送信のコメントに戻る
             </Button>
           )}
-          <SpecificationActions condensed>
+          <SpecificationActions condensed trigger={detailTrigger}>
             {row.kind !== "screen" && (
               <Button
                 size="sm"
@@ -1288,14 +1295,9 @@ function DesignEditor({
           error={groupSave.error ?? memberships.error ?? collections.error}
         />
       )}
-      <div className={cn("min-w-0", supplementary && "@container")}>
-        <div
-          className={cn(
-            supplementary &&
-              "grid min-w-0 gap-3 @5xl:grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)]",
-          )}
-        >
-          <div className={cn("min-w-0", supplementary && "hidden @5xl:block")}>
+      <div ref={detailViewport.measureRef} className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="min-w-0 flex-1">
             {row.kind !== "screen" ? (
               <div className="@container">
                 <div
@@ -1777,13 +1779,22 @@ function DesignEditor({
               details(tab)
             )}
           </div>
-          {(supplementary || unsent) && (
-            <aside
-              hidden={!supplementary}
-              className="min-w-0 content-start space-y-2 rounded-md border p-3 @5xl:max-h-[72dvh] @5xl:resize-x @5xl:overflow-auto"
-              aria-label="設計の補助情報"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          <ResponsiveInspector
+            projectId={projectId}
+            preference={`specification-${row.kind}`}
+            title="設計の補助情報"
+            trigger={detailTrigger}
+            open={Boolean(supplementary)}
+            availableWidth={detailViewport.width}
+            keepMounted={unsent}
+            closeLabel="本文に戻る"
+            onOpenChange={(open) => {
+              if (open || reviewSending) return false;
+              chooseTab(retainedSection);
+            }}
+          >
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div className="flex min-h-12 shrink-0 items-center border-b px-3 pe-28">
                 <h2 className="text-sm font-semibold">
                   {
                     {
@@ -1794,153 +1805,151 @@ function DesignEditor({
                     }[supplementary ?? "review"]
                   }
                 </h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => chooseTab(retainedSection)}
-                >
-                  本文に戻る
-                </Button>
               </div>
-              {(supplementary === "links" || supplementary === "impact") &&
-              current.content.type === "screen" ? (
-                <ScreenRelatedWorkspace
-                  key={supplementary}
-                  projectId={projectId}
-                  id={row.id}
-                  content={current.content}
-                  canEdit={canEdit}
-                  defaultView={
-                    supplementary === "impact" ? "impact" : "related"
-                  }
-                  onChange={(next) =>
-                    changeContent({ ...next, type: "screen" })
-                  }
-                  onReview={canEdit ? review : undefined}
-                  onFocus={(path) => {
-                    const section = detailsTab("screen", path);
-                    if (
-                      canEdit &&
-                      ["basic", "fields", "events", "states"].includes(section)
-                    )
-                      setSpecEditing(true);
-                    chooseTab(section, path);
-                  }}
-                />
-              ) : supplementary === "links" ? (
-                <div className="space-y-5">
-                  <DesignMappings
+              <div className="min-h-0 min-w-0 space-y-2 overflow-auto p-3">
+                {(supplementary === "links" || supplementary === "impact") &&
+                current.content.type === "screen" ? (
+                  <ScreenRelatedWorkspace
+                    key={supplementary}
                     projectId={projectId}
                     id={row.id}
                     content={current.content}
-                    readOnly={!canEdit}
-                    onReview={review}
-                    onChange={(content) =>
-                      setDraft({
-                        values: { ...current, content },
-                        original,
-                        version: draft?.version ?? row.version,
-                      })
+                    canEdit={canEdit}
+                    defaultView={
+                      supplementary === "impact" ? "impact" : "related"
                     }
+                    onChange={(next) =>
+                      changeContent({ ...next, type: "screen" })
+                    }
+                    onReview={canEdit ? review : undefined}
+                    onFocus={(path) => {
+                      const section = detailsTab("screen", path);
+                      if (
+                        canEdit &&
+                        ["basic", "fields", "events", "states"].includes(
+                          section,
+                        )
+                      )
+                        setSpecEditing(true);
+                      chooseTab(section, path);
+                    }}
                   />
-                  <SpecificationLinks
+                ) : supplementary === "links" ? (
+                  <div className="space-y-5">
+                    <DesignMappings
+                      projectId={projectId}
+                      id={row.id}
+                      content={current.content}
+                      readOnly={!canEdit}
+                      onReview={review}
+                      onChange={(content) =>
+                        setDraft({
+                          values: { ...current, content },
+                          original,
+                          version: draft?.version ?? row.version,
+                        })
+                      }
+                    />
+                    <SpecificationLinks
+                      projectId={projectId}
+                      id={row.id}
+                      canEdit={canEdit}
+                    />
+                    <RelatedSpecifications
+                      projectId={projectId}
+                      targetType="specification"
+                      targetId={String(row.id)}
+                    />
+                  </div>
+                ) : supplementary === "impact" ? (
+                  <DesignImpactPanel
                     projectId={projectId}
                     id={row.id}
                     canEdit={canEdit}
-                  />
-                  <RelatedSpecifications
-                    projectId={projectId}
-                    targetType="specification"
-                    targetId={String(row.id)}
-                  />
-                </div>
-              ) : supplementary === "impact" ? (
-                <DesignImpactPanel
-                  projectId={projectId}
-                  id={row.id}
-                  canEdit={canEdit}
-                  onFocus={(path) =>
-                    chooseTab(detailsTab(row.kind, path), path)
-                  }
-                />
-              ) : null}
-              {(activityOpen || unsent) && (
-                <div hidden={!activityOpen}>
-                  <SourceCommentTabs
-                    projectId={projectId}
-                    sourceKind="specification"
-                    sourceId={row.id}
-                    projectRoleKey={projectRoleKey}
-                    onSharedDirty={setSharedDirty}
-                    internalRequest={
-                      internalRequest * 2 + Number(supplementary === "history")
+                    onFocus={(path) =>
+                      chooseTab(detailsTab(row.kind, path), path)
                     }
-                  >
-                    <ActivityPanel
-                      supportsCombined
-                      activationMode="manual"
-                      value={
-                        supplementary === "history" ? "history" : activityMode
+                  />
+                ) : null}
+                {(activityOpen || unsent) && (
+                  <div hidden={!activityOpen}>
+                    <SourceCommentTabs
+                      projectId={projectId}
+                      sourceKind="specification"
+                      sourceId={row.id}
+                      projectRoleKey={projectRoleKey}
+                      onSharedDirty={setSharedDirty}
+                      internalRequest={
+                        internalRequest * 2 +
+                        Number(supplementary === "history")
                       }
-                      onValueChange={(value) => {
-                        if (value === "history") {
-                          chooseTab("history");
-                          return;
+                    >
+                      <ActivityPanel
+                        supportsCombined
+                        activationMode="manual"
+                        value={
+                          supplementary === "history" ? "history" : activityMode
                         }
-                        setActivityMode(value === "all" ? "all" : "comments");
-                        if (supplementary === "history") chooseTab("review");
-                      }}
-                      comments={
-                        <div className="max-w-3xl">
-                          <SpecificationReview
+                        onValueChange={(value) => {
+                          if (value === "history") {
+                            chooseTab("history");
+                            return;
+                          }
+                          setActivityMode(value === "all" ? "all" : "comments");
+                          if (supplementary === "history") chooseTab("review");
+                        }}
+                        comments={
+                          <div className="max-w-3xl">
+                            <SpecificationReview
+                              projectId={projectId}
+                              row={row}
+                              canEdit={canEdit}
+                              target={target}
+                              onTarget={setTarget}
+                              onDirty={setReviewDirty}
+                              onSending={setReviewSending}
+                              guardNavigation={guardNavigation}
+                              active={supplementary === "review"}
+                              showRevisions={
+                                supplementary === "review" &&
+                                activityMode === "all"
+                              }
+                              onOpenRevision={(version) => {
+                                setFocusedQuote(undefined);
+                                chooseTab("history", undefined, version);
+                              }}
+                              onNavigate={(path, quote) => {
+                                setFocusedQuote(quote);
+                                if (current.content.type === "screen")
+                                  setLayoutMode(
+                                    focusedLayout(current.content, path),
+                                  );
+                                chooseTab(detailsTab(row.kind, path), path);
+                              }}
+                              onHistory={(version, path, quote) => {
+                                setFocusedQuote(quote);
+                                chooseTab("history", path, version);
+                              }}
+                            />
+                          </div>
+                        }
+                        history={
+                          <DesignHistory
                             projectId={projectId}
                             row={row}
-                            canEdit={canEdit}
-                            target={target}
-                            onTarget={setTarget}
-                            onDirty={setReviewDirty}
-                            onSending={setReviewSending}
-                            guardNavigation={guardNavigation}
-                            active={supplementary === "review"}
-                            showRevisions={
-                              supplementary === "review" &&
-                              activityMode === "all"
-                            }
-                            onOpenRevision={(version) => {
-                              setFocusedQuote(undefined);
-                              chooseTab("history", undefined, version);
-                            }}
-                            onNavigate={(path, quote) => {
-                              setFocusedQuote(quote);
-                              if (current.content.type === "screen")
-                                setLayoutMode(
-                                  focusedLayout(current.content, path),
-                                );
-                              chooseTab(detailsTab(row.kind, path), path);
-                            }}
-                            onHistory={(version, path, quote) => {
-                              setFocusedQuote(quote);
-                              chooseTab("history", path, version);
-                            }}
+                            key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
+                            initialVersion={initialHistoryVersion}
+                            focusPath={focused}
+                            focusQuote={focusedQuote}
                           />
-                        </div>
-                      }
-                      history={
-                        <DesignHistory
-                          projectId={projectId}
-                          row={row}
-                          key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
-                          initialVersion={initialHistoryVersion}
-                          focusPath={focused}
-                          focusQuote={focusedQuote}
-                        />
-                      }
-                    />
-                  </SourceCommentTabs>
-                </div>
-              )}
-            </aside>
-          )}
+                        }
+                      />
+                    </SourceCommentTabs>
+                  </div>
+                )}
+              </div>
+            </div>
+          </ResponsiveInspector>
         </div>
       </div>
       <ConfirmDialog

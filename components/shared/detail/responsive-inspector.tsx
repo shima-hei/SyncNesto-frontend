@@ -39,6 +39,9 @@ export function ResponsiveInspector({
   preference,
   title,
   open,
+  keepMounted = false,
+  availableWidth,
+  closeLabel,
   trigger,
   onOpenChange,
   children,
@@ -47,17 +50,27 @@ export function ResponsiveInspector({
   preference: string;
   title: string;
   open: boolean;
+  keepMounted?: boolean;
+  availableWidth?: number;
+  closeLabel?: string;
   trigger: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => boolean | void;
   children: ReactNode;
 }) {
-  const wide = useSyncExternalStore(subscribe, getWide, getServerWide);
+  const wideScreen = useSyncExternalStore(subscribe, getWide, getServerWide);
+  const wide = wideScreen && (!availableWidth || availableWidth >= 752);
+  // Leave 420px for the main document alongside the 12px gap.
+  const max =
+    availableWidth && wide
+      ? Math.min(widths.max, availableWidth - 432)
+      : widths.max;
+  const bounds = { ...widths, max, initial: Math.min(widths.initial, max) };
   const id = useId();
   const { user } = useAuth();
   const { tenant } = useTenant();
   const pane = useResizablePaneWidth(
     `syncnesto:inspector-width:${user?.demo?.id ?? "normal"}:${user?.id}:${tenant?.id}:${projectId}:${preference}`,
-    widths,
+    bounds,
   );
   const closeButton = useRef<HTMLButtonElement>(null);
   const { contentNode, placeContent, protectContent } = useInspectorContent();
@@ -93,11 +106,14 @@ export function ResponsiveInspector({
       {!wide ? (
         <Sheet open={open} onOpenChange={onOpenChange}>
           <InspectorSheetContent
-            preference={`${projectId}:${preference}`}
+            preference={`${tenant?.id}:${projectId}:${preference}`}
+            previousPreference={`${projectId}:${preference}`}
+            closeLabel={closeLabel}
             onInteractOutside={protectContent}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              if (!getWide()) restoreFocus();
+              if (!getWide() || (availableWidth && availableWidth < 752))
+                restoreFocus();
             }}
             className="p-0"
           >
@@ -114,32 +130,37 @@ export function ResponsiveInspector({
             id={id}
             aria-label={title}
             data-responsive-inspector="inline"
-            style={{ "--inspector-width": `${pane.width}px` } as CSSProperties}
+            style={
+              {
+                "--inspector-width": `${pane.width}px`,
+                maxWidth: availableWidth ? max : undefined,
+              } as CSSProperties
+            }
             className="sticky top-2 flex max-h-[calc(100dvh-3rem)] w-[var(--inspector-width)] max-w-[45%] min-w-0 shrink-0 flex-col rounded-md border bg-background"
             onKeyDown={inlineEscape}
           >
             <Button
               ref={closeButton}
               type="button"
-              size="icon-sm"
+              size={closeLabel ? "sm" : "icon-sm"}
               variant="ghost"
-              aria-label="詳細を閉じる"
+              aria-label={closeLabel ?? "詳細を閉じる"}
               className="absolute top-2 right-2 z-20"
               onClick={close}
             >
-              <XIcon aria-hidden />
+              {closeLabel ?? <XIcon aria-hidden />}
             </Button>
             <CommentPaneResizeHandle
               {...pane}
               pane={id}
-              bounds={widths}
+              bounds={bounds}
               label="詳細ペインの幅"
             />
             <div ref={placeContent} className="contents [&>div]:contents" />
           </aside>
         )
       )}
-      {open &&
+      {(open || keepMounted) &&
         contentNode &&
         createPortal(
           <div className="contents" onKeyDown={inlineEscape}>
