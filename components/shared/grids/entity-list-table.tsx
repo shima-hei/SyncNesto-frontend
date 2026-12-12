@@ -259,6 +259,11 @@ export function EntityListTable<
           widthLimited={offsets.size !== fixed.length}
         />
         <GridDensityButton standard={standard} onChange={setStandard} />
+        {viewport > 0 && totalWidth > viewport && (
+          <span className="ms-auto text-xs text-muted-foreground sm:hidden">
+            表を左右にスクロール
+          </span>
+        )}
       </GridToolbar>
       <GridContextMenu
         wrapGrid={(content) => (
@@ -329,6 +334,7 @@ export function EntityListTable<
           className="min-w-0 rounded-md border [&>[data-slot=table-container]]:scroll-ps-(--entity-fixed-width) [&_[data-grid-selected=true]]:bg-accent"
           style={
             {
+              maxWidth: totalWidth + 2,
               "--entity-fixed-width": `${occupied}px`,
               "--entity-title-width": viewport
                 ? `calc(${viewport - (offsets.get(title) ?? occupied)}px - 1rem)`

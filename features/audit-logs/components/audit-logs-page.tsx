@@ -78,7 +78,7 @@ const auditColumns = listColumns<
     text: (row) =>
       [
         eventLabel(row.event_type),
-        row.event_type,
+        eventLabel(row.event_type) !== row.event_type && row.event_type,
         row.source === "mcp" ? "MCP" : "",
       ]
         .filter(Boolean)
@@ -88,7 +88,9 @@ const auditColumns = listColumns<
         <div className="max-w-64 whitespace-normal break-words">
           {eventLabel(row.event_type)}
         </div>
-        <div className="text-xs text-muted-foreground">{row.event_type}</div>
+        {eventLabel(row.event_type) !== row.event_type && (
+          <div className="text-xs text-muted-foreground">{row.event_type}</div>
+        )}
         {row.source === "mcp" ? <Badge variant="secondary">MCP</Badge> : null}
       </div>
     ),
@@ -368,8 +370,12 @@ function AuditLogsContent() {
               <dt className="text-muted-foreground">操作</dt>
               <dd className="break-words">
                 {eventLabel(selected.event_type)}
-                <br />
-                {selected.event_type}
+                {eventLabel(selected.event_type) !== selected.event_type && (
+                  <>
+                    <br />
+                    {selected.event_type}
+                  </>
+                )}
               </dd>
               <dt className="text-muted-foreground">操作者</dt>
               <dd className="break-words">

@@ -30,6 +30,7 @@ import { listColumns } from "@/components/shared/grids/list-columns";
 import type { SearchItem } from "@/lib/api/generated/model";
 import { searchResourcesSearchGet as searchResources } from "@/lib/api/generated/search/search";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import {
   matchingParts,
@@ -68,7 +69,7 @@ function searchColumns(q: string) {
             .filter(Boolean)
             .join(" "),
         render: ({ item }) => (
-          <div className="flex whitespace-normal min-w-0 flex-col gap-1.5 py-1">
+          <div className="flex min-w-0 max-w-[calc(100svw-3.25rem)] flex-col gap-1.5 py-1 whitespace-normal md:max-w-none">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">{searchKindLabels[item.kind]}</Badge>
               {item.code ? (
@@ -128,6 +129,7 @@ export function SearchPage({ state }: { state: SearchState }) {
   const router = useRouter();
   const { tenant } = useTenant();
   const [input, setInput] = useListSearchInput(state.q);
+  const [listSort] = useUrlFilterState("listSort", "");
   const searchField = useRef<HTMLInputElement>(null);
   const query = useQuery({
     queryKey: ["resource-search", tenant?.id, state],
@@ -146,7 +148,7 @@ export function SearchPage({ state }: { state: SearchState }) {
     retry: false,
   });
   const navigate = (changes: Partial<SearchState>) =>
-    router.push(searchHref({ ...state, page: 1, ...changes }), {
+    router.push(searchHref({ ...state, page: 1, ...changes }, listSort), {
       scroll: false,
     });
   const filters: AppliedFilter[] = [];

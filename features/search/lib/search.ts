@@ -49,12 +49,14 @@ export function readSearchState(
   };
 }
 
-export function searchHref(state: SearchState): string {
+export function searchHref(state: SearchState, listSort = ""): string {
   const params = new URLSearchParams();
   if (state.q.trim()) params.set("q", state.q.trim().slice(0, 200));
   if (state.category) params.set("category", state.category);
   if (state.projectId) params.set("project_id", String(state.projectId));
   if (state.page > 1) params.set("page", String(state.page));
+  if (/^(result|project)_(asc|desc)$/.test(listSort))
+    params.set("listSort", listSort);
   return `/search${params.size ? `?${params}` : ""}`;
 }
 

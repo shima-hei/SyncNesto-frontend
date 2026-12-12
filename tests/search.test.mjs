@@ -42,6 +42,16 @@ test("検索URLは語と条件を往復でき、ページ変更でも条件を�
   );
   assert.equal(state.q, "認証%_\\ &?");
   assert.equal(state.page, 3);
+  const ordered = new URL(
+    searchHref({ ...state, page: 4 }, "result_desc"),
+    url,
+  );
+  assert.equal(ordered.searchParams.get("listSort"), "result_desc");
+  assert.deepEqual(readSearchState(Object.fromEntries(ordered.searchParams)), {
+    ...state,
+    page: 4,
+  });
+  assert.equal(searchHref(state, "other_desc"), searchHref(state));
   assert.deepEqual(
     readSearchState({
       q: ["A", "B"],

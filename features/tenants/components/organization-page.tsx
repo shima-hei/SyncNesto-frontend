@@ -162,8 +162,7 @@ function OrganizationContent() {
         <TabsContent value="members" className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              {members.data?.length ?? 0}人 ·
-              Projectの業務権限はProject所属で設定
+              案件ごとの権限は、各案件のメンバー管理で設定します。
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setEdit("add")}>
