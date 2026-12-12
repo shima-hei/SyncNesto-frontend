@@ -108,6 +108,7 @@ export function NotificationCenter() {
             </div>
           ) : (
             <NotificationList
+              linked
               items={query.data.items}
               compact
               onNavigate={() => setOpen(false)}

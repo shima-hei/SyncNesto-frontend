@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/shared/feedback/empty-state";
@@ -17,16 +16,17 @@ export function NotificationList({
   items,
   compact = false,
   groupByDate = false,
+  linked = false,
   onNavigate,
   onRead,
 }: {
   items: NotificationRead[];
   compact?: boolean;
   groupByDate?: boolean;
+  linked?: boolean;
   onNavigate?: () => void;
   onRead?: () => void;
 }) {
-  const router = useRouter();
   const { markRead } = useNotificationMutations();
   const open = async (notification: NotificationRead, navigate: boolean) => {
     try {
@@ -40,12 +40,11 @@ export function NotificationList({
         onRead?.();
       }
       const href = navigate ? notificationHref(current) : null;
-      if (href) {
-        onNavigate?.();
-        router.push(href);
-      }
+      if (navigate && !href) toast.error("通知の対象を開けません。");
+      return href;
     } catch {
       toast.error("通知を既読にできませんでした。もう一度お試しください。");
+      return null;
     }
   };
   if (!items.length)
@@ -73,7 +72,9 @@ export function NotificationList({
                   notification={notification}
                   compact={compact}
                   pending={markRead.isPending}
-                  onOpen={() => void open(notification, true)}
+                  linked={linked}
+                  onOpen={() => open(notification, true)}
+                  onNavigate={onNavigate}
                   onMarkRead={() => void open(notification, false)}
                 />
               </li>

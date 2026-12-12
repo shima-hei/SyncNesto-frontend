@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { NotificationTarget } from "@/components/shared/notifications/notification-target";
 import Link from "next/link";
 import { Folders, Inbox, MessagesSquare } from "lucide-react";
 
@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/generated/shared-activity/shared-activity";
 import type { GuestActivityRead } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { guestActivityHref } from "../lib/guest-activity-href";
 
 export const GUEST_ACTIVITY_CHANGED = "syncnesto:guest-activity-changed";
 
@@ -54,7 +55,6 @@ export function GuestActivity({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const router = useRouter();
   const pageSize = unreadComments ? 4 : 15;
   const sectionTitle = unreadComments
     ? "自分宛ての未読コメント"
@@ -104,16 +104,7 @@ export function GuestActivity({
       const current = await markRead(item.id, { signal: operationSignal });
       if (operationSignal.aborted) return;
       window.dispatchEvent(new Event(GUEST_ACTIVITY_CHANGED));
-      const publication = `/shared/publications/${current.publication_id}`;
-      const href =
-        current.kind === "requirement_review_requested"
-          ? `${publication}/requirement-reviews/${current.id}`
-          : current.kind === "requirement_approval_requested"
-            ? `${publication}/requirement-approvals/${current.id}`
-            : current.thread_id
-              ? `${publication}?thread=${current.thread_id}#shared-comments`
-              : publication;
-      router.push(href);
+      return guestActivityHref(current);
     } catch {
       if (!operationSignal.aborted) setError(true);
     } finally {
@@ -182,11 +173,13 @@ export function GuestActivity({
                 const { icon: Icon, label } = noticeKind[item.kind];
                 return (
                   <li key={item.id}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void open(item)}
-                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-sm p-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    <NotificationTarget
+                      href={
+                        unreadComments ? undefined : guestActivityHref(item)
+                      }
+                      pending={busy}
+                      resolve={() => open(item)}
+                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-sm p-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-wait aria-disabled:opacity-60"
                     >
                       <Icon className="size-4" aria-hidden />
                       <span className="grid min-w-0 gap-1">
@@ -200,7 +193,7 @@ export function GuestActivity({
                         </span>
                       </span>
                       {!item.read_at && <Badge variant="secondary">未読</Badge>}
-                    </button>
+                    </NotificationTarget>
                   </li>
                 );
               })}
