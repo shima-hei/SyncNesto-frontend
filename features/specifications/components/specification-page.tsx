@@ -422,7 +422,8 @@ function DesignEditor({
     row.kind === "api" && tab === "contract" ? contractPart : tab;
   const tabList = useRef<HTMLDivElement>(null);
   const detailTrigger = useRef<HTMLButtonElement>(null);
-  const detailViewport = useGridViewportWidth();
+  const { width: detailWidth, measureRef: measureDetail } =
+    useGridViewportWidth();
   useLayoutEffect(() => {
     const list = tabList.current;
     if (!list) return;
@@ -1295,8 +1296,8 @@ function DesignEditor({
           error={groupSave.error ?? memberships.error ?? collections.error}
         />
       )}
-      <div ref={detailViewport.measureRef} className="min-w-0">
-        <div className="flex min-w-0 items-start gap-3">
+      <div ref={measureDetail} className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3 [&>[data-responsive-inspector]]:max-h-[max(20rem,calc(100dvh-14rem))]">
           <div className="min-w-0 flex-1">
             {row.kind !== "screen" ? (
               <div className="@container">
@@ -1785,7 +1786,7 @@ function DesignEditor({
             title="設計の補助情報"
             trigger={detailTrigger}
             open={Boolean(supplementary)}
-            availableWidth={detailViewport.width}
+            availableWidth={detailWidth}
             keepMounted={unsent}
             closeLabel="本文に戻る"
             onOpenChange={(open) => {
