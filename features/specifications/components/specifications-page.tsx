@@ -160,7 +160,10 @@ import {
   DesignWorkspaceHeader,
   DesignWorkspaceShell,
 } from "./workspace/design-workspace-shell";
-import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import {
+  GridSelectionToolbar,
+  GridToolbar,
+} from "@/components/shared/grids/grid-toolbar";
 import {
   GridDensityButton,
   useGridDensity,
@@ -1660,6 +1663,33 @@ function DesignBrowser({
     { key: "namespace", label: namespace ? `スキーマ：${namespace}` : "" },
     { key: "state", label: statusLabels[state as DesignNode["status"]] ?? "" },
   ].filter((filter) => filter.label);
+  const listBulkActions = (
+    <GridBulkBar
+      count={rowsSelected.selected.length}
+      hideIdle
+      persistentAction={
+        canEdit ? (
+          <DesignBulkGroups
+            projectId={projectId}
+            rows={rowsSelected.selected.flatMap(
+              (id) => listNodes.get(id) ?? [],
+            )}
+            groups={groups}
+            refresh={refresh}
+          />
+        ) : undefined
+      }
+    >
+      <TableCopyButton
+        count={rowsSelected.selected.length}
+        label="選択した行をコピー"
+        getRows={() => listCopyRows(rowsSelected.selected)}
+      />
+      <Button size="sm" variant="ghost" onClick={rowsSelected.clear}>
+        選択解除
+      </Button>
+    </GridBulkBar>
+  );
   const searchInput = (
     <Input
       aria-label={
@@ -3245,103 +3275,121 @@ function DesignBrowser({
             ) : (
               <>
                 {view === "list" && !apiId && (
-                  <GridToolbar>
-                    <div className="w-64 max-w-full">{searchInput}</div>
-                    <GridFilterPanel
-                      count={
-                        [group, setId, namespace, state].filter(Boolean).length
-                      }
-                      value={{ group, set: setId, namespace, state }}
-                      initial={{ group: "", set: "", namespace: "", state: "" }}
-                      onChange={(filter) => {
-                        resetListSelection();
-                        setBrowser(
-                          { ...filter, page: "", table: "" },
-                          filter.namespace === namespace,
-                        );
-                      }}
-                      render={(current, update) => (
-                        <>
-                          <label className="grid gap-1 text-xs">
-                            機能グループ
-                            <select
-                              className={selectClass}
-                              value={current.group}
-                              onChange={(event) =>
-                                update({
-                                  ...current,
-                                  group: event.target.value,
-                                })
-                              }
-                            >
-                              <option value="">すべて</option>
-                              {orderedGroups(groups).map(({ item, depth }) => (
-                                <option key={item.id} value={item.id}>
-                                  {`　`.repeat(depth)}
-                                  {item.name}
-                                </option>
-                              ))}
-                              <option value="unclassified">未分類</option>
-                            </select>
-                          </label>
-                          <label className="grid gap-1 text-xs">
-                            {kind === "api" ? "API仕様セット" : "DBモデル"}
-                            <select
-                              className={selectClass}
-                              value={current.set}
-                              onChange={(event) =>
-                                update({ ...current, set: event.target.value })
-                              }
-                            >
-                              <option value="">すべて</option>
-                              {sets.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                  {item.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          {kind === "database" && (
-                            <label className="grid gap-1 text-xs">
-                              スキーマ
-                              <Input
-                                value={current.namespace}
-                                maxLength={63}
-                                placeholder="すべてのスキーマ"
-                                onChange={(event) =>
-                                  update({
-                                    ...current,
-                                    namespace: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                          )}
-                          <label className="grid gap-1 text-xs">
-                            レビュー・承認状態
-                            <select
-                              className={selectClass}
-                              value={current.state}
-                              onChange={(event) =>
-                                update({
-                                  ...current,
-                                  state: event.target.value,
-                                })
-                              }
-                            >
-                              <option value="">すべて</option>
-                              {Object.entries(statusLabels).map(
-                                ([id, label]) => (
-                                  <option key={id} value={id}>
-                                    {label}
-                                  </option>
-                                ),
+                  <GridSelectionToolbar
+                    selected={rowsSelected.selected.length > 0}
+                    search={
+                      <>
+                        <div className="min-w-0 flex-1">{searchInput}</div>
+                        <GridFilterPanel
+                          count={
+                            [group, setId, namespace, state].filter(Boolean)
+                              .length
+                          }
+                          value={{ group, set: setId, namespace, state }}
+                          initial={{
+                            group: "",
+                            set: "",
+                            namespace: "",
+                            state: "",
+                          }}
+                          onChange={(filter) => {
+                            resetListSelection();
+                            setBrowser(
+                              { ...filter, page: "", table: "" },
+                              filter.namespace === namespace,
+                            );
+                          }}
+                          render={(current, update) => (
+                            <>
+                              <label className="grid gap-1 text-xs">
+                                機能グループ
+                                <select
+                                  className={selectClass}
+                                  value={current.group}
+                                  onChange={(event) =>
+                                    update({
+                                      ...current,
+                                      group: event.target.value,
+                                    })
+                                  }
+                                >
+                                  <option value="">すべて</option>
+                                  {orderedGroups(groups).map(
+                                    ({ item, depth }) => (
+                                      <option key={item.id} value={item.id}>
+                                        {`　`.repeat(depth)}
+                                        {item.name}
+                                      </option>
+                                    ),
+                                  )}
+                                  <option value="unclassified">未分類</option>
+                                </select>
+                              </label>
+                              <label className="grid gap-1 text-xs">
+                                {kind === "api" ? "API仕様セット" : "DBモデル"}
+                                <select
+                                  className={selectClass}
+                                  value={current.set}
+                                  onChange={(event) =>
+                                    update({
+                                      ...current,
+                                      set: event.target.value,
+                                    })
+                                  }
+                                >
+                                  <option value="">すべて</option>
+                                  {sets.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                      {item.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              {kind === "database" && (
+                                <label className="grid gap-1 text-xs">
+                                  スキーマ
+                                  <Input
+                                    value={current.namespace}
+                                    maxLength={63}
+                                    placeholder="すべてのスキーマ"
+                                    onChange={(event) =>
+                                      update({
+                                        ...current,
+                                        namespace: event.target.value,
+                                      })
+                                    }
+                                  />
+                                </label>
                               )}
-                            </select>
-                          </label>
-                        </>
-                      )}
-                    />
+                              <label className="grid gap-1 text-xs">
+                                レビュー・承認状態
+                                <select
+                                  className={selectClass}
+                                  value={current.state}
+                                  onChange={(event) =>
+                                    update({
+                                      ...current,
+                                      state: event.target.value,
+                                    })
+                                  }
+                                >
+                                  <option value="">すべて</option>
+                                  {Object.entries(statusLabels).map(
+                                    ([id, label]) => (
+                                      <option key={id} value={id}>
+                                        {label}
+                                      </option>
+                                    ),
+                                  )}
+                                </select>
+                              </label>
+                            </>
+                          )}
+                        />
+                      </>
+                    }
+                    selection={listBulkActions}
+                  >
                     <Button
                       size="sm"
                       variant={groupedList ? "secondary" : "outline"}
@@ -3373,7 +3421,7 @@ function DesignBrowser({
                       getRows={() => listCopyRows(listIds)}
                       trigger={DesignListCopyMenu}
                     />
-                  </GridToolbar>
+                  </GridSelectionToolbar>
                 )}
 
                 {view === "dictionary" && (
@@ -3604,8 +3652,9 @@ function DesignBrowser({
                         <OrderedGridColumnSettings {...apiListLayout} />
                       </div>
                     )}
+                    {(view !== "list" || Boolean(apiId)) && listBulkActions}
                     <GridBulkBar
-                      count={rowsSelected.selected.length}
+                      count={0}
                       hideIdle
                       afterActions={
                         view === "list" && appliedCatalogFilters.length > 0
@@ -3624,32 +3673,7 @@ function DesignBrowser({
                             ))
                           : undefined
                       }
-                      persistentAction={
-                        canEdit ? (
-                          <DesignBulkGroups
-                            projectId={projectId}
-                            rows={rowsSelected.selected.flatMap(
-                              (id) => listNodes.get(id) ?? [],
-                            )}
-                            groups={groups}
-                            refresh={refresh}
-                          />
-                        ) : undefined
-                      }
-                    >
-                      <TableCopyButton
-                        count={rowsSelected.selected.length}
-                        label="選択した行をコピー"
-                        getRows={() => listCopyRows(rowsSelected.selected)}
-                      />
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={rowsSelected.clear}
-                      >
-                        選択解除
-                      </Button>
-                    </GridBulkBar>
+                    />
                     <GridContextMenu
                       wrapGrid={withColumnMenu}
                       targetFrom={(element) => {

@@ -678,9 +678,9 @@ export function TaskTreeTable({
                         "phase",
                         "phase",
                         "工程を編集",
-                        String(
-                          gridValue({ id: task.id, column: "phase" }) ?? "",
-                        ),
+                        <span className="block truncate">
+                          {gridValue({ id: task.id, column: "phase" })}
+                        </span>,
                       )
                     ) : (
                       <TaskPhaseCell
@@ -925,7 +925,10 @@ export function TaskTreeTable({
                           <TableCell
                             key={column}
                             {...grid.cell(task.id, column)}
-                            className="tabular-nums"
+                            className={cn(
+                              "tabular-nums",
+                              column === "phase" && "[&>span]:max-w-full",
+                            )}
                           >
                             {cells[column]}
                           </TableCell>

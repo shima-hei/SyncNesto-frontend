@@ -91,7 +91,7 @@ import type {
 } from "@/lib/api/generated/model";
 import { DesignListGrid } from "./design-list-grid";
 import { DesignQuickAddRow } from "./design-quick-add-row";
-import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { GridSelectionToolbar } from "@/components/shared/grids/grid-toolbar";
 import {
   GridDensityButton,
   useGridDensity,
@@ -1610,42 +1610,151 @@ export function ScreenListTable({
           onRestore={drafts.restoreDraft}
           onDiscard={drafts.discardDraft}
         />
-        <GridToolbar>
-          <Input
-            ref={searchInput}
-            aria-label="画面一覧を検索"
-            placeholder="画面ID・名前・URLで検索"
-            value={searchValue}
-            disabled={pending || save.isPending || bulkSaving}
-            maxLength={200}
-            className="h-8 min-w-32 flex-1 sm:basis-1/3 sm:max-w-[32.5rem]"
-            onChange={(event) =>
-              changeFilter(() => onSearch(event.target.value))
-            }
-          />
-          <ScreenListFilters
-            value={filterValue}
-            count={filterLabels.length}
-            groups={groups}
-            owners={
-              canEdit
-                ? memberOptions
-                : [
-                    ...new Map(
-                      rows.flatMap((row) =>
-                        row.assignee
-                          ? [[row.assignee.id, row.assignee] as const]
-                          : [],
-                      ),
-                    ).values(),
-                  ]
-            }
-            onChange={(filter) => {
-              if (!allowDeparture()) return;
-              clearSelection(true);
-              applyFilters(filter);
-            }}
-          />
+        <GridSelectionToolbar
+          selected={checked.length > 0}
+          search={
+            <>
+              <Input
+                ref={searchInput}
+                aria-label="画面一覧を検索"
+                placeholder="画面ID・名前・URLで検索"
+                value={searchValue}
+                disabled={pending || save.isPending || bulkSaving}
+                maxLength={200}
+                className="h-8 min-w-32 flex-1"
+                onChange={(event) =>
+                  changeFilter(() => onSearch(event.target.value))
+                }
+              />
+              <ScreenListFilters
+                value={filterValue}
+                count={filterLabels.length}
+                groups={groups}
+                owners={
+                  canEdit
+                    ? memberOptions
+                    : [
+                        ...new Map(
+                          rows.flatMap((row) =>
+                            row.assignee
+                              ? [[row.assignee.id, row.assignee] as const]
+                              : [],
+                          ),
+                        ).values(),
+                      ]
+                }
+                onChange={(filter) => {
+                  if (!allowDeparture()) return;
+                  clearSelection(true);
+                  applyFilters(filter);
+                }}
+              />
+            </>
+          }
+          selection={
+            <GridBulkBar count={checked.length} hideIdle>
+              {canEdit &&
+                (["group", "owner"] as const).map((mode) => (
+                  <ScreenListBulkPopover
+                    key={mode}
+                    mode={mode}
+                    projectId={projectId}
+                    rows={checked}
+                    groups={groups}
+                    members={memberOptions}
+                    memberStatus={memberStatus}
+                    disabled={!!batch.edits.length || bulkSaving || pending}
+                    allowOpen={allowDeparture}
+                    onBusy={setBulkSaving}
+                    onProgress={bulkResult}
+                    onGroupsChanged={refresh}
+                    focusFallback={() =>
+                      searchInput.current?.focus({ preventScroll: true })
+                    }
+                  />
+                ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={bulkSaving}
+                onClick={() =>
+                  void copyText(
+                    copyRows(),
+                    `${checked.length}行をコピーしました。`,
+                  )
+                }
+              >
+                行をコピー
+              </Button>
+              {canEdit && (
+                <>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        ref={selectionMenu}
+                        disabled={bulkSaving}
+                        aria-label="選択行のその他の操作"
+                        title="選択行のその他の操作"
+                      >
+                        <EllipsisIcon />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setClassification(checked);
+                        }}
+                      >
+                        分類候補を確認
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setReviewSelection(true);
+                        }}
+                      >
+                        レビュー・承認を依頼
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) openPaste({ mode: "id" });
+                        }}
+                      >
+                        ID指定で一括更新
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <DesignReviewRequestDialog
+                    projectId={projectId}
+                    defaults={checked.map((row) => ({
+                      ...row,
+                      kind: "screen",
+                    }))}
+                    controlled={{
+                      open: reviewSelection,
+                      onOpenChange: setReviewSelection,
+                      restoreFocus: () => selectionMenu.current?.focus(),
+                    }}
+                  />
+                </>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto"
+                disabled={bulkSaving}
+                onClick={() => {
+                  setNotice(`${checked.length}件の行選択を解除しました。`);
+                  setSelected(new Set());
+                  rowAnchor.current = undefined;
+                }}
+              >
+                <XIcon /> 行選択を解除
+              </Button>
+            </GridBulkBar>
+          }
+        >
           <Button
             size="sm"
             variant={grouped ? "secondary" : "outline"}
@@ -1685,11 +1794,11 @@ export function ScreenListTable({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-        </GridToolbar>
+        </GridSelectionToolbar>
         <GridBulkBar
-          count={checked.length}
+          count={0}
           hideIdle
-          idle={notice || undefined}
+          idle={checked.length ? undefined : notice || undefined}
           afterActions={
             groupName || filterLabels.length ? (
               <>
@@ -1724,104 +1833,7 @@ export function ScreenListTable({
               </>
             ) : undefined
           }
-        >
-          {canEdit &&
-            (["group", "owner"] as const).map((mode) => (
-              <ScreenListBulkPopover
-                key={mode}
-                mode={mode}
-                projectId={projectId}
-                rows={checked}
-                groups={groups}
-                members={memberOptions}
-                memberStatus={memberStatus}
-                disabled={!!batch.edits.length || bulkSaving || pending}
-                allowOpen={allowDeparture}
-                onBusy={setBulkSaving}
-                onProgress={bulkResult}
-                onGroupsChanged={refresh}
-                focusFallback={() =>
-                  searchInput.current?.focus({ preventScroll: true })
-                }
-              />
-            ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={bulkSaving}
-            onClick={() =>
-              void copyText(copyRows(), `${checked.length}行をコピーしました。`)
-            }
-          >
-            行をコピー
-          </Button>
-          {canEdit && (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    ref={selectionMenu}
-                    disabled={bulkSaving}
-                    aria-label="選択行のその他の操作"
-                    title="選択行のその他の操作"
-                  >
-                    <EllipsisIcon />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) setClassification(checked);
-                    }}
-                  >
-                    分類候補を確認
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) setReviewSelection(true);
-                    }}
-                  >
-                    レビュー・承認を依頼
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) openPaste({ mode: "id" });
-                    }}
-                  >
-                    ID指定で一括更新
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DesignReviewRequestDialog
-                projectId={projectId}
-                defaults={checked.map((row) => ({
-                  ...row,
-                  kind: "screen",
-                }))}
-                controlled={{
-                  open: reviewSelection,
-                  onOpenChange: setReviewSelection,
-                  restoreFocus: () => selectionMenu.current?.focus(),
-                }}
-              />
-            </>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            disabled={bulkSaving}
-            onClick={() => {
-              setNotice(`${checked.length}件の行選択を解除しました。`);
-              setSelected(new Set());
-              rowAnchor.current = undefined;
-            }}
-          >
-            <XIcon /> 行選択を解除
-          </Button>
-        </GridBulkBar>
+        />
         {notice && checked.length > 0 && (
           <span role="status" className="sr-only">
             {notice}

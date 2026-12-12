@@ -155,6 +155,7 @@ export function TaskListWorkbench({
   const copyAction = (
     <TableCopyButton
       count={copied.length}
+      compactLabel="コピー"
       label={
         selected.length ? "選択したタスクをコピー" : "表示中のタスクをコピー"
       }
@@ -357,12 +358,12 @@ export function TaskListWorkbench({
             </Button>
           </p>
         ) : null}
-        <div
-          role="group"
-          aria-label="一覧の表示設定"
-          className="flex h-8 min-w-0 items-center justify-between gap-2 overflow-x-auto whitespace-nowrap"
-        >
-          {!error && !busy ? (
+        {!error && !busy && (!canUpdate || selected.length === 0) && (
+          <div
+            role="group"
+            aria-label="一覧の表示設定"
+            className="@container flex min-h-9 min-w-0 items-center justify-between gap-2"
+          >
             <p
               role="status"
               data-task-counts
@@ -374,12 +375,9 @@ export function TaskListWorkbench({
               {` · ${contextCount ? `文脈 ${contextCount}行 · ` : ""}表示 ${taskRows.length}行`}
               {isFetching ? " · 更新中" : ""}
             </p>
-          ) : null}
-          {!error &&
-            !busy &&
-            (!canUpdate || selected.length === 0) &&
-            copyAction}
-        </div>
+            {copyAction}
+          </div>
+        )}
         {error ? (
           <DataLoadError
             resourceName="タスク"
