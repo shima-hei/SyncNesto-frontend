@@ -150,7 +150,7 @@ import {
 } from "../lib/screen-view-preference";
 import { readScreenListPage } from "../lib/screen-list-location";
 import {
-  designListReturnKey,
+  useDesignListReturnKey,
   rememberDesignList,
   takeDesignListReturn,
 } from "../lib/design-list-return";
@@ -400,7 +400,6 @@ function DesignBrowser({
 }) {
   const router = useRouter();
   const cache = useQueryClient();
-  const { user } = useAuth();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const [standardListDensity, setListDensity] = useGridDensity(
     projectId,
@@ -613,6 +612,8 @@ function DesignBrowser({
     projectId,
     "db-dictionary-columns",
     dictionaryColumnDefinitions,
+    "",
+    true,
   );
   const dictionaryQuery = browserParams.get("columnQuery") ?? "";
   const dictionarySearch = useDeferredValue(dictionaryQuery);
@@ -1504,7 +1505,7 @@ function DesignBrowser({
     rows: listIds,
     scope: listSelectionKey,
   });
-  const returnStateKey = designListReturnKey(user?.id, projectId, kind);
+  const returnStateKey = useDesignListReturnKey(projectId, kind);
   const restoringGrid = useRef(false);
   useEffect(() => {
     const viewport = listGrid.viewport.ref.current;
@@ -1738,7 +1739,6 @@ function DesignBrowser({
     return (
       <ScreenDiagramEditor
         projectId={projectId}
-        userId={user?.id}
         view={screenView}
         groupId={diagramGroup}
         screenId={screenId}

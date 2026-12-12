@@ -2,6 +2,8 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { demoViewPrefix } from "@/lib/demo/session";
 
 const commentWidths = { initial: 400, min: 320, max: 560 };
 const widthEvent = "syncnesto-pane-width";
@@ -25,6 +27,9 @@ export function useCommentPaneWidth(userId: number | undefined) {
 }
 
 export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
+  const { user } = useAuth();
+  const demoId = user?.demo?.id;
+  const storageKey = demoId ? demoViewPrefix(demoId) + key : key;
   const clampWidth = (width: number) =>
     Math.min(bounds.max, Math.max(bounds.min, Math.round(width)));
   const [temporaryWidth, setTemporaryWidth] = useState<number>();
@@ -32,7 +37,8 @@ export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
     subscribeWidth,
     () => {
       try {
-        const value = Number(localStorage.getItem(key));
+        const storage = demoId ? sessionStorage : localStorage;
+        const value = Number(storage.getItem(storageKey));
         return value > 0 && Number.isFinite(value)
           ? clampWidth(value)
           : bounds.initial;
@@ -51,7 +57,8 @@ export function useResizablePaneWidth(key: string, bounds: PaneWidths) {
     saveWidth: (value: number) => {
       const accepted = clampWidth(value);
       try {
-        localStorage.setItem(key, String(accepted));
+        const storage = demoId ? sessionStorage : localStorage;
+        storage.setItem(storageKey, String(accepted));
         window.dispatchEvent(new Event(widthEvent));
         setTemporaryWidth(undefined);
       } catch {

@@ -1,3 +1,4 @@
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 import type { Kind } from "./specification";
 
 type ListReturn = {
@@ -9,14 +10,8 @@ type ListReturn = {
   anchor?: string;
 };
 
-export function designListReturnKey(
-  userId: number | undefined,
-  projectId: number,
-  kind: Kind,
-) {
-  return userId
-    ? `syncnesto:design-return:${userId}:${projectId}:${kind}`
-    : undefined;
+export function useDesignListReturnKey(projectId: number, kind: Kind) {
+  return useProjectViewKey(projectId, `design-return:${kind}`).key;
 }
 
 export function rememberDesignList(key: string, state: ListReturn) {

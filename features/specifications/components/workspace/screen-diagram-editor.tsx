@@ -1,5 +1,6 @@
 "use client";
 
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 import {
   useCallback,
   useDeferredValue,
@@ -131,7 +132,6 @@ const emptyReferences = new Set<number>();
 
 export function ScreenDiagramEditor({
   projectId,
-  userId,
   view,
   renderAlternate,
   rightPane,
@@ -165,7 +165,6 @@ export function ScreenDiagramEditor({
   groupLoading,
 }: {
   projectId: number;
-  userId?: number;
   view: "diagram" | "list" | "layouts";
   renderAlternate: (diagramReturn: ReactNode) => ReactNode;
   rightPane?: ReactNode;
@@ -202,9 +201,10 @@ export function ScreenDiagramEditor({
   const contextKey = screenId
     ? `screen:${screenId}`
     : groupId || (collapsed ? "overview" : "all");
-  const selectionReturnKey = userId
-    ? `syncnesto:diagram-return:${userId}:${projectId}:${contextKey}`
-    : undefined;
+  const selectionReturnKey = useProjectViewKey(
+    projectId,
+    `diagram-return:${contextKey}`,
+  ).key;
   const [common, setCommon] = useScreenViewPreference<boolean>(
     projectId,
     "common",

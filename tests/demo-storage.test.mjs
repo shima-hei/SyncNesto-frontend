@@ -18,6 +18,64 @@ function load(path, dependencies = {}) {
 }
 
 const demo = load("../lib/demo/session.ts");
+test("表示設定は別組織・別デモと分離し、通常利用時だけ旧設定を引き継ぐ", () => {
+  let user = { id: 1, demo: null };
+  let tenant = 8;
+  const { useProjectViewKey } = load(
+    "../hooks/use-project-view-preference.ts",
+    {
+      react: { useSyncExternalStore: (_, snapshot) => snapshot() },
+      "@/lib/demo/session": demo,
+      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+      "@/lib/api/tenant-context": { getTenantSelectionSnapshot: () => tenant },
+    },
+  );
+  const key = () => useProjectViewKey(3, "fields");
+  const saved = key();
+  assert.equal(saved.key, "syncnesto:project-view:v2:normal:1:8:3:fields");
+  assert.equal(saved.previousKey, "syncnesto:screen-view:v1:1:3:fields");
+  assert.equal(
+    useProjectViewKey(3, "gantt-columns", false).key,
+    "syncnesto:screen-view:v1:1:3:gantt-columns",
+  );
+  tenant = 9;
+  assert.notEqual(key().key, saved.key);
+  user = { id: 1, demo: { id: "A" } };
+  assert.equal(key().previousKey, "");
+  assert.equal(key().sessionOnly, true);
+  assert.equal(useProjectViewKey(3, "fields", false).key, key().key);
+  const first = key();
+  user = { id: 1, demo: { id: "B" } };
+  assert.notEqual(key().key, first.key);
+  tenant = null;
+  assert.equal(key().key, "");
+});
+
+test("デモを終了するとそのデモの一時表示設定だけを破棄する", () => {
+  const keys = [
+    demo.demoViewPrefix("A") + "list",
+    demo.demoViewPrefix("AB") + "list",
+    "normal",
+    demo.demoViewPrefix("A") + "diagram",
+  ];
+  global.window = {
+    sessionStorage: {
+      get length() {
+        return keys.length;
+      },
+      key: (i) => keys[i],
+      removeItem: (name) => keys.splice(keys.indexOf(name), 1),
+    },
+  };
+  try {
+    demo.registerDemoStatus({ id: "A" });
+    demo.clearDemoData(false);
+    assert.deepEqual(keys, [demo.demoViewPrefix("AB") + "list", "normal"]);
+  } finally {
+    delete global.window;
+    demo.clearDemoData(false);
+  }
+});
 const form = load("../lib/draft/draft-storage.ts", {
   "@/lib/demo/session": demo,
   "./draft-key": {

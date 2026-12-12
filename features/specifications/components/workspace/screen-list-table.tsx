@@ -16,7 +16,7 @@ import {
   writeScreenListHistory,
 } from "../../lib/screen-list-location";
 import {
-  designListReturnKey,
+  useDesignListReturnKey,
   rememberDesignList,
   takeDesignListReturn,
 } from "../../lib/design-list-return";
@@ -426,7 +426,7 @@ export function ScreenListTable({
     "",
   );
   const scrollPosition = useRef(scroll);
-  const returnStateKey = designListReturnKey(user?.id, projectId, "screen");
+  const returnStateKey = useDesignListReturnKey(projectId, "screen");
   const leavingList = useRef(false);
   const [resize, setResize] = useState<{ column: Column; width: number }>();
   const drafts = useFormDraft({
