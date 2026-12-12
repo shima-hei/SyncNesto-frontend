@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CheckIcon, ReplyIcon, RotateCcwIcon } from "lucide-react";
 import { CommentContent } from "@/components/shared/comments/comment-content";
 import {
@@ -60,6 +60,8 @@ export function SpecificationReview({
   onHistory,
   scope,
   onDirty,
+  onSending,
+  guardNavigation,
   showTargetHint = true,
   active = true,
   showRevisions = false,
@@ -73,6 +75,8 @@ export function SpecificationReview({
   onNavigate: (path: string, quote?: DesignReviewQuote) => void;
   scope?: { path: string; label: string; includePaths?: string[] };
   onDirty?: (value: boolean) => void;
+  onSending?: (value: boolean) => void;
+  guardNavigation?: (event: { preventDefault: () => void }) => void;
   showTargetHint?: boolean;
   active?: boolean;
   showRevisions?: boolean;
@@ -80,11 +84,12 @@ export function SpecificationReview({
   onHistory: (version: number, path: string, quote?: DesignReviewQuote) => void;
 }) {
   const cache = useQueryClient();
+  const inputId = useId();
   const [body, setBody] = useState("");
   const [reply, setReply] = useState<SpecificationCommentRead>();
   const [draftVersion, setDraftVersion] = useState<number>();
   const changeBody = (value: string) => {
-    if (scope && draftVersion === undefined) setDraftVersion(row.version);
+    if (draftVersion === undefined) setDraftVersion(row.version);
     setBody(value);
   };
   const media = useCommentComposeMedia(projectId, "specification");
@@ -152,9 +157,12 @@ export function SpecificationReview({
       void cache.invalidateQueries({ queryKey: key });
     },
   });
-  const dirty = Boolean(
-    body.trim() || media.images.length || post.isPending || media.sending,
-  );
+  const sending = post.isPending || media.sending;
+  const dirty = Boolean(body.length || media.images.length || sending);
+  useEffect(() => {
+    onSending?.(sending);
+    return () => onSending?.(false);
+  }, [sending, onSending]);
   useEffect(() => {
     onDirty?.(dirty);
     return () => onDirty?.(false);
@@ -216,7 +224,7 @@ export function SpecificationReview({
           <p className="text-sm font-medium">
             {scope
               ? `${scope.label} · 版 ${draftVersion ?? row.version}`
-              : `指摘先: ${reviewPathLabel(values, target.path)}`}
+              : `指摘先: ${reviewPathLabel(values, target.path)} · 版 ${draftVersion ?? row.version}`}
           </p>
           {target.quote && (
             <pre
@@ -229,13 +237,13 @@ export function SpecificationReview({
           <CommentComposer>
             <div className="flex flex-col gap-2">
               <Field>
-                <FieldLabel htmlFor="specification-comment-body">
+                <FieldLabel htmlFor={inputId}>
                   {reply
                     ? `${reply.author_name}さんへの返信`
                     : "確認したこと・修正してほしいこと"}
                 </FieldLabel>
                 <Textarea
-                  id="specification-comment-body"
+                  id={inputId}
                   name="comment"
                   value={body}
                   onChange={(event) => changeBody(event.target.value)}
@@ -248,8 +256,7 @@ export function SpecificationReview({
                 />
               </Field>
               <FormApiError error={post.error} />
-              {scope &&
-                post.error &&
+              {post.error &&
                 draftVersion !== undefined &&
                 draftVersion !== row.version && (
                   <Button
@@ -265,9 +272,7 @@ export function SpecificationReview({
                 media={media}
                 body={body}
                 editor={() =>
-                  document.getElementById(
-                    "specification-comment-body",
-                  ) as HTMLTextAreaElement | null
+                  document.getElementById(inputId) as HTMLTextAreaElement | null
                 }
                 onLinkChange={({ value }) => changeBody(value)}
               >
@@ -275,18 +280,17 @@ export function SpecificationReview({
                   body={body}
                   pending={post.isPending || media.sending}
                   onCancel={() => {
+                    if (sending) return;
                     if (
-                      scope &&
                       dirty &&
                       !window.confirm("入力中の指摘を取り消しますか？")
                     )
                       return;
-                    if (scope) {
-                      setBody("");
-                      setDraftVersion(undefined);
-                      setReply(undefined);
-                      media.images.forEach(media.remove);
-                    }
+                    setBody("");
+                    setDraftVersion(undefined);
+                    setReply(undefined);
+                    post.reset();
+                    media.images.forEach(media.remove);
                     onTarget(null);
                   }}
                 >
@@ -446,6 +450,7 @@ export function SpecificationReview({
                     <Button asChild size="sm" variant="outline">
                       <Link
                         href={`${specificationHref(projectId, row.id)}/edit?focus=${encodeURIComponent(comment.field_path)}`}
+                        onNavigate={guardNavigation}
                       >
                         この箇所を修正
                       </Link>
@@ -467,9 +472,7 @@ export function SpecificationReview({
                         setDraftVersion(row.version);
                         media.images.forEach(media.remove);
                         setReply(comment);
-                        document
-                          .getElementById("specification-comment-body")
-                          ?.focus();
+                        document.getElementById(inputId)?.focus();
                       }}
                     >
                       <ReplyIcon aria-hidden="true" />

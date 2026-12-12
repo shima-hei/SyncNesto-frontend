@@ -208,6 +208,7 @@ function FixedVersionComments({
           total={value.total}
           currentCount={value.items.length}
           onPageChange={(nextPage) => {
+            if (!canDiscardDraft()) return;
             setPublicationId("");
             setPage(nextPage);
           }}
@@ -221,6 +222,9 @@ function FixedVersionComments({
             </span>
             <Link
               href={`/projects/joined/${projectId}/artifact-publications?publication=${selected.id}&view=discussion#shared-comments`}
+              onNavigate={(event) => {
+                if (!canDiscardDraft()) event.preventDefault();
+              }}
               prefetch={false}
               className="w-fit underline underline-offset-4"
             >
@@ -231,7 +235,7 @@ function FixedVersionComments({
             key={selected.id}
             projectId={projectId}
             publicationId={selected.id}
-            onDirty={onDirty ? onFormDirty : undefined}
+            onDirty={onFormDirty}
           />
         </>
       ) : null}

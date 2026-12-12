@@ -468,6 +468,12 @@ function DesignEditor({
     return !inline && canEdit && path && path.length <= 300 ? { path } : null;
   });
   const [internalRequest, setInternalRequest] = useState(0);
+  const [reviewDirty, setReviewDirty] = useState(false);
+  const [reviewSending, setReviewSending] = useState(false);
+  const [sharedDirty, setSharedDirty] = useState(false);
+  const unsent = reviewDirty || sharedDirty;
+  const activityOpen =
+    supplementary === "review" || supplementary === "history";
   const [activityMode, setActivityMode] = useState<"all" | "comments">(
     "comments",
   );
@@ -749,13 +755,13 @@ function DesignEditor({
         .filter(Boolean)
         .join("");
   useEffect(() => {
-    if (!dirty && !groupDraft) return;
+    if (!dirty && !groupDraft && !unsent) return;
     const guard = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty, groupDraft]);
+  }, [dirty, groupDraft, unsent]);
   useEffect(() => {
     if (
       !focused ||
@@ -795,6 +801,14 @@ function DesignEditor({
     window.history.pushState(null, "", `${base}?${next}`);
   };
   const review = (path: string, context?: string | DesignReviewQuote) => {
+    if (reviewDirty) {
+      toast.info(
+        "入力中の指摘を投稿またはキャンセルしてから、指摘先を変更してください。",
+      );
+      setInternalRequest((value) => value + 1);
+      chooseTab("review");
+      return;
+    }
     if (dirty) {
       toast.info("指摘を登録する前に設計を保存してください。");
       return;
@@ -818,8 +832,8 @@ function DesignEditor({
       : current.content.type === "api"
         ? `${current.content.method ?? ""} ${current.content.path ?? ""}`.trim()
         : current.content.physical_name;
-  const hasUnsaved = dirty || Boolean(groupDraft);
-  const savePending = saved.isPending || groupSave.isPending;
+  const hasUnsaved = dirty || Boolean(groupDraft) || unsent;
+  const savePending = saved.isPending || groupSave.isPending || reviewSending;
   const allowDeparture = useCallback(() => {
     if (savePending) {
       toast.info("保存が完了してから移動してください。");
@@ -827,9 +841,13 @@ function DesignEditor({
     }
     return (
       !hasUnsaved ||
-      window.confirm("未保存の変更があります。この画面を離れますか？")
+      window.confirm(
+        unsent
+          ? "未送信のコメントがあります。入力中の内容を破棄してこの画面を離れますか？"
+          : "未保存の変更があります。この画面を離れますか？",
+      )
     );
-  }, [hasUnsaved, savePending]);
+  }, [hasUnsaved, savePending, unsent]);
   useEffect(() => {
     if (!onGuard) return;
     onGuard(allowDeparture);
@@ -1045,6 +1063,16 @@ function DesignEditor({
               </TabsList>
             </Tabs>
           )}
+          {unsent && !activityOpen && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => chooseTab("review")}
+            >
+              未送信のコメントに戻る
+            </Button>
+          )}
           <SpecificationActions condensed>
             {row.kind !== "screen" && (
               <Button
@@ -1180,6 +1208,7 @@ function DesignEditor({
           <Link
             className="mx-1 text-primary underline"
             href={`${specificationHref(projectId, successorId)}?tab=usage`}
+            onNavigate={guardNavigation}
           >
             {specificationCode({ kind: "api", id: successorId })}
           </Link>
@@ -1748,8 +1777,9 @@ function DesignEditor({
               details(tab)
             )}
           </div>
-          {supplementary && (
+          {(supplementary || unsent) && (
             <aside
+              hidden={!supplementary}
               className="min-w-0 content-start space-y-2 rounded-md border p-3 @5xl:max-h-[72dvh] @5xl:resize-x @5xl:overflow-auto"
               aria-label="設計の補助情報"
             >
@@ -1761,13 +1791,13 @@ function DesignEditor({
                       impact: "変更影響",
                       review: "レビュー・コメント",
                       history: "版履歴",
-                    }[supplementary]
+                    }[supplementary ?? "review"]
                   }
                 </h2>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => chooseTab(tab)}
+                  onClick={() => chooseTab(retainedSection)}
                 >
                   本文に戻る
                 </Button>
@@ -1833,73 +1863,81 @@ function DesignEditor({
                     chooseTab(detailsTab(row.kind, path), path)
                   }
                 />
-              ) : (
-                <SourceCommentTabs
-                  projectId={projectId}
-                  sourceKind="specification"
-                  sourceId={row.id}
-                  projectRoleKey={projectRoleKey}
-                  internalRequest={
-                    internalRequest * 2 + Number(supplementary === "history")
-                  }
-                >
-                  <ActivityPanel
-                    supportsCombined
-                    activationMode="manual"
-                    value={
-                      supplementary === "history" ? "history" : activityMode
+              ) : null}
+              {(activityOpen || unsent) && (
+                <div hidden={!activityOpen}>
+                  <SourceCommentTabs
+                    projectId={projectId}
+                    sourceKind="specification"
+                    sourceId={row.id}
+                    projectRoleKey={projectRoleKey}
+                    onSharedDirty={setSharedDirty}
+                    internalRequest={
+                      internalRequest * 2 + Number(supplementary === "history")
                     }
-                    onValueChange={(value) => {
-                      if (value === "history") {
-                        chooseTab("history");
-                        return;
+                  >
+                    <ActivityPanel
+                      supportsCombined
+                      activationMode="manual"
+                      value={
+                        supplementary === "history" ? "history" : activityMode
                       }
-                      setActivityMode(value === "all" ? "all" : "comments");
-                      if (supplementary === "history") chooseTab("review");
-                    }}
-                    comments={
-                      <div className="max-w-3xl">
-                        <SpecificationReview
+                      onValueChange={(value) => {
+                        if (value === "history") {
+                          chooseTab("history");
+                          return;
+                        }
+                        setActivityMode(value === "all" ? "all" : "comments");
+                        if (supplementary === "history") chooseTab("review");
+                      }}
+                      comments={
+                        <div className="max-w-3xl">
+                          <SpecificationReview
+                            projectId={projectId}
+                            row={row}
+                            canEdit={canEdit}
+                            target={target}
+                            onTarget={setTarget}
+                            onDirty={setReviewDirty}
+                            onSending={setReviewSending}
+                            guardNavigation={guardNavigation}
+                            active={supplementary === "review"}
+                            showRevisions={
+                              supplementary === "review" &&
+                              activityMode === "all"
+                            }
+                            onOpenRevision={(version) => {
+                              setFocusedQuote(undefined);
+                              chooseTab("history", undefined, version);
+                            }}
+                            onNavigate={(path, quote) => {
+                              setFocusedQuote(quote);
+                              if (current.content.type === "screen")
+                                setLayoutMode(
+                                  focusedLayout(current.content, path),
+                                );
+                              chooseTab(detailsTab(row.kind, path), path);
+                            }}
+                            onHistory={(version, path, quote) => {
+                              setFocusedQuote(quote);
+                              chooseTab("history", path, version);
+                            }}
+                          />
+                        </div>
+                      }
+                      history={
+                        <DesignHistory
                           projectId={projectId}
                           row={row}
-                          canEdit={canEdit}
-                          target={target}
-                          onTarget={setTarget}
-                          active={supplementary === "review"}
-                          showRevisions={
-                            supplementary === "review" && activityMode === "all"
-                          }
-                          onOpenRevision={(version) => {
-                            setFocusedQuote(undefined);
-                            chooseTab("history", undefined, version);
-                          }}
-                          onNavigate={(path, quote) => {
-                            setFocusedQuote(quote);
-                            if (current.content.type === "screen")
-                              setLayoutMode(
-                                focusedLayout(current.content, path),
-                              );
-                            chooseTab(detailsTab(row.kind, path), path);
-                          }}
-                          onHistory={(version, path, quote) => {
-                            setFocusedQuote(quote);
-                            chooseTab("history", path, version);
-                          }}
+                          key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
+                          initialVersion={initialHistoryVersion}
+                          focusPath={focused}
+                          focusQuote={focusedQuote}
                         />
-                      </div>
-                    }
-                    history={
-                      <DesignHistory
-                        projectId={projectId}
-                        row={row}
-                        key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
-                        initialVersion={initialHistoryVersion}
-                        focusPath={focused}
-                        focusQuote={focusedQuote}
-                      />
-                    }
-                  />
-                </SourceCommentTabs>
+                      }
+                    />
+                  </SourceCommentTabs>
+                </div>
               )}
             </aside>
           )}
