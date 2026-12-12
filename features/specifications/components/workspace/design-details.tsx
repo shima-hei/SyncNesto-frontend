@@ -65,7 +65,7 @@ import {
   TextField,
 } from "../specification-fields";
 import { DesignReferenceField } from "./design-reference-field";
-import { DesignGrid } from "./design-grid";
+import { DesignGrid, DesignGridScope } from "./design-grid";
 import { DesignFormats } from "./design-formats";
 import { ApiReferenceDocument } from "./api-schema-reference";
 import { ApiOperationEditor } from "./api-operation-editor";
@@ -191,31 +191,7 @@ export function detailsTab(kind: Content["type"], path: string): string {
     : "content";
 }
 
-export function DesignDetails({
-  projectId: scopedProjectId,
-  id,
-  version,
-  values,
-  onChange,
-  readOnly,
-  tab,
-  onReview,
-  revision,
-  dirty = false,
-  canRegisterParts = false,
-  focusPath,
-  focusQuote,
-  onSelectProcessingStep,
-  registerApi,
-  defaultGroup,
-  openSpecification,
-  openField,
-  openCanvas,
-  startLayout,
-  layoutOnly = false,
-  selectedPreviewField,
-  onPreviewField,
-}: {
+type DesignDetailsProps = {
   id?: number;
   version?: number;
   values: Values;
@@ -240,7 +216,43 @@ export function DesignDetails({
 } & (
   | { projectId: number; revision?: number }
   | { projectId?: never; revision: number; readOnly: true }
-)) {
+);
+export function DesignDetails(props: DesignDetailsProps) {
+  const { projectId, id, version, revision, focusPath } = props;
+  return (
+    <DesignGridScope.Provider
+      value={{ projectId, id, version, revision, focusPath }}
+    >
+      <DesignDetailsBody {...props} />
+    </DesignGridScope.Provider>
+  );
+}
+
+function DesignDetailsBody({
+  projectId: scopedProjectId,
+  id,
+  version,
+  values,
+  onChange,
+  readOnly,
+  tab,
+  onReview,
+  revision,
+  dirty = false,
+  canRegisterParts = false,
+  focusPath,
+  focusQuote,
+  onSelectProcessingStep,
+  registerApi,
+  defaultGroup,
+  openSpecification,
+  openField,
+  openCanvas,
+  startLayout,
+  layoutOnly = false,
+  selectedPreviewField,
+  onPreviewField,
+}: DesignDetailsProps) {
   const projectId = scopedProjectId ?? 0;
   const { content } = values;
   const formatCollections = useQuery({

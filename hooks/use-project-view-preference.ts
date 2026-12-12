@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { demoViewPrefix } from "@/lib/demo/session";
 import {
@@ -12,7 +12,7 @@ const ignoreSubscription = () => () => {};
 const emptySnapshot = () => undefined;
 const changed = "syncnesto-screen-view-preference";
 
-export type ViewScope = number | "organization" | "system";
+export type ViewScope = number | "organization" | "system" | "transient";
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -32,7 +32,8 @@ export function useProjectViewKey(
   const demoId = user?.demo?.id;
   const scoped =
     tenantScoped || Boolean(demoId) || typeof projectId === "string";
-  const withTenant = scoped && projectId !== "system";
+  const withTenant =
+    scoped && projectId !== "system" && projectId !== "transient";
   const tenantId = useSyncExternalStore(
     withTenant ? subscribeTenantSelection : ignoreSubscription,
     withTenant ? getTenantSelectionSnapshot : emptySnapshot,
@@ -50,7 +51,7 @@ export function useProjectViewKey(
   const owner = projectId === "system" ? "global" : tenantId;
   const key = !scoped
     ? legacyKey
-    : user?.id && projectId && owner != null
+    : user?.id && projectId && projectId !== "transient" && owner != null
       ? `${prefix}${user.id}:${owner}:${projectId}:${field}`
       : "";
   return {
@@ -89,8 +90,20 @@ export function useProjectViewPreference<T extends boolean | number | string>(
     }
   }, [defaultValue, key, previousKey, sessionOnly]);
   const value = useSyncExternalStore(subscribe, getValue, () => defaultValue);
+  // 公開資料の表示調整は、その表を閉じたときに破棄する。
+  const [temporary, setTemporary] = useState<{ field: string; value: T }>();
   const save = useCallback(
     (next: T | ((value: T) => T)) => {
+      if (projectId === "transient") {
+        setTemporary((current) => ({
+          field,
+          value:
+            typeof next === "function"
+              ? next(current?.field === field ? current.value : defaultValue)
+              : next,
+        }));
+        return;
+      }
       if (!key) return;
       try {
         const storage = sessionOnly ? sessionStorage : localStorage;
@@ -103,7 +116,12 @@ export function useProjectViewPreference<T extends boolean | number | string>(
         // Storage may be disabled for this browser profile.
       }
     },
-    [getValue, key, sessionOnly],
+    [getValue, key, sessionOnly, projectId, field, defaultValue],
   );
-  return [value, save] as const;
+  return [
+    projectId === "transient" && temporary?.field === field
+      ? temporary.value
+      : value,
+    save,
+  ] as const;
 }
