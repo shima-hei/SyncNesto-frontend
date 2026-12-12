@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { InspectorSheetContent } from "@/components/shared/detail/inspector-sheet-content";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
@@ -46,6 +46,15 @@ export function TaskBatchCreate({
   const [text, setText] = useState("タスク名\t説明\n");
   const [delimiter, setDelimiter] = useState<TableDelimiter>("\t");
   const [plan, setPlan] = useState<ReturnType<typeof planTaskBatch>>();
+  const previewHeading = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!plan || !previewHeading.current) return;
+    previewHeading.current.focus({ preventScroll: true });
+    previewHeading.current.scrollIntoView({
+      block: "start",
+      inline: "nearest",
+    });
+  }, [plan]);
   const [duplicateChoice, setDuplicateChoice] = useState("");
   const preview = plan?.tasks ?? [];
   const duplicates = preview.filter(
@@ -259,6 +268,7 @@ export function TaskBatchCreate({
             <FieldLabel htmlFor="task-batch-text">貼り付ける表</FieldLabel>
             <Textarea
               id="task-batch-text"
+              className="max-h-[min(12rem,30dvh)] overflow-y-auto"
               aria-describedby="task-batch-help"
               rows={5}
               value={text}
@@ -307,7 +317,11 @@ export function TaskBatchCreate({
           {plan && (
             <>
               <div className="grid gap-2 text-sm">
-                <p>
+                <p
+                  ref={previewHeading}
+                  tabIndex={-1}
+                  className="scroll-mt-4 rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
                   新規登録　
                   {plan.headers
                     .map((name, i) => `${i + 1}列目 → ${name}`)
