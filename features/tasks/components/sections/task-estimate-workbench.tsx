@@ -648,6 +648,7 @@ export function TaskEstimateWorkbench({
             }}
           >
             <table
+              {...sheet.pointer}
               className={styles.sheet + " " + styles.estimateSheet}
               style={{ width: totalWidth, minWidth: totalWidth }}
               ref={table}

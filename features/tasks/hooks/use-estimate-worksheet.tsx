@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import type { EstimateWorksheetRow, TaskRead } from "@/lib/api/generated/model";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
 import { getAdjacentGridCell } from "@/lib/tables/grid-geometry";
+import { useGridPointerRange } from "@/components/shared/grids/use-grid-pointer-range";
 import type { Measure } from "../lib/effort-workspace";
 import { ApiError } from "@/lib/api/error";
 import {
@@ -103,6 +104,12 @@ export function useEstimateWorksheet(
     detailId,
     measures,
   ]);
+  const [selectionScope, setSelectionScope] = useState(pasteScope);
+  if (selectionScope !== pasteScope) {
+    setSelectionScope(pasteScope);
+    select(null);
+    setEditor(null);
+  }
   const byId = new Map(rows.map((r) => [r.task_id, r]));
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const entries = Object.values(drafts);
@@ -198,6 +205,31 @@ export function useEstimateWorksheet(
     internalFocus.current = false;
     return true;
   }
+  const { interceptDragClick, ...pointer } = useGridPointerRange<
+    number,
+    GridField
+  >({
+    disabled: pending || checking,
+    allowReadOnlyInputs: true,
+    getAddress(element) {
+      const node = element?.closest<HTMLElement>("[data-sheet-id][data-field]");
+      if (!node || !grid.current?.contains(node) || node.matches(":disabled"))
+        return;
+      const id = Number(node.dataset.sheetId);
+      const column = gridFields.find((key) => key === node.dataset.field);
+      if (column && ids.includes(id)) return { id, column };
+    },
+    focusCell({ id, column }) {
+      setEditor(null);
+      focus({ id, field: column });
+    },
+    onRange(anchor, end) {
+      select({
+        anchor: { id: anchor.id, field: anchor.column },
+        end: { id: end.id, field: end.column },
+      });
+    },
+  });
   function read(cell: CellAddress) {
     return draftFor(cell.id)?.values[cell.field] ?? "";
   }
@@ -718,6 +750,7 @@ export function useEstimateWorksheet(
   }
   return {
     method,
+    pointer: { ...pointer, onClickCapture: interceptDragClick },
     input,
     result,
     convert,

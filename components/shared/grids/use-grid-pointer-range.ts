@@ -8,8 +8,10 @@ export function useGridPointerRange<Row, Column>({
   getAddress,
   focusCell,
   onRange,
+  allowReadOnlyInputs = false,
 }: {
   disabled: boolean;
+  allowReadOnlyInputs?: boolean;
   getAddress: (element: Element | null) => GridAddress<Row, Column> | undefined;
   focusCell: (cell: GridAddress<Row, Column>) => void;
   onRange: (
@@ -34,8 +36,13 @@ export function useGridPointerRange<Row, Column>({
       event.pointerType === "touch" ||
       !(event.target instanceof Element) ||
       event.target.closest(
-        "a,button,input,select,textarea,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
-      )
+        "a,button,select,textarea,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
+      ) ||
+      (event.target instanceof HTMLInputElement &&
+        (!allowReadOnlyInputs ||
+          !event.target.readOnly ||
+          event.target.disabled ||
+          event.shiftKey))
     )
       return;
     const anchor = getAddress(event.target);
