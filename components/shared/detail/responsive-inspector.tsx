@@ -6,10 +6,13 @@ import {
   useRef,
   useSyncExternalStore,
   type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
 import { XIcon } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useInspectorContent } from "./use-inspector-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -57,6 +60,7 @@ export function ResponsiveInspector({
     widths,
   );
   const closeButton = useRef<HTMLButtonElement>(null);
+  const { contentNode, placeContent, protectContent } = useInspectorContent();
 
   useEffect(() => {
     if (wide && open) closeButton.current?.focus({ preventScroll: true });
@@ -72,63 +76,77 @@ export function ResponsiveInspector({
     requestAnimationFrame(restoreFocus);
   }
 
-  if (!wide) {
-    return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <InspectorSheetContent
-          preference={`${projectId}:${preference}`}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            restoreFocus();
-          }}
-          className="p-0"
-        >
-          <SheetTitle className="sr-only">{title}</SheetTitle>
-          <SheetDescription className="sr-only">
-            選択した対象の詳細を表示します。
-          </SheetDescription>
-          {children}
-        </InspectorSheetContent>
-      </Sheet>
-    );
+  function inlineEscape(event: KeyboardEvent) {
+    if (
+      wide &&
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.stopPropagation();
+      close();
+    }
   }
-  if (!open) return null;
+
   return (
-    <aside
-      id={id}
-      aria-label={title}
-      data-responsive-inspector="inline"
-      style={{ "--inspector-width": `${pane.width}px` } as CSSProperties}
-      className="sticky top-2 flex max-h-[calc(100dvh-3rem)] w-[var(--inspector-width)] max-w-[45%] min-w-0 shrink-0 flex-col rounded-md border bg-background"
-      onKeyDown={(event) => {
-        if (
-          event.key === "Escape" &&
-          !event.defaultPrevented &&
-          !event.nativeEvent.isComposing
-        ) {
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <Button
-        ref={closeButton}
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        aria-label="詳細を閉じる"
-        className="absolute top-2 right-2 z-20"
-        onClick={close}
-      >
-        <XIcon aria-hidden />
-      </Button>
-      <CommentPaneResizeHandle
-        {...pane}
-        pane={id}
-        bounds={widths}
-        label="詳細ペインの幅"
-      />
-      {children}
-    </aside>
+    <>
+      {!wide ? (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+          <InspectorSheetContent
+            preference={`${projectId}:${preference}`}
+            onInteractOutside={protectContent}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (!getWide()) restoreFocus();
+            }}
+            className="p-0"
+          >
+            <SheetTitle className="sr-only">{title}</SheetTitle>
+            <SheetDescription className="sr-only">
+              選択した対象の詳細を表示します。
+            </SheetDescription>
+            <div ref={placeContent} className="contents [&>div]:contents" />
+          </InspectorSheetContent>
+        </Sheet>
+      ) : (
+        open && (
+          <aside
+            id={id}
+            aria-label={title}
+            data-responsive-inspector="inline"
+            style={{ "--inspector-width": `${pane.width}px` } as CSSProperties}
+            className="sticky top-2 flex max-h-[calc(100dvh-3rem)] w-[var(--inspector-width)] max-w-[45%] min-w-0 shrink-0 flex-col rounded-md border bg-background"
+            onKeyDown={inlineEscape}
+          >
+            <Button
+              ref={closeButton}
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="詳細を閉じる"
+              className="absolute top-2 right-2 z-20"
+              onClick={close}
+            >
+              <XIcon aria-hidden />
+            </Button>
+            <CommentPaneResizeHandle
+              {...pane}
+              pane={id}
+              bounds={widths}
+              label="詳細ペインの幅"
+            />
+            <div ref={placeContent} className="contents [&>div]:contents" />
+          </aside>
+        )
+      )}
+      {open &&
+        contentNode &&
+        createPortal(
+          <div className="contents" onKeyDown={inlineEscape}>
+            {children}
+          </div>,
+          contentNode,
+        )}
+    </>
   );
 }

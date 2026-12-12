@@ -1,17 +1,16 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useId,
   useRef,
-  useState,
   useSyncExternalStore,
   type ReactNode,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useInspectorContent } from "@/components/shared/detail/use-inspector-content";
 import { XIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -66,17 +65,7 @@ export function DesignInspector({
   );
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const content = useRef<HTMLDivElement | null>(null);
-  const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
-  const placeContent = useCallback((host: HTMLDivElement | null) => {
-    if (!host) return;
-    // Keep the same subtree while moving it between the inline pane and sheet.
-    if (!content.current) {
-      content.current = document.createElement("div");
-      setContentNode(content.current);
-    }
-    host.appendChild(content.current);
-  }, []);
+  const { contentNode, placeContent, protectContent } = useInspectorContent();
   useEffect(() => {
     if (!active || overlay) return;
     const focused = document.activeElement;
@@ -153,14 +142,7 @@ export function DesignInspector({
               event.preventDefault();
               opener.current?.focus({ preventScroll: true });
             }}
-            onInteractOutside={(event) => {
-              if (
-                event.target instanceof Node &&
-                content.current?.contains(event.target)
-              ) {
-                event.preventDefault();
-              }
-            }}
+            onInteractOutside={protectContent}
           >
             <SheetClose asChild>
               <Button
