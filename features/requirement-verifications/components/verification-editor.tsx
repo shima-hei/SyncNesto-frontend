@@ -130,6 +130,8 @@ export function VerificationEditor({
 }) {
   const cache = useQueryClient();
   const params = useSearchParams();
+  const [submissions, setSubmissions] = useState<HTMLDivElement | null>(null);
+  const [verdicts, setVerdicts] = useState<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<VerificationRow[]>(
     () => row.revision.checklist.rows ?? [],
   );
@@ -315,8 +317,12 @@ export function VerificationEditor({
             { id: "verification-subject", name: "固定要件" },
             { id: "verification-checklist", name: "確認項目" },
             { id: "verification-targets", name: "ケースと実行" },
-            { id: "verification-submissions", name: "提出記録" },
-            { id: "verification-verdicts", name: "最終判断" },
+            ...(submissions
+              ? [{ id: "verification-submissions", name: "提出記録" }]
+              : []),
+            ...(verdicts
+              ? [{ id: "verification-verdicts", name: "最終判断" }]
+              : []),
             { id: "verification-history", name: "保存履歴" },
           ]}
         />
@@ -533,9 +539,10 @@ export function VerificationEditor({
       <div
         id={embedded ? undefined : "verification-submissions"}
         tabIndex={-1}
-        className="min-w-0 scroll-mt-4"
+        className="min-w-0 scroll-mt-4 empty:hidden"
       >
         <EvidenceSubmissions
+          sectionRef={embedded ? undefined : setSubmissions}
           projectId={projectId}
           planId={row.id}
           version={row.current_version}
@@ -547,9 +554,10 @@ export function VerificationEditor({
       <div
         id={embedded ? undefined : "verification-verdicts"}
         tabIndex={-1}
-        className="min-w-0 scroll-mt-4"
+        className="min-w-0 scroll-mt-4 empty:hidden"
       >
         <VerdictRequests
+          sectionRef={embedded ? undefined : setVerdicts}
           projectId={projectId}
           requirementId={row.source_requirement_id}
           planId={row.id}

@@ -1,7 +1,7 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -35,6 +35,7 @@ import { listEvidenceSets } from "../lib/evidence-api";
 import { evidenceStates } from "../lib/evidence";
 
 export function EvidenceSubmissions({
+  sectionRef,
   projectId,
   planId,
   version,
@@ -42,6 +43,7 @@ export function EvidenceSubmissions({
   selected,
   dirty,
 }: {
+  sectionRef?: Ref<HTMLDivElement>;
   projectId: number;
   planId: string;
   version: number;
@@ -84,7 +86,7 @@ export function EvidenceSubmissions({
     items = query.data?.pages.flatMap((p) => p.items ?? []) ?? [];
   if (page?.state === "disabled") return null;
   return (
-    <Card className="min-w-0">
+    <Card ref={sectionRef} className="min-w-0">
       <CardHeader>
         <CardTitle>4. 証拠の提出と保全</CardTitle>
         <CardDescription>

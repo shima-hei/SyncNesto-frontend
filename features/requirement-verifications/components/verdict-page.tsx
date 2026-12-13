@@ -199,13 +199,15 @@ function VerdictBody({
   from,
   rowId,
   refresh,
+  readFailed,
 }: {
   projectId: number;
   row: VerdictDetail;
   scope: (string | number | undefined)[];
   from: string;
   rowId: string | null;
-  refresh: () => Promise<unknown>;
+  refresh: () => Promise<boolean>;
+  readFailed: boolean;
 }) {
   const { user } = useAuth(),
     cache = useQueryClient();
@@ -247,6 +249,21 @@ function VerdictBody({
       operation.current = { input: serialized, id: crypto.randomUUID() };
     return operation.current.id;
   };
+  const { tenant } = useTenant();
+  const refreshRelated = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey: ["requirement-verdict-summary"] }),
+      cache.invalidateQueries({ queryKey: [...scope, "events"] }),
+      cache.invalidateQueries({
+        queryKey: [
+          "verification-verdicts",
+          tenant?.id,
+          user?.id,
+          projectId,
+          row.plan_id,
+        ],
+      }),
+    ]);
   const action = useMutation({
     mutationFn: async (
       kind: "review" | "advance" | "decide" | "cancel" | "withdraw",
@@ -298,16 +315,10 @@ function VerdictBody({
         setAck(false);
         operation.current = null;
       }
-      await cache.invalidateQueries({
-        queryKey: ["requirement-verdict-summary"],
-      });
-      await cache.invalidateQueries({ queryKey: [...scope, "events"] });
+      await refreshRelated();
     },
     onError: async () => {
-      await Promise.all([
-        refresh(),
-        cache.invalidateQueries({ queryKey: [...scope, "events"] }),
-      ]);
+      await Promise.all([refresh(), refreshRelated()]);
     },
   });
   const download = useMutation({
@@ -372,7 +383,8 @@ function VerdictBody({
     busy,
   );
   const failure = action.error ? mutationFailure(action.error) : null;
-  const checkResult = failure === "unknown" || failure === "conflict";
+  const checkResult =
+    readFailed || failure === "unknown" || failure === "conflict";
   const stale =
     confirmation && !canConfirmVerdict(confirmation, row, Boolean(canDecide));
   const otherDraft =
@@ -412,8 +424,7 @@ function VerdictBody({
           variant="ghost"
           disabled={busy}
           onClick={async () => {
-            await refresh();
-            action.reset();
+            if (await refresh()) action.reset();
           }}
         >
           更新
@@ -486,17 +497,24 @@ function VerdictBody({
           ) : (
             <>
               <p>
-                判断者：{row.judge_name} ·{" "}
-                {row.decided_at ? formatDateTime(row.decided_at) : "未確定"}
+                {row.decided_at ? (
+                  <>
+                    判断者：{row.judge_name} · {formatDateTime(row.decided_at)}
+                  </>
+                ) : (
+                  <>判定担当：{row.judge_name} · 判断前に取消</>
+                )}
               </p>
-              <p
-                className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words"
-                role="region"
-                aria-label="保存した判断理由"
-                tabIndex={0}
-              >
-                {row.decision_reason}
-              </p>
+              {row.decision_reason && (
+                <p
+                  className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words"
+                  role="region"
+                  aria-label="保存した判断理由"
+                  tabIndex={0}
+                >
+                  {row.decision_reason}
+                </p>
+              )}
               {row.status === "cancelled" || row.status === "withdrawn" ? (
                 <p className="text-sm text-muted-foreground">
                   この記録は現在の合格として利用しません。元の判断と履歴は残ります。
@@ -508,7 +526,7 @@ function VerdictBody({
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 id="verdict-review"
-                disabled={busy}
+                disabled={busy || checkResult}
                 onClick={() => action.mutate("review")}
               >
                 {reviewed ? "確認作業を再取得" : "根拠の確認を始める"}
@@ -531,17 +549,20 @@ function VerdictBody({
           {reviewed && row.can_review && filesLeft > 0 ? (
             <Button
               variant="outline"
-              disabled={busy}
+              disabled={busy || checkResult}
               onClick={() => action.mutate("advance")}
             >
               保全添付を1件確認（残り{filesLeft}件）
             </Button>
           ) : null}
-          <FormApiError error={action.error ?? download.error} />
+          {failure !== "unknown" && <FormApiError error={action.error} />}
+          <FormApiError error={download.error} />
           {checkResult ? (
             <Alert>
               <AlertDescription>
-                判断履歴と最新の状態を確認し、ページ上部の「更新」を押してから操作してください。
+                {readFailed
+                  ? "最新の状態を取得できません。前回の表示と入力を保持しています。ページ上部の「更新」を押してください。"
+                  : "判断履歴と最新の状態を確認し、ページ上部の「更新」を押してから操作してください。"}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -550,7 +571,7 @@ function VerdictBody({
             (!row.can_cancel && cancelReason) ||
             (!row.can_withdraw && withdrawReason)) ? (
             <Alert>
-              <AlertTitle>確定できていない入力があります</AlertTitle>
+              <AlertTitle>入力内容を保持しています</AlertTitle>
               <AlertDescription className="max-h-48 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">
                 {decisionDirty && (
                   <p>
@@ -876,7 +897,7 @@ function VerdictBody({
           if (!open && !busy) setConfirmation(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]">
           <DialogHeader>
             <DialogTitle>
               {confirm === "decide"
@@ -890,29 +911,37 @@ function VerdictBody({
               。この操作と理由を履歴へ残します。
             </DialogDescription>
           </DialogHeader>
-          <p className="max-h-56 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">
-            {confirmReason}
-          </p>
-          {otherDraft && (
-            <p className="text-sm text-muted-foreground">
-              確定すると、ほかの操作で入力した未確定の内容は破棄されます。
+          <div className="min-h-0 space-y-3 overflow-y-auto">
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {confirmReason}
             </p>
-          )}
-          {stale || checkResult ? (
-            <Alert>
-              <AlertTitle>
-                {stale
-                  ? "依頼または根拠の確認状態が変わりました"
-                  : "送信結果を確認してください"}
-              </AlertTitle>
-              <AlertDescription>
-                確認時は依頼 {confirmation?.version}版、現在は {row.version}版（
-                {verdictLabels[row.status]}
-                ）です。戻って判断履歴と入力内容を確認してください。
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <FormApiError error={action.error} />
+            {otherDraft && (
+              <p className="text-sm text-muted-foreground">
+                確定すると、ほかの操作で入力した未確定の内容は破棄されます。
+              </p>
+            )}
+            {stale || checkResult ? (
+              <Alert>
+                <AlertTitle>
+                  {stale
+                    ? "依頼または根拠の確認状態が変わりました"
+                    : "送信結果を確認してください"}
+                </AlertTitle>
+                <AlertDescription>
+                  {readFailed ? (
+                    "最新の状態を取得できません。再送せず、戻ってページ上部の「更新」を押してください。"
+                  ) : (
+                    <>
+                      確認時は依頼 {confirmation?.version}版、現在は{" "}
+                      {row.version}版（{verdictLabels[row.status]}
+                      ）です。戻って判断履歴と入力内容を確認してください。
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {failure !== "unknown" && <FormApiError error={action.error} />}
+          </div>
           <DialogFooter>
             <Button
               variant="outline"
@@ -962,7 +991,10 @@ export function VerdictPage({
   });
   if (query.isPending)
     return <Skeleton className="h-64" aria-label="要件の判断依頼を読込中" />;
-  if (query.isError || !query.data)
+  if (
+    !query.data ||
+    (query.isError && mutationFailure(query.error) !== "unknown")
+  )
     return (
       <DataLoadError
         resourceName="判断依頼（権限・利用状態も確認してください）"
@@ -977,7 +1009,8 @@ export function VerdictPage({
       scope={scope}
       from={safeVerificationOrigin(params.get("from"), projectId)}
       rowId={params.get("row")}
-      refresh={() => query.refetch()}
+      refresh={async () => (await query.refetch()).isSuccess}
+      readFailed={query.isRefetchError}
     />
   );
 }
