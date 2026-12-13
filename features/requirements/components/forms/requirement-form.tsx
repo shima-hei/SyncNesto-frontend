@@ -8,7 +8,7 @@ import { useUnverifiedRequirement } from "../../hooks/use-unverified-requirement
 import { RequirementCreateCheck } from "./requirement-create-check";
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { initialRequirementValues } from "../../constants/requirement-form";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import Link from "next/link";
@@ -140,6 +140,12 @@ export function RequirementForm({
     mode === "create" ? draftScope : undefined,
   );
   const blocked = isPending || draft.loadingDraft || !!unverified.title;
+  const focusTitle = useRef(false);
+  useLayoutEffect(() => {
+    if (blocked || !focusTitle.current) return;
+    focusTitle.current = false;
+    document.getElementById(titleId)?.focus();
+  }, [blocked, cleanValues, titleId]);
   const dirty = JSON.stringify(cleanValues) !== JSON.stringify(values);
   const guard = useDraftLeaveGuard(
     dirty,
@@ -211,9 +217,9 @@ export function RequirementForm({
         priority: values.priority,
         ownerId: values.ownerId,
       };
+      focusTitle.current = true;
       setValues(next);
       setCleanValues(next);
-      document.getElementById(titleId)?.focus();
     }
   };
 
@@ -246,10 +252,8 @@ export function RequirementForm({
             documentId={documentId}
             title={unverified.title}
             onResume={() => {
+              focusTitle.current = true;
               unverified.record(null);
-              requestAnimationFrame(() =>
-                document.getElementById(titleId)?.focus(),
-              );
             }}
           />
         )}

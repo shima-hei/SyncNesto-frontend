@@ -21,11 +21,15 @@ export function useCreateRequirement(projectId: number, documentId: number) {
         retry: false,
         onSuccess: async () => {
           await invalidateRequirementList(queryClient, projectId);
-          toast.success(REQUIREMENT_MESSAGES.requirement.createSuccess);
+          toast.success(REQUIREMENT_MESSAGES.requirement.createSuccess, {
+            position: "top-center",
+          });
         },
         onError: (err) => {
           if (mutationFailure(err) === "unknown") return;
-          toast.error(REQUIREMENT_MESSAGES.requirement.createError);
+          toast.error(REQUIREMENT_MESSAGES.requirement.createError, {
+            position: "top-center",
+          });
         },
       },
     });
