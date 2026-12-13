@@ -17,5 +17,7 @@ export function useCurrentProjectRole(projectId: number, enabled = true) {
     currentProjectRole: projectRoleQuery.data ?? null,
     isLoading: projectRoleQuery.isLoading,
     error: projectRoleQuery.error,
+    refetch: projectRoleQuery.refetch,
+    isFetching: projectRoleQuery.isFetching,
   };
 }

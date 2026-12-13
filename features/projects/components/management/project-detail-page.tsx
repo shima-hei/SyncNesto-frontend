@@ -1,5 +1,8 @@
 "use client";
 
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { transientManagementError } from "@/lib/management-form";
+
 import { useManagementNavigation } from "@/hooks/use-management-navigation";
 
 import { useState } from "react";
@@ -24,7 +27,8 @@ type ProjectDetailPageProps = {
 export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
   const { returnTo } = useManagementNavigation("/projects/management");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const { project, isLoading, error } = useProject(projectId);
+  const { project, isLoading, error, refetch, isFetching } =
+    useProject(projectId);
   const {
     updateProject,
     conflictCurrent,
@@ -39,16 +43,19 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
     return <ProjectDetailSkeleton />;
   }
 
-  if (error || !project) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        プロジェクト情報を取得できませんでした。
-      </div>
-    );
-  }
+  const loadError = (
+    <DataLoadError
+      resourceName="プロジェクト情報"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (!project || (error && !transientManagementError(error))) return loadError;
 
   return (
     <div className="flex flex-col gap-6">
+      {error && loadError}
       <PageHeader
         title={project.name}
         description={project.project_code}

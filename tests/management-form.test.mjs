@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
-const { mergeManagementValues } = loadTypeScript(
+const { ApiError } = loadTypeScript(
+  new URL("../lib/api/error.ts", import.meta.url),
+);
+const { mergeManagementValues, transientManagementError } = loadTypeScript(
   new URL("../lib/management-form.ts", import.meta.url),
 );
 const { managementHref, managementReturn } = loadTypeScript(
@@ -61,4 +64,15 @@ test("管理画面は同じ一覧の条件だけを保持し、組織や遷移�
     assert.equal(managementReturn(invalid, list), list);
   }
   assert.equal(managementHref(href, list, list), href);
+});
+
+test("管理詳細で再取得が失敗したときの一時障害と閲覧拒否を区別する", () => {
+  for (const status of [401, 403, 404, 410, 422, 408, 500, 503]) {
+    assert.equal(
+      transientManagementError(new ApiError({ status, message: "" })),
+      status === 408 || status >= 500,
+    );
+  }
+  assert.ok(transientManagementError(new TypeError("fetch failed")));
+  assert.equal(transientManagementError(new Error()), false);
 });

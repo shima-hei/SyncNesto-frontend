@@ -87,7 +87,9 @@ export function SystemUserMemberships({ userId }: { userId: number }) {
   );
   return (
     <section
-      className="flex min-w-0 flex-col gap-3"
+      id="user-memberships"
+      tabIndex={-1}
+      className="flex min-w-0 scroll-mt-20 flex-col gap-3"
       aria-labelledby="user-memberships-title"
     >
       <h2 id="user-memberships-title" className="text-base font-semibold">

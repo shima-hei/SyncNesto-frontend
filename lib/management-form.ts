@@ -1,3 +1,14 @@
+import { ApiError } from "@/lib/api/error";
+
+// A transient refetch failure must not unmount an editor with unsaved input.
+// Never keep displaying a cached record on access denial or removal.
+export function transientManagementError(error: unknown) {
+  return (
+    error instanceof TypeError ||
+    (error instanceof ApiError && (error.status === 408 || error.status >= 500))
+  );
+}
+
 // Only scalar form values participate. An unchanged field must not undo a
 // concurrent server change when the form submits the entire record.
 export function mergeManagementValues<
