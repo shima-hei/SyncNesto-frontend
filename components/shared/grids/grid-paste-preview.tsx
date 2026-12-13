@@ -63,7 +63,7 @@ export function GridPastePreview({
     >
       <DialogContent
         className={cn(
-          "max-h-[calc(100dvh-2rem)] overflow-y-auto [@media(max-height:30rem)]:gap-2",
+          "flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto [@media(max-height:30rem)]:gap-2",
           (options || partialSave) && "sm:max-w-xl",
         )}
         onCloseAutoFocus={
