@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { orderedGridColumnIds } from "@/lib/tables/grid-column-order";
 import {
   useGridColumnPreferences,
   type GridColumns,
@@ -14,7 +15,7 @@ export function useOrderedGridColumns<Id extends string>(
   projectId: ViewScope,
   field: string,
   definitions: GridColumns<Id>,
-  primaryId: Id,
+  primaryId: Id | null,
   titleId: Id | null,
   options?: {
     titleFixedByDefault?: boolean;
@@ -61,13 +62,13 @@ export function useOrderedGridColumns<Id extends string>(
   const [preview, setPreview] = useState<{ id: Id; width: number }>();
   const lookup = new Map(layout.columns.map((column) => [column.id, column]));
   const titleFirst = titleFixed || options?.keepTitleSecond;
-  const order = new Set([
+  const order = orderedGridColumnIds(
+    lookup,
+    storedOrder,
     primaryId,
-    ...(titleFirst && titleId !== null ? [titleId] : []),
-    ...storedOrder.split(",").filter((id): id is Id => lookup.has(id as Id)),
-    ...lookup.keys(),
-  ]);
-  const columns = [...order].map((id) => ({
+    titleFirst ? titleId : null,
+  );
+  const columns = order.map((id) => ({
     ...lookup.get(id)!,
     visible:
       Boolean(lookup.get(id)?.required) ||

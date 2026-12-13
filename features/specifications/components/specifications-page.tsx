@@ -124,10 +124,8 @@ import {
 import type { ManualRoute } from "../lib/orthogonal-route";
 import { groupOverview, readDesignGraph } from "../lib/screen-graph";
 import { asObject, asString } from "../lib/openapi-schema";
-import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
-import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
 import { designDetailHref } from "../lib/design-navigation";
 import {
   DatabaseDictionary,
@@ -609,12 +607,14 @@ function DesignBrowser({
   const apiListLayout = useOrderedGridColumns<
     keyof typeof apiListColumnDefinitions
   >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title");
-  const dictionaryLayout = useGridColumnPreferences(
+  const dictionaryLayout = useOrderedGridColumns<
+    keyof typeof dictionaryColumnDefinitions
+  >(
     projectId,
     "db-dictionary-columns",
     dictionaryColumnDefinitions,
-    "",
-    true,
+    null,
+    "physical",
   );
   const dictionaryQuery = browserParams.get("columnQuery") ?? "";
   const dictionarySearch = useDeferredValue(dictionaryQuery);
@@ -3567,14 +3567,13 @@ function DesignBrowser({
                           setBrowser({ columnQuery: event.target.value }, true)
                         }
                       />
-                      <GridColumnSettings {...dictionaryLayout} />
+                      <OrderedGridColumnSettings {...dictionaryLayout} />
                     </GridToolbar>
                     {dictionaryAll ? (
                       <div className="divide-y">
                         {matches.map((node) => (
                           <DatabaseDictionary
-                            visibleColumns={dictionaryLayout.visible}
-                            columnWidths={dictionaryLayout.widths}
+                            layout={dictionaryLayout}
                             query={dictionarySearch}
                             key={node.id}
                             projectId={projectId}
@@ -3590,8 +3589,7 @@ function DesignBrowser({
                       </div>
                     ) : dictionaryNode ? (
                       <DatabaseDictionary
-                        visibleColumns={dictionaryLayout.visible}
-                        columnWidths={dictionaryLayout.widths}
+                        layout={dictionaryLayout}
                         query={dictionarySearch}
                         projectId={projectId}
                         node={dictionaryNode}

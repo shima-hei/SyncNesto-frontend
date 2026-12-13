@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon, GripVerticalIcon } from "lucide-react";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import type { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
@@ -72,6 +75,7 @@ export function DesignResults({
   const selectionWidth = pinSelection ? (widths?.[0] ?? 0) : 0;
   const titleOffset = selectionWidth + (pinId ? (widths?.[1] ?? 0) : 0);
   const fixedOffset = titleOffset + (pinTitle ? (widths?.[2] ?? 0) : 0);
+  const tableWidth = widths?.reduce((sum, width) => sum + width, 0);
   return (
     <>
       {copy && (
@@ -106,7 +110,8 @@ export function DesignResults({
           ),
           style: widths
             ? ({
-                minWidth: widths.reduce((sum, width) => sum + width, 0),
+                minWidth: tableWidth,
+                width: stretchColumn === undefined ? tableWidth : undefined,
                 "--design-selection-width": `${selectionWidth}px`,
                 "--design-title-offset": `${titleOffset}px`,
               } as CSSProperties)
@@ -137,7 +142,7 @@ export function DesignResults({
                       ? sortedColumn.order
                       : undefined
                   }
-                  key={index}
+                  key={columnIds?.[index] ?? index}
                   className="group/column relative h-9 px-2 text-nowrap"
                   {...(movable ? orderDrag.target(index) : {})}
                 >
@@ -237,8 +242,7 @@ export const dictionaryColumnDefinitions = {
 
 type DictionaryColumnId = keyof typeof dictionaryColumnDefinitions;
 type DictionaryOptions = {
-  visibleColumns: DictionaryColumnId[];
-  columnWidths: Record<DictionaryColumnId, number>;
+  layout: ReturnType<typeof useOrderedGridColumns<DictionaryColumnId>>;
   query: string;
 };
 
@@ -325,8 +329,7 @@ function DatabaseDictionaryTable({
   notNull,
   href,
   tableTotal,
-  visibleColumns,
-  columnWidths,
+  layout,
   query,
 }: {
   node: DesignNode;
@@ -336,6 +339,9 @@ function DatabaseDictionaryTable({
   href: (columnId?: string) => string;
   tableTotal?: number;
 } & DictionaryOptions) {
+  const { visible: visibleColumns, widths, titleFixed } = layout;
+  const { width, elementRef, measureRef } = useGridViewportWidth();
+  const pinPhysical = titleFixed && widths.physical <= width - 120;
   const headers = visibleColumns.map(
     (id) => dictionaryColumnDefinitions[id].label,
   );
@@ -375,6 +381,7 @@ function DatabaseDictionaryTable({
   const orderedIds = rows.map((row) => row.id);
   const values = new Map(rows.map((row) => [row.id, row.values]));
   const grid = useTableGrid({
+    regionRef: elementRef,
     rows: orderedIds,
     columns: visibleColumns,
     scope: JSON.stringify([node.id, orderedIds, visibleColumns, search]),
@@ -393,52 +400,82 @@ function DatabaseDictionaryTable({
           {columns.length}カラム{" "}
           {tableTotal !== undefined && `· 対象テーブル ${tableTotal}件`}
         </span>
+        {rows.length > 0 && titleFixed && width > 0 && !pinPhysical && (
+          <span className="text-xs text-muted-foreground">
+            表示幅に合わせて物理名の固定を一時解除しています。
+          </span>
+        )}
       </header>
       {rows.length ? (
-        <DesignResults
-          label={
-            tableTotal === undefined
-              ? `${node.title}のカラム定義`
-              : "データ辞書のカラム"
-          }
-          headers={headers}
-          widths={visibleColumns.map((id) => columnWidths[id])}
-          stretchColumn={visibleColumns.indexOf("description")}
-          viewport={grid.viewport}
-          copy={{
-            count: rows.length,
-            label: "このテーブルのカラムをコピー",
-            getRows: () => [
-              headers,
-              ...rows.map((row) => visibleColumns.map((id) => row.values[id])),
-            ],
-          }}
-        >
-          {rows.map(({ id, column, values }) => (
-            <tr key={id}>
-              {visibleColumns.map((key) => (
-                <td key={key} {...grid.cell(id, key)}>
-                  {key === "physical" && column.id ? (
-                    <Link
-                      className="text-primary hover:underline"
-                      prefetch={false}
-                      href={href(column.id)}
-                    >
-                      {values.physical || "未確定"} <span aria-hidden>↗</span>
-                    </Link>
-                  ) : key === "order" ? (
-                    values.order
-                  ) : (
-                    <ResultText
-                      value={values[key]}
-                      wide={key === "description"}
-                    />
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </DesignResults>
+        <GridColumnContextMenu {...layout}>
+          <DesignResults
+            label={
+              tableTotal === undefined
+                ? `${node.title}のカラム定義`
+                : "データ辞書のカラム"
+            }
+            headers={headers.map((label) => (
+              <span className="truncate" key={label} title={label}>
+                {label}
+              </span>
+            ))}
+            columnIds={visibleColumns}
+            widths={visibleColumns.map((id) => widths[id])}
+            pinSelection={pinPhysical}
+            canMoveColumn={(index) =>
+              !!layout.columns.find(
+                (column) => column.id === visibleColumns[index],
+              )?.canMove
+            }
+            onMoveColumn={(from, to) =>
+              layout.moveColumn(visibleColumns[from], visibleColumns[to])
+            }
+            resize={(index) => {
+              const id = visibleColumns[index];
+              return {
+                label: headers[index],
+                onResize: (width) => layout.onWidth(id, width),
+                onPreview: (width) => layout.previewWidth(id, width),
+              };
+            }}
+            viewport={{ ...grid.viewport, ref: measureRef }}
+            copy={{
+              count: rows.length,
+              label: "このテーブルのカラムをコピー",
+              getRows: () => [
+                headers,
+                ...rows.map((row) =>
+                  visibleColumns.map((id) => row.values[id]),
+                ),
+              ],
+            }}
+          >
+            {rows.map(({ id, column, values }) => (
+              <tr key={id}>
+                {visibleColumns.map((key) => (
+                  <td key={key} {...grid.cell(id, key)}>
+                    {key === "physical" && column.id ? (
+                      <Link
+                        className="wrap-anywhere text-primary hover:underline"
+                        prefetch={false}
+                        href={href(column.id)}
+                      >
+                        {values.physical || "未確定"} <span aria-hidden>↗</span>
+                      </Link>
+                    ) : key === "order" ? (
+                      values.order
+                    ) : (
+                      <ResultText
+                        value={values[key]}
+                        wide={key === "description"}
+                      />
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </DesignResults>
+        </GridColumnContextMenu>
       ) : (
         <p className="p-3 text-sm text-muted-foreground">
           {columns.length
