@@ -30,6 +30,7 @@ import {
 } from "../lib/draft";
 import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
+import { sameTabLink } from "../lib/design-navigation";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 
 export function useDesignEditor(initial: Design, canEdit: boolean) {
@@ -122,26 +123,13 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
       if (!approvedNavigation.current) e.preventDefault();
     };
     const onClick = (e: MouseEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.button !== 0 ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.shiftKey ||
-        !(e.target instanceof Element)
-      )
-        return;
-      const link = e.target.closest("a");
-      if (!link || link.download || (link.target && link.target !== "_self"))
-        return;
-      const destination = new URL(link.href);
-      if (destination.href === window.location.href) return;
+      const target = sameTabLink(e);
+      if (!target) return;
+      const { link, destination, local } = target;
       // The generated case opens in the same mounted editor, retaining its draft.
       if (
         link.hasAttribute("data-case-detail") &&
-        destination.origin === window.location.origin &&
-        destination.pathname === window.location.pathname &&
+        local &&
         destination.searchParams.get("tab") === "cases" &&
         destination.searchParams.has("case")
       )

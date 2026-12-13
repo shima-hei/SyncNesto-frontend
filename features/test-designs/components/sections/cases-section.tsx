@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
+import { sameTabLink } from "../../lib/design-navigation";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -621,6 +622,23 @@ export function CasesSection({
       event.preventDefault();
       event.returnValue = "";
     };
+    const warn = () =>
+      toast.info(
+        "実行情報の保存と証跡の添付を完了するか、入力を取り消してから移動してください。",
+      );
+    // A client-side link can leave the workspace without firing beforeunload.
+    // Queue links already ask before changing the current case.
+    const guardLink = (event: MouseEvent) => {
+      const target = sameTabLink(event);
+      if (
+        !target ||
+        (target.local && target.link.hasAttribute("data-case-detail"))
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      warn();
+    };
     // Back within this document must not discard an unsaved result or a file awaiting upload.
     const savedUrl = new URL(window.location.href);
     const guardHistory = (event: PopStateEvent) => {
@@ -631,13 +649,13 @@ export function CasesSection({
         return;
       event.stopImmediatePropagation();
       history.pushState(null, "", savedUrl);
-      toast.info(
-        "実行情報を保存するか、ケース一覧に戻って入力を取り消してください。",
-      );
+      warn();
     };
+    window.addEventListener("click", guardLink, true);
     window.addEventListener("beforeunload", guard);
     window.addEventListener("popstate", guardHistory, true);
     return () => {
+      window.removeEventListener("click", guardLink, true);
       window.removeEventListener("beforeunload", guard);
       window.removeEventListener("popstate", guardHistory, true);
     };
@@ -1307,39 +1325,60 @@ export function CasesSection({
                 <ul className="max-h-[min(45dvh,24rem)] space-y-1 overflow-y-auto pr-1">
                   {runQueue.map((candidate) => {
                     const source = sourceOf(candidate);
+                    const current = candidate.id === selected.id;
+                    const locked = busy || evidencePending || !!uncertain;
+                    const label = (
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex flex-wrap items-center justify-between gap-x-1">
+                          <span className="font-mono text-xs">
+                            {source.item.code} {source.pattern?.code}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {caseStatusByKey[candidate.status].label}
+                          </span>
+                        </span>
+                        <span className="truncate text-xs">
+                          {source.item.content || source.item.target_feature}
+                        </span>
+                      </span>
+                    );
                     return (
                       <li key={candidate.id}>
                         <Button
-                          type="button"
                           className="h-auto min-h-10 w-full justify-start py-1.5 text-left"
-                          variant={
-                            candidate.id === selected.id
-                              ? "secondary"
-                              : "outline"
-                          }
-                          aria-current={
-                            candidate.id === selected.id ? "true" : undefined
-                          }
-                          disabled={busy || evidencePending || !!uncertain}
-                          onClick={() => {
-                            if (candidate.id !== selected.id)
-                              navigateWorkspace(candidate);
-                          }}
+                          variant={current ? "secondary" : "outline"}
+                          aria-current={current ? "true" : undefined}
+                          asChild={!locked}
+                          disabled={locked || undefined}
                         >
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="flex flex-wrap items-center justify-between gap-x-1">
-                              <span className="font-mono text-xs">
-                                {source.item.code} {source.pattern?.code}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {caseStatusByKey[candidate.status].label}
-                              </span>
-                            </span>
-                            <span className="truncate text-xs">
-                              {source.item.content ||
-                                source.item.target_feature}
-                            </span>
-                          </span>
+                          {locked ? (
+                            label
+                          ) : (
+                            <Link
+                              data-case-detail={"queue-" + candidate.id}
+                              href={detailHref(candidate.id)}
+                              prefetch={false}
+                              onNavigate={(event) => {
+                                event.preventDefault();
+                                if (!current) navigateWorkspace(candidate);
+                              }}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key === " " &&
+                                  !event.repeat &&
+                                  !event.metaKey &&
+                                  !event.ctrlKey &&
+                                  !event.altKey &&
+                                  !event.shiftKey
+                                ) {
+                                  event.preventDefault();
+                                  if (!current) navigateWorkspace(candidate);
+                                }
+                              }}
+                            >
+                              {label}
+                            </Link>
+                          )}
                         </Button>
                       </li>
                     );
