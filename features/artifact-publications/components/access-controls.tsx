@@ -1071,7 +1071,7 @@ export function GuestParticipationsPanel({
             className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
           >
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="pr-8 leading-snug wrap-anywhere">
                 {selected.display_label}の共有資料・判断履歴
               </DialogTitle>
               <DialogDescription>

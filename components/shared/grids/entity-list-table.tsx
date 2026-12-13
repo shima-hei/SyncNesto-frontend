@@ -70,9 +70,11 @@ function EntityRow({
         <TableRow>
           <TableCell
             colSpan={colSpan}
-            className="whitespace-normal break-words"
+            className="p-0 whitespace-normal break-words"
           >
-            {expanded}
+            <div className="sticky left-0 w-(--entity-detail-width) max-w-full p-2 wrap-anywhere">
+              {expanded}
+            </div>
           </TableCell>
         </TableRow>
       )}
@@ -335,6 +337,8 @@ export function EntityListTable<
           style={
             {
               maxWidth: totalWidth + 2,
+              "--entity-detail-width":
+                rowDetails && viewport ? viewport + "px" : undefined,
               "--entity-fixed-width": `${occupied}px`,
               "--entity-title-width": viewport
                 ? `calc(${viewport - (offsets.get(title) ?? occupied)}px - 1rem)`
