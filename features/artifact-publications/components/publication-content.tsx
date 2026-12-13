@@ -353,7 +353,13 @@ function PublicGraph({
         onRetry={() => void graph.refetch()}
       />
     );
-  return <PublicTestDesign design={graph.data} title={title} />;
+  return (
+    <PublicTestDesign
+      key={`${publicationId}:${root.id}`}
+      design={graph.data}
+      title={title}
+    />
+  );
 }
 
 export function PublicationContent({

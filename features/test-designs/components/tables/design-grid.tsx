@@ -130,12 +130,14 @@ type Props = {
 };
 
 export function DesignGrid(props: Props) {
-  if (!props.viewScope || props.viewOnly) return <GridBody {...props} />;
-  return <PersonalGrid {...props} viewScope={props.viewScope} />;
+  if (props.viewOnly)
+    return <PersonalGrid {...props} readOnly viewScope={undefined} />;
+  if (!props.viewScope) return <GridBody {...props} />;
+  return <PersonalGrid {...props} />;
 }
 
-function PersonalGrid(props: Props & { viewScope: ViewScope }) {
-  const { projectId, designId, tableId } = props.viewScope;
+function PersonalGrid(props: Props) {
+  const scope = props.viewScope;
   const { columns, sheet, layout, focusColumnKey } = props;
   const matrix = sheet === "matrix";
   const definitions = Object.fromEntries(
@@ -150,8 +152,10 @@ function PersonalGrid(props: Props & { viewScope: ViewScope }) {
     ]),
   );
   const view = useOrderedGridColumns<string>(
-    projectId,
-    `test-design:${designId}:${sheet}:${tableId ?? ""}:columns`,
+    scope?.projectId ?? "transient",
+    scope
+      ? `test-design:${scope.designId}:${sheet}:${scope.tableId ?? ""}:columns`
+      : `snapshot:${sheet}:columns`,
     definitions,
     columns[0].key,
     columns[1]?.key ?? null,
@@ -1131,9 +1135,22 @@ function GridBody({
           </Popover>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {view && (
+            <OrderedGridColumnSettings
+              {...view}
+              widthLimited={frozenColumns < requested}
+            />
+          )}
+          <p className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
+            読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
+            {view && (
+              <span className="block">
+                列の変更はこの表を閉じると元に戻ります。
+              </span>
+            )}
+          </p>
+        </div>
       )}
       <div
         ref={container}
@@ -1404,13 +1421,17 @@ function GridBody({
                   }}
                 >
                   {row.spacer ? "区切" : r + 1}
-                  <span
-                    role="separator"
-                    aria-label={`${r + 1}行目の高さ`}
-                    aria-orientation="horizontal"
-                    className="absolute inset-x-0 bottom-0 h-1 cursor-row-resize"
-                    onPointerDown={(e) => resize(e, row.id, true, height(row))}
-                  />
+                  {!readOnly && (
+                    <span
+                      role="separator"
+                      aria-label={`${r + 1}行目の高さ`}
+                      aria-orientation="horizontal"
+                      className="absolute inset-x-0 bottom-0 h-1 cursor-row-resize"
+                      onPointerDown={(e) =>
+                        resize(e, row.id, true, height(row))
+                      }
+                    />
+                  )}
                 </div>
                 {visibleColumns.map(({ column: col, c, left }) => {
                   const selected =
