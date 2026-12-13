@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -522,7 +523,7 @@ export function RequirementDocumentForm({
           </FieldGroup>
         </fieldset>
         {!onFinishDeletedAttempt ? <FormApiError error={error} /> : null}
-        <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
+        <StickyFormActions className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t py-3">
           <RequirementDraftStatus
             dirty={isDirty}
             saving={isPending}
@@ -553,7 +554,7 @@ export function RequirementDocumentForm({
                   : "変更を保存"}
             </Button>
           )}
-        </div>
+        </StickyFormActions>
       </form>
 
       {conflictValues && onCloseConflict && onResolveConflict ? (

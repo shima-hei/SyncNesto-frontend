@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { useId, useRef, useState } from "react";
 import { initialRequirementValues } from "../../constants/requirement-form";
@@ -547,7 +548,7 @@ export function RequirementForm({
         </FieldSet>
         <FormApiError error={error} />
 
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
+        <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-3">
           <RequirementDraftStatus
             dirty={dirty}
             saving={isPending}
@@ -569,7 +570,7 @@ export function RequirementForm({
               保存して続けて作成
             </Button>
           )}
-        </div>
+        </StickyFormActions>
       </form>
 
       {conflictValues && onCloseConflict && onResolveConflict ? (

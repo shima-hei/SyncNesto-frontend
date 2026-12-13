@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -247,7 +248,7 @@ export function SpecificationForm({
           />
         </fieldset>
         <FormApiError error={save.error} />
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
+        <StickyFormActions className="flex flex-wrap items-center justify-end gap-3 border-t py-3">
           <span className="mr-auto text-xs text-muted-foreground">
             {dirty
               ? "未保存の変更があります。入力中の内容は下書きとして保持します。"
@@ -275,7 +276,7 @@ export function SpecificationForm({
                   ? "画面を登録"
                   : "保存して関連付けへ"}
           </Button>
-        </div>
+        </StickyFormActions>
       </form>
       <DraftRestoreDialog
         open={Boolean(draft.pendingDraft)}

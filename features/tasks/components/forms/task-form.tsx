@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { TaskPriorityBadge } from "../shared/task-badges";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -675,12 +676,9 @@ export function TaskForm({
             ) : null}
           </FieldGroup>
         </fieldset>
-        <div
-          className={
-            detailedCreate
-              ? "sticky bottom-0 z-10 mt-5 bg-background pb-4"
-              : "mt-5"
-          }
+        <StickyFormActions
+          sticky={detailedCreate}
+          className={detailedCreate ? "mt-5 pb-4" : "mt-5"}
         >
           <TaskFormActions
             submitLabel={mode === "create" ? "タスクを作成" : "変更を保存"}
@@ -696,7 +694,7 @@ export function TaskForm({
               })
             }
           />
-        </div>
+        </StickyFormActions>
       </form>
 
       <DraftRestoreDialog

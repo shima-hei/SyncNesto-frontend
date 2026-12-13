@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { SaveStatus } from "@/components/shared/forms/save-status";
 import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
@@ -251,7 +252,7 @@ export function ProjectNavigationSettings({
               ))}
             </DefaultViewField>
           </FieldGroup>
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-2">
+          <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-2">
             {dirty && (
               <SaveStatus
                 dirty
@@ -286,7 +287,7 @@ export function ProjectNavigationSettings({
             >
               {update.isPending ? "保存中…" : "変更を保存"}
             </Button>
-          </div>
+          </StickyFormActions>
         </fieldset>
       </form>
       <ConfirmDialog {...guard.dialogProps} />

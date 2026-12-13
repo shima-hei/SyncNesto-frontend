@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
@@ -198,7 +199,7 @@ export function ManagementForm<T extends Values>(
         ) : !conflict && error && mutationFailure(error) !== "unknown" ? (
           <FormApiError error={error} />
         ) : null}
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
+        <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-3">
           {draft || isPending || outcomeUnknown || created ? (
             <SaveStatus
               saving={isPending}
@@ -222,7 +223,7 @@ export function ManagementForm<T extends Values>(
               {props.mode === "create" ? "登録" : "更新"}
             </FormSubmitButton>
           </div>
-        </div>
+        </StickyFormActions>
       </form>
       <ConfirmDialog {...guard.dialogProps} />
       {props.mode === "update" && conflict && comparison ? (

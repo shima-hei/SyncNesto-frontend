@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { useId, useState, useMemo, useRef } from "react";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
@@ -228,7 +229,7 @@ export function DocumentForm({
           ) : (
             <FormApiError error={save.error} />
           )}
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
+          <StickyFormActions className="flex flex-wrap items-center justify-end gap-3 border-t py-3">
             {document || dirty || save.isPending || save.error ? (
               <SaveStatus
                 saving={save.isPending}
@@ -256,7 +257,7 @@ export function DocumentForm({
                 キャンセル
               </Link>
             </Button>
-          </div>
+          </StickyFormActions>
         </FieldGroup>
       </form>
       <ConfirmDialog
