@@ -2,6 +2,7 @@
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
 import Link from "next/link";
+import { useDocumentNavigation } from "../shared/use-document-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
@@ -29,7 +30,7 @@ import {
   updateDocumentProjectsProjectIdDocumentsDocumentIdPatch as updateDocument,
 } from "@/lib/api/generated/documents/documents";
 import { formatDateTime } from "@/lib/format/date";
-import { documentKeys, documentsHref } from "../../lib/document";
+import { documentKeys } from "../../lib/document";
 import { DocumentLoadError } from "../shared/document-feedback";
 
 type Column = "id" | "title" | "version" | "updated";
@@ -41,6 +42,7 @@ const columns: GridColumns<Column> = {
 };
 
 export function DocumentsPage({ projectId }: { projectId: number }) {
+  const { detailHref, createHref } = useDocumentNavigation(projectId);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [search, setSearch] = useListSearchInput(q);
@@ -60,7 +62,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
         actions={
           canCreateDocument(currentProjectRole) ? (
             <Button asChild>
-              <Link href={`${documentsHref(projectId)}/new`}>
+              <Link href={createHref}>
                 <PlusIcon data-icon="inline-start" />
                 ドキュメント登録
               </Link>
@@ -115,7 +117,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                   { key: "updated", read: (row) => Date.parse(row.updated_at) },
                 ],
               }}
-              getHref={(document) => documentsHref(projectId, document.id)}
+              getHref={(document) => detailHref(document.id)}
               clipboardValue={(document, column) => {
                 switch (column) {
                   case "id":
@@ -144,7 +146,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                   case "title": {
                     const link = (
                       <TableDetailLink
-                        href={documentsHref(projectId, document.id)}
+                        href={detailHref(document.id)}
                         label={document.title}
                         className="w-full max-w-none"
                       />

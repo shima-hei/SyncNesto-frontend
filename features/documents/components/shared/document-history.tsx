@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
+import Link from "next/link";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
 import { useQuery } from "@tanstack/react-query";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { Button } from "@/components/ui/button";
@@ -24,8 +30,13 @@ export function DocumentHistory({
   currentVersion: number;
 }) {
   const inputId = useId();
-  const [number, setNumber] = useState("");
-  const [selected, setSelected] = useState<number | null>(null);
+  const [requested, setSelected] = useUrlFilterState<number | null>(
+    "revision",
+    null,
+  );
+  const selected =
+    requested !== null && requested <= currentVersion ? requested : null;
+  const revisionHref = useViewDetailHref("revision");
   const key = documentKeys.detail(projectId, documentId);
   const query = useQuery({
     queryKey: [...key, "revisions"],
@@ -45,10 +56,13 @@ export function DocumentHistory({
       <div className="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <form
+            key={selected ?? "empty"}
             className="flex items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
-              const value = Number(number);
+              const value = Number(
+                new FormData(event.currentTarget).get("number"),
+              );
               if (
                 Number.isSafeInteger(value) &&
                 value > 0 &&
@@ -65,14 +79,19 @@ export function DocumentHistory({
                 min={1}
                 max={currentVersion}
                 required
-                value={number}
-                onChange={(event) => setNumber(event.target.value)}
+                defaultValue={selected ?? ""}
+                name="number"
               />
             </Field>
             <Button variant="outline" type="submit">
               表示
             </Button>
           </form>
+          {requested !== null && selected === null && (
+            <p role="alert">
+              現在の版は{currentVersion}です。表示する版を選んでください。
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">最新100版までの一覧</p>
           {query.error ? (
             <DocumentLoadError
@@ -83,27 +102,32 @@ export function DocumentHistory({
           ) : query.isPending ? (
             <p>読み込み中…</p>
           ) : (
-            <ol className="flex max-h-96 flex-col gap-1 overflow-y-auto">
+            <ol
+              aria-label="資料の版履歴"
+              className="flex max-h-96 flex-col gap-1 overflow-y-auto px-1"
+            >
               {query.data.map((item) => (
-                <li key={item.id}>
-                  <Button
-                    variant={selected === item.number ? "secondary" : "ghost"}
-                    className="h-auto w-full justify-start whitespace-normal py-2 text-left"
-                    onClick={() => setSelected(item.number)}
-                    aria-pressed={selected === item.number}
-                  >
-                    <span className="flex min-w-0 flex-col gap-1">
-                      <span>
-                        版 {item.number}
-                        {item.number === currentVersion ? "（現在）" : ""}
-                      </span>
-                      <span className="break-words">{item.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDateTime(item.created_at)}
-                      </span>
-                    </span>
-                  </Button>
-                </li>
+                <ActivityTimelineItem
+                  key={item.id}
+                  actorLabel={null}
+                  occurredAt={item.created_at}
+                  timeLabel={formatDateTime(item.created_at)}
+                  actionLabel={
+                    <Link
+                      href={revisionHref(item.number)}
+                      scroll={false}
+                      prefetch={false}
+                      aria-current={
+                        item.number === selected ? "true" : undefined
+                      }
+                      className="block rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring aria-current:bg-muted aria-current:font-bold"
+                    >
+                      版 {item.number}
+                      {item.number === currentVersion ? "（現在）" : ""} ·{" "}
+                      {item.title}
+                    </Link>
+                  }
+                />
               ))}
             </ol>
           )}

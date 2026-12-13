@@ -7,31 +7,33 @@ import { Button } from "@/components/ui/button";
 type DataPaginationProps = {
   page: number;
   pageSize: number;
-  total: number;
   currentCount: number;
   showCount?: boolean;
   isFetching?: boolean;
   isLoading?: boolean;
   onPageChange: (page: number) => void;
-};
+} & ({ total: number; hasMore?: never } | { total?: never; hasMore: boolean });
 
 export function DataPagination({
   page,
   pageSize,
   total,
+  hasMore,
   currentCount,
   showCount = true,
   isFetching = false,
   isLoading = false,
   onPageChange,
 }: DataPaginationProps) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages =
+    total === undefined ? null : Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
       {showCount && (
         <span>
-          {total}件中 {currentCount}件を表示
+          {total === undefined ? "このページに" : total + "件中 "}
+          {currentCount}件を表示
           {isFetching && !isLoading ? "・更新中" : ""}
         </span>
       )}
@@ -47,14 +49,14 @@ export function DataPagination({
           前へ
         </Button>
         <span>
-          {page} / {totalPages}
+          {totalPages === null ? page + "ページ" : page + " / " + totalPages}
         </span>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+          disabled={totalPages === null ? !hasMore : page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
         >
           次へ
           <ChevronRightIcon data-icon="inline-end" />
