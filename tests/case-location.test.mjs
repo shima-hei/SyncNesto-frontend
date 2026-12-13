@@ -8,10 +8,25 @@ const {
   progressCaseHref,
   runCaseIds,
   resolveSavedCase,
+  issueOrigin,
   positiveCaseParameter,
 } = loadTypeScript(
   new URL("../features/test-designs/lib/case-location.ts", import.meta.url),
 );
+
+test("Issueの起票元は表示中のケースと最新実行が一致するときだけ確定する", () => {
+  const row = { id: "c1", executed_at: "2026-12-11T00:10:00Z" };
+  const run = { id: "e1", case_id: row.id, executed_at: row.executed_at };
+  const newer = { ...run, id: "e2", executed_at: "2026-12-11T00:20:00Z" };
+  const empty = { ...row, executed_at: null };
+  assert.equal(issueOrigin(row, [run]), run);
+  assert.equal(issueOrigin(empty, []), null);
+  assert.equal(issueOrigin(empty, undefined), undefined);
+  assert.equal(issueOrigin(empty, [run]), undefined);
+  assert.equal(issueOrigin(row, []), undefined);
+  assert.equal(issueOrigin(row, [newer, run]), undefined);
+  assert.equal(issueOrigin(row, [{ ...run, case_id: "c2" }]), undefined);
+});
 
 test("保存後は再取得したケースの版と移動先を照合し、古い一覧や別の候補で進めない", () => {
   const saved = { id: "a", version: 2, nextId: "b" };

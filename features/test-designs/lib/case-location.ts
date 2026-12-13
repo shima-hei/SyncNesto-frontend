@@ -1,6 +1,23 @@
-import type { TestCaseRead } from "@/lib/api/generated/model";
+import type {
+  TestCaseRead,
+  TestExecutionRead,
+} from "@/lib/api/generated/model";
 
 export type DesignSelection = { query: string; sort: string };
+
+// null means a confirmed case without a run. undefined means the origin is unknown.
+export function issueOrigin(
+  displayed: Pick<TestCaseRead, "id" | "executed_at">,
+  history: readonly TestExecutionRead[] | undefined,
+) {
+  if (!history) return undefined;
+  const latest = history[0];
+  if (!latest) return displayed.executed_at ? undefined : null;
+  return latest.case_id === displayed.id &&
+    latest.executed_at === displayed.executed_at
+    ? latest
+    : undefined;
+}
 
 // Selecting another design must not carry a case, execution or progress filter.
 export function caseDesignHref(

@@ -3,6 +3,7 @@
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api/error";
 import { toast } from "sonner";
 import { PaperclipIcon, UploadCloudIcon } from "lucide-react";
 
@@ -25,7 +26,9 @@ import {
 } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import { fileUploadMetadata, uploadWithPlan } from "@/lib/api/file-upload";
 import { formatDateTime } from "@/lib/format/date";
-import type { TestEvidenceRead } from "@/lib/api/generated/model";
+import type { TestCaseRead, TestEvidenceRead } from "@/lib/api/generated/model";
+import { issueOrigin } from "../../lib/case-location";
+import { CaseIssues } from "./case-issues";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
@@ -652,27 +655,31 @@ function PastExecutionEvidence({
 export function CaseExecutionHistory({
   projectId,
   designId,
-  caseId,
-  version,
+  testCase,
   currentSource,
-  isActive,
   editable,
   initialExecutionId,
-  caseExecutedAt,
   onPendingChange,
 }: {
   projectId: number;
   designId: number;
-  caseId: string;
-  version: number;
+  testCase: TestCaseRead;
   currentSource: CaseSource;
-  isActive: boolean;
   editable: boolean;
   initialExecutionId?: string;
-  caseExecutedAt?: string | null;
   onPendingChange?: (value: boolean) => void;
 }) {
-  const [history, setHistory] = useState<{ target?: string; open: boolean }>();
+  const {
+    id: caseId,
+    version,
+    active: isActive,
+    executed_at: caseExecutedAt,
+  } = testCase;
+  const [history, setHistory] = useState<{
+    target?: string;
+    open: boolean;
+    focusId?: string;
+  }>();
   const [attachmentPending, setAttachmentPending] = useState(false);
   const handleAttachmentPending = useCallback(
     (pending: boolean) => {
@@ -681,26 +688,30 @@ export function CaseExecutionHistory({
     },
     [onPendingChange],
   );
-  const historyOpen =
-    history?.target === initialExecutionId
-      ? (history?.open ?? !!initialExecutionId)
-      : !!initialExecutionId;
+  const selection =
+    history?.target === initialExecutionId ? history : undefined;
+  const historyOpen = selection?.open ?? !!initialExecutionId;
+  const executionId = selection?.focusId ?? initialExecutionId;
   const query = useQuery({
     queryKey: ["test-executions", projectId, designId, caseId, version],
     queryFn: () => listExecutions(projectId, designId, caseId),
+    retry: false,
   });
+  const found =
+    !!executionId &&
+    query.isSuccess &&
+    query.data.some((row) => row.id === executionId);
   useEffect(() => {
-    if (
-      !historyOpen ||
-      !initialExecutionId ||
-      !query.data?.some((row) => row.id === initialExecutionId)
-    )
-      return;
-    document
-      .getElementById(`test-execution-${initialExecutionId}`)
-      ?.scrollIntoView({ block: "center" });
-  }, [historyOpen, initialExecutionId, query.data]);
-  const latest = query.data?.[0];
+    if (!historyOpen || !found) return;
+    const card = document.getElementById(`test-execution-${executionId}`);
+    if (selection?.focusId) card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "center" });
+  }, [historyOpen, executionId, found, selection]);
+  const origin = issueOrigin(
+    testCase,
+    query.isSuccess && !query.isFetching ? query.data : undefined,
+  );
+  const latest = query.isSuccess ? query.data[0] : undefined;
   const matchesDisplayedCase =
     !!latest && latest.executed_at === caseExecutedAt;
   // 別の実行が追加されても、照合中は開始時の実行IDを保持する。
@@ -751,35 +762,36 @@ export function CaseExecutionHistory({
       </section>
       <details
         open={historyOpen}
-        onToggle={(event) =>
-          setHistory({
-            target: initialExecutionId,
-            open: event.currentTarget.open,
-          })
-        }
+        onToggle={(event) => {
+          const open = event.currentTarget.open;
+          if (open !== historyOpen)
+            setHistory({ target: initialExecutionId, open });
+        }}
         className="border-t pt-3"
       >
         <summary className="cursor-pointer rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
-          実行履歴 {query.data?.length ?? ""}
+          実行履歴 {query.isSuccess ? query.data.length : ""}
         </summary>
         <section aria-label="実行履歴" className="mt-3 space-y-3">
           {query.isLoading && <p className="text-sm">読み込み中…</p>}
-          {query.error && (
-            <p role="alert" className="text-sm">
-              実行履歴を読み込めませんでした。
+          {query.isSuccess && executionId && !found && (
+            <p role="status" className="text-sm">
+              指定された実行はこのケースの履歴にありません。
             </p>
           )}
-          {query.data && !query.data.length && (
+          {query.isSuccess && !query.data.length && (
             <p className="text-sm text-muted-foreground">
               実行結果を保存すると履歴が作成されます。
             </p>
           )}
           {historyOpen &&
-            query.data?.map((execution, index) => (
+            query.isSuccess &&
+            query.data.map((execution, index) => (
               <div
                 key={execution.id}
                 id={`test-execution-${execution.id}`}
-                className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
+                tabIndex={-1}
+                className={`space-y-2 rounded-md border p-3 text-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring ${executionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
               >
                 <p className="font-medium">
                   実行 #{execution.run_number} ·{" "}
@@ -806,9 +818,9 @@ export function CaseExecutionHistory({
                 />
                 {index > 0 && (
                   <PastExecutionEvidence
-                    key={initialExecutionId}
+                    key={executionId}
                     count={execution.evidence_count}
-                    initiallyOpen={initialExecutionId === execution.id}
+                    initiallyOpen={executionId === execution.id}
                     projectId={projectId}
                     designId={designId}
                     caseId={caseId}
@@ -819,6 +831,33 @@ export function CaseExecutionHistory({
             ))}
         </section>
       </details>
+      {query.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          {query.error instanceof ApiError && query.error.status === 403
+            ? "実行履歴を閲覧する権限がありません。"
+            : "実行履歴を読み込めませんでした。"}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            実行履歴を再取得
+          </Button>
+        </div>
+      )}
+      <CaseIssues
+        projectId={projectId}
+        designId={designId}
+        testCase={testCase}
+        source={currentSource}
+        editable={editable}
+        origin={origin}
+        onShowExecution={(id) =>
+          setHistory({ target: initialExecutionId, open: true, focusId: id })
+        }
+      />
     </>
   );
 }

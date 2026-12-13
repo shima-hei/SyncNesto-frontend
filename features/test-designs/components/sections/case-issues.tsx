@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +26,6 @@ import {
   toTaskCreate,
 } from "@/features/tasks/lib/task-mappers";
 import type { TaskFormValues } from "@/features/tasks/types/task-form";
-import { listTestExecutionsProjectsProjectIdTestDesignsDesignIdCasesCaseIdExecutionsGet as listExecutions } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import {
   linkCaseIssueProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesPost as linkIssue,
   listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet as listIssues,
@@ -35,7 +35,10 @@ import {
   createTaskProjectsProjectIdTasksPost as createTask,
   listTasksProjectsProjectIdTasksGet as listTasks,
 } from "@/lib/api/generated/tasks/tasks";
-import type { TestCaseRead } from "@/lib/api/generated/model";
+import type {
+  TestCaseRead,
+  TestExecutionRead,
+} from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import type { CaseSource } from "../../lib/case-diff";
@@ -46,12 +49,16 @@ export function CaseIssues({
   testCase,
   source,
   editable,
+  origin,
+  onShowExecution,
 }: {
   projectId: number;
   designId: number;
   testCase: TestCaseRead;
   source: CaseSource;
   editable: boolean;
+  origin: TestExecutionRead | null | undefined;
+  onShowExecution: (id: string) => void;
 }) {
   const client = useQueryClient();
   const { user } = useAuth();
@@ -70,16 +77,6 @@ export function CaseIssues({
     queryKey: key,
     queryFn: () => listIssues(projectId, designId, testCase.id),
   });
-  const executions = useQuery({
-    queryKey: [
-      "test-executions",
-      projectId,
-      designId,
-      testCase.id,
-      testCase.version,
-    ],
-    queryFn: () => listExecutions(projectId, designId, testCase.id),
-  });
   const candidates = useQuery({
     queryKey: ["bug-task-candidates", projectId, search],
     queryFn: () =>
@@ -91,7 +88,8 @@ export function CaseIssues({
       }),
     enabled: searchOpen,
   });
-  const latest = executions.data?.[0];
+  const canLink =
+    editable && origin !== undefined && issues.isSuccess && !issues.isFetching;
   const canCreate = editable && canCreateTask(currentProjectRole);
   const pattern = source.pattern ? ` ${source.pattern.code}` : "";
   const contextText = [
@@ -99,8 +97,8 @@ export function CaseIssues({
     `対象画面・機能: ${source.item.target_feature || "－"}`,
     `テスト内容: ${source.item.content || "－"}`,
     `実行結果: ${testCase.actual_result || "－"}`,
-    `実行日時: ${latest ? formatDateTime(latest.executed_at) : "－"}`,
-    `実行者: ${latest?.executed_by_name || "－"}`,
+    `実行日時: ${origin ? formatDateTime(origin.executed_at) : "－"}`,
+    `実行者: ${origin?.executed_by_name || "－"}`,
   ].join("\n");
   const initialValues: TaskFormValues = {
     ...defaultTaskFormValues,
@@ -123,11 +121,12 @@ export function CaseIssues({
     });
   }
   async function attach(taskId: number) {
+    if (!canLink || busy) return;
     setBusy(true);
     try {
       await linkIssue(projectId, designId, testCase.id, {
         task_id: taskId,
-        origin_execution_id: latest?.id ?? null,
+        origin_execution_id: origin?.id ?? null,
       });
       await refresh();
       setSearchOpen(false);
@@ -145,19 +144,24 @@ export function CaseIssues({
     <section className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
-          関連Issue {issues.data?.length ?? 0}件
+          関連Issue{issues.isSuccess && ` ${issues.data.length}件`}
         </h3>
         {editable && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               variant="outline"
+              disabled={!canLink || busy}
               onClick={() => setSearchOpen(true)}
             >
               既存Issueを紐付け
             </Button>
             {canCreate && (
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Button
+                size="sm"
+                disabled={!canLink || busy}
+                onClick={() => setCreateOpen(true)}
+              >
                 Issueを作成
               </Button>
             )}
@@ -165,73 +169,81 @@ export function CaseIssues({
         )}
       </div>
       {issues.isLoading && <p className="text-sm">読み込み中…</p>}
-      {issues.error && (
-        <p role="alert" className="text-sm">
-          Issueを読み込めませんでした。
+      {issues.isError && (
+        <DataLoadError
+          resourceName="関連Issue"
+          error={issues.error}
+          isRetrying={issues.isFetching}
+          onRetry={() => void issues.refetch()}
+        />
+      )}
+      {editable && origin === undefined && (
+        <p className="text-sm text-muted-foreground">
+          表示中の実行と履歴が一致すると、Issueを作成・紐付けできます。
         </p>
       )}
-      {issues.data?.length === 0 && (
+      {issues.isSuccess && issues.data.length === 0 && (
         <p className="text-sm text-muted-foreground">
           関連Issueはありません。NGでもIssue作成は必須ではありません。
         </p>
       )}
-      {issues.data?.map((issue) => (
-        <div
-          key={issue.id}
-          className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm"
-        >
-          <Link
-            href={`/projects/joined/${projectId}/tasks/${issue.task_id}`}
-            className="font-medium underline"
+      {issues.isSuccess &&
+        issues.data.map((issue) => (
+          <div
+            key={issue.id}
+            className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm"
           >
-            {issue.task_code} {issue.title}
-          </Link>
-          <span>{getTaskStatusLabel(issue.status)}</span>
-          {issue.origin_execution_id && (
-            <button
-              type="button"
-              className="underline"
-              onClick={() =>
-                document
-                  .getElementById(`test-execution-${issue.origin_execution_id}`)
-                  ?.scrollIntoView({ block: "center" })
-              }
+            <Link
+              href={`/projects/joined/${projectId}/tasks/${issue.task_id}`}
+              className="min-w-0 font-medium wrap-anywhere underline"
             >
-              起票元の実行を見る
-            </button>
-          )}
-          {editable && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                confirm({
-                  title: "Issueの紐付けを解除しますか？",
-                  description: `${issue.task_code} のタスク本体は削除されません。`,
-                  confirmLabel: "紐付けを解除",
-                  onConfirm: async () => {
-                    setBusy(true);
-                    try {
-                      await unlinkIssue(
-                        projectId,
-                        designId,
-                        testCase.id,
-                        issue.id,
-                      );
-                      await refresh();
-                    } finally {
-                      setBusy(false);
-                    }
-                  },
-                })
-              }
-            >
-              解除
-            </Button>
-          )}
-        </div>
-      ))}
+              {issue.task_code} {issue.title}
+            </Link>
+            <span>{getTaskStatusLabel(issue.status)}</span>
+            {issue.origin_execution_id && (
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  if (issue.origin_execution_id)
+                    onShowExecution(issue.origin_execution_id);
+                }}
+              >
+                起票元の実行を見る
+              </button>
+            )}
+            {editable && (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  confirm({
+                    title: "Issueの紐付けを解除しますか？",
+                    description: `${issue.task_code} のタスク本体は削除されません。`,
+                    confirmLabel: "紐付けを解除",
+                    onConfirm: async () => {
+                      setBusy(true);
+                      try {
+                        await unlinkIssue(
+                          projectId,
+                          designId,
+                          testCase.id,
+                          issue.id,
+                        );
+                        await refresh();
+                      } finally {
+                        setBusy(false);
+                      }
+                    },
+                  })
+                }
+              >
+                解除
+              </Button>
+            )}
+          </div>
+        ))}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-xl">
           <DialogHeader>
@@ -267,7 +279,7 @@ export function CaseIssues({
                   </span>
                   <Button
                     size="sm"
-                    disabled={busy}
+                    disabled={busy || !canLink}
                     onClick={() => void attach(task.id).catch(() => undefined)}
                   >
                     紐付け
@@ -288,7 +300,7 @@ export function CaseIssues({
           <DialogHeader>
             <DialogTitle>Issueを作成</DialogTitle>
             <DialogDescription>
-              テスト内容と最新の実行情報を初期入力しています。作成後にこのケースへ紐付けます。
+              テスト内容と表示中の実行情報を初期入力しています。作成後にこのケースへ紐付けます。
             </DialogDescription>
           </DialogHeader>
           {createdTask && (
@@ -305,6 +317,12 @@ export function CaseIssues({
             initialValues={initialValues}
             isPending={busy}
             onSubmit={async (values) => {
+              if (!canLink) {
+                toast.error(
+                  "実行履歴と関連Issueを確認してから再試行してください。",
+                );
+                return;
+              }
               setBusy(true);
               try {
                 const created =
@@ -321,7 +339,7 @@ export function CaseIssues({
                 }
                 await linkIssue(projectId, designId, testCase.id, {
                   task_id: created.id,
-                  origin_execution_id: latest?.id ?? null,
+                  origin_execution_id: origin?.id ?? null,
                 });
                 await refresh();
                 setCreatedTask(null);

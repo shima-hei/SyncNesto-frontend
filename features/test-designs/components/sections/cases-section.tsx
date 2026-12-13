@@ -69,7 +69,6 @@ import { listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet as listDe
 import { useDesignPermissions } from "../../hooks/use-design-permissions";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { CaseExecutionHistory } from "./case-execution-history";
-import { CaseIssues } from "./case-issues";
 import { itemColumns } from "../../lib/design";
 import { caseStatusByKey, caseStatusItems } from "../../lib/case-status";
 import {
@@ -1616,8 +1615,7 @@ export function CasesSection({
                 key={selected.id}
                 projectId={projectId}
                 designId={designId}
-                caseId={selected.id}
-                version={selected.version}
+                testCase={selected}
                 editable={
                   permissions.execute &&
                   !accessLost &&
@@ -1626,13 +1624,11 @@ export function CasesSection({
                   !busy
                 }
                 currentSource={sourceOf(selected)}
-                isActive={selected.active}
                 initialExecutionId={
                   selected.id === requestedId
                     ? (requestedExecution ?? undefined)
                     : undefined
                 }
-                caseExecutedAt={selected.executed_at}
                 onPendingChange={setEvidencePending}
               />
               {evidencePending && (
@@ -1640,20 +1636,6 @@ export function CasesSection({
                   ケースを移動するには、証跡の添付を完了するか取り消してください。
                 </p>
               )}
-              <CaseIssues
-                key={`issues:${selected.id}`}
-                projectId={projectId}
-                designId={designId}
-                testCase={selected}
-                source={sourceOf(selected)}
-                editable={
-                  permissions.execute &&
-                  !accessLost &&
-                  !uncertain &&
-                  !refreshPending &&
-                  !busy
-                }
-              />
             </section>
           </div>
         </section>
