@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -49,6 +49,7 @@ import type {
   TestExecutionRead,
 } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import type { CaseSource } from "../../lib/case-diff";
 
@@ -75,6 +76,8 @@ export function CaseIssues({
   const { confirm, confirmDialogProps } = useConfirmAction();
   const [searchOpen, setSearchOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const createButton = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const draftScope = [
@@ -86,7 +89,11 @@ export function CaseIssues({
     testCase.executed_at ?? "unrun",
   ].join(":");
   const check = useUnverifiedCreation(user?.id, draftScope);
-  const [startup, setStartup] = useState<TaskFormValues>();
+  const [startup, setStartup] = useState<{
+    scope: string;
+    values: TaskFormValues;
+  }>();
+  const savedInput = startup?.scope === draftScope ? startup.values : undefined;
   const [createdTask, setCreatedTask] = useState<{
     id: number;
     task_code: string;
@@ -222,6 +229,7 @@ export function CaseIssues({
         {editable && (
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={searchButton}
               size="sm"
               variant="outline"
               disabled={!canLink || busy}
@@ -231,6 +239,7 @@ export function CaseIssues({
             </Button>
             {canCreate && (
               <Button
+                ref={createButton}
                 size="sm"
                 disabled={!canLink || busy}
                 onClick={() => setCreateOpen(true)}
@@ -316,7 +325,13 @@ export function CaseIssues({
           if (!busy) setSearchOpen(open);
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-xl">
+        <DialogContent
+          className="max-h-[85vh] overflow-auto wrap-anywhere sm:max-w-xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            searchButton.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>既存Issueを紐付け</DialogTitle>
             <DialogDescription>
@@ -366,14 +381,35 @@ export function CaseIssues({
         onOpenChange={(open) => {
           if (busy) return;
           setCreateOpen(open);
-          if (!open) setStartup(undefined);
+          if (!open && !check.title) setStartup(undefined);
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(96vw,1280px)] overflow-y-auto p-4 wrap-anywhere sm:max-w-none sm:p-6">
+        <DialogContent
+          className={cn(
+            "max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 wrap-anywhere sm:p-6",
+            check.title || createdTask
+              ? "sm:max-w-xl"
+              : "w-[min(96vw,1280px)] sm:max-w-none",
+          )}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            createButton.current?.focus();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>Issueを作成</DialogTitle>
+            <DialogTitle className="pr-6">
+              {createdTask
+                ? "作成済みIssueの紐付け"
+                : check.title
+                  ? "Issueの作成結果を確認"
+                  : "Issueを作成"}
+            </DialogTitle>
             <DialogDescription>
-              テスト内容と表示中の実行情報を初期入力しています。作成後にこのケースへ紐付けます。
+              {createdTask
+                ? "作成したタスクとこのケースの紐付け状況を確認します。"
+                : check.title
+                  ? "再度作成する前に、同名のタスクを確認してください。"
+                  : "テスト内容と表示中の実行情報を初期入力しています。作成後にこのケースへ紐付けます。"}
             </DialogDescription>
           </DialogHeader>
           {issueLoadError}
@@ -430,13 +466,23 @@ export function CaseIssues({
               intent="case-issue"
               storageError={check.storageError}
               onResume={() => {
-                if (!startup) {
-                  const draft = readStoredDraft<TaskFormDraft>(
-                    user?.id,
-                    draftScope,
-                  );
-                  if (draft)
-                    setStartup(mergeTaskFormDraft(draft.values, initialValues));
+                if (!savedInput) {
+                  try {
+                    const draft = readStoredDraft<TaskFormDraft>(
+                      user?.id,
+                      draftScope,
+                    );
+                    if (draft)
+                      setStartup({
+                        scope: draftScope,
+                        values: mergeTaskFormDraft(draft.values, initialValues),
+                      });
+                  } catch {
+                    toast.error(
+                      "下書きを読み込めません。端末の保存設定を確認してください。",
+                    );
+                    return;
+                  }
                 }
                 check.record(null);
               }}
@@ -445,7 +491,7 @@ export function CaseIssues({
             <TaskForm
               key={draftScope}
               draftScope={draftScope}
-              startupValues={startup}
+              startupValues={savedInput}
               mode="create"
               projectId={projectId}
               fullWidth
@@ -479,7 +525,7 @@ export function CaseIssues({
                 } catch (error) {
                   setBusy(false);
                   if (canLink && mutationFailure(error) === "unknown") {
-                    setStartup(values);
+                    setStartup({ scope: draftScope, values });
                     check.record(values.title);
                   } else
                     toast.error(
