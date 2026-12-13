@@ -296,6 +296,7 @@ export function RequirementDocumentOverview({
     <div className="@container/document-overview flex min-w-0 flex-col gap-4">
       {requirementsQuery.error && (
         <DataLoadError
+          error={requirementsQuery.error}
           resourceName="本文の関連要件"
           isRetrying={requirementsQuery.isFetching}
           onRetry={() => void requirementsQuery.refetch()}
@@ -324,6 +325,7 @@ export function RequirementDocumentOverview({
       )}
       {sectionsError ? (
         <DataLoadError
+          error={sectionsError}
           resourceName="章"
           onRetry={() => void refetchSections()}
         />

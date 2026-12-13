@@ -70,6 +70,8 @@ function SelectEntries({
   if (query.isError)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="選べる根拠"
         onRetry={() => void query.refetch()}
       />
@@ -246,6 +248,8 @@ export function VerdictComposer({
           <FieldGroup>
             {judges.isError ? (
               <DataLoadError
+                error={judges.error}
+                isRetrying={judges.isFetching}
                 resourceName="判定担当"
                 onRetry={() => void judges.refetch()}
               />
@@ -302,6 +306,8 @@ export function VerdictComposer({
             ) : null}
             {sets.isError ? (
               <DataLoadError
+                error={sets.error}
+                isRetrying={sets.isFetching}
                 resourceName="保全済み根拠"
                 onRetry={() => void sets.refetch()}
               />

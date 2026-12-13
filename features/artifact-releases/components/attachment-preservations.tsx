@@ -270,6 +270,8 @@ export function AttachmentPreservations({
           </FieldGroup>
           {docs.error ? (
             <DataLoadError
+              error={docs.error}
+              isRetrying={docs.isFetching}
               resourceName="資料"
               onRetry={() => void docs.refetch()}
             />
@@ -291,6 +293,8 @@ export function AttachmentPreservations({
               <Skeleton className="h-20" />
             ) : files.error ? (
               <DataLoadError
+                error={files.error}
+                isRetrying={files.isFetching}
                 resourceName="資料の添付"
                 onRetry={() => void files.refetch()}
               />
@@ -412,6 +416,8 @@ export function AttachmentPreservations({
             <Skeleton className="h-24" />
           ) : jobs.error ? (
             <DataLoadError
+              error={jobs.error}
+              isRetrying={jobs.isFetching}
               resourceName="添付の保全状況"
               onRetry={() => void jobs.refetch()}
             />

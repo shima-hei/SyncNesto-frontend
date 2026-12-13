@@ -1983,6 +1983,7 @@ export function ScreenListTable({
         )}
         {listing.isError ? (
           <DataLoadError
+            error={listing.error}
             resourceName="画面一覧"
             isRetrying={listing.isFetching}
             onRetry={() => void listing.refetch()}

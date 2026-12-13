@@ -45,6 +45,8 @@ function RelatedApiUses({
   if (query.isError || query.data.content.type !== "screen")
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="利用箇所"
         onRetry={() => void query.refetch()}
       />

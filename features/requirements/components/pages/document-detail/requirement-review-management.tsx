@@ -79,6 +79,7 @@ export function RequirementReviewManagement(
       >
         {query.isError ? (
           <DataLoadError
+            error={query.error}
             resourceName="レビューと正式承認の状況"
             onRetry={() => void query.refetch()}
             isRetrying={query.isFetching}

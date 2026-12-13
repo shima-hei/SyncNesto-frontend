@@ -164,6 +164,8 @@ export function VerificationEvidence({
           <p className="text-sm">候補を読込中…</p>
         ) : query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="実行候補"
             onRetry={() => void query.refetch()}
           />

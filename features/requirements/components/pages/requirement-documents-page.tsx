@@ -111,6 +111,7 @@ export function RequirementDocumentsPage({
       {smart && entry.kind !== "multiple" ? (
         entry.kind === "error" ? (
           <DataLoadError
+            error={entry.error}
             resourceName="要件定義書"
             isRetrying={entry.isFetching}
             onRetry={() => void entry.refetch()}

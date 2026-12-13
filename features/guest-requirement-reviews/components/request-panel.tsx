@@ -161,6 +161,8 @@ export function GuestRequirementReviewRequest({
           </div>
           {options.error ? (
             <DataLoadError
+              error={options.error}
+              isRetrying={options.isFetching}
               resourceName="レビュー担当候補"
               onRetry={() => void options.refetch()}
             />

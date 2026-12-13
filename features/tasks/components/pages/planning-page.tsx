@@ -650,6 +650,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         {activeView === "summary" && effortControls}
         {activeView !== "gantt" && projectGantt.error && (
           <DataLoadError
+            error={projectGantt.error}
             resourceName="工程・工数のタスク"
             isRetrying={projectGantt.isFetching}
             onRetry={() => void projectGantt.refetch()}

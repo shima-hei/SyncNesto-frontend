@@ -277,6 +277,8 @@ export function ReviewDiscussion({
 
       {threads.error ? (
         <DataLoadError
+          error={threads.error}
+          isRetrying={threads.isFetching}
           resourceName="指摘・コメント"
           onRetry={() => void threads.refetch()}
         />
@@ -429,6 +431,8 @@ export function ReviewDiscussion({
           <p className="text-xs text-muted-foreground">対象版 {fixedVersion}</p>
           {threads.error ? (
             <DataLoadError
+              error={threads.error}
+              isRetrying={threads.isFetching}
               resourceName="指摘・コメント"
               onRetry={() => void threads.refetch()}
             />
@@ -552,6 +556,8 @@ function ReviewThreadDetails({
     >
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="指摘の履歴"
           onRetry={() => void query.refetch()}
         />

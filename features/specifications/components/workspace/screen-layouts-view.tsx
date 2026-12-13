@@ -59,6 +59,8 @@ export function ScreenLayoutsView({
   if (layouts.isError)
     return (
       <DataLoadError
+        error={layouts.error}
+        isRetrying={layouts.isFetching}
         resourceName="共通レイアウト"
         onRetry={() => void layouts.refetch()}
       />

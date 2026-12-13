@@ -146,6 +146,7 @@ export function TestProgressSection({
       )}
       {progress.error && (
         <DataLoadError
+          error={progress.error}
           resourceName="集計・進捗"
           isRetrying={progress.isFetching}
           onRetry={() => void progress.refetch()}
@@ -153,6 +154,7 @@ export function TestProgressSection({
       )}
       {cases.error && (
         <DataLoadError
+          error={cases.error}
           resourceName="NGケース一覧"
           isRetrying={cases.isFetching}
           onRetry={() => void cases.refetch()}
@@ -160,6 +162,7 @@ export function TestProgressSection({
       )}
       {design.error && (
         <DataLoadError
+          error={design.error}
           resourceName="対象画面・機能"
           isRetrying={design.isFetching}
           onRetry={() => void design.refetch()}

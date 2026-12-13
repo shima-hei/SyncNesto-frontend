@@ -30,6 +30,7 @@ import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-pro
 import { reviewTargetTitle } from "@/features/requirements/lib/requirement-workflow-review";
 import type {
   RequirementWorkflowParticipantRead,
+  RequirementWorkflowRead,
   ArtifactNodeRead,
   RequirementFormalApprovalDecisionInput,
 } from "@/lib/api/generated/model";
@@ -46,11 +47,15 @@ import {
 
 export function RequirementFormalApprovalWorkspace({
   projectId,
-  requestId,
+  summary,
 }: {
   projectId: number;
-  requestId: string;
+  summary: Pick<
+    RequirementWorkflowRead,
+    "id" | "document_id" | "target_title" | "version_label"
+  >;
 }) {
+  const requestId = summary.id;
   const client = useQueryClient();
   const { user } = useAuth();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
@@ -100,12 +105,32 @@ export function RequirementFormalApprovalWorkspace({
         }),
       ]),
   });
+  const returnLink = (
+    <Link
+      href={`/projects/joined/${projectId}/requirements/${summary.document_id}?tab=approvals`}
+      className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <ArrowLeftIcon className="size-4" aria-hidden="true" />
+      レビュー・合意に戻る
+    </Link>
+  );
   if (query.error)
     return (
-      <DataLoadError
-        resourceName="正式承認"
-        onRetry={() => void query.refetch()}
-      />
+      <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-6">
+        {returnLink}
+        <header className="grid min-w-0 gap-1 wrap-anywhere">
+          <h1 className="text-xl font-semibold">要件定義書の正式承認</h1>
+          <p className="text-sm">
+            {summary.target_title} ・ 承認対象版 {summary.version_label}
+          </p>
+        </header>
+        <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
+          resourceName="正式承認の固定内容"
+          onRetry={() => void query.refetch()}
+        />
+      </div>
     );
   if (!query.data)
     return (
@@ -181,13 +206,7 @@ export function RequirementFormalApprovalWorkspace({
 
   return (
     <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-6">
-      <Link
-        href={`/projects/joined/${projectId}/requirements/${request.document_id}?tab=approvals`}
-        className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
-        レビュー・合意に戻る
-      </Link>
+      {returnLink}
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h1 className="text-xl font-semibold">要件定義書の正式承認</h1>
         <Badge variant="outline">{stateText}</Badge>
@@ -511,6 +530,8 @@ export function RequirementVersionComparison({
   if (comparison.error)
     return (
       <DataLoadError
+        error={comparison.error}
+        isRetrying={comparison.isFetching}
         resourceName="承認済み版との差分"
         onRetry={() => void comparison.refetch()}
       />

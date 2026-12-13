@@ -161,6 +161,7 @@ function FixedVersionComments({
   if (error) {
     return (
       <DataLoadError
+        error={error}
         resourceName="共有した固定版"
         onRetry={() => void refresh()}
       />

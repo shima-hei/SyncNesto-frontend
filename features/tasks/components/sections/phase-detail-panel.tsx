@@ -403,6 +403,7 @@ export function PhaseTaskRows({
       </GridSelectionToolbar>
       {list.isError ? (
         <DataLoadError
+          error={list.error}
           resourceName="所属タスク"
           isRetrying={list.isFetching}
           onRetry={() => void list.refetch()}
@@ -1138,6 +1139,7 @@ function PhaseArchiveDialog({
         </DialogHeader>
         {preview.isError && !checkedArchived && !unknown && (
           <DataLoadError
+            error={preview.error}
             resourceName="移動対象"
             isRetrying={preview.isFetching}
             onRetry={() => void preview.refetch()}

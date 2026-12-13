@@ -128,6 +128,7 @@ export function SharedRequirementReviewList({
         )}
         {error ? (
           <DataLoadError
+            error={error}
             resourceName={heading}
             onRetry={() => void refresh()}
           />

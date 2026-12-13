@@ -199,6 +199,7 @@ export function SpecificationPage({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
         resourceName="設計書"
         isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
@@ -213,6 +214,8 @@ export function SpecificationPage({
             <p role="status">機能グループを読み込み中…</p>
           ) : groups.isError ? (
             <DataLoadError
+              error={groups.error}
+              isRetrying={groups.isFetching}
               resourceName="機能グループ"
               onRetry={() => void groups.refetch()}
             />

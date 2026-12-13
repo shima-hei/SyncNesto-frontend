@@ -380,6 +380,7 @@ export function TaskListWorkbench({
         )}
         {error ? (
           <DataLoadError
+            error={error}
             resourceName="タスク"
             isRetrying={isFetching}
             onRetry={() => void refetch()}
@@ -391,7 +392,12 @@ export function TaskListWorkbench({
           </p>
         )}
         {!error && !busy && tree.parentErrors.length > 0 && (
-          <DataLoadError resourceName="親の文脈" onRetry={tree.retryParents} />
+          <DataLoadError
+            error={tree.parentErrors[0]?.error}
+            isRetrying={tree.parentErrors.some((parent) => parent.isFetching)}
+            resourceName="親の文脈"
+            onRetry={tree.retryParents}
+          />
         )}
         <TaskTreeTable
           projectId={projectId}

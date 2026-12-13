@@ -373,6 +373,7 @@ export function DesignReviewQueue({
       )}
       {queue.error && (
         <DataLoadError
+          error={queue.error}
           resourceName="設計のレビュー・承認依頼"
           isRetrying={queue.isFetching}
           onRetry={() => void queue.refetch()}

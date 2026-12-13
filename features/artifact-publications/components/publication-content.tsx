@@ -349,6 +349,8 @@ function PublicGraph({
   if (graph.error)
     return (
       <DataLoadError
+        error={graph.error}
+        isRetrying={graph.isFetching}
         resourceName="公開準備版のテスト設計"
         onRetry={() => void graph.refetch()}
       />
@@ -402,6 +404,8 @@ export function PublicationContent({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="公開準備版の本文全体"
         onRetry={() => void query.refetch()}
       />

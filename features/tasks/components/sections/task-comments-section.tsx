@@ -118,6 +118,8 @@ export function TaskCommentsSection({
       >
         {activity && history.error && (
           <DataLoadError
+            error={history.error}
+            isRetrying={history.isFetching}
             resourceName="変更履歴"
             onRetry={() => void history.refetch()}
           />

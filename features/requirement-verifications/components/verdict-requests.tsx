@@ -85,6 +85,8 @@ export function VerdictRequests({
           <Skeleton className="h-16" aria-label="判定依頼を読込中" />
         ) : query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="最終判断"
             onRetry={() => void query.refetch()}
           />

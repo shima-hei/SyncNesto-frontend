@@ -307,6 +307,7 @@ export function SpecificationReview({
       </Button>
       {query.error ? (
         <DataLoadError
+          error={query.error}
           resourceName="レビュー指摘"
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
@@ -322,6 +323,8 @@ export function SpecificationReview({
       ) : null}
       {showRevisions && revisions.error && (
         <DataLoadError
+          error={revisions.error}
+          isRetrying={revisions.isFetching}
           resourceName="版履歴"
           onRetry={() => void revisions.refetch()}
         />

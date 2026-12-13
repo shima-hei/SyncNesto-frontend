@@ -221,6 +221,8 @@ function CommentHistoryEntries({
   if (query.error) {
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="コメントの履歴"
         onRetry={() => void query.refetch()}
       />

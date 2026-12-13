@@ -191,6 +191,8 @@ export function RequirementProjectInbox({
       </SearchFilterBar>
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="レビュー・承認一覧"
           onRetry={() => void query.refetch()}
         />

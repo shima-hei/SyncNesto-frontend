@@ -181,6 +181,7 @@ export function SharedApprovalComparison({
           </p>
         ) : error ? (
           <DataLoadError
+            error={error}
             resourceName="前回承認済み版との差分"
             onRetry={onRecheck}
           />

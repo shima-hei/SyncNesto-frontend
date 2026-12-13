@@ -144,6 +144,8 @@ export function SnapshotContent({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="固定した本文"
         onRetry={() => void query.refetch()}
       />

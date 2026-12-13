@@ -156,6 +156,7 @@ export function RequirementOpenIssuesSection({
           <RequirementSectionSkeleton />
         ) : error ? (
           <DataLoadError
+            error={error}
             resourceName="未決事項"
             onRetry={() => void refetch()}
             isRetrying={isFetching}

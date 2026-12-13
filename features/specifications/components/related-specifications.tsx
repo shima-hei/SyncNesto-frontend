@@ -80,6 +80,7 @@ export function RelatedSpecifications({
         ) : null}
         {query.error ? (
           <DataLoadError
+            error={query.error}
             resourceName="関連設計書"
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
@@ -158,6 +159,7 @@ export function RelatedSpecifications({
         </p>
       ) : query.error ? (
         <DataLoadError
+          error={query.error}
           resourceName="関連設計書"
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}

@@ -153,6 +153,7 @@ export function RequirementDocumentFullPreview({
       ) : null}
       {failed ? (
         <DataLoadError
+          error={sectionsQuery.error ?? error}
           resourceName="全文プレビュー"
           isRetrying={isFetching}
           onRetry={() => {

@@ -63,7 +63,11 @@ export function GuestComments({
   return (
     <div ref={root} className="grid min-w-0 gap-3">
       {error ? (
-        <DataLoadError resourceName="コメント" onRetry={() => void refresh()} />
+        <DataLoadError
+          error={error}
+          resourceName="コメント"
+          onRetry={() => void refresh()}
+        />
       ) : !value ? (
         <Skeleton className="h-20" />
       ) : value.items.length ? (

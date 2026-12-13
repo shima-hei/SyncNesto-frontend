@@ -210,6 +210,7 @@ export function GuestProject({ participationId }: { participationId: string }) {
       <div ref={root} className="min-w-0">
         {error ? (
           <DataLoadError
+            error={error}
             resourceName="公開用概要"
             onRetry={() => void refresh()}
           />

@@ -22,6 +22,7 @@ export function useTargetComments(
   return {
     comments: commentsQuery.data ?? [],
     isLoading: commentsQuery.isLoading,
+    isFetching: commentsQuery.isFetching,
     error: commentsQuery.error,
     refetch: commentsQuery.refetch,
   };

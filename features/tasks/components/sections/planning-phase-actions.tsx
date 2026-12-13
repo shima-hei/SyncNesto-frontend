@@ -681,6 +681,7 @@ export function PlanningPhaseActions({
       />
       {phases.isError ? (
         <DataLoadError
+          error={phases.error}
           resourceName="工程"
           isRetrying={phases.isFetching}
           onRetry={() => void phases.refetch()}

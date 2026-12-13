@@ -163,6 +163,7 @@ export function SharedRequirementApprovalWorkspace({
           />
         ) : error ? (
           <DataLoadError
+            error={error}
             resourceName="正式承認の対象版"
             onRetry={() => {
               setView("summary");

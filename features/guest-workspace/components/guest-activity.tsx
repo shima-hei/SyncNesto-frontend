@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/generated/shared-activity/shared-activity";
 import type { GuestActivityRead } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { dataLoadFailure } from "@/lib/messages/api-error-message";
 import { guestActivityHref } from "../lib/guest-activity-href";
 
 export const GUEST_ACTIVITY_CHANGED = "syncnesto:guest-activity-changed";
@@ -53,7 +54,7 @@ export function GuestActivity({
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [openError, setOpenError] = useState<Error | null>(null);
   const root = useRef<HTMLElement>(null);
   const pageSize = unreadComments ? 4 : 15;
   const sectionTitle = unreadComments
@@ -99,14 +100,15 @@ export function GuestActivity({
   async function open(item: GuestActivityRead) {
     if (busy || !operationSignal || operationSignal.aborted) return;
     setBusy(true);
-    setError(false);
+    setOpenError(null);
     try {
       const current = await markRead(item.id, { signal: operationSignal });
       if (operationSignal.aborted) return;
       window.dispatchEvent(new Event(GUEST_ACTIVITY_CHANGED));
       return guestActivityHref(current);
-    } catch {
-      if (!operationSignal.aborted) setError(true);
+    } catch (error) {
+      if (!operationSignal.aborted)
+        setOpenError(error instanceof Error ? error : new Error());
     } finally {
       setBusy(false);
     }
@@ -148,14 +150,33 @@ export function GuestActivity({
         )}
       </div>
       <div className="grid min-w-0 gap-3">
-        {error || queryError ? (
+        {queryError ? (
           <DataLoadError
+            error={queryError}
             resourceName={sectionTitle}
             onRetry={() => {
-              setError(false);
+              setOpenError(null);
               void refresh();
             }}
           />
+        ) : openError ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 text-sm"
+          >
+            <p>{dataLoadFailure("通知の移動先", openError).message}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => {
+                setOpenError(null);
+                void refresh();
+              }}
+            >
+              通知一覧を再取得
+            </Button>
+          </div>
         ) : !value ? (
           <Skeleton className="h-16" />
         ) : !value.items.length ? (

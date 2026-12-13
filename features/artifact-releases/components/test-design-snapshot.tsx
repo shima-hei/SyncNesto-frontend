@@ -55,6 +55,8 @@ export function TestDesignSnapshot({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="固定したテスト設計の構成"
         onRetry={() => void query.refetch()}
       />

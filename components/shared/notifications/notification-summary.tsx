@@ -38,6 +38,7 @@ export function NotificationSummary({ projectId }: { projectId?: number }) {
         <Skeleton className="h-28 w-full" />
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
           resourceName="通知"
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}

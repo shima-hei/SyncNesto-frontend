@@ -38,6 +38,8 @@ export function RequirementReviewRequests({
       <h2 className="text-base font-semibold">レビュー・正式承認の依頼</h2>
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="レビュー・正式承認の依頼"
           onRetry={() => void query.refetch()}
         />

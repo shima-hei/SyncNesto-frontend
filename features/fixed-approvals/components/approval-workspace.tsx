@@ -263,6 +263,8 @@ export function ApprovalWorkspace({
           </GridToolbar>
           {history.error ? (
             <DataLoadError
+              error={history.error}
+              isRetrying={history.isFetching}
               resourceName="承認依頼"
               onRetry={() => void history.refetch()}
             />

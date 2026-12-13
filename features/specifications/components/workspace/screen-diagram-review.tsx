@@ -112,6 +112,8 @@ export function ScreenDiagramReview({
   if (comments.isError)
     return (
       <DataLoadError
+        error={comments.error}
+        isRetrying={comments.isFetching}
         resourceName="図への指摘"
         onRetry={() => void comments.refetch()}
       />

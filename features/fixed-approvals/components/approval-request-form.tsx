@@ -236,6 +236,20 @@ export function ApprovalRequestForm({
   )
     return (
       <DataLoadError
+        error={
+          metadata.error ??
+          nodes.error ??
+          attachments.error ??
+          legacySource.error ??
+          archivedOrigin.error
+        }
+        isRetrying={
+          metadata.isFetching ||
+          nodes.isFetching ||
+          attachments.isFetching ||
+          legacySource.isFetching ||
+          archivedOrigin.isFetching
+        }
         resourceName="固定内容と添付"
         onRetry={() => {
           void metadata.refetch();
@@ -423,6 +437,8 @@ export function ApprovalRequestForm({
             ) : null}
             {candidates.error ? (
               <DataLoadError
+                error={candidates.error}
+                isRetrying={candidates.isFetching}
                 resourceName="指定可能な本人"
                 onRetry={() => void candidates.refetch()}
               />
@@ -437,6 +453,8 @@ export function ApprovalRequestForm({
             ) : null}
             {basis.error ? (
               <DataLoadError
+                error={basis.error}
+                isRetrying={basis.isFetching}
                 resourceName="要件ごとの合意根拠"
                 onRetry={() => void basis.refetch()}
               />

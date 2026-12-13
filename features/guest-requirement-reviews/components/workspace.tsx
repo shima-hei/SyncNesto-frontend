@@ -211,6 +211,7 @@ export function SharedRequirementReviewWorkspace({
           <ApprovalMfa returnTo={route} />
         ) : data.error ? (
           <DataLoadError
+            error={data.error}
             resourceName="レビュー依頼"
             onRetry={() => void refresh()}
           />

@@ -139,6 +139,7 @@ export function ArtifactReleasesPage({
         <Skeleton className="h-24" />
       ) : role.error ? (
         <DataLoadError
+          error={role.error}
           resourceName="権限"
           onRetry={() => window.location.reload()}
         />
@@ -275,6 +276,8 @@ function ReleaseWorkspace({
               <Skeleton className="h-10" />
             ) : sourceQuery.error ? (
               <DataLoadError
+                error={sourceQuery.error}
+                isRetrying={sourceQuery.isFetching}
                 resourceName="元の内容"
                 onRetry={() => void sourceQuery.refetch()}
               />
@@ -369,6 +372,8 @@ function ReleaseWorkspace({
             <Skeleton className="h-24" />
           ) : releases.error ? (
             <DataLoadError
+              error={releases.error}
+              isRetrying={releases.isFetching}
               resourceName="固定版"
               onRetry={() => void releases.refetch()}
             />

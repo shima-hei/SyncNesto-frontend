@@ -56,6 +56,8 @@ export function ApprovalNextActions({
   if (query.isError)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="次の操作"
         onRetry={() => void query.refetch()}
       />

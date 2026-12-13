@@ -293,21 +293,23 @@ export function RequirementReviewWorkspace({
   if (request.error)
     return (
       <DataLoadError
-        resourceName="レビュー依頼"
+        error={request.error}
+        isRetrying={request.isFetching}
+        resourceName="レビュー・承認依頼"
         onRetry={() => void request.refetch()}
       />
     );
   if (!workflow)
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        レビュー依頼を読み込んでいます…
+        レビュー・承認依頼を読み込んでいます…
       </p>
     );
   if (workflow.kind === "formal_approval")
     return (
       <RequirementFormalApprovalWorkspace
         projectId={projectId}
-        requestId={requestId}
+        summary={workflow}
       />
     );
 
@@ -437,6 +439,8 @@ export function RequirementReviewWorkspace({
 
       {progress.error ? (
         <DataLoadError
+          error={progress.error}
+          isRetrying={progress.isFetching}
           resourceName="確認状況"
           onRetry={() => void progress.refetch()}
         />
@@ -485,6 +489,8 @@ export function RequirementReviewWorkspace({
       </div>
       {content.isError && !content.isFetchNextPageError ? (
         <DataLoadError
+          error={content.error}
+          isRetrying={content.isFetching}
           resourceName="レビュー対象の本文"
           onRetry={() => void content.refetch()}
         />
@@ -662,6 +668,8 @@ export function RequirementReviewWorkspace({
             ) : null}
             {content.isFetchNextPageError ? (
               <DataLoadError
+                error={content.error}
+                isRetrying={content.isFetching}
                 resourceName="対象の続き"
                 onRetry={() => void content.fetchNextPage()}
               />

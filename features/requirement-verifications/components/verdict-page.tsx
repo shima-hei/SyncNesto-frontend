@@ -104,6 +104,8 @@ function FullEvidence({
       {open ? (
         query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="元の保全記録"
             onRetry={() => void query.refetch()}
           />
@@ -137,6 +139,8 @@ function VerdictHistory({
   if (query.isError)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="判断履歴"
         onRetry={() => void query.refetch()}
       />
@@ -997,6 +1001,8 @@ export function VerdictPage({
   )
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="判断依頼（権限・利用状態も確認してください）"
         onRetry={() => void query.refetch()}
       />

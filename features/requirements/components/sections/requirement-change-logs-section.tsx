@@ -88,7 +88,11 @@ export function RequirementChangeLogsSection({
     return (
       <section aria-label={title} className="grid min-w-0 gap-3">
         {error ? (
-          <DataLoadError resourceName={title} onRetry={() => void refetch()} />
+          <DataLoadError
+            error={error}
+            resourceName={title}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
           <RequirementSectionSkeleton />
         ) : visibleChangeLogs.length ? (

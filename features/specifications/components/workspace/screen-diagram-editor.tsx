@@ -1698,7 +1698,11 @@ export function ScreenDiagramEditor({
               </DesignDiagramToolbar>
             </header>
             {graphError ? (
-              <DataLoadError resourceName="画面遷移図" onRetry={onRetry} />
+              <DataLoadError
+                error={graphError}
+                resourceName="画面遷移図"
+                onRetry={onRetry}
+              />
             ) : groupStatus && collapsed ? (
               groupStatus
             ) : loading ? (
@@ -1779,6 +1783,8 @@ export function ScreenDiagramEditor({
                   <div className="border-t p-3 text-sm" role="status">
                     {all.isError ? (
                       <DataLoadError
+                        error={all.error}
+                        isRetrying={all.isFetching}
                         resourceName="プロジェクトの遷移"
                         onRetry={() => void all.refetch()}
                       />
@@ -1908,6 +1914,8 @@ export function ScreenDiagramEditor({
               <div className="max-h-64 space-y-1 overflow-auto">
                 {availableSources.isError && (
                   <DataLoadError
+                    error={availableSources.error}
+                    isRetrying={availableSources.isFetching}
                     resourceName="遷移元候補"
                     onRetry={() => void availableSources.refetch()}
                   />
@@ -2313,6 +2321,8 @@ function EdgeDetails({
           </dl>
           {source.error && (
             <DataLoadError
+              error={source.error}
+              isRetrying={source.isFetching}
               resourceName="遷移仕様"
               onRetry={() => void source.refetch()}
             />
@@ -2376,6 +2386,8 @@ function TargetReview({
   if (row.isError)
     return (
       <DataLoadError
+        error={row.error}
+        isRetrying={row.isFetching}
         resourceName="指摘対象"
         onRetry={() => void row.refetch()}
       />
@@ -2442,6 +2454,8 @@ function TargetReview({
             </DialogHeader>
             {historical.isError ? (
               <DataLoadError
+                error={historical.error}
+                isRetrying={historical.isFetching}
                 resourceName="指摘時の版"
                 onRetry={() => void historical.refetch()}
               />

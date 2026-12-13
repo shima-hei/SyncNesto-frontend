@@ -638,6 +638,8 @@ export function TasksBoardSection({
                           )}
                           {page?.error && (
                             <DataLoadError
+                              error={page.error}
+                              isRetrying={page.pending}
                               resourceName={`${status.label}のカード`}
                               onRetry={page.retry}
                             />

@@ -456,6 +456,8 @@ export function RequirementFormalApprovalDialog({
                     <div className="grid gap-3 pt-3">
                       {owners.error && exceptionPanel ? (
                         <DataLoadError
+                          error={owners.error}
+                          isRetrying={owners.isFetching}
                           resourceName="例外の担当者候補"
                           onRetry={() => void owners.refetch()}
                         />
@@ -536,6 +538,8 @@ export function RequirementFormalApprovalDialog({
               <>
                 {people.error ? (
                   <DataLoadError
+                    error={people.error}
+                    isRetrying={people.isFetching}
                     resourceName="正式承認者"
                     onRetry={() => void people.refetch()}
                   />
@@ -584,6 +588,8 @@ export function RequirementFormalApprovalDialog({
                     <legend className="pb-2 font-semibold">外部の承認者</legend>
                     {guests.error ? (
                       <DataLoadError
+                        error={guests.error}
+                        isRetrying={guests.isFetching}
                         resourceName="現在の共有先"
                         onRetry={() => void guests.refetch()}
                       />

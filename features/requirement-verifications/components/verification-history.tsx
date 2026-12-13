@@ -54,6 +54,8 @@ export function VerificationHistory({
       <CardContent className="flex flex-col gap-3">
         {query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="確認表の保存履歴"
             onRetry={() => void query.refetch()}
           />

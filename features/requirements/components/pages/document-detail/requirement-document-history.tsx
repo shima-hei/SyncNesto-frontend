@@ -157,6 +157,8 @@ function RequirementVersions({
           </h3>
           {baseline.error ? (
             <DataLoadError
+              error={baseline.error}
+              isRetrying={baseline.isFetching}
               resourceName="開発基準"
               onRetry={() => void baseline.refetch()}
             />
@@ -252,6 +254,8 @@ function RequirementVersions({
         ) : null}
         {query.error ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="版の履歴"
             onRetry={() => void query.refetch()}
           />

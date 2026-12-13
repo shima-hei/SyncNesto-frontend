@@ -175,18 +175,24 @@ export function RequirementActivity({
     <div className="grid min-w-0 gap-3">
       {comments.error && !historyOnly ? (
         <DataLoadError
+          error={comments.error}
+          isRetrying={comments.isFetching}
           resourceName="コメント"
           onRetry={() => void comments.refetch()}
         />
       ) : null}
       {changes.error ? (
         <DataLoadError
+          error={changes.error}
+          isRetrying={changes.isFetching}
           resourceName="変更履歴"
           onRetry={() => void changes.refetch()}
         />
       ) : null}
       {reviews.error && canReadReviews ? (
         <DataLoadError
+          error={reviews.error}
+          isRetrying={reviews.isFetching}
           resourceName="レビュー依頼"
           onRetry={() => void reviews.refetch()}
         />

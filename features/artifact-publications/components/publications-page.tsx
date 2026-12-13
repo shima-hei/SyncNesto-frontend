@@ -217,6 +217,7 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
         <Skeleton className="h-24" />
       ) : role.error ? (
         <DataLoadError
+          error={role.error}
           resourceName="権限"
           onRetry={() => window.location.reload()}
         />
@@ -382,6 +383,8 @@ function Workspace({ projectId }: { projectId: number }) {
                 <Skeleton className="h-9" />
               ) : sources.error ? (
                 <DataLoadError
+                  error={sources.error}
+                  isRetrying={sources.isFetching}
                   resourceName="固定版"
                   onRetry={() => void sources.refetch()}
                 />
@@ -464,6 +467,8 @@ function Workspace({ projectId }: { projectId: number }) {
                 </Select>
                 {preserved.error ? (
                   <DataLoadError
+                    error={preserved.error}
+                    isRetrying={preserved.isFetching}
                     resourceName="保全した添付構成"
                     onRetry={() => void preserved.refetch()}
                   />
@@ -486,6 +491,8 @@ function Workspace({ projectId }: { projectId: number }) {
           </FieldGroup>
           {selectedSource.error ? (
             <DataLoadError
+              error={selectedSource.error}
+              isRetrying={selectedSource.isFetching}
               resourceName="選択した固定版"
               onRetry={() => void selectedSource.refetch()}
             />
@@ -553,6 +560,8 @@ function Workspace({ projectId }: { projectId: number }) {
           <Skeleton className="h-24" />
         ) : listing.error ? (
           <DataLoadError
+            error={listing.error}
+            isRetrying={listing.isFetching}
             resourceName="公開準備版"
             onRetry={() => void listing.refetch()}
           />
@@ -650,6 +659,8 @@ function Detail({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="公開準備版"
         onRetry={() => void query.refetch()}
       />

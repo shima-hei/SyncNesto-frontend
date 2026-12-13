@@ -63,6 +63,7 @@ export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
         <Skeleton className="h-64 w-full" />
       ) : query.error || !query.data ? (
         <DataLoadError
+          error={query.error}
           resourceName="最近の動き"
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}

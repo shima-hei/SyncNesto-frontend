@@ -61,6 +61,7 @@ export function DatabaseInspectorReview({
   if (detail.isError) {
     return (
       <DataLoadError
+        error={detail.error}
         resourceName="テーブルの指摘対象"
         isRetrying={detail.isFetching}
         onRetry={() => void detail.refetch()}

@@ -94,6 +94,40 @@ export const getApiErrorMessage = (
   return fallbackMessage;
 };
 
+export function dataLoadFailure(resource: string, error: unknown) {
+  if (error instanceof ApiError) {
+    if (
+      error.status === 401 ||
+      (error.status === 403 &&
+        [
+          "MFA_REQUIRED",
+          "PASSWORD_CHANGE_REQUIRED",
+          "INITIAL_PASSWORD_EXPIRED",
+          "CSRF_TOKEN_INVALID",
+          "INVALID_CSRF_TOKEN",
+        ].includes(error.code ?? ""))
+    ) {
+      return { message: getApiErrorMessage(error), canRetry: false };
+    }
+    if (error.status === 403) {
+      return {
+        message: `${resource}を閲覧する権限がありません。`,
+        canRetry: false,
+      };
+    }
+    if (error.status === 404) {
+      return {
+        message: `${resource}が見つからないか、閲覧できません。`,
+        canRetry: false,
+      };
+    }
+  }
+  return {
+    message: `${resource}を取得できませんでした。通信状態を確認してください。`,
+    canRetry: true,
+  };
+}
+
 export const getLoginApiErrorMessage = (error: unknown) => {
   if (error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {
     return API_ERROR_FALLBACK_MESSAGES.invalidCredentials;

@@ -105,6 +105,8 @@ export function RequirementItemReviewPanel({
       </div>
       {workflow.error ? (
         <DataLoadError
+          error={workflow.error}
+          isRetrying={workflow.isFetching}
           resourceName="確認状況"
           onRetry={() => void workflow.refetch()}
         />
@@ -115,6 +117,8 @@ export function RequirementItemReviewPanel({
       ) : requestId ? (
         request.error ? (
           <DataLoadError
+            error={request.error}
+            isRetrying={request.isFetching}
             resourceName="レビュー依頼"
             onRetry={() => void request.refetch()}
           />
@@ -191,12 +195,16 @@ export function RequirementItemReviewPanel({
         <h3 className="text-sm font-semibold">修正依頼・未決事項</h3>
         {threads.error ? (
           <DataLoadError
+            error={threads.error}
+            isRetrying={threads.isFetching}
             resourceName="修正依頼"
             onRetry={() => void threads.refetch()}
           />
         ) : null}
         {issues.error ? (
           <DataLoadError
+            error={issues.error}
+            isRetrying={issues.isFetching}
             resourceName="未決事項"
             onRetry={() => void issues.refetch()}
           />

@@ -454,6 +454,7 @@ export function TaskEstimateWorkbench({
       )}
       {standard.isError && (
         <DataLoadError
+          error={standard.error}
           resourceName="案件の標準見積方式"
           isRetrying={standard.isFetching}
           onRetry={() => void standard.refetch()}
@@ -528,6 +529,7 @@ export function TaskEstimateWorkbench({
       <EstimateTotals tasks={tasks} />
       {worksheet.isError && (
         <DataLoadError
+          error={worksheet.error}
           resourceName="見積の入力値"
           isRetrying={worksheet.isFetching}
           onRetry={() => void worksheet.refetch()}

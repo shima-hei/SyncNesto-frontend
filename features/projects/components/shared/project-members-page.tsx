@@ -145,6 +145,8 @@ export function ProjectMembersPage({
       <h2 className="text-base font-semibold">参加メンバー</h2>
       {useTenantDirectory && tenantMembers.isError && (
         <DataLoadError
+          error={tenantMembers.error}
+          isRetrying={tenantMembers.isFetching}
           resourceName="組織のメンバー情報"
           onRetry={() => void tenantMembers.refetch()}
         />

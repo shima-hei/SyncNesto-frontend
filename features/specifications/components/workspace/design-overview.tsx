@@ -41,6 +41,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
   if (overview.error)
     return (
       <DataLoadError
+        error={overview.error}
         resourceName="設計概要"
         isRetrying={overview.isFetching}
         onRetry={() => void overview.refetch()}

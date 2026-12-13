@@ -254,6 +254,8 @@ export function VerificationRowEditor({
               </Field>
               {query.isError ? (
                 <DataLoadError
+                  error={query.error}
+                  isRetrying={query.isFetching}
                   resourceName="関連テスト項目"
                   onRetry={() => void query.refetch()}
                 />

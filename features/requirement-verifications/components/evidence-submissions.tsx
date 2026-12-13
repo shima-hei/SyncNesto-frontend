@@ -96,6 +96,8 @@ export function EvidenceSubmissions({
       <CardContent className="flex min-w-0 flex-col gap-4">
         {query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="証拠の提出・保全"
             onRetry={() => void query.refetch()}
           />

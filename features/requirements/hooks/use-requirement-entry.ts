@@ -25,5 +25,10 @@ export function useRequirementEntry(projectId: number, enabled: boolean) {
     placeholder: query.isPlaceholderData,
     error: query.error,
   });
-  return { ...state, refetch: query.refetch, isFetching: query.isFetching };
+  return {
+    ...state,
+    error: query.error,
+    refetch: query.refetch,
+    isFetching: query.isFetching,
+  };
 }

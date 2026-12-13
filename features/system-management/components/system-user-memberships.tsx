@@ -99,6 +99,8 @@ export function SystemUserMemberships({ userId }: { userId: number }) {
         <Skeleton className="h-24" />
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="所属組織"
           onRetry={() => void query.refetch()}
         />

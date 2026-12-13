@@ -101,6 +101,7 @@ export function NotificationCenter() {
           ) : query.isError ? (
             <div className="px-3">
               <DataLoadError
+                error={query.error}
                 resourceName="通知"
                 onRetry={() => void query.refetch()}
                 isRetrying={query.isFetching}

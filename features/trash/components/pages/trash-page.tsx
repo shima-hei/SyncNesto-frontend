@@ -201,6 +201,8 @@ export function TrashPage({ projectId }: { projectId: number }) {
       </SearchFilterBar>
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="ごみ箱"
           onRetry={() => void query.refetch()}
         />

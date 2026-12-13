@@ -92,6 +92,7 @@ export function RequirementBaselineComparison({
       </h3>
       {query.isError ? (
         <DataLoadError
+          error={query.error}
           resourceName="承認済み版との差分"
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}
