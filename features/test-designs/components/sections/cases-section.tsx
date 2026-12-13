@@ -3,7 +3,6 @@
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import {
   useEffect,
-  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
@@ -682,23 +681,24 @@ export function CasesSection({
     !!query.data &&
     (!targetItem || !currentDesign.isPending) &&
     (!(issueTaskId || unlinkedNg) || !issueLinks.isPending);
-  const followLocation = useEffectEvent(() => {
-    if (pending || requestedId === (selected?.id ?? null)) return;
-    if (!requestedId) {
-      setSelected(null);
+  const [appliedId, setAppliedId] = useState<string | null>(null);
+  if (ready && !pending && requestedId !== appliedId) {
+    setAppliedId(requestedId);
+    if (requestedId !== (selected?.id ?? null)) {
+      const row = requestedId
+        ? cases.find((candidate) => candidate.id === requestedId)
+        : undefined;
+      setSelected(row ?? null);
+      setRunIds(row ? runCaseIds(filtered, row.id) : []);
       setSaveFailed(false);
-      focusPrevious();
-      return;
     }
-    const row = cases.find((candidate) => candidate.id === requestedId);
-    if (!row) return;
-    setRunIds(runCaseIds(filtered, row.id));
-    setSelected(row);
-    setSaveFailed(false);
-  });
+  }
+
+  const wasInWorkspace = useRef(false);
   useEffect(() => {
-    if (ready) followLocation();
-  }, [ready, requestedId]);
+    if (wasInWorkspace.current && !workspaceActive) focusPrevious();
+    wasInWorkspace.current = workspaceActive;
+  }, [workspaceActive]);
 
   function openWorkspace(row: TestCaseRead) {
     if (busy || running.current) return;
@@ -730,8 +730,7 @@ export function CasesSection({
         setSelected(null);
         if (!action && history.state?.testCaseList === listHref) history.back();
         else history.replaceState(null, "", listHref);
-        if (action) action();
-        else focusPrevious();
+        action?.();
       }
     };
     if (caseDirty)
@@ -1184,6 +1183,13 @@ export function CasesSection({
               setPage(0);
             }}
           />
+          {ready &&
+            requestedId &&
+            !cases.some((row) => row.id === requestedId) && (
+              <p role="status" className="text-sm">
+                指定したケースはこの設計書で確認できません。ケース一覧から選び直してください。
+              </p>
+            )}
           {query.isPending && <p>テストケースを読み込み中…</p>}
           {query.error && (
             <DataLoadError

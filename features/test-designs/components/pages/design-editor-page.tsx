@@ -110,6 +110,7 @@ function Editor({ initial }: { initial: Design }) {
   const [sheet, setSheet] = useUrlTabState({
     values: sheets,
     defaultValue: "items",
+    clearOnTabChange: ["case", "execution"],
   });
   const grid = useMemo(() => gridData(design, "items"), [design]);
   const readOnly =

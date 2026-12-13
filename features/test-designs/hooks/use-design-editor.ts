@@ -137,6 +137,15 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         return;
       const destination = new URL(link.href);
       if (destination.href === window.location.href) return;
+      // The generated case opens in the same mounted editor, retaining its draft.
+      if (
+        link.hasAttribute("data-case-detail") &&
+        destination.origin === window.location.origin &&
+        destination.pathname === window.location.pathname &&
+        destination.searchParams.get("tab") === "cases" &&
+        destination.searchParams.has("case")
+      )
+        return;
       e.preventDefault();
       e.stopPropagation();
       confirm({
