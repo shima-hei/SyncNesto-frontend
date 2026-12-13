@@ -81,12 +81,13 @@ export function DocumentForm({
   >({});
   const [conflict, setConflict] = useState<DocumentRead | null>(null);
   const [saved, setSaved] = useState(false);
+  const [discarded, setDiscarded] = useState(false);
   const draftValues = useMemo(
     () => ({ ...values, sourceVersion: draftSource }),
     [values, draftSource],
   );
   const draft = useFormDraft<DocumentDraft>({
-    userId: saved ? null : user?.id,
+    userId: saved || discarded ? null : user?.id,
     scope: createDraftScope(
       "documents",
       "documents",
@@ -135,7 +136,7 @@ export function DocumentForm({
   });
   const dirty = values.title !== initial.title || values.body !== initial.body;
   const guard = useDraftLeaveGuard(
-    !saved && dirty,
+    !saved && !discarded && dirty,
     "資料の入力をまだ保存していません。破棄すると、この端末の下書きも消えます。",
     save.isPending,
   );
@@ -145,7 +146,14 @@ export function DocumentForm({
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
-    if (submitting.current || saved || unknown || save.isPending || conflict)
+    if (
+      submitting.current ||
+      saved ||
+      discarded ||
+      unknown ||
+      save.isPending ||
+      conflict
+    )
       return;
     const result = schema.safeParse(values);
     if (!result.success) {
@@ -164,6 +172,12 @@ export function DocumentForm({
   const current = conflict
     ? { title: conflict.title, body: conflict.body }
     : null;
+  const preserved =
+    current && !restoredOlder
+      ? (["title", "body"] as const).filter(
+          (k) => initial[k] !== current[k] && values[k] === initial[k],
+        )
+      : [];
   return (
     <>
       <form onSubmit={handleSubmit} className="min-w-0 max-w-4xl">
@@ -175,7 +189,7 @@ export function DocumentForm({
               value={values.title}
               maxLength={200}
               required
-              disabled={save.isPending || saved || unknown}
+              disabled={save.isPending || saved || discarded || unknown}
               aria-invalid={Boolean(errors.title)}
               onChange={(event) =>
                 setValues((previous) => ({
@@ -191,7 +205,7 @@ export function DocumentForm({
             <MarkdownTextarea
               images={{ projectId, kind: "document" }}
               id={bodyId}
-              disabled={save.isPending || saved || unknown}
+              disabled={save.isPending || saved || discarded || unknown}
               value={values.body}
               placeholder="手順、決定事項、参考情報などを記載"
               onChange={(body) =>
@@ -219,9 +233,11 @@ export function DocumentForm({
               <SaveStatus
                 saving={save.isPending}
                 conflict={
-                  !!conflict ||
-                  restoredOlder ||
-                  (!saved && document?.version !== versionAtOpen && !unknown)
+                  !saved &&
+                  !unknown &&
+                  (!!conflict ||
+                    restoredOlder ||
+                    document?.version !== versionAtOpen)
                 }
                 unknown={unknown}
                 dirty={dirty && !saved}
@@ -229,7 +245,10 @@ export function DocumentForm({
                 version={saved ? save.data?.version : versionAtOpen}
               />
             ) : null}
-            <Button type="submit" disabled={save.isPending || saved || unknown}>
+            <Button
+              type="submit"
+              disabled={save.isPending || saved || discarded || unknown}
+            >
               {save.isPending ? "保存中…" : "保存"}
             </Button>
             <Button asChild variant="outline">
@@ -245,7 +264,7 @@ export function DocumentForm({
         onConfirm={() => {
           if (save.isPending) return;
           draft.clearDraft();
-          setSaved(true);
+          setDiscarded(true);
           guard.dialogProps.onConfirm();
         }}
       />
@@ -267,6 +286,38 @@ export function DocumentForm({
                 "、最新は版 " +
                 conflict.version +
                 "です。内容を確認してから再更新してください。"
+          }
+          comparison={
+            preserved.length ? (
+              <section className="space-y-2 rounded-lg border p-3 text-sm">
+                <h3 className="font-medium">
+                  未編集の項目は最新の内容を保持します
+                </h3>
+                {preserved.map((k) => (
+                  <div key={k} className="space-y-1">
+                    <p>{k === "title" ? "タイトル" : "本文"}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          編集開始時と手元の入力
+                        </p>
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {initial[k] || "（空欄）"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          サーバー最新値
+                        </p>
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {current[k] || "（空欄）"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            ) : null
           }
           fields={
             restoredOlder

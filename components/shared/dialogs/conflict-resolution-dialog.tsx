@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ type ConflictChoice = "local" | "current";
 type ConflictResolutionDialogProps<TValues extends Record<string, unknown>> = {
   open: boolean;
   fields: ConflictField[];
+  comparison?: ReactNode;
   localValues: TValues;
   currentValues: TValues;
   fieldLabels: Partial<Record<keyof TValues & string, string>>;
@@ -38,6 +39,7 @@ export function ConflictResolutionDialog<
 >({
   open,
   fields,
+  comparison,
   localValues,
   currentValues,
   fieldLabels,
@@ -81,6 +83,7 @@ export function ConflictResolutionDialog<
         </DialogHeader>
 
         <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
+          {comparison}
           {fields.length ? (
             fields.map((field) => {
               const choice = choices[field.key] ?? "local";
@@ -134,7 +137,7 @@ export function ConflictResolutionDialog<
                 </div>
               );
             })
-          ) : (
+          ) : comparison ? null : (
             <div className="rounded-lg border p-3 text-sm text-muted-foreground">
               競合した項目はありません。自分の入力内容を最新versionで再送信できます。
             </div>

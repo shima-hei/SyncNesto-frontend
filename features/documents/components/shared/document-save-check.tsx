@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -29,11 +30,19 @@ export function DocumentSaveCheck({
   onResume: () => void;
 }) {
   const { detailHref, returnTo } = useDocumentNavigation(projectId);
+  const panel = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const el = panel.current;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
+  }, []);
   // An exact title match is not proof that this request created a document.
   const check = useQuery({
     queryKey: [
       ...documentKeys.all(projectId),
       "save-check",
+      id,
       documentId,
       version,
     ],
@@ -62,9 +71,14 @@ export function DocumentSaveCheck({
   });
   const data = check.data;
   return (
-    <Alert>
-      <AlertTitle>保存結果を確認してください</AlertTitle>
-      <AlertDescription className="min-w-0 gap-2">
+    <Alert
+      ref={panel}
+      tabIndex={-1}
+      aria-labelledby={id}
+      className="scroll-mb-24 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <AlertTitle id={id}>保存結果を確認してください</AlertTitle>
+      <AlertDescription className="flex min-w-0 flex-col gap-2 [&_p:not(:last-child)]:mb-0">
         <p>
           保存の応答を確認できませんでした。自動で再送せず、入力を保持しています。
         </p>
