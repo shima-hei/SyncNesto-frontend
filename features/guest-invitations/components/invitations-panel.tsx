@@ -1,5 +1,7 @@
 "use client";
 
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
+
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   useMutation,
@@ -251,6 +253,8 @@ export function GuestInvitationsPanel({
       ) : query.error ? (
         <DataLoadError
           resourceName="招待"
+          error={query.error}
+          isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
       ) : (
@@ -463,19 +467,28 @@ function InvitationHistory({
       ) : query.error ? (
         <DataLoadError
           resourceName="招待履歴"
+          error={query.error}
+          isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
       ) : (
         <>
-          <ol className="flex flex-col gap-2">
+          <ol aria-label="招待履歴" className="min-w-0 ps-1">
             {query.data.items.map((event) => (
-              <li key={event.id}>
-                {eventLabel(event.kind)} · {invitationActorLabel(event)} ·{" "}
-                {invitationDate(event.occurred_at)}
-                {event.reason ? (
-                  <p className="text-muted-foreground">{event.reason}</p>
-                ) : null}
-              </li>
+              <ActivityTimelineItem
+                key={event.id}
+                actorLabel={invitationActorLabel(event)}
+                occurredAt={event.occurred_at}
+                timeLabel={invitationDate(event.occurred_at)}
+                actionLabel={eventLabel(event.kind)}
+                description={
+                  event.reason ? (
+                    <span className="basis-full whitespace-pre-wrap text-muted-foreground">
+                      {event.reason}
+                    </span>
+                  ) : undefined
+                }
+              />
             ))}
           </ol>
           <DataPagination

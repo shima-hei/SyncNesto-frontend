@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
+
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -159,6 +161,7 @@ function AuditLogsContent() {
       auditParams(EMPTY_FILTERS),
     );
   const [error, setError] = useState("");
+  const dialogFocus = useDialogReturnFocus();
   const [selected, setSelected] = useState<AuditLogRead | null>(null);
   const logs = useQuery({
     queryKey: ["audit-logs", tenant?.id, params],
@@ -284,6 +287,7 @@ function AuditLogsContent() {
       ) : logs.isError ? (
         <DataLoadError
           resourceName="監査ログ"
+          error={logs.error}
           onRetry={() => void logs.refetch()}
           isRetrying={logs.isFetching}
         />
@@ -310,7 +314,10 @@ function AuditLogsContent() {
                 size="sm"
                 variant="outline"
                 aria-label={`監査ログ ${row.id} の詳細`}
-                onClick={() => setSelected(row)}
+                onClick={(event) => {
+                  dialogFocus.remember(event.currentTarget);
+                  setSelected(row);
+                }}
               >
                 詳細
               </Button>
@@ -355,7 +362,7 @@ function AuditLogsContent() {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={dialogFocus.onCloseAutoFocus}>
           <DialogHeader>
             <DialogTitle>監査ログの詳細</DialogTitle>
             <DialogDescription>

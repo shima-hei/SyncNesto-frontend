@@ -66,6 +66,8 @@ export function ParticipationDecisions({
     return (
       <DataLoadError
         resourceName="判断依頼"
+        error={query.error}
+        isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
       />
     );

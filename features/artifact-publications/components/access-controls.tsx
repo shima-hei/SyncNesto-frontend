@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
+
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -403,6 +405,8 @@ export function PublicationAccessPanel({
               ) : recipients.error ? (
                 <DataLoadError
                   resourceName="公開先候補"
+                  error={recipients.error}
+                  isRetrying={recipients.isFetching}
                   onRetry={() => void recipients.refetch()}
                 />
               ) : (
@@ -731,6 +735,8 @@ export function PublicationAccessPanel({
         ) : grants.error ? (
           <DataLoadError
             resourceName="公開許可"
+            error={grants.error}
+            isRetrying={grants.isFetching}
             onRetry={() => void grants.refetch()}
           />
         ) : (
@@ -849,6 +855,8 @@ export function PublicationAccessPanel({
         ) : events.error ? (
           <DataLoadError
             resourceName="公開履歴"
+            error={events.error}
+            isRetrying={events.isFetching}
             onRetry={() => void events.refetch()}
           />
         ) : (
@@ -923,6 +931,7 @@ export function GuestParticipationsPanel({
   canManage: boolean;
 }) {
   const [page, setPage] = useState(1);
+  const dialogFocus = useDialogReturnFocus();
   const [selected, setSelected] = useState<GuestParticipationRead>();
   const cache = useQueryClient();
   const query = useQuery({
@@ -946,6 +955,8 @@ export function GuestParticipationsPanel({
       ) : query.error ? (
         <DataLoadError
           resourceName="外部参加資格"
+          error={query.error}
+          isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
       ) : (
@@ -995,7 +1006,10 @@ export function GuestParticipationsPanel({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setSelected(part)}
+                  onClick={(event) => {
+                    dialogFocus.remember(event.currentTarget);
+                    setSelected(part);
+                  }}
                 >
                   共有資料・判断履歴
                 </Button>
@@ -1052,7 +1066,10 @@ export function GuestParticipationsPanel({
         }}
       >
         {selected && (
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogContent
+            onCloseAutoFocus={dialogFocus.onCloseAutoFocus}
+            className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
+          >
             <DialogHeader>
               <DialogTitle>
                 {selected.display_label}の共有資料・判断履歴
@@ -1109,6 +1126,8 @@ function ParticipationGrants({
     return (
       <DataLoadError
         resourceName="共有資料"
+        error={query.error}
+        isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
       />
     );

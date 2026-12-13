@@ -1,8 +1,9 @@
 "use client";
-import { UserDisplay } from "@/components/shared/display/user-avatar";
+
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import { ApprovalNextActions } from "@/features/notifications/components/approval-next-actions";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -116,6 +117,18 @@ export function ApprovalDetail({
     queryFn: () => readApproval(projectId, approvalId),
     retry: false,
   });
+  const historySection = useRef<HTMLDetailsElement>(null);
+  const loadedId = query.data?.id;
+  useEffect(() => {
+    // Direct links can arrive before the requested approval has loaded.
+    if (!loadedId || window.location.hash !== "#fixed-approval-history") return;
+    const section = historySection.current;
+    if (section) {
+      section.open = true;
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    }
+  }, [loadedId]);
   const basis = useQuery({
     queryKey: ["approval-fixed-basis", projectId, approvalId],
     queryFn: () => allBasis(projectId, { approval_id: approvalId }),
@@ -438,6 +451,8 @@ export function ApprovalDetail({
             {basis.error ? (
               <DataLoadError
                 resourceName="合意根拠と例外"
+                error={basis.error}
+                isRetrying={basis.isFetching}
                 onRetry={() => void basis.refetch()}
               />
             ) : basis.isPending ? (
@@ -491,7 +506,7 @@ export function ApprovalDetail({
         </Card>
       ) : null}
       <details
-        id="fixed-approval-history"
+        ref={historySection}
         tabIndex={-1}
         className="scroll-mt-20"
         open={row.status === "rejected" || row.status === "cancelled"}
@@ -499,31 +514,36 @@ export function ApprovalDetail({
         <summary className="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           申請・判断の履歴（{row.events?.length ?? 0}件）
         </summary>
-        <Card className="mt-3">
+        <Card
+          id="fixed-approval-history"
+          tabIndex={-1}
+          className="mt-3 scroll-mt-32"
+        >
           <CardHeader>
             <CardTitle>申請・判断の履歴</CardTitle>
             <CardDescription>
               誰が、いつ、どの内容について判断したかを残します。
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {row.events?.map((event) => (
-              <div key={event.id} className="flex flex-col gap-1 border-b pb-3">
-                <p className="text-sm font-medium">
-                  {statusLabels[event.action] ?? event.action}・
-                  <UserDisplay
-                    name={event.actor_name}
-                    emptyLabel="操作者不明"
-                  />
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDateTime(event.occurred_at)}
-                </p>
-                {event.reason ? (
-                  <p className="whitespace-pre-wrap text-sm">{event.reason}</p>
-                ) : null}
-              </div>
-            ))}
+          <CardContent>
+            <ol aria-label="申請・判断の履歴" className="min-w-0 ps-1">
+              {row.events?.map((event) => (
+                <ActivityTimelineItem
+                  key={event.id}
+                  actorLabel={event.actor_name?.trim() || "操作者不明"}
+                  occurredAt={event.occurred_at}
+                  timeLabel={formatDateTime(event.occurred_at)}
+                  actionLabel={statusLabels[event.action] ?? event.action}
+                  description={
+                    event.reason ? (
+                      <span className="basis-full whitespace-pre-wrap">
+                        {event.reason}
+                      </span>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </ol>
           </CardContent>
         </Card>
       </details>
