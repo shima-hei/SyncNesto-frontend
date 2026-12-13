@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +22,14 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
 import { TaskForm } from "@/features/tasks/components/forms/task-form";
+import { TaskDuplicateCheck } from "@/features/tasks/components/shared/task-duplicate-check";
+import {
+  mergeTaskFormDraft,
+  type TaskFormDraft,
+} from "@/features/tasks/lib/task-form-draft";
+import { invalidateTaskList } from "@/features/tasks/lib/task-cache";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
+import { readStoredDraft } from "@/lib/draft/draft-storage";
 import {
   defaultTaskFormValues,
   toTaskCreate,
@@ -68,9 +77,20 @@ export function CaseIssues({
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const draftScope = [
+    "task",
+    projectId,
+    "case-issue",
+    designId,
+    testCase.id,
+    testCase.executed_at ?? "unrun",
+  ].join(":");
+  const check = useUnverifiedCreation(user?.id, draftScope);
+  const [startup, setStartup] = useState<TaskFormValues>();
   const [createdTask, setCreatedTask] = useState<{
     id: number;
     task_code: string;
+    originId: string | null;
   } | null>(null);
   const key = ["case-issues", projectId, designId, testCase.id];
   const issues = useQuery({
@@ -120,16 +140,48 @@ export function CaseIssues({
       queryKey: ["issue-test-cases", projectId],
     });
   }
+  async function linkTask(taskId: number, originId: string | null) {
+    const existing = issues.data?.find((row) => row.task_id === taskId);
+    if (existing) {
+      if (
+        existing.case_id === testCase.id &&
+        existing.origin_execution_id === originId
+      ) {
+        await refresh();
+        return;
+      }
+      throw new Error("このIssueは別の実行に紐付いています。");
+    }
+    try {
+      await linkIssue(projectId, designId, testCase.id, {
+        task_id: taskId,
+        origin_execution_id: originId,
+      });
+    } catch (error) {
+      const failure = mutationFailure(error);
+      if (failure !== "unknown" && failure !== "conflict") throw error;
+      // A matching title does not prove that an Issue was linked to this run.
+      const read = await issues.refetch();
+      if (
+        !read.isSuccess ||
+        !read.data.some(
+          (row) =>
+            row.case_id === testCase.id &&
+            row.task_id === taskId &&
+            row.origin_execution_id === originId,
+        )
+      )
+        throw error;
+    }
+    await refresh();
+  }
   async function attach(taskId: number) {
     if (!canLink || busy) return;
     setBusy(true);
     try {
-      await linkIssue(projectId, designId, testCase.id, {
-        task_id: taskId,
-        origin_execution_id: origin?.id ?? null,
-      });
-      await refresh();
+      await linkTask(taskId, origin?.id ?? null);
       setSearchOpen(false);
+      if (createdTask?.id === taskId) setCreatedTask(null);
       toast.success("Issueを紐付けました");
     } catch (error) {
       toast.error(
@@ -140,6 +192,27 @@ export function CaseIssues({
       setBusy(false);
     }
   }
+  async function finishCreation(task: NonNullable<typeof createdTask>) {
+    try {
+      await linkTask(task.id, task.originId);
+      setCreatedTask(null);
+      setCreateOpen(false);
+      toast.success("Issueを作成して紐付けました");
+    } catch {
+      toast.error("Issueは作成済みです。紐付け結果を確認してください。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const issueLoadError = issues.isError && (
+    <DataLoadError
+      resourceName="関連Issue"
+      error={issues.error}
+      isRetrying={issues.isFetching}
+      onRetry={() => void issues.refetch()}
+    />
+  );
   return (
     <section className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -169,14 +242,7 @@ export function CaseIssues({
         )}
       </div>
       {issues.isLoading && <p className="text-sm">読み込み中…</p>}
-      {issues.isError && (
-        <DataLoadError
-          resourceName="関連Issue"
-          error={issues.error}
-          isRetrying={issues.isFetching}
-          onRetry={() => void issues.refetch()}
-        />
-      )}
+      {!searchOpen && !createOpen && issueLoadError}
       {editable && origin === undefined && (
         <p className="text-sm text-muted-foreground">
           表示中の実行と履歴が一致すると、Issueを作成・紐付けできます。
@@ -244,7 +310,12 @@ export function CaseIssues({
             )}
           </div>
         ))}
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+      <Dialog
+        open={searchOpen}
+        onOpenChange={(open) => {
+          if (!busy) setSearchOpen(open);
+        }}
+      >
         <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>既存Issueを紐付け</DialogTitle>
@@ -252,6 +323,7 @@ export function CaseIssues({
               同じプロジェクトの不具合タスクを検索します。
             </DialogDescription>
           </DialogHeader>
+          {issueLoadError}
           <Input
             aria-label="Issueを検索"
             placeholder="ID・タイトルで検索"
@@ -292,71 +364,134 @@ export function CaseIssues({
       <Dialog
         open={createOpen}
         onOpenChange={(open) => {
+          if (busy) return;
           setCreateOpen(open);
-          if (!open) setCreatedTask(null);
+          if (!open) setStartup(undefined);
         }}
       >
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[min(96vw,1280px)] overflow-y-auto p-6 sm:max-w-none">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(96vw,1280px)] overflow-y-auto p-4 wrap-anywhere sm:max-w-none sm:p-6">
           <DialogHeader>
             <DialogTitle>Issueを作成</DialogTitle>
             <DialogDescription>
               テスト内容と表示中の実行情報を初期入力しています。作成後にこのケースへ紐付けます。
             </DialogDescription>
           </DialogHeader>
-          {createdTask && (
-            <p role="status" className="rounded border p-2 text-sm">
-              {createdTask.task_code}{" "}
-              は作成済みです。再送信すると紐付けだけを再試行します。
-            </p>
-          )}
-          <TaskForm
-            key={testCase.id}
-            mode="create"
-            projectId={projectId}
-            fullWidth
-            initialValues={initialValues}
-            isPending={busy}
-            onSubmit={async (values) => {
-              if (!canLink) {
-                toast.error(
-                  "実行履歴と関連Issueを確認してから再試行してください。",
-                );
-                return;
-              }
-              setBusy(true);
-              try {
-                const created =
-                  createdTask ??
-                  (await createTask(projectId, {
+          {issueLoadError}
+          {createdTask ? (
+            <div className="space-y-3 text-sm">
+              <p role="status">
+                <Link
+                  className="underline"
+                  target="_blank"
+                  rel="noopener"
+                  href={`/projects/joined/${projectId}/tasks/${createdTask.id}`}
+                >
+                  {createdTask.task_code}（別タブ）
+                </Link>
+                は作成済みです。
+                {busy
+                  ? "紐付け中…"
+                  : (origin?.id ?? null) !== createdTask.originId
+                    ? "起票時の実行と異なるため、紐付けを停止しています。"
+                    : "紐付けだけを再試行できます。"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  disabled={
+                    busy ||
+                    !canLink ||
+                    (origin?.id ?? null) !== createdTask.originId
+                  }
+                  onClick={() => {
+                    setBusy(true);
+                    void finishCreation(createdTask);
+                  }}
+                >
+                  紐付けを再試行
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setCreatedTask(null);
+                    setCreateOpen(false);
+                  }}
+                >
+                  作成済みのタスクを確認して閉じる
+                </Button>
+              </div>
+            </div>
+          ) : check.title ? (
+            <TaskDuplicateCheck
+              projectId={projectId}
+              title={check.title}
+              intent="case-issue"
+              storageError={check.storageError}
+              onResume={() => {
+                if (!startup) {
+                  const draft = readStoredDraft<TaskFormDraft>(
+                    user?.id,
+                    draftScope,
+                  );
+                  if (draft)
+                    setStartup(mergeTaskFormDraft(draft.values, initialValues));
+                }
+                check.record(null);
+              }}
+            />
+          ) : (
+            <TaskForm
+              key={draftScope}
+              draftScope={draftScope}
+              startupValues={startup}
+              mode="create"
+              projectId={projectId}
+              fullWidth
+              initialValues={initialValues}
+              isPending={busy}
+              onSubmit={async (values, onSaved) => {
+                setBusy(true);
+                try {
+                  if (!canLink) {
+                    throw new Error(
+                      "実行履歴と関連Issueを確認してから再試行してください。",
+                    );
+                  }
+                  const created = await createTask(projectId, {
                     ...toTaskCreate(values, user?.id),
                     task_type: "bug",
-                  }));
-                if (!createdTask) {
-                  setCreatedTask({
+                  });
+                  const task = {
                     id: created.id,
                     task_code: created.task_code,
+                    originId: origin?.id ?? null,
+                  };
+                  setCreatedTask(task);
+                  setStartup(undefined);
+                  onSaved?.();
+                  void invalidateTaskList(client, projectId);
+                  void client.invalidateQueries({
+                    queryKey: ["bug-task-candidates", projectId],
                   });
+                  await finishCreation(task);
+                } catch (error) {
+                  setBusy(false);
+                  if (canLink && mutationFailure(error) === "unknown") {
+                    setStartup(values);
+                    check.record(values.title);
+                  } else
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "Issueを作成できませんでした",
+                    );
+                  throw error;
                 }
-                await linkIssue(projectId, designId, testCase.id, {
-                  task_id: created.id,
-                  origin_execution_id: origin?.id ?? null,
-                });
-                await refresh();
-                setCreatedTask(null);
-                setCreateOpen(false);
-                toast.success("Issueを作成して紐付けました");
-              } catch (error) {
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : "Issueを作成できませんでした",
-                );
-                throw error;
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
+              }}
+            />
+          )}
         </DialogContent>
       </Dialog>
       <ConfirmDialog {...confirmDialogProps} />
