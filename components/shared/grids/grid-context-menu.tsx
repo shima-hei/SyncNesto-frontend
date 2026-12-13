@@ -21,6 +21,7 @@ export function GridContextMenu<T>({
   label,
   focusTarget,
   wrapGrid,
+  portalContainer,
   actions,
 }: {
   children: ReactElement;
@@ -28,6 +29,7 @@ export function GridContextMenu<T>({
   targetFrom: (element: Element) => T | undefined;
   label?: (target: T) => string;
   focusTarget?: (element: Element) => HTMLElement | SVGElement | undefined;
+  portalContainer?: HTMLElement | null;
   wrapGrid?: (content: ReactElement) => ReactElement;
   actions: (target: T) => ReactNode;
 }) {
@@ -80,7 +82,7 @@ export function GridContextMenu<T>({
         {wrapGrid ? wrapGrid(children) : children}
       </div>
       <ContextMenu.Trigger ref={trigger} className="hidden" aria-hidden />
-      <ContextMenu.Portal>
+      <ContextMenu.Portal container={portalContainer}>
         <ContextMenu.Content
           aria-label={target !== undefined ? label?.(target) : undefined}
           collisionPadding={8}

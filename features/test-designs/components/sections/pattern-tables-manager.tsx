@@ -154,6 +154,8 @@ export function PatternTablesManager({
   const { confirm, confirmDialogProps } = useConfirmAction();
   const [editing, setEditing] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const renameAfterClose = useRef<string | null>(null);
+  const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
   function startRename(id: string) {
     if (readOnly) return;
     cancelled.current = false;
@@ -232,11 +234,23 @@ export function PatternTablesManager({
           <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="w-56"
+        portalContainer={menuHost}
+        onCloseAutoFocus={(event) => {
+          if (renameAfterClose.current !== id) return;
+          event.preventDefault();
+          renameAfterClose.current = null;
+          requestAnimationFrame(() => startRename(id));
+        }}
+      >
         <DropdownMenuGroup>
           {!activeId && !readOnly && (
             <DropdownMenuItem
-              onSelect={() => requestAnimationFrame(() => startRename(id))}
+              onSelect={() => {
+                renameAfterClose.current = id;
+              }}
             >
               <PencilIcon />
               名称変更
@@ -367,7 +381,10 @@ export function PatternTablesManager({
           </Tabs>
         </section>
       ) : (
-        <section className="flex min-w-0 flex-col gap-3">
+        <section
+          ref={setMenuHost}
+          className="@container flex min-w-0 flex-col gap-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">用途ごとのパターン表</h2>
             <Button
@@ -381,6 +398,7 @@ export function PatternTablesManager({
             </Button>
           </div>
           <GridContextMenu
+            portalContainer={menuHost}
             targetFrom={(element) => {
               if (element.closest("input,button:not([data-pattern-title])"))
                 return;
@@ -418,15 +436,26 @@ export function PatternTablesManager({
               </>
             )}
           >
-            <Table>
+            <Table className="table-fixed @min-[36rem]:table-auto">
               <TableHeader>
                 <TableRow>
                   <TableHead>パターン表</TableHead>
-                  <TableHead>因子数</TableHead>
-                  <TableHead>有効な組み合わせ</TableHead>
-                  <TableHead>使用テスト項目</TableHead>
-                  <TableHead>コメント</TableHead>
-                  <TableHead>
+                  <TableHead className="hidden @min-[36rem]:table-cell">
+                    因子数
+                  </TableHead>
+                  <TableHead className="hidden @min-[36rem]:table-cell">
+                    有効な組み合わせ
+                  </TableHead>
+                  <TableHead className="w-16 px-1 text-center @min-[36rem]:w-auto">
+                    <span className="@min-[36rem]:hidden">使用</span>
+                    <span className="hidden @min-[36rem]:inline">
+                      使用テスト項目
+                    </span>
+                  </TableHead>
+                  <TableHead className="w-20 px-1 text-center @min-[36rem]:w-auto">
+                    コメント
+                  </TableHead>
+                  <TableHead className="w-10">
                     <span className="sr-only">操作</span>
                   </TableHead>
                 </TableRow>
@@ -459,7 +488,7 @@ export function PatternTablesManager({
                     }}
                   >
                     <TableCell
-                      className="min-w-32 max-w-72 font-medium whitespace-normal"
+                      className="max-w-72 font-medium whitespace-normal"
                       onClick={(event) => {
                         if (event.currentTarget !== event.target || readOnly)
                           return;
@@ -499,18 +528,31 @@ export function PatternTablesManager({
                           href={targetHref}
                           id={value.id}
                           onOpen={onView}
-                          className="rounded-sm text-left wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          className="rounded-sm text-left wrap-anywhere underline underline-offset-4 decoration-muted-foreground/50 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           {value.name || "名称未入力"}
                         </DesignTargetLink>
                       )}
+                      <span className="mt-0.5 block text-xs font-normal text-muted-foreground tabular-nums @min-[36rem]:hidden">
+                        因子 {stats.get(value.id)?.factors ?? 0}・有効{" "}
+                        {stats.get(value.id)?.combinations ?? 0}組
+                      </span>
                     </TableCell>
-                    <TableCell>{stats.get(value.id)?.factors ?? 0}</TableCell>
-                    <TableCell>
+                    <TableCell className="hidden @min-[36rem]:table-cell">
+                      {stats.get(value.id)?.factors ?? 0}
+                    </TableCell>
+                    <TableCell className="hidden @min-[36rem]:table-cell">
                       {stats.get(value.id)?.combinations ?? 0}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-1 text-center">
                       <Button
+                        className="max-w-full px-1 tabular-nums"
+                        aria-label={
+                          value.name +
+                          "の使用テスト項目 " +
+                          (stats.get(value.id)?.used ?? 0) +
+                          "件"
+                        }
                         variant="link"
                         size="sm"
                         onClick={(event) => {
@@ -521,8 +563,9 @@ export function PatternTablesManager({
                         {stats.get(value.id)?.used ?? 0}件
                       </Button>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-1 text-center">
                       <Button
+                        className="max-w-full px-1 tabular-nums"
                         variant="ghost"
                         size="sm"
                         aria-label={`${value.name}のコメントを開く`}
@@ -536,7 +579,10 @@ export function PatternTablesManager({
                         {stats.get(value.id)?.comments ?? 0}件
                       </Button>
                     </TableCell>
-                    <TableCell onClick={(event) => event.stopPropagation()}>
+                    <TableCell
+                      className="px-1 text-center"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       {deleteMenu(value.id, value.name)}
                     </TableCell>
                   </TableRow>
