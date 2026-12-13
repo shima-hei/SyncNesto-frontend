@@ -58,22 +58,25 @@ export function RequirementGridPastePreview({
   paste: Paste;
   unit: "要件" | "定義書";
 }) {
+  const { preview } = paste;
+  const target = unit === "要件" ? "要件名・優先度" : "要件定義書名";
   return (
     <>
       <GridPastePreview
+        cellCount={preview?.cellCount}
         description={
-          unit === "要件"
-            ? "要件名と優先度が対象です。空欄は変更しません。"
-            : "要件定義書名が対象です。空欄は変更しません。"
+          preview
+            ? `変更候補${preview.rows.length - preview.errorCount}、エラー${preview.errorCount}。空欄${preview.blankCount}、同じ値${preview.unchangedCount}は変更しません。${target}が対象です。`
+            : ""
         }
-        rows={paste.preview?.rows}
+        rows={preview?.rows}
         pending={paste.pending}
         onClose={paste.close}
         restoreFocus={paste.restoreFocus}
         onApply={() => void paste.apply()}
-        approveDisabled={paste.preview?.rows.some(({ error }) => error)}
+        approveDisabled={!!preview?.errorCount}
         partialSave={
-          paste.preview && paste.preview.changes.length > 1
+          preview && !preview.errorCount && preview.changes.length > 1
             ? {
                 unit,
                 accepted: paste.allowPartial,

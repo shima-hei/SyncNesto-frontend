@@ -8,7 +8,12 @@ const { planRequirementGridPaste } = loadTypeScript(
     import.meta.url,
   ),
 );
-const cell = (id, column, value) => ({ address: { id, column }, value });
+const cell = (id, column, value, columnLabel = column, before = "") => ({
+  address: { id, column },
+  value,
+  columnLabel,
+  before,
+});
 const row = {
   id: 5,
   version: 7,
@@ -63,5 +68,45 @@ test("document names respect the length bound and protect other fields and missi
       [row, doc],
     ).changes,
     [],
+  );
+});
+
+test("a mixed rectangle accounts for every cell and identifies protected values by column", () => {
+  const plan = planRequirementGridPaste(
+    [
+      cell(5, "code", "X", "ID", "REQ-5"),
+      cell(5, "title", "現行"),
+      cell(5, "priority", "Must"),
+      cell(6, "code", ""),
+      cell(6, "title", "更新"),
+      cell(6, "priority", "候補外"),
+      cell(7, "code", " "),
+      cell(7, "title", ""),
+      cell(7, "priority", "Should"),
+    ],
+    [
+      row,
+      { ...row, id: 6, requirement_code: "REQ-6" },
+      { ...row, id: 7, requirement_code: "REQ-7" },
+    ],
+  );
+  assert.deepEqual(
+    [
+      plan.cellCount,
+      plan.rows.length - plan.errorCount,
+      plan.errorCount,
+      plan.blankCount,
+      plan.unchangedCount,
+    ],
+    [9, 2, 2, 3, 2],
+  );
+  assert.equal(plan.rows[0].label, "REQ-5 · ID");
+  assert.equal(plan.rows[0].before, "REQ-5");
+  assert.deepEqual(
+    plan.changes.map(({ row, values }) => [row.id, values]),
+    [
+      [6, { title: "更新" }],
+      [7, { priority: "should" }],
+    ],
   );
 });

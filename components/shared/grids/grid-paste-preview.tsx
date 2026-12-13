@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -61,7 +62,10 @@ export function GridPastePreview({
       }}
     >
       <DialogContent
-        className={options || partialSave ? "sm:max-w-xl" : undefined}
+        className={cn(
+          "max-h-[calc(100dvh-2rem)] overflow-y-auto [@media(max-height:30rem)]:gap-2",
+          (options || partialSave) && "sm:max-w-xl",
+        )}
         onCloseAutoFocus={
           restoreFocus
             ? (event) => {
@@ -91,7 +95,7 @@ export function GridPastePreview({
           </label>
         )}
         <div
-          className="max-h-[48dvh] overflow-auto"
+          className="max-h-[48dvh] overflow-auto [@media(max-height:30rem)]:min-h-16"
           tabIndex={0}
           role="region"
           aria-label="貼り付ける変更"
@@ -127,7 +131,7 @@ export function GridPastePreview({
             </tbody>
           </table>
         </div>
-        <DialogFooter>
+        <DialogFooter className="[@media(max-height:30rem)]:min-[30rem]:flex-row [@media(max-height:30rem)]:min-[30rem]:flex-wrap [@media(max-height:30rem)]:min-[30rem]:justify-end">
           {feedback}
           {pending && <MutationFeedback state="pending" />}
           <Button

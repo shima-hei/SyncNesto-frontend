@@ -25,27 +25,38 @@ export function planRequirementGridPaste<Row extends RequirementGridRow>(
   const byId = new Map(items.map((row) => [row.id, row]));
   const changes = new Map<number, RequirementGridChange<Row>>();
   const rows: GridPastePreviewRow[] = [];
+  let blankCount = 0;
+  let unchangedCount = 0;
   for (const {
     address: { id, column },
     value,
+    before,
+    columnLabel,
   } of cells) {
     const row = byId.get(id);
     const input = value.trim();
-    if (!input) continue; // Neither a title nor a priority can be cleared.
+    if (!input) {
+      blankCount++;
+      continue;
+    }
     const key = id + ":" + column;
     const code = row ? requirementGridCode(row) : String(id);
+    const label = code + " · " + columnLabel;
     const change =
       changes.get(id) ??
       (row ? { row, values: {} as RequirementGridValues } : undefined);
     if (row && change && column === "title") {
-      if (input === row.title) continue;
+      if (input === row.title) {
+        unchangedCount++;
+        continue;
+      }
       const error =
         input.length > 255
           ? "名称は255文字までで入力してください。"
           : undefined;
       rows.push({
         key,
-        label: code + " · 名称",
+        label,
         before: row.title,
         after: input,
         error,
@@ -65,10 +76,13 @@ export function planRequirementGridPaste<Row extends RequirementGridRow>(
           input.toLowerCase(),
         ),
       );
-      if (priority && priority.value === row.priority) continue;
+      if (priority && priority.value === row.priority) {
+        unchangedCount++;
+        continue;
+      }
       rows.push({
         key,
-        label: code + " · 優先度",
+        label,
         before: getRequirementPriorityLabel(row.priority),
         after: priority?.label ?? input,
         error: priority ? undefined : "優先度の候補にない値です。",
@@ -80,8 +94,8 @@ export function planRequirementGridPaste<Row extends RequirementGridRow>(
     } else {
       rows.push({
         key,
-        label: code,
-        before: "",
+        label,
+        before,
         after: input,
         error: "貼り付けで更新できない列です。",
       });
@@ -89,6 +103,10 @@ export function planRequirementGridPaste<Row extends RequirementGridRow>(
   }
   return {
     rows,
+    cellCount: cells.length,
+    blankCount,
+    unchangedCount,
+    errorCount: rows.filter(({ error }) => error).length,
     changes: Array.from(changes.values()),
     single: cells.length === 1 && changes.size === 1,
   };

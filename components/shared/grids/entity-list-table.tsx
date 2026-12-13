@@ -86,7 +86,12 @@ export type EntityListPaste<
   Column extends string,
   Id extends number | string = number,
 > = {
-  cells: ReturnType<typeof planGridPaste<Id, Column>>;
+  cells: Array<
+    ReturnType<typeof planGridPaste<Id, Column>>[number] & {
+      columnLabel: string;
+      before: string;
+    }
+  >;
   restoreFocus: () => void;
 };
 
@@ -218,7 +223,19 @@ export function EntityListTable<
             range,
             true,
           );
-          onPaste({ cells: planned, restoreFocus: cells.restorePasteFocus });
+          onPaste({
+            cells: planned.map((cell) => {
+              const { id, column } = cell.address;
+              const row = byId.get(String(id));
+              const value = row && clipboardValue?.(row, column);
+              return {
+                ...cell,
+                columnLabel: columns[column].label,
+                before: value === undefined ? "未取得" : String(value ?? ""),
+              };
+            }),
+            restoreFocus: cells.restorePasteFocus,
+          });
         } catch (error) {
           toast.error(
             error instanceof Error
