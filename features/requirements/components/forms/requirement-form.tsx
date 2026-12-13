@@ -9,7 +9,9 @@ import Link from "next/link";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
-import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
+import { RequirementDraftStatus } from "./requirement-draft-status";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -109,11 +111,12 @@ export function RequirementForm({
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<RequirementFormErrors>({});
   const { user } = useAuth();
+  const [cleanValues, setCleanValues] = useState(initialValues);
   const draft = useFormDraft({
     userId: user?.id ?? null,
     scope: draftScope ?? "",
     values,
-    initialValues,
+    initialValues: cleanValues,
     serverDraft: draftScope
       ? {
           enabled: true,
@@ -124,6 +127,12 @@ export function RequirementForm({
       : undefined,
     onRestore: setValues,
   });
+  const dirty = JSON.stringify(cleanValues) !== JSON.stringify(values);
+  const guard = useDraftLeaveGuard(
+    dirty,
+    "要件にはまだ保存されていません。移動すると、下書きに反映されていない入力が失われます。",
+    isPending,
+  );
   const conflictFields = conflictValues
     ? getConflictFields({
         original: initialValues as unknown as Record<string, unknown>,
@@ -136,6 +145,7 @@ export function RequirementForm({
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
+    if (isPending || draft.loadingDraft) return;
 
     const result = requirementSchema.safeParse(values);
 
@@ -170,15 +180,18 @@ export function RequirementForm({
     await onSubmit(result.data, { continueCreating })
       .then(() => {
         draft.clearDraft();
+        if (!continueCreating) guard.markSaved();
         if (continueCreating) {
-          setValues({
+          const next = {
             ...initialRequirementValues,
             sectionId: values.sectionId,
             requirementType: values.requirementType,
             category: values.category,
             priority: values.priority,
             ownerId: values.ownerId,
-          });
+          };
+          setValues(next);
+          setCleanValues(next);
           document.getElementById(titleId)?.focus();
         }
       })
@@ -203,12 +216,15 @@ export function RequirementForm({
     <>
       <form
         className={cn(
-          "@container/requirement-form min-w-0 max-w-4xl",
+          "@container/requirement-form flex min-w-0 max-w-4xl flex-col gap-5",
           className,
         )}
         onSubmit={handleSubmit}
       >
-        <FieldGroup>
+        <FieldSet
+          className="@container/field-group min-w-0 gap-5"
+          disabled={draft.loadingDraft || isPending}
+        >
           <div className="flex min-w-0 flex-col gap-2 text-sm">
             <p className="break-words text-muted-foreground">
               要件定義書:{" "}
@@ -528,29 +544,32 @@ export function RequirementForm({
               </FieldGroup>
             </details>
           ) : null}
+        </FieldSet>
+        <FormApiError error={error} />
 
-          <FormApiError error={error} />
-
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
-            <MutationFeedback state={isPending ? "pending" : "idle"} />
-            <Button asChild variant="outline">
-              <Link href={listPath}>要件一覧へ戻る</Link>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
+          <RequirementDraftStatus
+            dirty={dirty}
+            saving={isPending}
+            draft={draft}
+          />
+          <Button asChild variant="outline">
+            <Link href={listPath}>要件一覧へ戻る</Link>
+          </Button>
+          <Button type="submit" disabled={isPending || draft.loadingDraft}>
+            {mode === "create" ? "要件を作成" : "変更を保存"}
+          </Button>
+          {mode === "create" && (
+            <Button
+              type="submit"
+              variant="outline"
+              data-continue-creating="true"
+              disabled={isPending || draft.loadingDraft}
+            >
+              保存して続けて作成
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {mode === "create" ? "要件を作成" : "変更を保存"}
-            </Button>
-            {mode === "create" && (
-              <Button
-                type="submit"
-                variant="outline"
-                data-continue-creating="true"
-                disabled={isPending}
-              >
-                保存して続けて作成
-              </Button>
-            )}
-          </div>
-        </FieldGroup>
+          )}
+        </div>
       </form>
 
       {conflictValues && onCloseConflict && onResolveConflict ? (
@@ -565,9 +584,12 @@ export function RequirementForm({
           onResolve={async (resolvedValues) => {
             setValues(resolvedValues);
             await onResolveConflict(resolvedValues);
+            guard.markSaved();
+            draft.clearDraft();
           }}
         />
       ) : null}
+      <ConfirmDialog {...guard.dialogProps} confirmLabel="保存せずに移動" />
       <DraftRestoreDialog
         open={Boolean(draftScope && draft.pendingDraft)}
         updatedAt={draft.pendingDraft?.updatedAt}

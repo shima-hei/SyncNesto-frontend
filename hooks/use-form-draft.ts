@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-
 import {
-  useDeleteDraftDraftsDraftIdDelete,
-  useListDraftsDraftsGet,
-  useUpsertDraftDraftsScopeKeyPut,
-} from "@/lib/api/generated/drafts/drafts";
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  useServerFormDraft,
+  type ServerDraftOptions,
+} from "./use-server-form-draft";
+import { getApiTenant } from "@/lib/api/tenant-context";
 import type { DraftRead } from "@/lib/api/generated/model";
 import {
   readStoredDraft,
@@ -23,12 +29,7 @@ type UseFormDraftOptions<TValues> = {
   initialValues: TValues;
   schemaVersion?: number;
   debounceMs?: number;
-  serverDraft?: {
-    enabled: boolean;
-    resourceType: string;
-    resourceId?: number | null;
-    projectId?: number | null;
-  };
+  serverDraft?: ServerDraftOptions;
   onRestore: (values: TValues) => void;
 };
 
@@ -49,29 +50,24 @@ export const useFormDraft = <TValues>({
     [initialValues],
   );
   const draftSession = userId ? getDraftSession(userId) : null;
-  const draftKey = `${draftSession ?? "anonymous"}:${scope}:${schemaVersion}`;
-  const serverDraftEnabled = Boolean(userId && serverDraft?.enabled);
-  const serverDraftsQuery = useListDraftsDraftsGet(
-    {
-      resource_type: serverDraft?.resourceType,
-      project_id: serverDraft?.projectId ?? undefined,
-    },
-    {
-      query: {
-        enabled: serverDraftEnabled,
-        retry: false,
-      },
-    },
+  const tenant = getApiTenant();
+  const draftKey = [tenant, draftSession, scope, schemaVersion].join(":");
+  const server = useServerFormDraft(
+    userId,
+    draftSession,
+    scope,
+    schemaVersion,
+    serverDraft,
   );
-  const upsertServerDraft = useUpsertDraftDraftsScopeKeyPut();
-  const deleteServerDraft = useDeleteDraftDraftsDraftIdDelete();
-  const currentServerDraft = useMemo(() => {
-    return serverDraftsQuery.data?.items.find(
-      (item) => item.scope_key === scope,
-    );
-  }, [scope, serverDraftsQuery.data?.items]);
+  const currentServerDraft = server.draft;
+  const sync = server.sync;
+  const resourceType = serverDraft?.resourceType;
+  const resourceId = serverDraft?.resourceId;
+  const projectId = serverDraft?.projectId;
+  const timeout = useRef<number | undefined>(undefined);
+  const [storageError, setStorageError] = useState(false);
   const pendingDraft = useMemo(() => {
-    if (handledDraftKey === draftKey) {
+    if (!scope || handledDraftKey === draftKey) {
       return null;
     }
     return (
@@ -88,44 +84,57 @@ export const useFormDraft = <TValues>({
     userId,
   ]);
 
+  const baseDraft = useEffectEvent(() => currentServerDraft);
   useEffect(() => {
-    if (!userId || serializedValues === serializedInitialValues) {
+    if (
+      !userId ||
+      !scope ||
+      pendingDraft ||
+      server.pending ||
+      serializedValues === serializedInitialValues
+    )
       return;
-    }
-    const timeoutId = window.setTimeout(() => {
-      if (!isCurrentDraftSession(userId, draftSession)) return;
-      writeStoredDraft(userId, scope, values, schemaVersion, draftSession);
+    timeout.current = window.setTimeout(() => {
+      if (
+        tenant !== getApiTenant() ||
+        !isCurrentDraftSession(userId, draftSession)
+      )
+        return;
+      const snapshot = JSON.parse(serializedValues) as TValues;
+      try {
+        writeStoredDraft(userId, scope, snapshot, schemaVersion, draftSession);
+        setStorageError(false);
+      } catch {
+        setStorageError(true);
+      }
       setHandledDraftKey(draftKey);
-      if (serverDraftEnabled && serverDraft) {
-        upsertServerDraft.mutate({
-          scopeKey: scope,
-          data: {
-            resource_type: serverDraft.resourceType,
-            resource_id: serverDraft.resourceId ?? null,
-            project_id: serverDraft.projectId ?? null,
-            schema_version: schemaVersion,
-            content: values as Record<string, unknown>,
-            version: currentServerDraft?.version,
-          },
+      if (sync && resourceType) {
+        void sync.enqueue(baseDraft(), {
+          resource_type: resourceType,
+          resource_id: resourceId ?? null,
+          project_id: projectId ?? null,
+          schema_version: schemaVersion,
+          content: snapshot as Record<string, unknown>,
         });
       }
     }, debounceMs);
-
-    return () => window.clearTimeout(timeoutId);
+    return () => window.clearTimeout(timeout.current);
   }, [
     debounceMs,
-    currentServerDraft?.version,
     draftKey,
     draftSession,
+    tenant,
     schemaVersion,
     scope,
     serializedInitialValues,
     serializedValues,
-    serverDraft,
-    serverDraftEnabled,
-    upsertServerDraft,
+    resourceType,
+    resourceId,
+    projectId,
+    sync,
+    server.pending,
+    pendingDraft,
     userId,
-    values,
   ]);
 
   const restoreDraft = useCallback(() => {
@@ -136,32 +145,32 @@ export const useFormDraft = <TValues>({
     setHandledDraftKey(draftKey);
   }, [draftKey, onRestore, pendingDraft]);
 
-  const discardDraft = useCallback(() => {
-    removeStoredDraft(userId, scope, draftSession);
-    setHandledDraftKey(draftKey);
-  }, [draftKey, draftSession, scope, userId]);
-
   const clearDraft = useCallback(() => {
-    if (!userId || !isCurrentDraftSession(userId, draftSession)) return;
-    removeStoredDraft(userId, scope, draftSession);
-    if (currentServerDraft) {
-      deleteServerDraft.mutate({ draftId: currentServerDraft.id });
+    if (
+      !userId ||
+      !scope ||
+      tenant !== getApiTenant() ||
+      !isCurrentDraftSession(userId, draftSession)
+    )
+      return;
+    window.clearTimeout(timeout.current);
+    try {
+      removeStoredDraft(userId, scope, draftSession);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
     }
     setHandledDraftKey(draftKey);
-  }, [
-    currentServerDraft,
-    deleteServerDraft,
-    draftKey,
-    draftSession,
-    scope,
-    userId,
-  ]);
+    void sync?.enqueue(currentServerDraft, null);
+  }, [currentServerDraft, draftKey, draftSession, tenant, scope, sync, userId]);
 
   return {
     pendingDraft,
     restoreDraft,
-    discardDraft,
+    discardDraft: clearDraft,
     clearDraft,
+    draftState: storageError ? ("error" as const) : server.state,
+    loadingDraft: server.pending,
   };
 };
 

@@ -43,6 +43,7 @@ export function useDraftLeaveGuard(
   }, [dirty, pending]);
   return {
     markSaved,
+    destination,
     dialogProps: {
       open: destination !== null,
       onOpenChange: (open: boolean) => {
