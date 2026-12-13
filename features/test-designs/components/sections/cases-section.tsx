@@ -804,24 +804,24 @@ export function CasesSection({
     });
   }
 
-  async function readAfterSave(saved: SavedCase) {
+  async function readAfterSave(saved: SavedCase, confirmed?: TestCaseRead) {
     const result = await query.refetch();
     const outcome = resolveSavedCase(
       saved,
       result.isSuccess ? result.data : undefined,
     );
     if (outcome.kind === "retry") {
+      if (confirmed && selected?.id === confirmed.id) setSelected(confirmed);
       setRefreshPending(saved);
       return;
     }
     setRefreshPending(null);
+    if (selected && outcome.kind !== "advance") setSelected(outcome.current);
     if (outcome.kind === "changed") {
-      if (selected) setSelected(outcome.current);
       toast.info(
         "保存後にケースが再度更新されました。最新の結果を確認してください。",
       );
     } else if (outcome.kind === "unavailable") {
-      if (selected) setSelected(outcome.current);
       toast.info(
         "保存しました。次のケースは実行対象外です。移動先を選び直してください。",
       );
@@ -876,17 +876,14 @@ export function CasesSection({
         return;
       }
 
-      if (selected?.id === saved.id) {
-        setSelected(saved);
-        setCaseDirty(false);
-      }
+      // Wait for the destination before mounting history for a different version.
+      if (selected?.id === saved.id) setCaseDirty(false);
       setReviewCase(null);
       await Promise.all([
-        readAfterSave({
-          id: saved.id,
-          version: saved.version,
-          nextId: execution?.nextId,
-        }),
+        readAfterSave(
+          { id: saved.id, version: saved.version, nextId: execution?.nextId },
+          saved,
+        ),
         invalidateProgress(),
       ]);
     } finally {
