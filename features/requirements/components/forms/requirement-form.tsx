@@ -4,7 +4,7 @@ import {
   MutationFeedback,
   mutationFailure,
 } from "@/components/shared/forms/mutation-feedback";
-import { useUnverifiedRequirement } from "../../hooks/use-unverified-requirement";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
 import { RequirementCreateCheck } from "./requirement-create-check";
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
@@ -135,7 +135,7 @@ export function RequirementForm({
     onRestore: setValues,
   });
   const submitting = useRef(false);
-  const unverified = useUnverifiedRequirement(
+  const unverified = useUnverifiedCreation(
     user?.id,
     mode === "create" ? draftScope : undefined,
   );

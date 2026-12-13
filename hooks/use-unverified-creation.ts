@@ -15,7 +15,7 @@ function subscribe(listener: () => void) {
 }
 
 // Only the name needed for a read-only lookup, never a request to replay.
-export function useUnverifiedRequirement(
+export function useUnverifiedCreation(
   userId: number | undefined,
   draftScope?: string,
 ) {

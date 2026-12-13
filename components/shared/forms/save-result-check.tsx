@@ -10,12 +10,16 @@ export function SaveResultCheck({
   failed,
   onRead,
   onResume,
+  resumeLabel = "確認して編集に戻る",
+  message = "保存の応答を確認できませんでした。自動で再送せず、入力を保持しています。",
   children,
 }: {
   fetching: boolean;
   failed: boolean;
   onRead: () => void;
   onResume?: () => void;
+  resumeLabel?: string;
+  message?: string;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -34,9 +38,7 @@ export function SaveResultCheck({
     >
       <AlertTitle id={id}>保存結果を確認してください</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-2 [&_p:not(:last-child)]:mb-0">
-        <p>
-          保存の応答を確認できませんでした。自動で再送せず、入力を保持しています。
-        </p>
+        <p>{message}</p>
         {failed ? (
           <p>保存先を確認できません。時間をおいて読み直してください。</p>
         ) : (
@@ -60,7 +62,7 @@ export function SaveResultCheck({
               disabled={fetching}
               onClick={onResume}
             >
-              確認して編集に戻る
+              {resumeLabel}
             </Button>
           )}
         </div>

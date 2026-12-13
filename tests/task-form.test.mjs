@@ -716,3 +716,53 @@ test("task paste accepts active phase keys or names and separates blank values f
   assert.equal(plan("検証").problems.length, 1);
   assert.equal(plan("phase:19").problems.length, 1);
 });
+
+test("a task duplicate keeps sibling placement and estimates but has no completion, actuals or requirement link", () => {
+  const source = Object.freeze({
+    id: 34,
+    project_id: 17,
+    version: 8,
+    task_code: "TASK-092",
+    title: "親の下の作業",
+    parent_task_id: 14,
+    status: "done",
+    progress_percent: 100,
+    description: "本文",
+    assignee_id: 7,
+    reporter_id: 2,
+    start_date: "2026-11-01",
+    due_date: "2026-11-08",
+    estimated_minutes: 120,
+    actual_minutes: 135,
+    actual_start_date: "2026-11-01",
+    actual_end_date: "2026-11-07",
+    requirement_id: 92,
+    comments: [{ body: "元の履歴" }],
+    dependencies: [101],
+    tags: ["調整"],
+  });
+  const result = mapper.toTaskDuplicateCreate(source, 6);
+  assert.equal(result.title, "親の下の作業 のコピー");
+  assert.equal(result.reporter_id, 6);
+  for (const k of [
+    "parent_task_id",
+    "description",
+    "assignee_id",
+    "start_date",
+    "due_date",
+    "estimated_minutes",
+    "tags",
+  ])
+    assert.deepEqual(result[k], source[k]);
+  assert.equal(result.status, "backlog");
+  assert.equal(result.progress_percent, 0);
+  for (const k of [
+    "actual_minutes",
+    "actual_start_date",
+    "actual_end_date",
+    "requirement_id",
+  ])
+    assert.equal(result[k], null);
+  for (const k of ["id", "task_code", "version", "comments", "dependencies"])
+    assert(!Object.hasOwn(result, k));
+});

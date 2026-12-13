@@ -5,7 +5,8 @@ import { useListNavigation } from "@/hooks/use-list-navigation";
 import { createTaskOrigin } from "@/lib/navigation/task-origin";
 import { TaskRequirementLinks } from "../shared/task-requirement-links";
 
-import { type ReactNode, useState } from "react";
+import { TaskDuplicateCheck } from "../shared/task-duplicate-check";
+import { type ReactNode, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readTaskCreateReturn } from "../../lib/task-create-route";
@@ -95,8 +96,12 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     projectId,
     taskId,
   );
-  const { duplicateTask, isPending: isDuplicatePending } =
-    useDuplicateTask(projectId);
+  const actions = useRef<HTMLButtonElement>(null);
+  const {
+    duplicateTask,
+    isPending: isDuplicatePending,
+    check,
+  } = useDuplicateTask(projectId, taskId);
   const canCreate = canCreateTask(currentProjectRole);
   const canUpdate = canUpdateTask(currentProjectRole);
 
@@ -221,6 +226,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
               <Button
                 size="icon-sm"
                 variant="outline"
+                ref={actions}
                 aria-label="タスクの操作"
               >
                 <EllipsisIcon />
@@ -229,7 +235,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             <DropdownMenuContent align="end">
               {canCreate && (
                 <DropdownMenuItem
-                  disabled={isDuplicatePending}
+                  disabled={isDuplicatePending || !!check.title}
                   onSelect={() =>
                     void duplicateTask(task).catch(() => undefined)
                   }
@@ -251,6 +257,17 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </DropdownMenu>
         )}
       </header>
+      {canCreate && check.title && (
+        <TaskDuplicateCheck
+          projectId={projectId}
+          title={check.title}
+          storageError={check.storageError}
+          onResume={() => {
+            check.record(null);
+            actions.current?.focus();
+          }}
+        />
+      )}
       <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[68rem]/task-detail:grid-cols-[8.5rem_minmax(0,1fr)_19rem]">
         <nav
           aria-label="タスク詳細の目次"
