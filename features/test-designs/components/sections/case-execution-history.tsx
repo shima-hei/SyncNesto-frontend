@@ -29,7 +29,12 @@ import type { TestEvidenceRead } from "@/lib/api/generated/model";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
-import { getCaseDesignSummary, type CaseSource } from "../../lib/case-diff";
+import { ChangeLogDiffRows } from "@/components/shared/change-log/change-log-card";
+import {
+  getCaseDesignSummary,
+  getCaseDesignDiff,
+  type CaseSource,
+} from "../../lib/case-diff";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 
@@ -549,11 +554,29 @@ function EvidenceFiles({
   );
 }
 
-function ExecutionSpecification({ snapshot }: { snapshot: unknown }) {
+function ExecutionSpecification({
+  snapshot,
+  currentSource,
+  isActive,
+}: {
+  snapshot: unknown;
+  currentSource: CaseSource;
+  isActive: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const source = snapshot as CaseSource | undefined;
   if (!source?.item?.id) return null;
   const fields = open ? getCaseDesignSummary(source) : [];
+  const changes =
+    open && isActive ? getCaseDesignDiff(source, currentSource) : [];
+  if (open && isActive && source.item.code !== currentSource.item.code) {
+    changes.unshift({
+      field: "code",
+      label: "項目番号",
+      oldValue: source.item.code,
+      newValue: currentSource.item.code,
+    });
+  }
   return (
     <details
       className="rounded-sm border-t pt-2"
@@ -563,8 +586,29 @@ function ExecutionSpecification({ snapshot }: { snapshot: unknown }) {
         実行時の仕様
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">
+        実行時の項目 {source.item.code} {source.pattern?.code} ·
         設計書の版番号は記録されていません。
       </p>
+      {open &&
+        (!isActive ? (
+          <p className="mt-2 text-xs">
+            現在の設計にはこのケースの生成元がありません。
+          </p>
+        ) : changes.length ? (
+          <div className="mt-3 grid min-w-0 gap-2">
+            <h4 className="text-xs font-semibold">現在のケースとの差分</h4>
+            <ChangeLogDiffRows
+              rows={changes}
+              oldLabel="実行時"
+              newLabel="現在のケース"
+            />
+            <h4 className="pt-2 text-xs font-semibold">実行時の内容</h4>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">
+            表示項目は現在のケースと同じです。
+          </p>
+        ))}
       <dl className="mt-2 grid gap-1.5 text-xs">
         {fields.map(({ key, label, value }) => (
           <div key={key} className="space-y-0.5">
@@ -610,6 +654,8 @@ export function CaseExecutionHistory({
   designId,
   caseId,
   version,
+  currentSource,
+  isActive,
   editable,
   initialExecutionId,
   caseExecutedAt,
@@ -619,6 +665,8 @@ export function CaseExecutionHistory({
   designId: number;
   caseId: string;
   version: number;
+  currentSource: CaseSource;
+  isActive: boolean;
   editable: boolean;
   initialExecutionId?: string;
   caseExecutedAt?: string | null;
@@ -751,7 +799,11 @@ export function CaseExecutionHistory({
                 {execution.notes && (
                   <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
                 )}
-                <ExecutionSpecification snapshot={execution.source} />
+                <ExecutionSpecification
+                  snapshot={execution.source}
+                  currentSource={currentSource}
+                  isActive={isActive}
+                />
                 {index > 0 && (
                   <PastExecutionEvidence
                     key={initialExecutionId}

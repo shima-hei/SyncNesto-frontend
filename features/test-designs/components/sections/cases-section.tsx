@@ -3,11 +3,19 @@
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import {
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  caseListHref,
+  positiveCaseParameter,
+  runCaseIds,
+} from "../../lib/case-location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -302,7 +310,7 @@ function CaseListGrid({
                     );
                   const cell = grid.cell(c.id, key, {
                     editControl: "[data-grid-editor]",
-                    activateControl: "button:not(:disabled)",
+                    activateControl: "a,button:not(:disabled)",
                   });
                   return (
                     <td
@@ -357,12 +365,6 @@ export function CasesSection({
   version,
   dirty = false,
   onEditDesign,
-  initialStatusFilter = "",
-  initialTargetFeature = "",
-  onlyUnlinkedNg = false,
-  issueTaskId,
-  initialCaseId,
-  initialExecutionId,
   onPendingChange,
   onWorkspaceChange,
 }: {
@@ -371,16 +373,14 @@ export function CasesSection({
   version: number;
   dirty?: boolean;
   onEditDesign?: (itemId: string, tableId?: string) => void;
-  initialStatusFilter?: TestCaseRead["status"] | "";
-  initialTargetFeature?: string;
-  onlyUnlinkedNg?: boolean;
-  issueTaskId?: number;
-  initialCaseId?: string;
-  initialExecutionId?: string;
   onPendingChange?: (value: boolean) => void;
   onWorkspaceChange?: (active: boolean) => void;
 }) {
   const permissions = useDesignPermissions(projectId);
+  const params = useSearchParams();
+  const path = usePathname();
+  const requestedId = params.get("case");
+  const requestedExecution = params.get("execution");
   const preference = onEditDesign ? "generated-cases" : "test-execution";
   const [standardDensity, setDensity] = useGridDensity(projectId, preference);
   const columns = useOrderedGridColumns<CaseListColumn>(
@@ -430,20 +430,54 @@ export function CasesSection({
     data: TestCaseUpdate;
   } | null>(null);
   const running = useRef(false);
-  const openedInitialCase = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
   const [conflict, setConflict] = useState<TestCaseRead | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState("");
-  const [targetFilter, setTargetFilter] = useState(initialTargetFeature);
-  const [statusFilter, setStatusFilter] = useState<TestCaseRead["status"] | "">(
-    initialStatusFilter,
+  const [filter, setFilter] = useState(() => params.get("caseQuery") ?? "");
+  const [targetItem, setTargetItem] = useState(
+    () => params.get("caseItem") ?? "",
   );
-  const [onlyStale, setOnlyStale] = useState(false);
-  const [unlinkedNg, setUnlinkedNg] = useState(onlyUnlinkedNg);
-  const [page, setPage] = useState(0);
+  const targetFilter =
+    currentDesign.data?.items.find((item) => item.id === targetItem)
+      ?.target_feature ?? "";
+  const [statusFilter, setStatusFilter] = useState<TestCaseRead["status"] | "">(
+    () =>
+      caseStatusItems.find(({ key }) => key === params.get("caseStatus"))
+        ?.key ?? "",
+  );
+  const [onlyStale, setOnlyStale] = useState(() => params.get("stale") === "1");
+  const [unlinkedNg, setUnlinkedNg] = useState(
+    () => params.get("unlinkedNg") === "1",
+  );
+  const [activeOnly, setActiveOnly] = useState(
+    () => params.get("activeOnly") === "1",
+  );
+  const [issueTaskId, setIssueTaskId] = useState(() =>
+    positiveCaseParameter(params.get("issueTask")),
+  );
+  const [page, setPage] = useState(
+    () => (positiveCaseParameter(params.get("casePage")) ?? 1) - 1,
+  );
   const selectedFilters: AppliedFilter[] = [];
+  if (activeOnly)
+    selectedFilters.push({
+      key: "active",
+      label: "集計対象の有効ケース",
+      onRemove: () => {
+        setActiveOnly(false);
+        setPage(0);
+      },
+    });
+  if (issueTaskId)
+    selectedFilters.push({
+      key: "linked",
+      label: "関連Issue #" + issueTaskId,
+      onRemove: () => {
+        setIssueTaskId(undefined);
+        setPage(0);
+      },
+    });
   if (filter)
     selectedFilters.push({
       key: "search",
@@ -453,12 +487,16 @@ export function CasesSection({
         setPage(0);
       },
     });
-  if (targetFilter)
+  if (targetItem)
     selectedFilters.push({
       key: "target",
-      label: `対象 ${targetFilter}`,
+      label: targetFilter
+        ? "対象 " + targetFilter
+        : currentDesign.isPending
+          ? "対象を確認中"
+          : "対象が見つかりません",
       onRemove: () => {
-        setTargetFilter("");
+        setTargetItem("");
         setPage(0);
       },
     });
@@ -506,16 +544,6 @@ export function CasesSection({
       )
     : [];
   const cases = query.data ?? [];
-  useEffect(() => {
-    if (openedInitialCase.current || !initialCaseId || !query.data) return;
-    openedInitialCase.current = true;
-    setSelected(query.data.find((row) => row.id === initialCaseId) ?? null);
-    setRunIds(
-      query.data
-        .filter((row) => row.active || row.id === initialCaseId)
-        .map((row) => row.id),
-    );
-  }, [initialCaseId, query.data]);
   const issueCountByCase = new Map<string, number>();
   for (const link of issueLinks.data ?? []) {
     issueCountByCase.set(
@@ -541,6 +569,7 @@ export function CasesSection({
   ].sort();
   const filtered = cases.filter(
     (c) =>
+      (!activeOnly || c.active) &&
       (!onlyStale || c.stale) &&
       (!unlinkedNg ||
         (issueLinks.data !== undefined &&
@@ -551,7 +580,7 @@ export function CasesSection({
           (link) => link.case_id === c.id && link.task_id === issueTaskId,
         )) &&
       (!statusFilter || c.status === statusFilter) &&
-      (!targetFilter || currentTarget(c) === targetFilter) &&
+      (!targetItem || (!!targetFilter && currentTarget(c) === targetFilter)) &&
       `${sourceOf(c).item.code} ${sourceOf(c).item.target_feature} ${sourceOf(c).item.content} ${sourceOf(c).pattern_table?.name ?? ""} ${sourceOf(c).pattern?.code ?? ""}`.includes(
         filter,
       ),
@@ -564,6 +593,21 @@ export function CasesSection({
     currentPage * casePageSize,
     (currentPage + 1) * casePageSize,
   );
+  const listHref = caseListHref(path + "?" + params.toString(), {
+    query: filter,
+    targetItem,
+    status: statusFilter,
+    activeOnly,
+    issueTaskId,
+    onlyStale,
+    onlyUnlinkedNg: unlinkedNg,
+    page,
+  });
+  const detailHref = (id: string) =>
+    listHref +
+    (listHref.includes("?") ? "&" : "?") +
+    "case=" +
+    encodeURIComponent(id);
   const workspaceActive = selected !== null;
   useEffect(() => {
     onWorkspaceChange?.(workspaceActive);
@@ -580,8 +624,26 @@ export function CasesSection({
       event.preventDefault();
       event.returnValue = "";
     };
+    // Back within this document must not discard an unsaved result or a file awaiting upload.
+    const savedUrl = new URL(window.location.href);
+    const guardHistory = (event: PopStateEvent) => {
+      if (
+        location.pathname === savedUrl.pathname &&
+        location.search === savedUrl.search
+      )
+        return;
+      event.stopImmediatePropagation();
+      history.pushState(null, "", savedUrl);
+      toast.info(
+        "実行情報を保存するか、ケース一覧に戻って入力を取り消してください。",
+      );
+    };
     window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
+    window.addEventListener("popstate", guardHistory, true);
+    return () => {
+      window.removeEventListener("beforeunload", guard);
+      window.removeEventListener("popstate", guardHistory, true);
+    };
   }, [pending]);
   useEffect(() => {
     if (selected?.id) runHeading.current?.focus();
@@ -597,39 +659,80 @@ export function CasesSection({
     .slice(runIndex + 1)
     .find((candidate) => candidate.active);
 
-  function openWorkspace(row: TestCaseRead) {
-    setRunIds(
-      filtered
-        .filter((candidate) => candidate.active || candidate.id === row.id)
-        .map(({ id }) => id),
-    );
+  function focusPrevious() {
+    requestAnimationFrame(() => {
+      const id = detailTrigger.current;
+      const trigger =
+        id &&
+        detailList.current?.querySelector<HTMLElement>(
+          '[data-case-detail="' + CSS.escape(id) + '"]',
+        );
+      if (trigger) {
+        trigger.focus({ preventScroll: true });
+        trigger.scrollIntoView({ block: "nearest", inline: "nearest" });
+      } else
+        (startButton.current ?? detailList.current)?.focus({
+          preventScroll: true,
+        });
+    });
+  }
+
+  // Wait for filters that depend on another request before fixing the run order.
+  const ready =
+    !!query.data &&
+    (!targetItem || !currentDesign.isPending) &&
+    (!(issueTaskId || unlinkedNg) || !issueLinks.isPending);
+  const followLocation = useEffectEvent(() => {
+    if (pending || requestedId === (selected?.id ?? null)) return;
+    if (!requestedId) {
+      setSelected(null);
+      setSaveFailed(false);
+      focusPrevious();
+      return;
+    }
+    const row = cases.find((candidate) => candidate.id === requestedId);
+    if (!row) return;
+    setRunIds(runCaseIds(filtered, row.id));
     setSelected(row);
     setSaveFailed(false);
+  });
+  useEffect(() => {
+    if (ready) followLocation();
+  }, [ready, requestedId]);
+
+  function openWorkspace(row: TestCaseRead) {
+    if (busy || running.current) return;
+    if (location.pathname + location.search !== listHref)
+      history.replaceState(null, "", listHref);
+    history.pushState({ testCaseList: listHref }, "", detailHref(row.id));
+    setRunIds(runCaseIds(filtered, row.id));
+    setSelected(row);
+    setSaveFailed(false);
+  }
+
+  function selectInRun(row: TestCaseRead) {
+    const fromList = history.state?.testCaseList;
+    history.replaceState(
+      fromList ? { testCaseList: fromList } : null,
+      "",
+      detailHref(row.id),
+    );
+    setSelected(row);
   }
 
   function navigateWorkspace(next: TestCaseRead | null, action?: () => void) {
     if (busy || evidencePending || uncertain) return;
     const apply = () => {
-      setSelected(next);
       setCaseDirty(false);
       setSaveFailed(false);
-      action?.();
-      if (!next && !action)
-        requestAnimationFrame(() => {
-          const id = detailTrigger.current;
-          const trigger =
-            id &&
-            detailList.current?.querySelector<HTMLButtonElement>(
-              '[data-case-detail="' + CSS.escape(id) + '"]',
-            );
-          if (trigger) {
-            trigger.focus({ preventScroll: true });
-            trigger.scrollIntoView({ block: "nearest", inline: "nearest" });
-          } else
-            (startButton.current ?? detailList.current)?.focus({
-              preventScroll: true,
-            });
-        });
+      if (next) selectInRun(next);
+      else {
+        setSelected(null);
+        if (!action && history.state?.testCaseList === listHref) history.back();
+        else history.replaceState(null, "", listHref);
+        if (action) action();
+        else focusPrevious();
+      }
     };
     if (caseDirty)
       confirm({
@@ -702,7 +805,7 @@ export function CasesSection({
           version,
         ])
         ?.find(({ id }) => id === following.id);
-      if (current?.active) setSelected(current);
+      if (current?.active) selectInRun(current);
     } else if (!success) setSaveFailed(true);
   }
 
@@ -766,6 +869,25 @@ export function CasesSection({
   ) {
     const s = sourceOf(c);
     switch (key) {
+      case "content":
+        return (
+          <span className="line-clamp-2 wrap-anywhere">
+            <Link
+              prefetch={false}
+              href={detailHref(c.id)}
+              data-case-detail={"title-" + c.id}
+              title={s.item.content}
+              className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              onNavigate={(event) => {
+                event.preventDefault();
+                detailTrigger.current = "title-" + c.id;
+                openWorkspace(c);
+              }}
+            >
+              {s.item.content || s.item.code}
+            </Link>
+          </span>
+        );
       case "pattern":
         return (
           <div className="max-h-16 max-w-64 overflow-hidden wrap-anywhere">
@@ -952,7 +1074,14 @@ export function CasesSection({
                 className="rounded-md border bg-background p-2 text-sm"
                 value={targetFilter}
                 onChange={(e) => {
-                  setTargetFilter(e.target.value);
+                  const target = e.target.value;
+                  setTargetItem(
+                    target
+                      ? (currentDesign.data?.items.find(
+                          (item) => item.target_feature === target,
+                        )?.id ?? "")
+                      : "",
+                  );
                   setPage(0);
                 }}
               >
@@ -1046,10 +1175,12 @@ export function CasesSection({
             }
             onReset={() => {
               setFilter("");
-              setTargetFilter("");
+              setTargetItem("");
               setStatusFilter("");
               setOnlyStale(false);
               setUnlinkedNg(false);
+              setActiveOnly(false);
+              setIssueTaskId(undefined);
               setPage(0);
             }}
           />
@@ -1078,6 +1209,7 @@ export function CasesSection({
                 statusFilter,
                 onlyStale,
                 unlinkedNg,
+                activeOnly,
                 issueTaskId,
               ])}
               detailList={detailList}
@@ -1318,8 +1450,12 @@ export function CasesSection({
                 caseId={selected.id}
                 version={selected.version}
                 editable={permissions.execute}
+                currentSource={sourceOf(selected)}
+                isActive={selected.active}
                 initialExecutionId={
-                  selected.id === initialCaseId ? initialExecutionId : undefined
+                  selected.id === requestedId
+                    ? (requestedExecution ?? undefined)
+                    : undefined
                 }
                 caseExecutedAt={selected.executed_at}
                 onPendingChange={setEvidencePending}

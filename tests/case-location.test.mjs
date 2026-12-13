@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadTypeScript } from "./load-typescript.mjs";
+
+const { caseListHref, progressCaseHref, runCaseIds, positiveCaseParameter } =
+  loadTypeScript(
+    new URL("../features/test-designs/lib/case-location.ts", import.meta.url),
+  );
+test("集計対象と関連Issueを絞った遷移でも別ケースの実行IDは引き継がない", () => {
+  const detail = progressCaseHref(
+    1,
+    42,
+    "item",
+    { status: "failed", issueTaskId: 71 },
+    "one",
+  );
+  const params = new URL(detail, "https://example.invalid").searchParams;
+  assert.deepEqual(Object.fromEntries(params), {
+    design: "42",
+    case: "one",
+    caseStatus: "failed",
+    caseItem: "item",
+    activeOnly: "1",
+    issueTask: "71",
+  });
+  assert.equal(
+    caseListHref(detail + "&execution=old", {}),
+    "/projects/joined/1/test-cases?design=42",
+  );
+});
+test("生成一覧は設計書のタブ・検索・ページを保って対象だけを切り替える", () => {
+  const q = "条件 & +/#";
+  const path = caseListHref(
+    "/projects/joined/5/test-designs/7?tab=cases&execution=old&case=A",
+    { query: q, page: 1, onlyStale: true },
+    "B",
+  );
+  assert.deepEqual(
+    Object.fromEntries(new URL(path, "https://example.invalid").searchParams),
+    { tab: "cases", case: "B", caseQuery: q, casePage: "2", stale: "1" },
+  );
+  for (const v of ["-1", "2.5", "1e3", null, "0", "999999999999999999999"])
+    assert.equal(positiveCaseParameter(v), undefined);
+});
+test("連続実行は絞った有効ケースに限定し、対象が外れた場合も別のケースに移らない", () => {
+  const rows = [
+    { id: "A", active: true },
+    { id: "B", active: false },
+    { id: "C", active: true },
+  ];
+  assert.deepEqual(runCaseIds(rows, "A"), ["A", "C"]);
+  assert.deepEqual(runCaseIds(rows, "B"), ["A", "B", "C"]);
+  assert.deepEqual(runCaseIds(rows, "D"), ["D"]);
+});

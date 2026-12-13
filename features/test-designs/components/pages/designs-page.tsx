@@ -23,10 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
-import type {
-  TestCaseRead,
-  TestDesignSummary,
-} from "@/lib/api/generated/model";
+import type { TestDesignSummary } from "@/lib/api/generated/model";
 import {
   listTestDesignsProjectsProjectIdTestDesignsGet as listDesigns,
   createTestDesignProjectsProjectIdTestDesignsPost as createDesign,
@@ -50,14 +47,6 @@ const designColumns: GridColumns<DesignColumn> = {
   updated: { label: "更新日時", width: 160, defaultVisible: false },
 };
 const CASE_TABS = ["execute", "progress"] as const;
-type DrillDown = {
-  status?: TestCaseRead["status"];
-  targetFeature?: string;
-  onlyUnlinkedNg?: boolean;
-  issueTaskId?: number;
-  caseId?: string;
-};
-
 export function DesignsPage({
   projectId,
   cases = false,
@@ -85,12 +74,7 @@ export function DesignsPage({
   const [busy, setBusy] = useState(false);
   const [runPending, setRunPending] = useState(false);
   const [workspaceActive, setWorkspaceActive] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(() => {
-    const value = Number(searchParams.get("design"));
-    return Number.isInteger(value) && value > 0 ? value : null;
-  });
-  const [drillDown, setDrillDown] = useState<DrillDown>({});
-  const [drillDownRequest, setDrillDownRequest] = useState(0);
+  const selectedId = Number(searchParams.get("design"));
   const designHref = (design: TestDesignSummary) =>
     `/projects/joined/${projectId}/test-designs/${design.id}`;
   const queryText = search.trim().toLocaleLowerCase();
@@ -103,20 +87,6 @@ export function DesignsPage({
         )
       : query.data;
   const selected = query.data?.find((d) => d.id === selectedId);
-  function selectDesign(id: number | null) {
-    setSelectedId(id);
-    setDrillDown({});
-    const params = new URLSearchParams(searchParams.toString());
-    if (id) params.set("design", String(id));
-    else {
-      params.delete("design");
-      params.delete("case");
-      params.delete("tab");
-    }
-    router.replace(`${pathname}${params.size ? `?${params}` : ""}`, {
-      scroll: false,
-    });
-  }
   async function create() {
     if (!name.trim() || busy) return;
     setBusy(true);
@@ -219,21 +189,12 @@ export function DesignsPage({
                 variant="outline"
                 className="w-fit"
                 disabled={runPending}
-                onClick={() => selectDesign(null)}
+                onClick={() => router.replace(pathname, { scroll: false })}
               >
                 ← 設計書を選び直す
               </Button>
               <h2 className="text-xl font-semibold">{selected.name}</h2>
-              <Tabs
-                value={caseTab}
-                onValueChange={(value) => {
-                  if (value === "execute") {
-                    setDrillDown({});
-                    setDrillDownRequest((current) => current + 1);
-                  }
-                  setCaseTab(value);
-                }}
-              >
+              <Tabs value={caseTab} onValueChange={setCaseTab}>
                 <TabsList>
                   <TabsTrigger value="execute">テスト実行</TabsTrigger>
                   <TabsTrigger value="progress" disabled={runPending}>
@@ -255,28 +216,15 @@ export function DesignsPage({
               <TestProgressSection
                 projectId={projectId}
                 designId={selected.id}
-                onDrillDown={(target) => {
-                  setDrillDown(target);
-                  setDrillDownRequest((current) => current + 1);
-                  setCaseTab("execute");
-                }}
               />
             ) : (
               <CasesSection
                 onPendingChange={setRunPending}
                 onWorkspaceChange={setWorkspaceActive}
-                key={`${selected.id}:${drillDownRequest}`}
+                key={selected.id}
                 projectId={projectId}
                 designId={selected.id}
                 version={selected.version}
-                initialStatusFilter={drillDown.status}
-                initialTargetFeature={drillDown.targetFeature}
-                onlyUnlinkedNg={drillDown.onlyUnlinkedNg}
-                issueTaskId={drillDown.issueTaskId}
-                initialCaseId={
-                  drillDown.caseId ?? searchParams.get("case") ?? undefined
-                }
-                initialExecutionId={searchParams.get("execution") ?? undefined}
               />
             )}
           </>
@@ -287,10 +235,10 @@ export function DesignsPage({
           >
             {query.data?.map((d) => (
               <li key={d.id}>
-                <button
-                  type="button"
-                  className="w-full rounded-lg border p-5 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  onClick={() => selectDesign(d.id)}
+                <Link
+                  href={pathname + "?design=" + d.id}
+                  prefetch={false}
+                  className="block w-full rounded-lg border p-5 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className="block font-semibold">{d.name}</span>
                   <span className="mt-2 block text-sm text-muted-foreground">
@@ -300,7 +248,7 @@ export function DesignsPage({
                     テスト項目 {d.item_count}件 · テストケース{" "}
                     {d.expanded_case_count}件
                   </span>
-                </button>
+                </Link>
               </li>
             ))}
           </ul>
