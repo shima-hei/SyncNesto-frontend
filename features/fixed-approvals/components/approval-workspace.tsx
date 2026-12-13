@@ -2,12 +2,16 @@
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { RequirementProjectInbox } from "@/features/requirements/components/review/requirement-project-inbox";
-import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -74,7 +78,29 @@ export function ApprovalWorkspace({
   const [page, setPage] = useUrlFilterState("page", 1);
   const [status, setStatus] = useUrlFilterState("status", "");
   const [mine, setMine] = useUrlFilterState("mine", "");
-  const [selectedLegacy, setSelectedLegacy] = useUrlFilterState("legacy", 0);
+  const [selectedLegacy] = useUrlFilterState("legacy", 0);
+  const legacyHref = useViewDetailHref("legacy");
+  const targetHref = (item: FixedApprovalHistoryItem) =>
+    item.scheme === "legacy"
+      ? legacyHref(item.id)
+      : approvalPath(projectId, item.id);
+  const archive = useRef<HTMLDetailsElement>(null);
+  const preview = useRef<HTMLElement>(null);
+  const previous = useRef(0);
+  useEffect(() => {
+    const lastId = previous.current;
+    previous.current = selectedLegacy;
+    if (!selectedLegacy && !lastId) return;
+    const target = selectedLegacy
+      ? preview.current
+      : archive.current?.querySelector<HTMLAnchorElement>(
+          `a[data-legacy-approval="${lastId}"]`,
+        );
+    if (!target) return;
+    if (!selectedLegacy && archive.current) archive.current.open = true;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedLegacy]);
   const showWorkflow =
     user?.user_type === "internal" &&
     !user.demo &&
@@ -143,6 +169,7 @@ export function ApprovalWorkspace({
         />
       ) : null}
       <details
+        ref={archive}
         open={!showWorkflow || selectedLegacy > 0}
         className="min-w-0 rounded-md border px-3 py-2"
       >
@@ -248,6 +275,8 @@ export function ApprovalWorkspace({
                 preference="approval-history"
                 sortParam="approvalSort"
                 label="従来の承認・その他の成果物"
+                getHref={({ item }) => targetHref(item)}
+                linkOnly
                 identifier="target"
                 title="target"
                 pinnable="state"
@@ -267,27 +296,26 @@ export function ApprovalWorkspace({
                     text: ({ item }) => item.title + " " + targetLabel(item),
                     render: ({ item }) => (
                       <div className="whitespace-normal break-words">
-                        {item.scheme === "fixed" ? (
-                          <Link
-                            href={approvalPath(projectId, item.id)}
-                            className="inline-flex max-w-full items-baseline gap-1 rounded-sm font-medium whitespace-normal break-words underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
-                          >
-                            <span className="min-w-0">{item.title}</span>
-                            <ChevronRightIcon
-                              aria-hidden="true"
-                              className="size-3 shrink-0 text-muted-foreground"
-                            />
-                          </Link>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="link"
-                            className="h-auto max-w-full justify-start px-0 py-0 text-left whitespace-normal break-words"
-                            onClick={() => setSelectedLegacy(Number(item.id))}
-                          >
-                            {item.title}
-                          </Button>
-                        )}
+                        <Link
+                          href={targetHref(item)}
+                          scroll={item.scheme !== "legacy"}
+                          data-legacy-approval={
+                            item.scheme === "legacy" ? item.id : undefined
+                          }
+                          aria-current={
+                            item.scheme === "legacy" &&
+                            Number(item.id) === selectedLegacy
+                              ? "true"
+                              : undefined
+                          }
+                          className="inline-flex max-w-full items-baseline gap-1 rounded-sm font-medium whitespace-normal break-words underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <span className="min-w-0">{item.title}</span>
+                          <ChevronRightIcon
+                            aria-hidden="true"
+                            className="size-3 shrink-0 text-muted-foreground"
+                          />
+                        </Link>
                         <p className="text-xs text-muted-foreground">
                           {targetLabel(item)}
                         </p>
@@ -391,18 +419,26 @@ export function ApprovalWorkspace({
         </Alert>
       </details>
       {selectedLegacy > 0 ? (
-        <LegacyMigrationPanel
-          key={selectedLegacy}
-          projectId={projectId}
-          legacyId={selectedLegacy}
-          canManage={!!canManage}
-          importId={
-            history.data?.items.find(
-              (item) =>
-                item.scheme === "legacy" && Number(item.id) === selectedLegacy,
-            )?.import_id
-          }
-        />
+        <section
+          ref={preview}
+          tabIndex={-1}
+          aria-label={`従来承認 #${selectedLegacy}`}
+          className="min-w-0 scroll-mt-20 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <LegacyMigrationPanel
+            key={selectedLegacy}
+            projectId={projectId}
+            legacyId={selectedLegacy}
+            canManage={!!canManage}
+            importId={
+              history.data?.items.find(
+                (item) =>
+                  item.scheme === "legacy" &&
+                  Number(item.id) === selectedLegacy,
+              )?.import_id
+            }
+          />
+        </section>
       ) : null}
     </div>
   );
