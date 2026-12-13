@@ -2,10 +2,40 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
-const { caseListHref, progressCaseHref, runCaseIds, positiveCaseParameter } =
-  loadTypeScript(
-    new URL("../features/test-designs/lib/case-location.ts", import.meta.url),
+const {
+  caseDesignHref,
+  caseListHref,
+  progressCaseHref,
+  runCaseIds,
+  positiveCaseParameter,
+} = loadTypeScript(
+  new URL("../features/test-designs/lib/case-location.ts", import.meta.url),
+);
+
+test("設計書の絞り込みと並び順は集計・ケース検索から戻るときも独立させる", () => {
+  const path = "/projects/joined/1/test-cases";
+  const selection = { query: "照合 & +/?#=資料", sort: "cases_desc" };
+  const selected = caseDesignHref(path, selection, 42);
+  const detail = progressCaseHref(1, 42, "item", {}, "one", selection);
+  const next = caseListHref(detail, { query: "別条件" }, "two");
+  const params = new URL(next, "https://example.invalid").searchParams;
+  assert.deepEqual(Object.fromEntries(params), {
+    design: "42",
+    designQuery: selection.query,
+    designSort: "cases_desc",
+    case: "two",
+    caseQuery: "別条件",
+  });
+  assert.equal(caseListHref(next, {}), selected);
+  assert.equal(
+    new URL(
+      caseDesignHref(path, selection),
+      "https://example.invalid",
+    ).searchParams.has("design"),
+    false,
   );
+  assert.equal(caseDesignHref(path, { query: "", sort: "" }), path);
+});
 test("集計対象と関連Issueを絞った遷移でも別ケースの実行IDは引き継がない", () => {
   const detail = progressCaseHref(
     1,

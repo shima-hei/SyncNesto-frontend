@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { ListOrderControl } from "@/components/shared/grids/list-order-control";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { formatDateTime } from "@/lib/format/date";
@@ -23,6 +25,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
+import {
+  orderList,
+  parseListOrder,
+  type ListOrder,
+} from "@/lib/tables/list-order";
 import type { TestDesignSummary } from "@/lib/api/generated/model";
 import {
   listTestDesignsProjectsProjectIdTestDesignsGet as listDesigns,
@@ -31,6 +38,7 @@ import {
 } from "@/lib/api/generated/test-designs/test-designs";
 import { useDesignPermissions } from "../../hooks/use-design-permissions";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
+import { caseDesignHref, type DesignSelection } from "../../lib/case-location";
 import { CasesSection } from "../sections/cases-section";
 import { DesignListTitle } from "../sections/design-list-title";
 import { TestProgressSection } from "../sections/test-progress-section";
@@ -47,6 +55,23 @@ const designColumns: GridColumns<DesignColumn> = {
   updated: { label: "更新日時", width: 160, defaultVisible: false },
 };
 const CASE_TABS = ["execute", "progress"] as const;
+const designOrderFields = [
+  {
+    key: "title",
+    label: "設計書名",
+    read: (row: TestDesignSummary) => row.name,
+  },
+  {
+    key: "items",
+    label: "テスト項目数",
+    read: (row: TestDesignSummary) => row.item_count ?? -1,
+  },
+  {
+    key: "cases",
+    label: "テストケース数",
+    read: (row: TestDesignSummary) => row.expanded_case_count ?? -1,
+  },
+];
 export function DesignsPage({
   projectId,
   cases = false,
@@ -69,24 +94,32 @@ export function DesignsPage({
     retry: false,
   });
   const [name, setName] = useState("");
-  const [search, setSearch] = useUrlFilterState("q", "");
+  const [search, setSearch] = useUrlFilterState(
+    cases ? "designQuery" : "q",
+    "",
+  );
+  const [sort, setSort] = useUrlFilterState("designSort", "");
   const [searchInput, setSearchInput] = useListSearchInput(search);
   const [busy, setBusy] = useState(false);
   const [runPending, setRunPending] = useState(false);
   const [workspaceActive, setWorkspaceActive] = useState(false);
   const selectedId = Number(searchParams.get("design"));
+  const selected = cases
+    ? query.data?.find((d) => d.id === selectedId)
+    : undefined;
+  const order = cases ? parseListOrder(sort, designOrderFields) : undefined;
+  const selection = { query: search.trim(), sort: order ? sort : "" };
   const designHref = (design: TestDesignSummary) =>
     `/projects/joined/${projectId}/test-designs/${design.id}`;
   const queryText = search.trim().toLocaleLowerCase();
   const visibleDesigns =
-    !cases && queryText
+    !selected && queryText
       ? query.data?.filter((design) =>
           [design.name, design.description].some((value) =>
             value?.toLocaleLowerCase().includes(queryText),
           ),
         )
       : query.data;
-  const selected = query.data?.find((d) => d.id === selectedId);
   async function create() {
     if (!name.trim() || busy) return;
     setBusy(true);
@@ -146,7 +179,7 @@ export function DesignsPage({
           </FieldGroup>
         </form>
       )}
-      {!cases && !!query.data?.length && (
+      {!selected && !!query.data?.length && (
         <SearchFilterBar
           searchValue={searchInput}
           searchLabel="テスト設計書を検索"
@@ -189,7 +222,11 @@ export function DesignsPage({
                 variant="outline"
                 className="w-fit"
                 disabled={runPending}
-                onClick={() => router.replace(pathname, { scroll: false })}
+                onClick={() =>
+                  router.replace(caseDesignHref(pathname, selection), {
+                    scroll: false,
+                  })
+                }
               >
                 ← 設計書を選び直す
               </Button>
@@ -216,6 +253,7 @@ export function DesignsPage({
               <TestProgressSection
                 projectId={projectId}
                 designId={selected.id}
+                selection={selection}
               />
             ) : (
               <CasesSection
@@ -228,31 +266,16 @@ export function DesignsPage({
               />
             )}
           </>
-        ) : (
-          <ul
-            className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-            aria-label="テストケースの設計書を選択"
-          >
-            {query.data?.map((d) => (
-              <li key={d.id}>
-                <Link
-                  href={pathname + "?design=" + d.id}
-                  prefetch={false}
-                  className="block w-full rounded-lg border p-5 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <span className="block font-semibold">{d.name}</span>
-                  <span className="mt-2 block text-sm text-muted-foreground">
-                    {d.description || "説明なし"}
-                  </span>
-                  <span className="mt-2 block text-sm">
-                    テスト項目 {d.item_count}件 · テストケース{" "}
-                    {d.expanded_case_count}件
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )
+        ) : query.data?.length ? (
+          <CaseDesignPicker
+            pathname={pathname}
+            rows={visibleDesigns ?? []}
+            total={query.data.length}
+            selection={selection}
+            order={order}
+            onSort={setSort}
+          />
+        ) : null
       ) : query.data?.length ? (
         <EntityListTable<TestDesignSummary, DesignColumn>
           projectId={projectId}
@@ -387,6 +410,68 @@ export function DesignsPage({
         />
       ) : null}
       <ConfirmDialog {...confirmDialogProps} />
+    </div>
+  );
+}
+
+function CaseDesignPicker({
+  pathname,
+  rows,
+  total,
+  selection,
+  order,
+  onSort,
+}: {
+  pathname: string;
+  rows: TestDesignSummary[];
+  total: number;
+  selection: DesignSelection;
+  order?: ListOrder;
+  onSort: (value: string) => void;
+}) {
+  return (
+    <div className="grid min-w-0 gap-3">
+      <GridToolbar label="設計書の表示設定" className="justify-between">
+        <span
+          role="status"
+          className="text-sm tabular-nums text-muted-foreground"
+        >
+          設計書 {rows.length}件{selection.query && `（全${total}件）`}
+        </span>
+        <ListOrderControl
+          fields={designOrderFields}
+          order={order}
+          onChange={onSort}
+          allowDefault
+        />
+      </GridToolbar>
+      {rows.length ? (
+        <ul
+          className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+          aria-label="テストケースの設計書を選択"
+        >
+          {orderList(rows, designOrderFields, order).map((d) => (
+            <li key={d.id} className="min-w-0 [overflow-wrap:anywhere]">
+              <Link
+                href={caseDesignHref(pathname, selection, d.id)}
+                prefetch={false}
+                className="block w-full rounded-lg border p-5 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="block font-semibold">{d.name}</span>
+                <span className="mt-2 block text-sm text-muted-foreground">
+                  {d.description || "説明なし"}
+                </span>
+                <span className="mt-2 block text-sm">
+                  テスト項目 {d.item_count ?? "—"}件 · テストケース{" "}
+                  {d.expanded_case_count ?? "—"}件
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState message="条件に一致するテスト設計書がありません。" />
+      )}
     </div>
   );
 }

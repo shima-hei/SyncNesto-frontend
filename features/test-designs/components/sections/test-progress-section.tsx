@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { AppliedFilters } from "@/components/shared/filters/applied-filters";
-import { progressCaseHref } from "../../lib/case-location";
+import {
+  progressCaseHref,
+  type DesignSelection,
+} from "../../lib/case-location";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
@@ -31,9 +34,11 @@ function percent(numerator: number, denominator: number) {
 export function TestProgressSection({
   projectId,
   designId,
+  selection,
 }: {
   projectId: number;
   designId: number;
+  selection: DesignSelection;
 }) {
   const router = useRouter();
   const [targetItem, setTargetItem] = useUrlFilterState("progressItem", "");
@@ -63,7 +68,14 @@ export function TestProgressSection({
     enabled: !targetPending && !targetMissing,
   });
   const caseHref = (target: DrillDown, caseId?: string) =>
-    progressCaseHref(projectId, designId, targetItem, target, caseId);
+    progressCaseHref(
+      projectId,
+      designId,
+      targetItem,
+      target,
+      caseId,
+      selection,
+    );
   const onDrillDown = (target: DrillDown) => router.push(caseHref(target));
 
   const currentTarget = (row: TestCaseRead) =>

@@ -1,5 +1,21 @@
 import type { TestCaseRead } from "@/lib/api/generated/model";
 
+export type DesignSelection = { query: string; sort: string };
+
+// Selecting another design must not carry a case, execution or progress filter.
+export function caseDesignHref(
+  pathname: string,
+  selection?: DesignSelection,
+  designId?: number,
+) {
+  const params = new URLSearchParams();
+  if (designId !== undefined) params.set("design", String(designId));
+  if (selection?.query) params.set("designQuery", selection.query);
+  if (selection?.sort) params.set("designSort", selection.sort);
+  const query = params.toString();
+  return query ? pathname + "?" + query : pathname;
+}
+
 export type CaseFilters = {
   status?: TestCaseRead["status"] | "";
   targetItem?: string;
@@ -44,9 +60,14 @@ export function progressCaseHref(
   targetItem: string,
   filters: Pick<CaseFilters, "status" | "onlyUnlinkedNg" | "issueTaskId">,
   caseId?: string,
+  selection?: DesignSelection,
 ) {
   return caseListHref(
-    "/projects/joined/" + projectId + "/test-cases?design=" + designId,
+    caseDesignHref(
+      "/projects/joined/" + projectId + "/test-cases",
+      selection,
+      designId,
+    ),
     { ...filters, targetItem, activeOnly: true },
     caseId,
   );
