@@ -14,9 +14,25 @@ import {
   type GridRange,
 } from "@/lib/tables/grid-geometry";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
-import { useGridPointerRange } from "./use-grid-pointer-range";
+import { isGridTarget, useGridPointerRange } from "./use-grid-pointer-range";
 
 export type GridValue = string | number | null | undefined;
+
+function isRangeEscape(event: KeyboardEvent) {
+  return (
+    event.key === "Escape" &&
+    event.target instanceof Element &&
+    event.target.hasAttribute("data-grid-column") &&
+    event.target
+      .closest('[role="grid"]')
+      ?.querySelector("[data-grid-selected=true]")
+  );
+}
+
+// Radix handles Escape in capture, before the focused cell can clear its range.
+export function onGridDialogEscape(event: KeyboardEvent) {
+  if (isRangeEscape(event)) event.preventDefault();
+}
 
 export function useTableGrid<
   Column extends string,
@@ -150,7 +166,7 @@ export function useTableGrid<
       onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
         if (
           event.target !== event.currentTarget ||
-          event.defaultPrevented ||
+          (event.defaultPrevented && !isRangeEscape(event.nativeEvent)) ||
           event.nativeEvent.isComposing ||
           event.keyCode === 229 ||
           event.metaKey ||
@@ -188,9 +204,9 @@ export function useTableGrid<
     if (
       interceptDragClick(event) ||
       (!selectOnClick && !event.shiftKey) ||
-      !(event.target instanceof Element) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest(
-        "a,button,input,textarea,select,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
+        "a,button,input,textarea,select,label,[contenteditable],[data-grid-native-selection]",
       )
     )
       return;
@@ -227,7 +243,7 @@ export function useTableGrid<
 
   function onCopy(event: ClipboardEvent<HTMLDivElement>) {
     if (
-      !(event.target instanceof Element) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest("input,textarea,[contenteditable]") ||
       window.getSelection()?.toString()
     )
@@ -241,8 +257,8 @@ export function useTableGrid<
   function onPaste(event: ClipboardEvent<HTMLDivElement>) {
     if (
       !onPasteCells ||
-      !(event.target instanceof Element) ||
-      event.target.closest("input,textarea,[contenteditable],[role=dialog]") ||
+      !isGridTarget(event.currentTarget, event.target) ||
+      event.target.closest("input,textarea,[contenteditable]") ||
       !event.clipboardData.types.includes("text/plain")
     )
       return;

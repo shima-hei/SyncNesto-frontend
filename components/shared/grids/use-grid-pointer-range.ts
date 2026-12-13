@@ -3,6 +3,19 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import type { GridAddress } from "@/lib/tables/grid-geometry";
 
+// React events from a portal can bubble through the grid. Ignore a dialog
+// opened by a cell, but keep the grid interactive inside its own parent dialog.
+export function isGridTarget(
+  region: Element,
+  target: EventTarget,
+): target is Element {
+  return (
+    target instanceof Element &&
+    region.contains(target) &&
+    !region.contains(target.closest("[role=dialog]"))
+  );
+}
+
 export function useGridPointerRange<Row, Column>({
   disabled,
   getAddress,
@@ -34,9 +47,9 @@ export function useGridPointerRange<Row, Column>({
       disabled ||
       event.button !== 0 ||
       event.pointerType === "touch" ||
-      !(event.target instanceof Element) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest(
-        "a,button,select,textarea,label,[contenteditable],[role=dialog],[data-grid-native-selection]",
+        "a,button,select,textarea,label,[contenteditable],[data-grid-native-selection]",
       ) ||
       (event.target instanceof HTMLInputElement &&
         (!allowReadOnlyInputs ||

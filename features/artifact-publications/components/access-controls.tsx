@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { listColumns } from "@/components/shared/grids/list-columns";
+import { onGridDialogEscape } from "@/components/shared/grids/use-table-grid";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import {
   MutationFeedback,
@@ -1068,6 +1069,7 @@ export function GuestParticipationsPanel({
         {selected && (
           <DialogContent
             onCloseAutoFocus={dialogFocus.onCloseAutoFocus}
+            onEscapeKeyDown={onGridDialogEscape}
             className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
           >
             <DialogHeader>
