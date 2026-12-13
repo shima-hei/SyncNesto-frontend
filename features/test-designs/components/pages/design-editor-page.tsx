@@ -11,6 +11,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Activity, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useDesignTargets } from "../../hooks/use-design-targets";
 import { useQuery } from "@tanstack/react-query";
 import {
   ClipboardListIcon,
@@ -195,12 +196,44 @@ function Editor({ initial }: { initial: Design }) {
         `パターン表 · ${table?.name ?? "新規パターン"}`,
       )
     )
-      return;
+      return false;
     setActiveTable(id);
     setPatternTab(tab);
     setInspector("patterns");
     setCommentFocus(null);
+    return true;
   };
+  function selectItem(id: string) {
+    setSelectedItem(id);
+    setFocusColumnKey(undefined);
+    setFocusRequest((request) => request + 1);
+    setActiveItemId(id);
+    setInspector(null);
+  }
+
+  const targets = useDesignTargets(state.saved, ({ kind, id }) => {
+    if (kind === "item") {
+      if (design.items.some((item) => item.id === id && !item.is_spacer))
+        selectItem(id);
+      return;
+    }
+    if (kind === "list") {
+      setActiveTable(null);
+      setCommentFocus(null);
+      setInspector("patterns");
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(
+            '[data-pattern-title="' + CSS.escape(id) + '"]',
+          )
+          ?.focus({ preventScroll: true }),
+      );
+      return;
+    }
+    if (design.pattern_tables?.some((table) => table.id === id))
+      openTable(id, kind === "usage" ? "usage" : "combinations");
+  });
+
   const openInternalComments = () => {
     setInternalCommentRequest((request) => request + 1);
     setInspector("comments");
@@ -301,17 +334,22 @@ function Editor({ initial }: { initial: Design }) {
       onUndo={state.undo}
       onRedo={state.redo}
       activeId={activeTable}
+      targetHref={targets.href}
       onOpen={openTable}
+      onView={(id) => {
+        if (openTable(id)) targets.visit("table", id);
+      }}
       onClose={() => {
+        targets.closeTable();
         setActiveTable(null);
         setCommentFocus(null);
       }}
       onItem={(id) => {
-        setSelectedItem(id);
-        setFocusColumnKey(undefined);
-        setActiveItemId(id);
-        setInspector(null);
-        setSheet("items");
+        if (!commentGuard.allowLeave()) return;
+        selectItem(id);
+        if (targets.href("item", id))
+          targets.visit("item", id, activeTable ?? undefined);
+        else setSheet("items");
       }}
       onCommentTarget={changeCommentTarget}
       onOpenComments={openInternalComments}
@@ -498,6 +536,12 @@ function Editor({ initial }: { initial: Design }) {
           dirty={state.dirty}
           version={design.version}
         />
+        {state.numberingOnly && (
+          <span className="text-xs text-muted-foreground">
+            項目番号は表示順に振り直しています。
+            {permissions.edit && "保存すると新しい番号を反映します。"}
+          </span>
+        )}
         {permissions.edit && state.pendingSave && (
           <Button
             type="button"

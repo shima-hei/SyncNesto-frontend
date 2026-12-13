@@ -1,9 +1,19 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
+import {
+  DesignTargetLink,
+  type DesignTargetHref,
+} from "../shared/design-target-link";
 import {
   ArrowLeftIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
+  PencilIcon,
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -48,9 +58,11 @@ import {
 export type PatternTab = "definitions" | "combinations" | "usage";
 
 function PatternUsage({
+  targetHref,
   items,
   onItem,
 }: {
+  targetHref: DesignTargetHref;
   items: Design["items"];
   onItem: (id: string) => void;
 }) {
@@ -76,17 +88,19 @@ function PatternUsage({
       </p>
       <div className="max-h-[560px] overflow-y-auto divide-y border-y">
         {visible.map((item) => (
-          <button
+          <DesignTargetLink
             key={item.id}
-            type="button"
+            id={item.id}
+            kind="item"
+            href={targetHref}
             className="flex w-full items-start gap-2 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-            onClick={() => onItem(item.id)}
+            onOpen={onItem}
           >
             <span className="shrink-0 font-medium">{item.code}</span>
             <span className="min-w-0 line-clamp-2 break-words">
               {item.content || "テスト内容未入力"}
             </span>
-          </button>
+          </DesignTargetLink>
         ))}
         {!visible.length && (
           <p className="p-4 text-sm text-muted-foreground">
@@ -107,6 +121,8 @@ export function PatternTablesManager({
   onUndo,
   onRedo,
   activeId,
+  targetHref,
+  onView,
   onOpen,
   onClose,
   onItem,
@@ -123,6 +139,8 @@ export function PatternTablesManager({
   onUndo: () => void;
   onRedo: () => void;
   activeId: string | null;
+  targetHref: DesignTargetHref;
+  onView: (id: string) => void;
   onOpen: (id: string, tab?: PatternTab) => void;
   onClose: () => void;
   onItem: (id: string) => void;
@@ -134,6 +152,30 @@ export function PatternTablesManager({
   commentFocus: { target: DesignCommentTarget; request: number } | null;
 }) {
   const { confirm, confirmDialogProps } = useConfirmAction();
+  const [editing, setEditing] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  function startRename(id: string) {
+    if (readOnly) return;
+    cancelled.current = false;
+    setEditing(id);
+  }
+  function finishRename(id: string, before: string, value: string) {
+    setEditing(null);
+    if (readOnly || cancelled.current || value === before) return;
+    change((draft) => {
+      const target = draft.pattern_tables?.find((t) => t.id === id);
+      if (target) target.name = value;
+    });
+  }
+  function focusTitle(id: string) {
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          '[data-pattern-title="' + CSS.escape(id) + '"]',
+        )
+        ?.focus({ preventScroll: true }),
+    );
+  }
   const table = design.pattern_tables?.find((value) => value.id === activeId);
   const scoped = useMemo(
     () => (table ? tableDesign(design, table.id) : null),
@@ -192,6 +234,14 @@ export function PatternTablesManager({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
+          {!activeId && !readOnly && (
+            <DropdownMenuItem
+              onSelect={() => requestAnimationFrame(() => startRename(id))}
+            >
+              <PencilIcon />
+              名称変更
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             onSelect={() =>
@@ -307,6 +357,7 @@ export function PatternTablesManager({
                 <TabsContent value="usage" className="mt-0">
                   <PatternUsage
                     key={table.id}
+                    targetHref={targetHref}
                     items={scoped.items.filter((item) => !item.is_spacer)}
                     onItem={onItem}
                   />
@@ -329,74 +380,170 @@ export function PatternTablesManager({
               新しいパターン表を作成
             </Button>
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>パターン表</TableHead>
-                <TableHead>因子数</TableHead>
-                <TableHead>有効な組み合わせ</TableHead>
-                <TableHead>使用テスト項目</TableHead>
-                <TableHead>コメント</TableHead>
-                <TableHead>
-                  <span className="sr-only">操作</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(design.pattern_tables ?? []).map((value) => (
-                <TableRow
-                  key={value.id}
-                  tabIndex={0}
-                  className="cursor-pointer hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary"
-                  aria-label={`${value.name}を開く`}
-                  onClick={() => onOpen(value.id)}
-                  onKeyDown={(event) => {
-                    if (event.target !== event.currentTarget) return;
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onOpen(value.id);
-                    }
-                  }}
+          <GridContextMenu
+            targetFrom={(element) => {
+              if (element.closest("input,button:not([data-pattern-title])"))
+                return;
+              const id =
+                element.closest<HTMLElement>("[data-pattern-row]")?.dataset
+                  .patternRow;
+              return design.pattern_tables?.find((t) => t.id === id);
+            }}
+            label={(row) => row.name + "の操作"}
+            focusTarget={(element) =>
+              element
+                .closest("tr")
+                ?.querySelector<HTMLElement>("[data-pattern-title]") ??
+              undefined
+            }
+            actions={(row) => (
+              <>
+                <GridContextMenuItem afterClose onSelect={() => onView(row.id)}>
+                  パターン表を開く
+                </GridContextMenuItem>
+                <GridContextMenuItem
+                  afterClose
+                  onSelect={() => onOpen(row.id, "usage")}
                 >
-                  <TableCell className="font-medium">{value.name}</TableCell>
-                  <TableCell>{stats.get(value.id)?.factors ?? 0}</TableCell>
-                  <TableCell>
-                    {stats.get(value.id)?.combinations ?? 0}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="link"
-                      size="sm"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpen(value.id, "usage");
-                      }}
-                    >
-                      {stats.get(value.id)?.used ?? 0}件
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`${value.name}のコメントを開く`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpen(value.id);
-                        tableComment(value.id, value.name);
-                      }}
-                    >
-                      <MessageSquareIcon data-icon="inline-start" />
-                      {stats.get(value.id)?.comments ?? 0}件
-                    </Button>
-                  </TableCell>
-                  <TableCell onClick={(event) => event.stopPropagation()}>
-                    {deleteMenu(value.id, value.name)}
-                  </TableCell>
+                  使用テスト項目
+                </GridContextMenuItem>
+                {!readOnly && (
+                  <GridContextMenuItem
+                    afterClose
+                    onSelect={() => startRename(row.id)}
+                  >
+                    名称変更
+                  </GridContextMenuItem>
+                )}
+              </>
+            )}
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>パターン表</TableHead>
+                  <TableHead>因子数</TableHead>
+                  <TableHead>有効な組み合わせ</TableHead>
+                  <TableHead>使用テスト項目</TableHead>
+                  <TableHead>コメント</TableHead>
+                  <TableHead>
+                    <span className="sr-only">操作</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {(design.pattern_tables ?? []).map((value) => (
+                  <TableRow
+                    key={value.id}
+                    data-pattern-row={value.id}
+                    className="cursor-pointer hover:bg-muted/70"
+                    aria-label={value.name + "を開く"}
+                    onClick={(event) => {
+                      if (
+                        event.target instanceof Element &&
+                        !event.target.closest("a,button,input")
+                      )
+                        onView(value.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "F2" &&
+                        !readOnly &&
+                        !editing &&
+                        event.target instanceof Element &&
+                        event.target.closest("[data-pattern-title]")
+                      ) {
+                        event.preventDefault();
+                        startRename(value.id);
+                      }
+                    }}
+                  >
+                    <TableCell
+                      className="min-w-32 max-w-72 font-medium whitespace-normal"
+                      onClick={(event) => {
+                        if (event.currentTarget !== event.target || readOnly)
+                          return;
+                        event.stopPropagation();
+                        startRename(value.id);
+                      }}
+                    >
+                      {editing === value.id && !readOnly ? (
+                        <Input
+                          autoFocus
+                          aria-label="パターン表の名前"
+                          data-design-editing=""
+                          defaultValue={value.name}
+                          maxLength={200}
+                          onFocus={(event) => event.currentTarget.select()}
+                          onKeyDown={(event) => {
+                            if (guardCellComposition(event)) return;
+                            if (event.key !== "Enter" && event.key !== "Escape")
+                              return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            cancelled.current = event.key === "Escape";
+                            event.currentTarget.blur();
+                            focusTitle(value.id);
+                          }}
+                          onBlur={(event) =>
+                            finishRename(
+                              value.id,
+                              value.name,
+                              event.currentTarget.value,
+                            )
+                          }
+                        />
+                      ) : (
+                        <DesignTargetLink
+                          kind="table"
+                          href={targetHref}
+                          id={value.id}
+                          onOpen={onView}
+                          className="rounded-sm text-left wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {value.name || "名称未入力"}
+                        </DesignTargetLink>
+                      )}
+                    </TableCell>
+                    <TableCell>{stats.get(value.id)?.factors ?? 0}</TableCell>
+                    <TableCell>
+                      {stats.get(value.id)?.combinations ?? 0}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOpen(value.id, "usage");
+                        }}
+                      >
+                        {stats.get(value.id)?.used ?? 0}件
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${value.name}のコメントを開く`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOpen(value.id);
+                          tableComment(value.id, value.name);
+                        }}
+                      >
+                        <MessageSquareIcon data-icon="inline-start" />
+                        {stats.get(value.id)?.comments ?? 0}件
+                      </Button>
+                    </TableCell>
+                    <TableCell onClick={(event) => event.stopPropagation()}>
+                      {deleteMenu(value.id, value.name)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </GridContextMenu>
           {!design.pattern_tables?.length && (
             <p className="text-sm text-muted-foreground">
               必要な用途ごとにパターン表を作成できます。表を使用しない項目も1ケースとして生成されます。

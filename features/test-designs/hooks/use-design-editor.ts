@@ -44,7 +44,10 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   const [recovery, setRecovery] = useState<DesignDraft | null>(null);
   const [draftError, setDraftError] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
-  const [design, setDesign] = useState(() => withOrderedItemCodes(initial));
+  const [openedDesign, setOpenedDesign] = useState(() =>
+    withOrderedItemCodes(initial),
+  );
+  const [design, setDesign] = useState(openedDesign);
   const [saved, setSaved] = useState(initial);
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
@@ -59,6 +62,10 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   const savingRef = useRef(false);
   const [conflict, setConflict] = useState<Design | null>(null);
   const dirty = design !== saved;
+  // Legacy numbering can differ on first display, even for a viewer.
+  // Keep the existing explicit save and publication rules, but only protect real input.
+  const numberingOnly = dirty && design === openedDesign;
+  const hasInput = dirty && !numberingOnly;
   useEffect(() => {
     if (!draftKey) return;
     let active = true;
@@ -102,7 +109,8 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     };
   }, [draftKey, user, initial.id, initial.project_id]);
   useEffect(() => {
-    if (!draftKey || !dirty || !draftLoaded || recovery || pendingSave) return;
+    if (!draftKey || !hasInput || !draftLoaded || recovery || pendingSave)
+      return;
     writeDraft(draftKey, {
       design,
       baseVersion: saved.version,
@@ -111,14 +119,14 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }, [
     draftKey,
     design,
-    dirty,
+    hasInput,
     saved.version,
     draftLoaded,
     recovery,
     pendingSave,
   ]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!hasInput) return;
     const beforeUnload = (e: BeforeUnloadEvent) => {
       if (!approvedNavigation.current) e.preventDefault();
     };
@@ -126,7 +134,14 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
       const target = sameTabLink(e);
       if (!target) return;
       const { link, destination, local } = target;
-      // The generated case opens in the same mounted editor, retaining its draft.
+      // These targets stay in the mounted editor and retain its draft.
+      const editorTarget = link.dataset.designTarget;
+      if (
+        local &&
+        (editorTarget === "table" || editorTarget === "item") &&
+        destination.searchParams.get(editorTarget) === link.dataset.designId
+      )
+        return;
       if (
         link.hasAttribute("data-case-detail") &&
         local &&
@@ -161,7 +176,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, confirm, router]);
+  }, [hasInput, confirm, router]);
 
   function change(mutate: (next: Design) => void) {
     if (savingRef.current || pendingSave) return;
@@ -192,6 +207,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function adoptSaved(result: Design, attempt: PendingDesignSave) {
     setDesign(result);
+    setOpenedDesign(result);
     setSaved(result);
     setPast([]);
     setFuture([]);
@@ -320,7 +336,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function useLatest() {
     if (!conflict) return;
-    setDesign(withOrderedItemCodes(conflict));
+    const opened = withOrderedItemCodes(conflict);
+    setDesign(opened);
+    setOpenedDesign(opened);
     setSaved(conflict);
     setPast([]);
     setFuture([]);
@@ -341,6 +359,8 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   return {
     design,
     dirty,
+    saved,
+    numberingOnly,
     loadingDraft: Boolean(draftKey && !draftLoaded),
     confirmDialogProps,
     saving,
