@@ -9,8 +9,10 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  type CaseFilters,
   caseListHref,
   positiveCaseParameter,
   runCaseIds,
@@ -433,58 +435,76 @@ export function CasesSection({
   const [caseDirty, setCaseDirty] = useState(false);
   const [conflict, setConflict] = useState<TestCaseRead | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState(() => params.get("caseQuery") ?? "");
-  const [targetItem, setTargetItem] = useState(
-    () => params.get("caseItem") ?? "",
-  );
+  const queryFromUrl = params.get("caseQuery") ?? "";
+  const [filter, setFilter] = useListSearchInput(queryFromUrl);
+  const targetItem = params.get("caseItem") ?? "";
   const targetFilter =
     currentDesign.data?.items.find((item) => item.id === targetItem)
       ?.target_feature ?? "";
-  const [statusFilter, setStatusFilter] = useState<TestCaseRead["status"] | "">(
-    () =>
-      caseStatusItems.find(({ key }) => key === params.get("caseStatus"))
-        ?.key ?? "",
-  );
-  const [onlyStale, setOnlyStale] = useState(() => params.get("stale") === "1");
-  const [unlinkedNg, setUnlinkedNg] = useState(
-    () => params.get("unlinkedNg") === "1",
-  );
-  const [activeOnly, setActiveOnly] = useState(
-    () => params.get("activeOnly") === "1",
-  );
-  const [issueTaskId, setIssueTaskId] = useState(() =>
-    positiveCaseParameter(params.get("issueTask")),
-  );
-  const [page, setPage] = useState(
-    () => (positiveCaseParameter(params.get("casePage")) ?? 1) - 1,
-  );
+  const statusFilter =
+    caseStatusItems.find(({ key }) => key === params.get("caseStatus"))?.key ??
+    "";
+  const onlyStale = params.get("stale") === "1";
+  const unlinkedNg = params.get("unlinkedNg") === "1";
+  const activeOnly = params.get("activeOnly") === "1";
+  const issueTaskId = positiveCaseParameter(params.get("issueTask"));
+  const page =
+    filter !== queryFromUrl
+      ? 0
+      : (positiveCaseParameter(params.get("casePage")) ?? 1) - 1;
+  const filters: CaseFilters = {
+    query: filter,
+    targetItem,
+    status: statusFilter,
+    activeOnly,
+    issueTaskId,
+    onlyStale,
+    onlyUnlinkedNg: unlinkedNg,
+    page,
+  };
+  const currentHref = path + "?" + params.toString();
+  const listHref = caseListHref(currentHref, filters);
+
+  function replaceFilters(next: CaseFilters) {
+    if (next.query !== filter) setFilter(next.query ?? "");
+    history.replaceState(
+      null,
+      "",
+      caseListHref(currentHref, next) + location.hash,
+    );
+  }
+  function changeFilters(changes: CaseFilters) {
+    replaceFilters({ ...filters, page: 0, ...changes });
+  }
+
+  // Filter immediately. Only the URL waits for typing to pause.
+  useEffect(() => {
+    if (queryFromUrl === filter || requestedId || inWorkspace) return;
+    const timer = window.setTimeout(() => {
+      const url = new URL(location.href);
+      if (url.pathname + "?" + url.searchParams.toString() === currentHref)
+        history.replaceState(null, "", listHref + url.hash);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [queryFromUrl, filter, requestedId, inWorkspace, currentHref, listHref]);
   const selectedFilters: AppliedFilter[] = [];
   if (activeOnly)
     selectedFilters.push({
       key: "active",
       label: "集計対象の有効ケース",
-      onRemove: () => {
-        setActiveOnly(false);
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ activeOnly: false }),
     });
   if (issueTaskId)
     selectedFilters.push({
       key: "linked",
       label: "関連Issue #" + issueTaskId,
-      onRemove: () => {
-        setIssueTaskId(undefined);
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ issueTaskId: undefined }),
     });
   if (filter)
     selectedFilters.push({
       key: "search",
       label: `検索「${filter}」`,
-      onRemove: () => {
-        setFilter("");
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ query: "" }),
     });
   if (targetItem)
     selectedFilters.push({
@@ -494,37 +514,25 @@ export function CasesSection({
         : currentDesign.isPending
           ? "対象を確認中"
           : "対象が見つかりません",
-      onRemove: () => {
-        setTargetItem("");
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ targetItem: "" }),
     });
   if (statusFilter)
     selectedFilters.push({
       key: "status",
       label: caseStatusByKey[statusFilter].label,
-      onRemove: () => {
-        setStatusFilter("");
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ status: "" }),
     });
   if (onlyStale)
     selectedFilters.push({
       key: "impact",
       label: "影響ありのみ",
-      onRemove: () => {
-        setOnlyStale(false);
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ onlyStale: false }),
     });
   if (unlinkedNg)
     selectedFilters.push({
       key: "issue",
       label: "NG / Issue未登録のみ",
-      onRemove: () => {
-        setUnlinkedNg(false);
-        setPage(0);
-      },
+      onRemove: () => changeFilters({ onlyUnlinkedNg: false }),
     });
   const pinnedColumns = columns.columns.filter(
     (column) => column.visible && column.fixed,
@@ -592,16 +600,6 @@ export function CasesSection({
     currentPage * casePageSize,
     (currentPage + 1) * casePageSize,
   );
-  const listHref = caseListHref(path + "?" + params.toString(), {
-    query: filter,
-    targetItem,
-    status: statusFilter,
-    activeOnly,
-    issueTaskId,
-    onlyStale,
-    onlyUnlinkedNg: unlinkedNg,
-    page,
-  });
   const detailHref = (id: string) =>
     listHref +
     (listHref.includes("?") ? "&" : "?") +
@@ -1062,10 +1060,7 @@ export function CasesSection({
               className="max-w-sm"
               placeholder="項目ID・対象画面/機能・内容・パターンで検索"
               value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setPage(0);
-              }}
+              onChange={(e) => setFilter(e.target.value)}
             />
             {targets.length > 0 && (
               <select
@@ -1074,14 +1069,13 @@ export function CasesSection({
                 value={targetFilter}
                 onChange={(e) => {
                   const target = e.target.value;
-                  setTargetItem(
-                    target
+                  changeFilters({
+                    targetItem: target
                       ? (currentDesign.data?.items.find(
                           (item) => item.target_feature === target,
                         )?.id ?? "")
                       : "",
-                  );
-                  setPage(0);
+                  });
                 }}
               >
                 <option value="">すべての対象画面・機能</option>
@@ -1097,8 +1091,9 @@ export function CasesSection({
               className="rounded-md border bg-background p-2 text-sm"
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value as TestCaseRead["status"] | "");
-                setPage(0);
+                changeFilters({
+                  status: e.target.value as TestCaseRead["status"] | "",
+                });
               }}
             >
               <option value="">すべての状態</option>
@@ -1113,8 +1108,7 @@ export function CasesSection({
                 type="checkbox"
                 checked={onlyStale}
                 onChange={(e) => {
-                  setOnlyStale(e.target.checked);
-                  setPage(0);
+                  changeFilters({ onlyStale: e.target.checked });
                 }}
               />
               影響ありのみ
@@ -1124,8 +1118,7 @@ export function CasesSection({
                 type="checkbox"
                 checked={unlinkedNg}
                 onChange={(event) => {
-                  setUnlinkedNg(event.target.checked);
-                  setPage(0);
+                  changeFilters({ onlyUnlinkedNg: event.target.checked });
                 }}
               />
               NG / Issue未登録のみ
@@ -1172,16 +1165,7 @@ export function CasesSection({
             returnFocus={() =>
               searchField.current?.focus({ preventScroll: true })
             }
-            onReset={() => {
-              setFilter("");
-              setTargetItem("");
-              setStatusFilter("");
-              setOnlyStale(false);
-              setUnlinkedNg(false);
-              setActiveOnly(false);
-              setIssueTaskId(undefined);
-              setPage(0);
-            }}
+            onReset={() => replaceFilters({})}
           />
           {ready &&
             requestedId &&
@@ -1241,7 +1225,7 @@ export function CasesSection({
               total={filtered.length}
               currentCount={visibleCases.length}
               isFetching={query.isFetching}
-              onPageChange={(value) => setPage(value - 1)}
+              onPageChange={(value) => changeFilters({ page: value - 1 })}
             />
           )}
         </>

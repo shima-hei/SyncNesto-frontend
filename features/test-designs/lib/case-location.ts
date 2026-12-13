@@ -1,6 +1,6 @@
 import type { TestCaseRead } from "@/lib/api/generated/model";
 
-type CaseFilters = {
+export type CaseFilters = {
   status?: TestCaseRead["status"] | "";
   targetItem?: string;
   activeOnly?: boolean;
