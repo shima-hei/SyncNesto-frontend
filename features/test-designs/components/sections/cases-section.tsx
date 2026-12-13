@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { sameTabLink } from "../../lib/design-navigation";
+import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { usePathname, useSearchParams } from "next/navigation";
 import {

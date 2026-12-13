@@ -1,5 +1,8 @@
 "use client";
 
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -215,34 +218,10 @@ export function VerificationEditor({
       event.preventDefault();
     };
     const click = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link =
-        event.target instanceof Element
-          ? event.target.closest("a[href]")
-          : null;
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        link.target === "_blank" ||
-        link.hasAttribute("download") ||
-        link.href === window.location.href
-      )
-        return;
-      const destination = new URL(link.href);
-      if (
-        destination.origin === window.location.origin &&
-        destination.pathname === window.location.pathname &&
-        destination.search === window.location.search &&
-        destination.hash
-      )
-        return;
+      const target = sameTabLink(event);
+      if (!target) return;
+      const { link, local, destination } = target;
+      if (local && destination.search === window.location.search) return;
       event.preventDefault();
       event.stopPropagation();
       backup();
@@ -329,6 +308,19 @@ export function VerificationEditor({
           何を確かめるか、どの方法を使うかを整理します。要件の合意や最終合否とは別の準備記録です。
         </p>
       </header>
+      {!embedded ? (
+        <SectionLinks
+          label="確認表の目次"
+          sections={[
+            { id: "verification-subject", name: "固定要件" },
+            { id: "verification-checklist", name: "確認項目" },
+            { id: "verification-targets", name: "ケースと実行" },
+            { id: "verification-submissions", name: "提出記録" },
+            { id: "verification-verdicts", name: "最終判断" },
+            { id: "verification-history", name: "保存履歴" },
+          ]}
+        />
+      ) : null}
       {row.comparison !== "same" ? (
         <Alert>
           <AlertTitle>
@@ -342,7 +334,11 @@ export function VerificationEditor({
         </Alert>
       ) : null}
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
-        <Card className="h-fit">
+        <Card
+          id={embedded ? undefined : "verification-subject"}
+          tabIndex={-1}
+          className="h-fit min-w-0 scroll-mt-4"
+        >
           <CardHeader>
             <CardTitle>1. 確かめる要件</CardTitle>
             <CardDescription>
@@ -410,7 +406,11 @@ export function VerificationEditor({
             </details>
           </CardContent>
         </Card>
-        <Card>
+        <Card
+          id={embedded ? undefined : "verification-checklist"}
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4"
+        >
           <CardHeader>
             <CardTitle>2. 確認項目を整理する</CardTitle>
             <CardDescription>
@@ -510,42 +510,66 @@ export function VerificationEditor({
           </CardContent>
         </Card>
       </div>
-      <VerificationEvidence
-        projectId={projectId}
-        planId={row.id}
-        version={row.current_version}
-        rowId={selected}
-        dirty={dirty}
-        condition={rows.find((r) => r.id === selected)}
-        canPrepare={row.can_prepare && !save.isPending}
-        onChange={(value) =>
-          setRows((current) =>
-            current.map((r) => (r.id === value.id ? value : r)),
-          )
-        }
-      />
-      <EvidenceSubmissions
-        projectId={projectId}
-        planId={row.id}
-        version={row.current_version}
-        rows={row.revision.checklist.rows ?? []}
-        selected={selected}
-        dirty={dirty}
-      />
-      <VerdictRequests
-        projectId={projectId}
-        requirementId={row.source_requirement_id}
-        planId={row.id}
-        version={row.current_version}
-        dirty={dirty}
-        from={from}
-        rowId={selected}
-      />
-      <VerificationHistory
-        projectId={projectId}
-        planId={row.id}
-        version={row.current_version}
-      />
+      <div
+        id={embedded ? undefined : "verification-targets"}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4"
+      >
+        <VerificationEvidence
+          projectId={projectId}
+          planId={row.id}
+          version={row.current_version}
+          rowId={selected}
+          dirty={dirty}
+          condition={rows.find((r) => r.id === selected)}
+          canPrepare={row.can_prepare && !save.isPending}
+          onChange={(value) =>
+            setRows((current) =>
+              current.map((r) => (r.id === value.id ? value : r)),
+            )
+          }
+        />
+      </div>
+      <div
+        id={embedded ? undefined : "verification-submissions"}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4"
+      >
+        <EvidenceSubmissions
+          projectId={projectId}
+          planId={row.id}
+          version={row.current_version}
+          rows={row.revision.checklist.rows ?? []}
+          selected={selected}
+          dirty={dirty}
+        />
+      </div>
+      <div
+        id={embedded ? undefined : "verification-verdicts"}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4"
+      >
+        <VerdictRequests
+          projectId={projectId}
+          requirementId={row.source_requirement_id}
+          planId={row.id}
+          version={row.current_version}
+          dirty={dirty}
+          from={from}
+          rowId={selected}
+        />
+      </div>
+      <div
+        id={embedded ? undefined : "verification-history"}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4"
+      >
+        <VerificationHistory
+          projectId={projectId}
+          planId={row.id}
+          version={row.current_version}
+        />
+      </div>
       <DraftRestoreDialog
         open={Boolean(draft.pendingDraft)}
         updatedAt={draft.pendingDraft?.updatedAt}

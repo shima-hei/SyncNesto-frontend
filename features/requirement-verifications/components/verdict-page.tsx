@@ -1,6 +1,18 @@
 "use client";
 
-import { UserDisplay } from "@/components/shared/display/user-avatar";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
+import {
+  canConfirmVerdict,
+  type VerdictAction,
+  type VerdictConfirmation,
+} from "../lib/verdict-confirmation";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -131,35 +143,49 @@ function VerdictHistory({
     );
   if (query.isPending)
     return <Skeleton className="h-16" aria-label="判断履歴を読込中" />;
+  const events = query.data.pages.flatMap((p) => p.items);
   return (
-    <div className="flex flex-col gap-4">
-      {query.data.pages
-        .flatMap((p) => p.items)
-        .map((e) => (
-          <section key={e.id} className="flex flex-col gap-1">
-            <p className="font-medium">
-              {verdictLabels[e.event]} ·{" "}
-              <UserDisplay name={e.actor_name} emptyLabel="操作者不明" />
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-muted-foreground">
+        依頼の版が古い順に{events.length}件を表示
+      </p>
+      <ol aria-label="依頼と判断の記録" className="min-w-0 ps-1">
+        {events.map((e) => (
+          <ActivityTimelineItem
+            key={e.id}
+            actorLabel={e.actor_name?.trim() || "操作者不明"}
+            occurredAt={e.created_at}
+            timeLabel={formatDateTime(e.created_at)}
+            actionLabel={
+              <>
+                依頼 {e.version}版 · {verdictLabels[e.event] ?? e.event}
+              </>
+            }
+            description={
+              e.event === "decided" ? (
+                <span>
+                  当時の判断：{verdictLabels[label(e.snapshot.result)]}
+                </span>
+              ) : undefined
+            }
+            detailLabel={e.reason ? "理由を確認" : undefined}
+          >
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {e.reason}
             </p>
-            <p className="text-sm text-muted-foreground">
-              {formatDateTime(e.created_at)}
-            </p>
-            <p className="whitespace-pre-wrap break-words">{e.reason}</p>
             {e.event === "decided" ? (
-              <p className="text-sm">
-                当時の判断：{verdictLabels[label(e.snapshot.result)]} ·
-                根拠の確認日時は判断時点の記録です。
-              </p>
+              <p>根拠の確認日時は判断時点の記録です。</p>
             ) : null}
-          </section>
+          </ActivityTimelineItem>
         ))}
+      </ol>
       {query.hasNextPage ? (
         <Button
           variant="outline"
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
-          過去の履歴をさらに表示
+          続きの履歴を表示
         </Button>
       ) : null}
     </div>
@@ -185,12 +211,28 @@ function VerdictBody({
     cache = useQueryClient();
   const [result, setResult] = useState<VerdictDecisionResult>("passed");
   const [reason, setReason] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [withdrawReason, setWithdrawReason] = useState("");
+  const transitionReason = row.can_cancel ? cancelReason : withdrawReason;
   const [ack, setAck] = useState(false);
   const [na, setNa] = useState<string[]>([]);
   const [unresolved, setUnresolved] = useState<string[]>([]);
-  const [confirm, setConfirm] = useState<
-    "decide" | "cancel" | "withdraw" | null
-  >(null);
+  const [confirmation, setConfirmation] = useState<VerdictConfirmation | null>(
+    null,
+  );
+  const confirm = confirmation?.kind;
+  const confirmReason =
+    confirm === "decide"
+      ? reason
+      : confirm === "cancel"
+        ? cancelReason
+        : withdrawReason;
+  const showConfirmation = (kind: VerdictAction) =>
+    setConfirmation({
+      kind,
+      version: row.version,
+      reviewVersion: row.review_version,
+    });
   const [history, setHistory] = useState(false);
   const operation = useRef<{ input: string; id: string } | null>(null);
   const toChecklist = new URL(
@@ -199,20 +241,11 @@ function VerdictBody({
   );
   if (rowId && /^[0-9a-f-]{36}$/i.test(rowId))
     toChecklist.searchParams.set("row", rowId);
-  const input = () => {
-    const data = {
-        version: row.version,
-        review_version: row.review_version,
-        reason,
-        result,
-        acknowledge_requirement_difference: ack,
-        confirmed_not_applicable_rows: na,
-        unresolved_rows: unresolved,
-      },
-      serialized = JSON.stringify({ ...data, action: confirm });
+  const operationId = (kind: VerdictAction, data: object) => {
+    const serialized = JSON.stringify({ kind, data });
     if (!operation.current || operation.current.input !== serialized)
       operation.current = { input: serialized, id: crypto.randomUUID() };
-    return { ...data, operation_id: operation.current.id };
+    return operation.current.id;
   };
   const action = useMutation({
     mutationFn: async (
@@ -228,27 +261,53 @@ function VerdictBody({
           version: row.version,
           review_version: row.review_version,
         });
-      const data = input();
-      if (kind === "decide") return decideRequest(projectId, row.id, data);
-      const simple = {
-        version: data.version,
-        operation_id: data.operation_id,
-        reason: data.reason,
+      if (kind === "decide") {
+        const data = {
+          version: row.version,
+          review_version: row.review_version,
+          reason,
+          result,
+          acknowledge_requirement_difference: ack,
+          confirmed_not_applicable_rows: na,
+          unresolved_rows: unresolved,
+        };
+        return decideRequest(projectId, row.id, {
+          ...data,
+          operation_id: operationId(kind, data),
+        });
+      }
+      const data = {
+        version: row.version,
+        reason: kind === "cancel" ? cancelReason : withdrawReason,
       };
+      const simple = { ...data, operation_id: operationId(kind, data) };
       return kind === "cancel"
         ? cancelRequest(projectId, row.id, simple)
         : withdrawRequest(projectId, row.id, simple);
     },
-    onSuccess: async (value) => {
+    onSuccess: async (value, kind) => {
       cache.setQueryData(scope, value);
-      setConfirm(null);
+      setConfirmation(null);
+      if (kind !== "review" && kind !== "advance") {
+        setReason("");
+        setCancelReason("");
+        setWithdrawReason("");
+        setResult("passed");
+        setNa([]);
+        setUnresolved([]);
+        setAck(false);
+        operation.current = null;
+      }
       await cache.invalidateQueries({
         queryKey: ["requirement-verdict-summary"],
       });
       await cache.invalidateQueries({ queryKey: [...scope, "events"] });
     },
-    onError: () => {
-      void refresh();
+    onError: async () => {
+      await Promise.all([
+        refresh(),
+        cache.invalidateQueries({ queryKey: [...scope, "events"] }),
+      ]);
     },
   });
   const download = useMutation({
@@ -303,6 +362,41 @@ function VerdictBody({
     (row.status === "requested" && row.comparison.runs !== "same");
   const subject = evidenceRecord(row.fixed_subject.payload),
     busy = action.isPending;
+  const decisionDirty = Boolean(
+    reason || ack || na.length || unresolved.length || result !== "passed",
+  );
+  const dirty = Boolean(decisionDirty || cancelReason || withdrawReason);
+  const guard = useDraftLeaveGuard(
+    dirty,
+    "判定や理由の入力が残っています。移動すると未確定の入力が失われます。",
+    busy,
+  );
+  const failure = action.error ? mutationFailure(action.error) : null;
+  const checkResult = failure === "unknown" || failure === "conflict";
+  const stale =
+    confirmation && !canConfirmVerdict(confirmation, row, Boolean(canDecide));
+  const otherDraft =
+    confirm === "decide" ? !!(cancelReason || withdrawReason) : decisionDirty;
+  const sections = [
+    { id: "verdict-summary", name: "判定状況" },
+    { id: "verdict-evidence", name: "判断の根拠" },
+    ...(row.can_review
+      ? [
+          reviewed
+            ? { id: "verdict-decision", name: "判断入力" }
+            : { id: "verdict-review", name: "確認開始" },
+        ]
+      : []),
+    ...(row.can_cancel || row.can_withdraw
+      ? [
+          {
+            id: "verdict-transition",
+            name: row.can_cancel ? "依頼の取消" : "判断の撤回",
+          },
+        ]
+      : []),
+    { id: "verdict-history", name: "判断履歴" },
+  ];
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap gap-2">
@@ -314,13 +408,26 @@ function VerdictBody({
         <Button asChild variant="ghost">
           <Link href={from}>元の要件一覧へ</Link>
         </Button>
-        <Button variant="ghost" disabled={busy} onClick={() => void refresh()}>
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={async () => {
+            await refresh();
+            action.reset();
+          }}
+        >
           更新
         </Button>
       </div>
-      <Card>
+      <SectionLinks label="判定依頼の目次" sections={sections} />
+      <Card id="verdict-summary" tabIndex={-1} className="min-w-0 scroll-mt-4">
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
+            {busy || failure || dirty ? (
+              <MutationFeedback
+                state={busy ? "pending" : (failure ?? "dirty")}
+              />
+            ) : null}
             <Badge
               variant={
                 row.validity === "requires_reassessment" ||
@@ -340,7 +447,7 @@ function VerdictBody({
             ) : null}
           </div>
           <CardTitle>
-            <h1 className="break-words">
+            <h1 className="text-xl font-semibold [overflow-wrap:anywhere]">
               {label(subject.title) || "固定要件の最終判断"}
             </h1>
           </CardTitle>
@@ -348,13 +455,6 @@ function VerdictBody({
             確認表 {row.plan_version}版 · 判定担当：{row.judge_name}
             {row.judge_id === user?.id ? "（あなた）" : ""}
           </CardDescription>
-          {row.can_review ? (
-            <Button asChild variant="outline" className="mt-2 self-start">
-              <a href={reviewed ? "#verdict-decision" : "#verdict-review"}>
-                {reviewed ? "判断入力へ" : "根拠の確認へ"}
-              </a>
-            </Button>
-          ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {changed ? (
@@ -438,11 +538,41 @@ function VerdictBody({
             </Button>
           ) : null}
           <FormApiError error={action.error ?? download.error} />
+          {checkResult ? (
+            <Alert>
+              <AlertDescription>
+                判断履歴と最新の状態を確認し、ページ上部の「更新」を押してから操作してください。
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {dirty &&
+          (((!row.can_review || !reviewed) && decisionDirty) ||
+            (!row.can_cancel && cancelReason) ||
+            (!row.can_withdraw && withdrawReason)) ? (
+            <Alert>
+              <AlertTitle>確定できていない入力があります</AlertTitle>
+              <AlertDescription className="max-h-48 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {decisionDirty && (
+                  <p>
+                    判断（{verdictLabels[result]}） {reason}
+                  </p>
+                )}
+                {cancelReason && <p>取消理由 {cancelReason}</p>}
+                {withdrawReason && <p>撤回理由 {withdrawReason}</p>}
+              </AlertDescription>
+            </Alert>
+          ) : null}
         </CardContent>
       </Card>
-      <Card>
+      <Card
+        id="verdict-evidence"
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4 [overflow-wrap:anywhere]"
+      >
         <CardHeader>
-          <CardTitle>判断の根拠</CardTitle>
+          <CardTitle>
+            <h2>判断の根拠</h2>
+          </CardTitle>
           <CardDescription>
             選択した固定記録 {row.entries.length}件 · 保全添付{" "}
             {row.files.length}件
@@ -536,9 +666,15 @@ function VerdictBody({
         </CardContent>
       </Card>
       {row.can_review && reviewed ? (
-        <Card id="verdict-decision" tabIndex={-1}>
+        <Card
+          id="verdict-decision"
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4"
+        >
           <CardHeader>
-            <CardTitle>判断を残す</CardTitle>
+            <CardTitle>
+              <h2>判断を残す</h2>
+            </CardTitle>
             <CardDescription>
               合格・対象外は全条件と保全添付の確認が必要です。
             </CardDescription>
@@ -642,7 +778,7 @@ function VerdictBody({
               </Field>
               <Button
                 disabled={busy || !canDecide}
-                onClick={() => setConfirm("decide")}
+                onClick={() => showConfirmation("decide")}
               >
                 判断内容を確認
               </Button>
@@ -652,7 +788,10 @@ function VerdictBody({
       ) : null}
       {row.can_cancel || row.can_withdraw ? (
         <details>
-          <summary className="cursor-pointer py-1">
+          <summary
+            id="verdict-transition"
+            className="cursor-pointer scroll-mt-4 py-1 font-medium"
+          >
             {row.can_cancel ? "依頼の取消" : "確定した判断の撤回"}
           </summary>
           <FieldGroup className="py-3">
@@ -662,16 +801,22 @@ function VerdictBody({
               </FieldLabel>
               <Textarea
                 id="verdict-transition-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                value={transitionReason}
+                onChange={(e) =>
+                  (row.can_cancel ? setCancelReason : setWithdrawReason)(
+                    e.target.value,
+                  )
+                }
                 maxLength={4000}
                 disabled={busy}
               />
             </Field>
             <Button
               variant="outline"
-              disabled={busy || !reason.trim()}
-              onClick={() => setConfirm(row.can_cancel ? "cancel" : "withdraw")}
+              disabled={busy || !transitionReason.trim()}
+              onClick={() =>
+                showConfirmation(row.can_cancel ? "cancel" : "withdraw")
+              }
             >
               {row.can_cancel ? "依頼を取り消す" : "判断を撤回する"}
             </Button>
@@ -708,7 +853,12 @@ function VerdictBody({
         </p>
       ) : null}
       <details onToggle={(e) => setHistory(e.currentTarget.open)}>
-        <summary className="cursor-pointer py-1">依頼・判断の履歴</summary>
+        <summary
+          id="verdict-history"
+          className="cursor-pointer scroll-mt-4 py-1 font-medium"
+        >
+          依頼・判断の履歴
+        </summary>
         {history ? (
           <div className="py-3">
             <VerdictHistory
@@ -719,10 +869,11 @@ function VerdictBody({
           </div>
         ) : null}
       </details>
+      <ConfirmDialog {...guard.dialogProps} />
       <Dialog
         open={Boolean(confirm)}
         onOpenChange={(open) => {
-          if (!open && !busy) setConfirm(null);
+          if (!open && !busy) setConfirmation(null);
         }}
       >
         <DialogContent>
@@ -739,20 +890,41 @@ function VerdictBody({
               。この操作と理由を履歴へ残します。
             </DialogDescription>
           </DialogHeader>
-          <p className="whitespace-pre-wrap break-words">{reason}</p>
+          <p className="max-h-56 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {confirmReason}
+          </p>
+          {otherDraft && (
+            <p className="text-sm text-muted-foreground">
+              確定すると、ほかの操作で入力した未確定の内容は破棄されます。
+            </p>
+          )}
+          {stale || checkResult ? (
+            <Alert>
+              <AlertTitle>
+                {stale
+                  ? "依頼または根拠の確認状態が変わりました"
+                  : "送信結果を確認してください"}
+              </AlertTitle>
+              <AlertDescription>
+                確認時は依頼 {confirmation?.version}版、現在は {row.version}版（
+                {verdictLabels[row.status]}
+                ）です。戻って判断履歴と入力内容を確認してください。
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <FormApiError error={action.error} />
           <DialogFooter>
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() => setConfirm(null)}
+              onClick={() => setConfirmation(null)}
             >
               戻る
             </Button>
             <Button
-              disabled={busy || !confirm}
+              disabled={busy || !confirm || !!stale || checkResult}
               onClick={() => {
-                if (confirm) action.mutate(confirm);
+                if (confirm && !stale && !checkResult) action.mutate(confirm);
               }}
             >
               確定する

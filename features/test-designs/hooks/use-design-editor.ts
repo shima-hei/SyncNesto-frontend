@@ -30,7 +30,7 @@ import {
 } from "../lib/draft";
 import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
-import { sameTabLink } from "../lib/design-navigation";
+import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 
 export function useDesignEditor(initial: Design, canEdit: boolean) {
