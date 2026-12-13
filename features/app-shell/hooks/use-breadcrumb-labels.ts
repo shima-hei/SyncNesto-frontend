@@ -1,6 +1,10 @@
 "use client";
 
-import { useQueries, type UseQueryOptions } from "@tanstack/react-query";
+import {
+  skipToken,
+  useQueries,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 
 import { documentKeys } from "@/features/documents/lib/document";
 import { specificationKeys } from "@/features/specifications/lib/specification";
@@ -20,6 +24,8 @@ import {
 } from "../utils/breadcrumbs";
 
 type NamedResource = {
+  id?: number | string;
+  kind?: string;
   title?: string;
   name?: string;
   project_id?: number;
@@ -40,7 +46,9 @@ export function useBreadcrumbLabels(items: BreadcrumbItem[]) {
   const results = useQueries({
     queries: entries.map(({ query }) => ({ ...query, retry: false })),
   });
-  const labels = items.map((item) => item.label);
+  const labels = items.map((item) =>
+    item.workflowId ? "レビュー・承認" : item.label,
+  );
 
   for (const [position, result] of results.entries()) {
     const record = result.isSuccess ? result.data : undefined;
@@ -50,12 +58,21 @@ export function useBreadcrumbLabels(items: BreadcrumbItem[]) {
     ) {
       continue;
     }
+    const index = entries[position].index;
+    const workflowId = items[index].workflowId;
+    if (workflowId) {
+      if (record.id === workflowId && record.project_id === projectId) {
+        if (record.kind === "formal_approval") labels[index] = "正式承認";
+        if (record.kind === "review") labels[index] = "レビュー";
+      }
+      continue;
+    }
     const label = record.requirement
       ? record.requirement.document_id === documentId
         ? record.requirement.title
         : undefined
       : (record.title ?? record.name);
-    if (label?.trim()) labels[entries[position].index] = label;
+    if (label?.trim()) labels[index] = label;
   }
   return labels;
 }
@@ -64,6 +81,18 @@ function getNameQuery(
   item: BreadcrumbItem,
   projectId: number | null,
 ): NameQuery | null {
+  // Both kinds use the same URL. Only the authorized workspace query reads it.
+  if (item.workflowId && projectId && Number.isSafeInteger(projectId)) {
+    return {
+      queryKey: [
+        "requirement-workflow-review",
+        projectId,
+        item.workflowId,
+        "request",
+      ],
+      queryFn: skipToken,
+    };
+  }
   const id = item.dynamicId;
   if (
     !projectId ||

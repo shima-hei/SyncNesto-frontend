@@ -3,6 +3,7 @@ import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import { ChevronRightIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -142,6 +143,11 @@ export function ApprovalWorkspace({
       }),
     retry: false,
   });
+  const remember = useListReturnFocus(
+    archive,
+    "approval-history",
+    history.isSuccess && !history.isFetching,
+  );
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <OverviewReturn projectId={projectId} />
@@ -278,6 +284,9 @@ export function ApprovalWorkspace({
                 sortParam="approvalSort"
                 label="従来の承認・その他の成果物"
                 getHref={({ item }) => targetHref(item)}
+                onNavigate={({ item }) => {
+                  if (item.scheme === "fixed") remember(item.id);
+                }}
                 linkOnly
                 identifier="target"
                 title="target"
@@ -300,6 +309,12 @@ export function ApprovalWorkspace({
                       <div className="whitespace-normal break-words">
                         <Link
                           href={targetHref(item)}
+                          data-list-return={
+                            item.scheme === "fixed" ? item.id : undefined
+                          }
+                          onNavigate={() => {
+                            if (item.scheme === "fixed") remember(item.id);
+                          }}
                           scroll={item.scheme !== "legacy"}
                           data-legacy-approval={
                             item.scheme === "legacy" ? item.id : undefined

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import { useQuery } from "@tanstack/react-query";
 import { FileCheckIcon, MessageSquareIcon } from "lucide-react";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -96,8 +98,15 @@ export function RequirementProjectInbox({
   });
 
   const rows = query.data?.items ?? [];
+  const inbox = useRef<HTMLElement>(null);
+  const remember = useListReturnFocus(
+    inbox,
+    "workflow-inbox",
+    query.isSuccess && !query.isFetching,
+  );
   return (
     <section
+      ref={inbox}
       aria-label="要件定義書のレビュー・正式承認"
       className="grid min-w-0 gap-4"
     >
@@ -209,6 +218,8 @@ export function RequirementProjectInbox({
               <li key={row.id}>
                 <Link
                   href={`/projects/joined/${projectId}/requirement-workflow/${row.id}`}
+                  data-list-return={row.id}
+                  onNavigate={() => remember(row.id)}
                   className="flex min-w-0 items-start gap-3 rounded-md px-2 py-4 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Icon

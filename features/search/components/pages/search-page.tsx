@@ -31,6 +31,7 @@ import type { SearchItem } from "@/lib/api/generated/model";
 import { searchResourcesSearchGet as searchResources } from "@/lib/api/generated/search/search";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import {
   matchingParts,
@@ -55,7 +56,7 @@ function MatchText({ text, q }: { text: string; q: string }) {
   );
 }
 
-function searchColumns(q: string) {
+function searchColumns(q: string, remember: (key: string) => void) {
   return listColumns<{ id: string; item: SearchItem }, "result" | "project">(
     "page",
     {
@@ -82,6 +83,8 @@ function searchColumns(q: string) {
               prefetch={false}
               className="break-words font-medium hover:underline"
               href={searchResultHref(item)}
+              data-list-return={`${item.kind}:${item.id}`}
+              onNavigate={() => remember(`${item.kind}:${item.id}`)}
             >
               <MatchText text={item.title} q={q} />
             </Link>
@@ -174,6 +177,12 @@ export function SearchPage({ state }: { state: SearchState }) {
       onRemove: () => navigate({ projectId: undefined }),
     });
   const items = query.data?.items ?? [];
+  const results = useRef<HTMLElement>(null);
+  const remember = useListReturnFocus(
+    results,
+    "resource-search",
+    query.isSuccess && !query.isFetching,
+  );
   const counts = query.data?.counts;
   const totalBeforeFilter = counts
     ? Object.values(counts).reduce((sum, n) => sum + n, 0)
@@ -257,6 +266,7 @@ export function SearchPage({ state }: { state: SearchState }) {
         />
       ) : (
         <section
+          ref={results}
           aria-label="検索結果"
           aria-busy={query.isFetching}
           className="flex min-w-0 flex-col gap-3"
@@ -277,11 +287,12 @@ export function SearchPage({ state }: { state: SearchState }) {
                 id: `${item.kind}:${item.id}`,
                 item,
               }))}
-              {...searchColumns(state.q)}
+              {...searchColumns(state.q, remember)}
               identifier="result"
               title="result"
               pinnable="project"
               getHref={({ item }) => searchResultHref(item)}
+              onNavigate={(row) => remember(row.id)}
               linkOnly
               emptyMessage="条件に一致するデータがありません。キーワードや絞り込み条件を変更してください。"
             />

@@ -3,6 +3,7 @@ export type BreadcrumbItem = {
   href?: string;
   dynamicType?: "project" | (typeof RESOURCE_SEGMENTS)[string]["type"];
   dynamicId?: number;
+  workflowId?: string;
 };
 
 const RESOURCE_SEGMENTS: Record<
@@ -132,7 +133,7 @@ const getBreadcrumbItemForSegment = ({
     previousSegment === "requirement-workflow" &&
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(segment)
   ) {
-    return { label: "レビュー" };
+    return { label: "レビュー", workflowId: segment };
   }
   if (
     previousSegment === "requirement-verifications" &&
