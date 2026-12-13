@@ -426,6 +426,7 @@ export function CasesSection({
     return () => resize.disconnect();
   }, [inWorkspace, query.isPending, query.isError]);
   const runHeading = useRef<HTMLHeadingElement>(null);
+  const checkedStatus = useRef<string | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const [runIds, setRunIds] = useState<string[]>([]);
   const [evidencePending, setEvidencePending] = useState(false);
@@ -674,7 +675,27 @@ export function CasesSection({
     if (selected?.id) runHeading.current?.focus();
   }, [selected?.id]);
 
+  useEffect(() => {
+    const id = checkedStatus.current;
+    if (!id || busy) return;
+    checkedStatus.current = null;
+    if (uncertain || refreshPending || conflict) return;
+    const status = detailList.current?.querySelector<HTMLSelectElement>(
+      '[data-grid-row="' +
+        CSS.escape(id) +
+        '"][data-grid-column="status"] select',
+    );
+    const target =
+      runHeading.current ?? status ?? detailList.current ?? searchField.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [busy, uncertain, refreshPending, conflict]);
+
   const runCases = new Map(selected ? cases.map((row) => [row.id, row]) : []);
+  // The confirmed response can be newer than the cached list during a failed read.
+  const listed = selected && runCases.get(selected.id);
+  if (selected && listed && listed.version < selected.version)
+    runCases.set(selected.id, selected);
   const runQueue = runIds.flatMap((id) => {
     const row = runCases.get(id);
     return row ? [row] : [];
@@ -892,6 +913,7 @@ export function CasesSection({
 
   async function reconcileResult() {
     if (running.current || evidencePending || accessLost) return;
+    checkedStatus.current = refreshPending?.id ?? uncertain?.id ?? null;
     running.current = true;
     setBusy(true);
     try {
@@ -1107,13 +1129,42 @@ export function CasesSection({
     }
   }
 
-  const recovery = accessLost ? (
+  const loadError = query.error ? (
     <DataLoadError
       resourceName="テストケース"
       error={query.error}
       isRetrying={query.isFetching}
       onRetry={() => void query.refetch()}
     />
+  ) : null;
+  if (accessLost && !caseDirty && !evidencePending) {
+    return (
+      <section className="flex min-w-0 flex-col items-start gap-3">
+        {selected && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => navigateWorkspace(null)}
+          >
+            ケース一覧に戻る
+          </Button>
+        )}
+        {refreshPending && (
+          <p role="status">保存済み v{refreshPending.version}</p>
+        )}
+        {uncertain && (
+          <p role="status">
+            保存結果を確認できません。再実行前に履歴を確認してください。
+          </p>
+        )}
+        {loadError}
+      </section>
+    );
+  }
+
+  const recovery = accessLost ? (
+    loadError
   ) : refreshPending ? (
     <SaveResultCheck
       title="テストケースを保存しました"
@@ -1301,14 +1352,7 @@ export function CasesSection({
               </p>
             )}
           {query.isPending && <p>テストケースを読み込み中…</p>}
-          {query.error && !recovery && (
-            <DataLoadError
-              resourceName="テストケース"
-              error={query.error}
-              isRetrying={query.isFetching}
-              onRetry={() => void query.refetch()}
-            />
-          )}
+          {!recovery && loadError}
           {issueLinks.error && (
             <p role="alert">
               関連Issueを読み込めませんでした。Issue未登録の判定はできません。
