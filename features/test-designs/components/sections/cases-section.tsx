@@ -995,6 +995,7 @@ export function CasesSection({
             <Link
               prefetch={false}
               href={detailHref(c.id)}
+              data-grid-native-selection=""
               data-case-detail={"title-" + c.id}
               title={s.item.content}
               className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"

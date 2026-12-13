@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import { ContextMenu } from "radix-ui";
-import { cn } from "@/lib/utils";
 
 const DeferredMenuAction = createContext<((action: () => void) => void) | null>(
   null,
@@ -52,7 +51,7 @@ export function GridContextMenu<T>({
     const anchor = element.getBoundingClientRect();
     // A focused cell can be wider than the viewport after horizontal scrolling.
     const bound = (position: number, size: number) =>
-      showLabel ? Math.max(8, Math.min(position, size - 8)) : position;
+      Math.max(8, Math.min(position, size - 8));
     trigger.current.dispatchEvent(
       new MouseEvent("contextmenu", {
         bubbles: true,
@@ -104,12 +103,7 @@ export function GridContextMenu<T>({
               focusOrigin.current.focus({ preventScroll: true });
             if (action) requestAnimationFrame(action);
           }}
-          className={cn(
-            "z-50 max-h-[var(--radix-context-menu-content-available-height)] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
-            showLabel
-              ? "min-w-[min(11rem,50vw-12px)] max-w-[min(100vw-1rem,var(--radix-context-menu-content-available-width))]"
-              : "min-w-44 max-w-[calc(100vw-1rem)]",
-          )}
+          className="z-50 max-h-[var(--radix-context-menu-content-available-height)] min-w-[min(11rem,50vw-12px)] max-w-[min(100vw-1rem,var(--radix-context-menu-content-available-width))] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           {showLabel && name && (
             <ContextMenu.Label className="mb-1 max-w-64 border-b px-2 py-1.5 text-xs font-medium whitespace-pre-line text-muted-foreground wrap-anywhere">

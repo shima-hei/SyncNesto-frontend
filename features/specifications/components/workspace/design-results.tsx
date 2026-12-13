@@ -462,6 +462,7 @@ function DatabaseDictionaryTable({
                     <td key={key} {...grid.cell(id, key)}>
                       {key === "physical" && column.id ? (
                         <Link
+                          data-grid-native-selection=""
                           className="wrap-anywhere text-primary hover:underline"
                           prefetch={false}
                           href={href(column.id)}

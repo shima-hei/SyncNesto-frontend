@@ -536,6 +536,7 @@ export function PhaseTaskRows({
                         />
                       )}
                       <Link
+                        data-grid-native-selection=""
                         href={`/projects/joined/${projectId}/tasks/${task.id}`}
                         className="min-w-0 truncate text-sm hover:underline"
                         title={task.title}
