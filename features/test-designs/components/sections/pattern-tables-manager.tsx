@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   GridContextMenu,
   GridContextMenuItem,
@@ -121,6 +121,7 @@ export function PatternTablesManager({
   onUndo,
   onRedo,
   activeId,
+  onSaveAfterRename,
   targetHref,
   onView,
   onOpen,
@@ -139,6 +140,7 @@ export function PatternTablesManager({
   onUndo: () => void;
   onRedo: () => void;
   activeId: string | null;
+  onSaveAfterRename: () => void;
   targetHref: DesignTargetHref;
   onView: (id: string) => void;
   onOpen: (id: string, tab?: PatternTab) => void;
@@ -154,6 +156,19 @@ export function PatternTablesManager({
   const { confirm, confirmDialogProps } = useConfirmAction();
   const [editing, setEditing] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!editing) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      const input = nameField.current;
+      if (input && input.value !== input.defaultValue) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [editing]);
   const renameAfterClose = useRef<string | null>(null);
   const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
   function startRename(id: string) {
@@ -499,6 +514,7 @@ export function PatternTablesManager({
                       {editing === value.id && !readOnly ? (
                         <Input
                           autoFocus
+                          ref={nameField}
                           aria-label="パターン表の名前"
                           data-design-editing=""
                           defaultValue={value.name}
@@ -506,13 +522,23 @@ export function PatternTablesManager({
                           onFocus={(event) => event.currentTarget.select()}
                           onKeyDown={(event) => {
                             if (guardCellComposition(event)) return;
-                            if (event.key !== "Enter" && event.key !== "Escape")
+                            // Blur commits to the design draft. Save from the next render
+                            // so Ctrl/Cmd+S submits the edited value, not the previous name.
+                            const save =
+                              (event.ctrlKey || event.metaKey) &&
+                              event.key.toLowerCase() === "s";
+                            if (
+                              !save &&
+                              event.key !== "Enter" &&
+                              event.key !== "Escape"
+                            )
                               return;
                             event.preventDefault();
                             event.stopPropagation();
                             cancelled.current = event.key === "Escape";
                             event.currentTarget.blur();
                             focusTitle(value.id);
+                            if (save) onSaveAfterRename();
                           }}
                           onBlur={(event) =>
                             finishRename(

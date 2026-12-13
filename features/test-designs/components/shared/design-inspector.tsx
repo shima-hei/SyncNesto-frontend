@@ -78,13 +78,19 @@ export function DesignInspector({
       return;
     if (focused instanceof HTMLElement && focused !== document.body)
       opener.current = focused;
-    const frame = requestAnimationFrame(() =>
+    const frame = requestAnimationFrame(() => {
+      // Keep focus if a control received it while the pane was opening.
+      if (
+        document.activeElement !== focused &&
+        document.activeElement !== document.body
+      )
+        return;
       panel.current
         ?.querySelector<HTMLButtonElement>(
           'button[aria-label="補助ペインを閉じる"]',
         )
-        ?.focus({ preventScroll: true }),
-    );
+        ?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [active, overlay]);
   const title =

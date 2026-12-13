@@ -49,6 +49,19 @@ export function useDesignTargets(
     history.pushState({ designView: { kind, id } }, "", next);
   }
 
+  function hidePanel() {
+    const url = new URL(window.location.href);
+    const tab = url.searchParams.get("tab");
+    if (!url.searchParams.has("table") && tab !== "patterns") return;
+    url.searchParams.delete("table");
+    if (tab === "patterns") url.searchParams.delete("tab");
+    history.replaceState(
+      { testCaseList: history.state?.testCaseList },
+      "",
+      url,
+    );
+  }
+
   function closeTable() {
     const url = new URL(window.location.href);
     if (!url.searchParams.has("table")) return;
@@ -70,5 +83,5 @@ export function useDesignTargets(
     return () => window.removeEventListener("popstate", handle);
   }, []);
 
-  return { href, visit, closeTable };
+  return { href, visit, closeTable, hidePanel };
 }

@@ -326,6 +326,10 @@ function Editor({ initial }: { initial: Design }) {
       />
     </SourceCommentTabs>
   );
+  function changeInspector(next: typeof inspector) {
+    if (inspector === "patterns" && next !== "patterns") targets.hidePanel();
+    setInspector(next);
+  }
   const manager = (
     <PatternTablesManager
       design={design}
@@ -335,6 +339,9 @@ function Editor({ initial }: { initial: Design }) {
       onRedo={state.redo}
       activeId={activeTable}
       targetHref={targets.href}
+      onSaveAfterRename={() =>
+        requestAnimationFrame(() => saveButton.current?.click())
+      }
       onOpen={openTable}
       onView={(id) => {
         if (openTable(id)) targets.visit("table", id);
@@ -824,7 +831,9 @@ function Editor({ initial }: { initial: Design }) {
               aria-label={label}
               title={label}
               aria-expanded={inspector === value}
-              onClick={() => setInspector(inspector === value ? null : value)}
+              onClick={() =>
+                changeInspector(inspector === value ? null : value)
+              }
             >
               <Icon aria-hidden />
             </Button>
@@ -834,8 +843,8 @@ function Editor({ initial }: { initial: Design }) {
           active={inspector}
           projectId={design.project_id}
           targetLabel={inspector === "comments" ? undefined : activeItem?.code}
-          onChange={setInspector}
-          onClose={() => setInspector(null)}
+          onChange={changeInspector}
+          onClose={() => changeInspector(null)}
         >
           <Activity mode={inspector === "patterns" ? "visible" : "hidden"}>
             {manager}
