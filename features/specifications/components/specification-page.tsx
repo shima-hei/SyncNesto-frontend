@@ -94,7 +94,7 @@ import {
   screenKinds,
   updateMemberships,
 } from "../lib/workspace";
-import { designListHref } from "../lib/design-navigation";
+import { designListHref, designRevisionSearch } from "../lib/design-navigation";
 import { ScreenGroupOptions } from "./workspace/screen-list-popovers";
 import { mergeSpecifications, sameSpecificationValues } from "../lib/merge";
 import { CompactScreenCreate } from "./workspace/screen-create-pane";
@@ -173,7 +173,7 @@ export function SpecificationPage({
     const denied = query.error.status === 403;
     const origin = createParams.get("kind");
     const href = inline
-      ? designListHref(projectId, "api", createParams, false)
+      ? designListHref(projectId, kind, createParams, false)
       : origin === "screen" || origin === "api" || origin === "database"
         ? designListHref(projectId, origin, createParams, true)
         : specificationHref(projectId);
@@ -185,7 +185,13 @@ export function SpecificationPage({
             : "指定された設計を確認できません。設計の削除やURL変更を確認してください。"}
         </p>
         <Button asChild size="sm" variant="outline">
-          <Link href={href}>{inline ? "API一覧に戻る" : "設計一覧に戻る"}</Link>
+          <Link href={href}>
+            {inline
+              ? kind === "screen"
+                ? "画面一覧に戻る"
+                : "API一覧に戻る"
+              : "設計一覧に戻る"}
+          </Link>
         </Button>
       </section>
     );
@@ -359,7 +365,9 @@ function DesignEditor({
   const returnView = params.get("from");
   const workspaceHref = designListHref(projectId, row.kind, params, !inline);
   const returnLabel = inline
-    ? "API一覧"
+    ? row.kind === "screen"
+      ? "画面一覧"
+      : "API一覧"
     : returnView === "list"
       ? row.kind === "screen"
         ? "画面一覧"
@@ -491,10 +499,8 @@ function DesignEditor({
   const focused = params.get("focus");
   const [focusedQuote, setFocusedQuote] = useState<DesignReviewQuote>();
   const requestedVersion = Number(params.get("version"));
-  const initialHistoryVersion =
-    Number.isSafeInteger(requestedVersion) &&
-    requestedVersion >= 1 &&
-    requestedVersion <= row.version
+  const requestedHistoryVersion =
+    Number.isSafeInteger(requestedVersion) && requestedVersion >= 1
       ? requestedVersion
       : undefined;
   const [deleting, setDeleting] = useState(false);
@@ -1954,8 +1960,16 @@ function DesignEditor({
                           <DesignHistory
                             projectId={projectId}
                             row={row}
-                            key={`${initialHistoryVersion ?? ""}:${focused ?? ""}`}
-                            initialVersion={initialHistoryVersion}
+                            key={
+                              inline
+                                ? JSON.stringify([
+                                    requestedHistoryVersion,
+                                    focused,
+                                  ])
+                                : (focused ?? "")
+                            }
+                            requestedVersion={requestedHistoryVersion}
+                            inline={inline}
                             focusPath={focused}
                             focusQuote={focusedQuote}
                           />
@@ -2096,25 +2110,53 @@ function screenNotes(notes: string | undefined) {
 function DesignHistory({
   projectId,
   row,
-  initialVersion,
+  requestedVersion,
+  inline,
   focusPath,
   focusQuote,
 }: {
   projectId: number;
   row: SpecificationRead;
-  initialVersion?: number;
+  requestedVersion?: number;
+  inline: boolean;
   focusPath?: string | null;
   focusQuote?: DesignReviewQuote;
 }) {
-  const [version, setVersion] = useState(initialVersion);
-  const [tab, setTab] = useState(
-    focusPath
-      ? detailsTab(row.kind, focusPath)
-      : row.kind === "screen"
-        ? "screen-spec"
-        : "content",
-  );
   const revisions = useQuery(specificationHistory(projectId, row.id));
+  // Inline panels share the workspace URL, so their selected version stays local.
+  const [inlineVersion, setInlineVersion] = useState(requestedVersion);
+  const candidate = inline ? inlineVersion : requestedVersion;
+  const version =
+    candidate &&
+    (candidate <= row.version ||
+      revisions.data?.some((entry) => entry.number === candidate))
+      ? candidate
+      : undefined;
+  const [selection, setSelection] = useState<{
+    version: number;
+    tab: string;
+  }>();
+  const tab =
+    selection && selection.version === version
+      ? selection.tab
+      : focusPath
+        ? detailsTab(row.kind, focusPath)
+        : row.kind === "screen"
+          ? "screen-spec"
+          : "content";
+  const setTab = (tab: string) => {
+    if (version) setSelection({ version, tab });
+  };
+  const selectVersion = (next: number) => {
+    if (next === version) return;
+    if (inline) {
+      setInlineVersion(next);
+      return;
+    }
+    const search = designRevisionSearch(window.location.search, next);
+    if (search)
+      window.history.pushState(null, "", search + window.location.hash);
+  };
   const fixed = useQuery({
     queryKey: [
       ...specificationKeys.detail(projectId, row.id),
@@ -2148,10 +2190,8 @@ function DesignHistory({
             key={entry.number}
             variant={entry.number === version ? "secondary" : "outline"}
             size="sm"
-            onClick={() => {
-              setVersion(entry.number);
-              setTab(row.kind === "screen" ? "screen-spec" : "content");
-            }}
+            aria-pressed={entry.number === version}
+            onClick={() => selectVersion(entry.number)}
           >
             版 {entry.number} · {formatDateTime(entry.created_at)}
           </Button>

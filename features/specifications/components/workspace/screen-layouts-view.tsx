@@ -157,6 +157,7 @@ export function ScreenLayoutsView({
           key={id}
           projectId={projectId}
           id={id}
+          kind="screen"
           inline
           onGuard={registerGuard}
         />
