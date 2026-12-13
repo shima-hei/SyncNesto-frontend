@@ -30,13 +30,15 @@ export function DocumentHistory({
   currentVersion: number;
 }) {
   const inputId = useId();
-  const [requested, setSelected] = useUrlFilterState<number | null>(
-    "revision",
-    null,
-  );
+  const [requested] = useUrlFilterState<number | null>("revision", null);
   const selected =
     requested !== null && requested <= currentVersion ? requested : null;
   const revisionHref = useViewDetailHref("revision");
+  const selectRevision = (number: number) => {
+    if (number !== selected) {
+      window.history.pushState(null, "", revisionHref(number));
+    }
+  };
   const key = documentKeys.detail(projectId, documentId);
   const query = useQuery({
     queryKey: [...key, "revisions"],
@@ -68,7 +70,7 @@ export function DocumentHistory({
                 value > 0 &&
                 value <= currentVersion
               )
-                setSelected(value);
+                selectRevision(value);
             }}
           >
             <Field>
@@ -115,7 +117,10 @@ export function DocumentHistory({
                   actionLabel={
                     <Link
                       href={revisionHref(item.number)}
-                      scroll={false}
+                      onNavigate={(event) => {
+                        event.preventDefault();
+                        selectRevision(item.number);
+                      }}
                       prefetch={false}
                       aria-current={
                         item.number === selected ? "true" : undefined
