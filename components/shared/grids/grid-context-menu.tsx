@@ -50,12 +50,17 @@ export function GridContextMenu<T>({
       element.closest<HTMLElement>("[data-grid-row]");
     setTarget(match);
     const anchor = element.getBoundingClientRect();
+    // A focused cell can be wider than the viewport after horizontal scrolling.
+    const bound = (position: number, size: number) =>
+      showLabel ? Math.max(8, Math.min(position, size - 8)) : position;
     trigger.current.dispatchEvent(
       new MouseEvent("contextmenu", {
         bubbles: true,
         cancelable: true,
-        clientX: at?.x ?? anchor.left,
-        clientY: at?.y ?? anchor.bottom,
+        clientX:
+          at?.x ?? bound(anchor.left, document.documentElement.clientWidth),
+        clientY:
+          at?.y ?? bound(anchor.bottom, document.documentElement.clientHeight),
         button: 2,
       }),
     );
