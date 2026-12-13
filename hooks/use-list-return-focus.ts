@@ -20,6 +20,14 @@ export function useListReturnFocus(
     if (!saved || saved.scope !== scope) return;
     window.history.replaceState({ ...state, listReturnFocus: null }, "");
     if (saved.userId !== userId || saved.tenant !== getApiTenant()) return;
+    // The user may already be typing in a filter while the list refetches.
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      active !== document.documentElement
+    )
+      return;
     const link = Array.from(
       root.current.querySelectorAll<HTMLAnchorElement>("a[data-list-return]"),
     ).find((item) => item.dataset.listReturn === saved.key);
