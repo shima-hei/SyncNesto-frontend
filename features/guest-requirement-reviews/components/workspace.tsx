@@ -452,7 +452,7 @@ export function SharedRequirementReviewWorkspace({
               <details
                 id="review-files"
                 tabIndex={-1}
-                className="scroll-mt-20 rounded-md border p-4"
+                className="min-w-0 scroll-mt-20 rounded-md border p-4"
               >
                 <summary className="cursor-pointer text-sm font-medium">
                   添付資料
