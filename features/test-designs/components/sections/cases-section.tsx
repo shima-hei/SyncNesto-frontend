@@ -17,6 +17,8 @@ import {
   caseListHref,
   positiveCaseParameter,
   runCaseIds,
+  resolveSavedCase,
+  type SavedCase,
 } from "../../lib/case-location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
@@ -45,6 +47,7 @@ import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-dra
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { cn } from "@/lib/utils";
+import { SaveResultCheck } from "@/components/shared/forms/save-result-check";
 import { SaveStatus } from "@/components/shared/forms/save-status";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -430,7 +433,9 @@ export function CasesSection({
   const [uncertain, setUncertain] = useState<{
     id: string;
     data: TestCaseUpdate;
+    inlineLabel?: string;
   } | null>(null);
+  const [refreshPending, setRefreshPending] = useState<SavedCase | null>(null);
   const running = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
@@ -551,7 +556,9 @@ export function CasesSection({
         sourceOf(reviewCase),
       )
     : [];
-  const cases = query.data ?? [];
+  const accessLost =
+    query.error instanceof ApiError && [403, 404].includes(query.error.status);
+  const cases = accessLost ? [] : (query.data ?? []);
   const issueCountByCase = new Map<string, number>();
   for (const link of issueLinks.data ?? []) {
     issueCountByCase.set(
@@ -611,7 +618,10 @@ export function CasesSection({
     onWorkspaceChange?.(workspaceActive);
     return () => onWorkspaceChange?.(false);
   }, [onWorkspaceChange, workspaceActive]);
-  const pending = caseDirty || evidencePending || busy || !!uncertain;
+  const blocked =
+    busy || evidencePending || !!uncertain || !!refreshPending || accessLost;
+  const pending =
+    caseDirty || evidencePending || busy || (!!selected && !!uncertain);
   useEffect(() => {
     onPendingChange?.(pending);
     return () => onPendingChange?.(false);
@@ -694,7 +704,7 @@ export function CasesSection({
 
   // Wait for filters that depend on another request before fixing the run order.
   const ready =
-    !!query.data &&
+    query.isSuccess &&
     (!targetItem || !currentDesign.isPending) &&
     (!(issueTaskId || unlinkedNg) || !issueLinks.isPending);
   const [appliedId, setAppliedId] = useState<string | null>(null);
@@ -704,6 +714,7 @@ export function CasesSection({
       const row = requestedId
         ? cases.find((candidate) => candidate.id === requestedId)
         : undefined;
+      setRefreshPending(null);
       setSelected(row ?? null);
       setRunIds(row ? runCaseIds(filtered, row.id) : []);
       setSaveFailed(false);
@@ -717,7 +728,7 @@ export function CasesSection({
   }, [workspaceActive]);
 
   function openWorkspace(row: TestCaseRead) {
-    if (busy || running.current) return;
+    if (blocked || running.current) return;
     if (location.pathname + location.search !== listHref)
       history.replaceState(null, "", listHref);
     history.pushState({ testCaseList: listHref }, "", detailHref(row.id));
@@ -737,10 +748,12 @@ export function CasesSection({
   }
 
   function navigateWorkspace(next: TestCaseRead | null, action?: () => void) {
-    if (busy || evidencePending || uncertain) return;
+    if (busy || evidencePending || (next && blocked)) return;
     const apply = () => {
       setCaseDirty(false);
       setSaveFailed(false);
+      setRefreshPending(null);
+      setUncertain(null);
       if (next) selectInRun(next);
       else {
         setSelected(null);
@@ -749,10 +762,14 @@ export function CasesSection({
         action?.();
       }
     };
-    if (caseDirty)
+    if (caseDirty || uncertain)
       confirm({
-        title: "未保存の実行情報があります",
-        description: "入力した実行結果を破棄して移動しますか？",
+        title: uncertain
+          ? "保存結果が未確認です"
+          : "未保存の実行情報があります",
+        description: uncertain
+          ? "入力を破棄して一覧に戻りますか？ 保存済みの実行結果は取り消されません。再実行前に履歴を確認してください。"
+          : "入力した実行結果を破棄して移動しますか？",
         confirmLabel: "破棄して移動",
         destructive: true,
         onConfirm: apply,
@@ -760,88 +777,147 @@ export function CasesSection({
     else apply();
   }
 
+  function invalidateProgress() {
+    return client.invalidateQueries({
+      queryKey: ["test-progress", projectId, designId],
+    });
+  }
+
+  async function readAfterSave(saved: SavedCase) {
+    const result = await query.refetch();
+    const outcome = resolveSavedCase(
+      saved,
+      result.isSuccess ? result.data : undefined,
+    );
+    if (outcome.kind === "retry") {
+      setRefreshPending(saved);
+      return;
+    }
+    setRefreshPending(null);
+    if (outcome.kind === "changed") {
+      if (selected) setSelected(outcome.current);
+      toast.info(
+        "保存後にケースが再度更新されました。最新の結果を確認してください。",
+      );
+    } else if (outcome.kind === "unavailable") {
+      if (selected) setSelected(outcome.current);
+      toast.info(
+        "保存しました。次のケースは実行対象外です。移動先を選び直してください。",
+      );
+    } else {
+      if (outcome.kind === "advance") selectInRun(outcome.next);
+      toast.success("テストケースを更新しました");
+    }
+  }
+
   async function run(
-    action: () => Promise<unknown>,
-    onError?: (error: unknown) => void,
+    action: () => Promise<TestCaseRead>,
+    execution?: {
+      id: string;
+      data: TestCaseUpdate;
+      nextId?: string;
+      inlineLabel?: string;
+    },
   ) {
-    if (running.current) return false;
+    if (running.current || blocked) return;
     running.current = true;
     setBusy(true);
+    setSaveFailed(false);
     try {
-      await action();
-      await query.refetch();
-      await client.invalidateQueries({
-        queryKey: ["test-progress", projectId, designId],
-      });
-      toast.success("テストケースを更新しました");
-      return true;
-    } catch (e) {
-      onError?.(e);
-      const current =
-        e instanceof ApiError && e.code === "VERSION_CONFLICT"
-          ? (e.data as { current?: TestCaseRead }).current
-          : null;
-      if (current && typeof current.id === "string" && current.status) {
-        setConflict(current);
-        setReviewCase(null);
-      } else
-        toast.error(e instanceof Error ? e.message : "更新できませんでした");
-      return false;
+      let saved: TestCaseRead;
+      try {
+        saved = await action();
+      } catch (error) {
+        if (execution && mutationFailure(error) === "unknown") {
+          setUncertain(execution);
+          return;
+        }
+        const current =
+          error instanceof ApiError && error.code === "VERSION_CONFLICT"
+            ? (error.data as { current?: TestCaseRead }).current
+            : null;
+        if (current && typeof current.id === "string" && current.status) {
+          setReviewCase(null);
+          if (selected) setConflict(current);
+          else {
+            toast.info(
+              "このケースは更新されています。最新の一覧を確認してください。",
+            );
+            await query.refetch();
+            await invalidateProgress();
+          }
+        } else {
+          if (selected && execution) setSaveFailed(true);
+          toast.error(
+            error instanceof Error ? error.message : "更新できませんでした",
+          );
+        }
+        return;
+      }
+
+      if (selected?.id === saved.id) {
+        setSelected(saved);
+        setCaseDirty(false);
+      }
+      setReviewCase(null);
+      await Promise.all([
+        readAfterSave({
+          id: saved.id,
+          version: saved.version,
+          nextId: execution?.nextId,
+        }),
+        invalidateProgress(),
+      ]);
     } finally {
       running.current = false;
       setBusy(false);
     }
   }
 
-  async function saveResult(
+  function saveResult(
     value: TestCaseRead,
     data: TestCaseUpdate,
     advance: boolean,
   ) {
-    if (running.current || evidencePending) return;
-    setSaveFailed(false);
-    const success = await run(
-      async () => {
-        const response = await updateCase(projectId, designId, value.id, data);
-        setSelected(response);
-        setCaseDirty(false);
-      },
-      (error) => {
-        if (mutationFailure(error) === "unknown")
-          setUncertain({ id: value.id, data });
-      },
-    );
-    if (success && advance && following) {
-      const current = client
-        .getQueryData<TestCaseRead[]>([
-          "test-design-cases",
-          projectId,
-          designId,
-          version,
-        ])
-        ?.find(({ id }) => id === following.id);
-      if (current?.active) selectInRun(current);
-    } else if (!success) setSaveFailed(true);
+    const source = sourceOf(value);
+    return run(() => updateCase(projectId, designId, value.id, data), {
+      id: value.id,
+      data,
+      nextId: advance ? following?.id : undefined,
+      inlineLabel: selected
+        ? undefined
+        : [source.item.code, source.pattern?.code].filter(Boolean).join(" "),
+    });
   }
 
   async function reconcileResult() {
-    if (!uncertain || running.current) return;
+    if (running.current || evidencePending || accessLost) return;
     running.current = true;
     setBusy(true);
     try {
+      if (refreshPending) return await readAfterSave(refreshPending);
+      if (!uncertain) return;
       const result = await query.refetch({ throwOnError: true });
       const latest = result.data?.find(({ id }) => id === uncertain.id);
-      if (!latest) {
+      if (!latest || latest.version < uncertain.data.version) {
         toast.error("ケースを取得できませんでした。再確認してください。");
         return;
       }
       setUncertain(null);
-      if (latest.version === uncertain.data.version) {
+      if (latest.version !== uncertain.data.version) await invalidateProgress();
+      if (uncertain.inlineLabel !== undefined) {
+        toast.info(
+          uncertain.inlineLabel +
+            " の現在の状態は「" +
+            caseStatusByKey[latest.status].label +
+            "」です。",
+        );
+      } else if (latest.version === uncertain.data.version) {
         toast.info("保存は確認できませんでした。入力を保持しました。");
-        return;
+      } else {
+        // 更新された場合は以前の入力を保持し、最新値との比較を求める。
+        setConflict(latest);
       }
-      // 更新された場合は以前の入力を保持し、最新値との比較を求める。
-      setConflict(latest);
     } catch {
       toast.error("保存結果を取得できませんでした。再確認してください。");
     } finally {
@@ -850,26 +926,17 @@ export function CasesSection({
     }
   }
 
-  async function acknowledge(caseToAcknowledge: TestCaseRead) {
-    const success = await run(async () => {
-      const next = await refreshCase(
-        projectId,
-        designId,
-        caseToAcknowledge.id,
-        {
-          version: caseToAcknowledge.version,
-        },
-      );
-      if (selected?.id === caseToAcknowledge.id) setSelected(next);
-    });
-    if (success) {
-      setReviewCase(null);
-      setCaseDirty(false);
-    }
+  function acknowledge(caseToAcknowledge: TestCaseRead) {
+    return run(() =>
+      refreshCase(projectId, designId, caseToAcknowledge.id, {
+        version: caseToAcknowledge.version,
+      }),
+    );
   }
   async function openReview(caseToReview: TestCaseRead) {
     const latest = await query.refetch();
-    const current = latest.data?.find((row) => row.id === caseToReview.id);
+    const current =
+      latest.isSuccess && latest.data.find((row) => row.id === caseToReview.id);
     if (!current) {
       toast.error("最新のテストケースを取得できませんでした");
     } else if (current.active && !current.stale) {
@@ -930,15 +997,17 @@ export function CasesSection({
           <CaseStatusSelect
             label={`${s.item.code} ${s.pattern?.code ?? ""} 状態`}
             value={c.status}
-            disabled={!permissions.execute || busy}
+            disabled={!permissions.execute || blocked}
             onChange={(status) =>
-              void run(() =>
-                updateCase(projectId, designId, c.id, {
+              void saveResult(
+                c,
+                {
                   version: c.version,
                   status,
                   actual_result: c.actual_result,
                   notes: c.notes,
-                }),
+                },
+                false,
               )
             }
           />
@@ -959,6 +1028,7 @@ export function CasesSection({
                     ? "生成元が削除・無効になっています"
                     : "元のテスト設計が変更されています。再確認してください"
                 }
+                disabled={blocked}
                 onClick={() => {
                   void openReview(c);
                 }}
@@ -987,6 +1057,7 @@ export function CasesSection({
                 /\s+/g,
                 " ",
               )}
+              disabled={blocked}
               data-case-detail={c.id}
               onClick={() => {
                 detailTrigger.current = c.id;
@@ -1036,10 +1107,46 @@ export function CasesSection({
     }
   }
 
+  const recovery = accessLost ? (
+    <DataLoadError
+      resourceName="テストケース"
+      error={query.error}
+      isRetrying={query.isFetching}
+      onRetry={() => void query.refetch()}
+    />
+  ) : refreshPending ? (
+    <SaveResultCheck
+      title="テストケースを保存しました"
+      message="最新のケース一覧を取得できませんでした。保存した内容は再送せず、一覧だけを読み直します。"
+      readLabel={
+        refreshPending.nextId ? "一覧を再取得して次へ" : "一覧を再取得"
+      }
+      fetching={busy || evidencePending}
+      failed={false}
+      onRead={() => void reconcileResult()}
+    >
+      <p>保存済み v{refreshPending.version}</p>
+    </SaveResultCheck>
+  ) : uncertain ? (
+    <SaveResultCheck
+      readLabel="保存結果を確認"
+      fetching={busy || evidencePending}
+      failed={!!query.error}
+      onRead={() => void reconcileResult()}
+    >
+      <p>
+        {uncertain.inlineLabel} 選択した状態「
+        {caseStatusByKey[uncertain.data.status].label}
+        」の保存先を読み直してください。
+      </p>
+    </SaveResultCheck>
+  ) : null;
+
   return (
     <section className="flex min-w-0 flex-col gap-4">
       {!selected ? (
         <>
+          {recovery}
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm">
               現在の生成対象 {cases.filter((c) => c.active).length}件 /
@@ -1052,6 +1159,7 @@ export function CasesSection({
                 size="sm"
                 ref={startButton}
                 disabled={
+                  blocked ||
                   query.isPending ||
                   !!query.error ||
                   !filtered.some((row) => row.active)
@@ -1193,9 +1301,10 @@ export function CasesSection({
               </p>
             )}
           {query.isPending && <p>テストケースを読み込み中…</p>}
-          {query.error && (
+          {query.error && !recovery && (
             <DataLoadError
               resourceName="テストケース"
+              error={query.error}
               isRetrying={query.isFetching}
               onRetry={() => void query.refetch()}
             />
@@ -1257,7 +1366,7 @@ export function CasesSection({
               type="button"
               variant="outline"
               size="sm"
-              disabled={busy || evidencePending || !!uncertain}
+              disabled={busy || evidencePending}
               onClick={() => navigateWorkspace(null)}
             >
               ケース一覧に戻る
@@ -1279,7 +1388,7 @@ export function CasesSection({
             </div>
             <SaveStatus
               readOnly={!permissions.execute}
-              saving={busy}
+              saving={busy && !uncertain && !refreshPending}
               dirty={caseDirty}
               failed={saveFailed}
               unknown={!!uncertain}
@@ -1287,6 +1396,7 @@ export function CasesSection({
               version={selected.version}
             />
           </header>
+          {recovery && <div className="p-3">{recovery}</div>}
           <div className="grid min-w-0 @min-[46rem]/run:grid-cols-2 @min-[63rem]/run:grid-cols-[minmax(11rem,1fr)_minmax(0,2fr)_minmax(0,2fr)]">
             <aside className="min-w-0 border-b p-3 @min-[46rem]/run:col-span-2 @min-[63rem]/run:col-span-1 @min-[63rem]/run:border-r @min-[63rem]/run:border-b-0">
               <label
@@ -1300,7 +1410,7 @@ export function CasesSection({
                 id="run-case-select"
                 className="w-full rounded-md border bg-background p-2 text-sm @min-[63rem]/run:hidden"
                 value={selected.id}
-                disabled={busy || evidencePending || !!uncertain}
+                disabled={blocked}
                 onChange={(event) => {
                   const target = runQueue.find(
                     ({ id }) => id === event.target.value,
@@ -1326,7 +1436,6 @@ export function CasesSection({
                   {runQueue.map((candidate) => {
                     const source = sourceOf(candidate);
                     const current = candidate.id === selected.id;
-                    const locked = busy || evidencePending || !!uncertain;
                     const label = (
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center justify-between gap-x-1">
@@ -1348,10 +1457,10 @@ export function CasesSection({
                           className="h-auto min-h-10 w-full justify-start py-1.5 text-left"
                           variant={current ? "secondary" : "outline"}
                           aria-current={current ? "true" : undefined}
-                          asChild={!locked}
-                          disabled={locked || undefined}
+                          asChild={!blocked}
+                          disabled={blocked || undefined}
                         >
-                          {locked ? (
+                          {blocked ? (
                             label
                           ) : (
                             <Link
@@ -1399,7 +1508,7 @@ export function CasesSection({
               <h3 className="font-semibold">ケースの仕様</h3>
               <CaseSpecification
                 value={selected}
-                busy={busy || evidencePending || !!uncertain}
+                busy={blocked}
                 onRefresh={
                   selected.stale || !selected.active
                     ? () => void openReview(selected)
@@ -1412,7 +1521,7 @@ export function CasesSection({
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={busy || evidencePending || !!uncertain}
+                    disabled={blocked}
                     onClick={() =>
                       navigateWorkspace(null, () =>
                         onEditDesign(sourceOf(selected).item.id),
@@ -1426,7 +1535,7 @@ export function CasesSection({
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={busy || evidencePending || !!uncertain}
+                      disabled={blocked}
                       onClick={() => {
                         const source = sourceOf(selected);
                         navigateWorkspace(null, () =>
@@ -1448,21 +1557,11 @@ export function CasesSection({
               className="min-w-0 space-y-4 p-3"
             >
               <h3 className="font-semibold">実行結果と証跡</h3>
-              {uncertain && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => void reconcileResult()}
-                >
-                  保存結果を確認
-                </Button>
-              )}
               <CaseForm
                 key={`${selected.id}:${selected.version}`}
                 value={selected}
                 editable={permissions.execute}
-                busy={busy || evidencePending || !!uncertain}
+                busy={blocked}
                 canAdvance={!!following}
                 onDirty={() => {
                   setCaseDirty(true);
@@ -1478,7 +1577,13 @@ export function CasesSection({
                 designId={designId}
                 caseId={selected.id}
                 version={selected.version}
-                editable={permissions.execute}
+                editable={
+                  permissions.execute &&
+                  !accessLost &&
+                  !uncertain &&
+                  !refreshPending &&
+                  !busy
+                }
                 currentSource={sourceOf(selected)}
                 isActive={selected.active}
                 initialExecutionId={
@@ -1500,7 +1605,13 @@ export function CasesSection({
                 designId={designId}
                 testCase={selected}
                 source={sourceOf(selected)}
-                editable={permissions.execute}
+                editable={
+                  permissions.execute &&
+                  !accessLost &&
+                  !uncertain &&
+                  !refreshPending &&
+                  !busy
+                }
               />
             </section>
           </div>

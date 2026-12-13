@@ -7,10 +7,31 @@ const {
   caseListHref,
   progressCaseHref,
   runCaseIds,
+  resolveSavedCase,
   positiveCaseParameter,
 } = loadTypeScript(
   new URL("../features/test-designs/lib/case-location.ts", import.meta.url),
 );
+
+test("保存後は再取得したケースの版と移動先を照合し、古い一覧や別の候補で進めない", () => {
+  const saved = { id: "a", version: 2, nextId: "b" };
+  const current = { id: "a", version: 2, active: true };
+  const next = { id: "b", version: 8, active: true };
+  const other = { ...next, id: "c" };
+  for (const rows of [undefined, [next], [{ ...current, version: 1 }, next]])
+    assert.equal(resolveSavedCase(saved, rows).kind, "retry");
+  for (const rows of [
+    [current, other],
+    [current, { ...next, active: false }, other],
+  ])
+    assert.equal(resolveSavedCase(saved, rows).kind, "unavailable");
+  assert.equal(
+    resolveSavedCase(saved, [{ ...current, version: 3 }, next]).kind,
+    "changed",
+  );
+  assert.equal(resolveSavedCase(current, [current, next]).kind, "stay");
+  assert.equal(resolveSavedCase(saved, [other, next, current]).next, next);
+});
 
 test("設計書の絞り込みと並び順は集計・ケース検索から戻るときも独立させる", () => {
   const path = "/projects/joined/1/test-cases";

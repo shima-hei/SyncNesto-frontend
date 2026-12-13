@@ -10,6 +10,8 @@ export function SaveResultCheck({
   failed,
   onRead,
   onResume,
+  title = "保存結果を確認してください",
+  readLabel = "保存先を読み直す",
   resumeLabel = "確認して編集に戻る",
   message = "保存の応答を確認できませんでした。自動で再送せず、入力を保持しています。",
   children,
@@ -17,6 +19,8 @@ export function SaveResultCheck({
   fetching: boolean;
   failed: boolean;
   onRead: () => void;
+  title?: string;
+  readLabel?: string;
   onResume?: () => void;
   resumeLabel?: string;
   message?: string;
@@ -36,7 +40,7 @@ export function SaveResultCheck({
       aria-labelledby={id}
       className="min-w-0 scroll-mb-24 wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <AlertTitle id={id}>保存結果を確認してください</AlertTitle>
+      <AlertTitle id={id}>{title}</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{message}</p>
         {failed ? (
@@ -52,7 +56,7 @@ export function SaveResultCheck({
             disabled={fetching}
             onClick={onRead}
           >
-            保存先を読み直す
+            {readLabel}
           </Button>
           {!failed && onResume && (
             <Button

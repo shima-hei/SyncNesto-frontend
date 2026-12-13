@@ -89,3 +89,24 @@ export function runCaseIds(
   // A case can fall outside a saved filter after the last result changes.
   return ids.includes(requested) ? ids : [requested];
 }
+
+export type SavedCase = Pick<TestCaseRead, "id" | "version"> & {
+  nextId?: string;
+};
+
+// A failed refetch can retain cached rows. Only pass rows from a successful read.
+export function resolveSavedCase(
+  saved: SavedCase,
+  rows: readonly TestCaseRead[] | undefined,
+) {
+  const current = rows?.find((row) => row.id === saved.id);
+  if (!current || current.version < saved.version)
+    return { kind: "retry" } as const;
+  if (current.version > saved.version)
+    return { kind: "changed", current } as const;
+  if (!saved.nextId) return { kind: "stay", current } as const;
+  const next = rows?.find((row) => row.id === saved.nextId);
+  return next?.active
+    ? ({ kind: "advance", next } as const)
+    : ({ kind: "unavailable", current } as const);
+}
