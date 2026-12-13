@@ -49,7 +49,7 @@ export function gridMenuTarget<Row, Column>(
     label:
       height * width === 1
         ? cell
-        : `${cell}（選択範囲 ${height}行 × ${width}列）`,
+        : `${cell}\n選択範囲 ${height}行 × ${width}列`,
     selected: true,
   };
 }

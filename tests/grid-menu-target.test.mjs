@@ -21,7 +21,7 @@ const read = (address, selected = rect) =>
 
 test("右クリックしたセルの表示順と逆向き選択の寸法を使う", () => {
   assert.deepEqual(read(second), {
-    label: "2行目 · 番号（選択範囲 2行 × 2列）",
+    label: "2行目 · 番号\n選択範囲 2行 × 2列",
     selected: true,
   });
   assert.deepEqual(read(first, null), {
