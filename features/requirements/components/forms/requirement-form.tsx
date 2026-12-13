@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
+import { useUnverifiedRequirement } from "../../hooks/use-unverified-requirement";
+import { RequirementCreateCheck } from "./requirement-create-check";
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { useId, useRef, useState } from "react";
@@ -128,6 +134,12 @@ export function RequirementForm({
       : undefined,
     onRestore: setValues,
   });
+  const submitting = useRef(false);
+  const unverified = useUnverifiedRequirement(
+    user?.id,
+    mode === "create" ? draftScope : undefined,
+  );
+  const blocked = isPending || draft.loadingDraft || !!unverified.title;
   const dirty = JSON.stringify(cleanValues) !== JSON.stringify(values);
   const guard = useDraftLeaveGuard(
     dirty,
@@ -146,7 +158,7 @@ export function RequirementForm({
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
-    if (isPending || draft.loadingDraft) return;
+    if (submitting.current || blocked) return;
 
     const result = requirementSchema.safeParse(values);
 
@@ -178,25 +190,31 @@ export function RequirementForm({
       mode === "create" &&
       (event.nativeEvent.submitter as HTMLElement | null)?.dataset
         .continueCreating === "true";
-    await onSubmit(result.data, { continueCreating })
-      .then(() => {
-        draft.clearDraft();
-        if (!continueCreating) guard.markSaved();
-        if (continueCreating) {
-          const next = {
-            ...initialRequirementValues,
-            sectionId: values.sectionId,
-            requirementType: values.requirementType,
-            category: values.category,
-            priority: values.priority,
-            ownerId: values.ownerId,
-          };
-          setValues(next);
-          setCleanValues(next);
-          document.getElementById(titleId)?.focus();
-        }
-      })
-      .catch(() => undefined);
+    submitting.current = true;
+    try {
+      await onSubmit(result.data, { continueCreating });
+    } catch (failure) {
+      if (mode === "create" && mutationFailure(failure) === "unknown")
+        unverified.record(result.data.title);
+      return;
+    } finally {
+      submitting.current = false;
+    }
+    draft.clearDraft();
+    if (!continueCreating) guard.markSaved();
+    if (continueCreating) {
+      const next = {
+        ...initialRequirementValues,
+        sectionId: values.sectionId,
+        requirementType: values.requirementType,
+        category: values.category,
+        priority: values.priority,
+        ownerId: values.ownerId,
+      };
+      setValues(next);
+      setCleanValues(next);
+      document.getElementById(titleId)?.focus();
+    }
   };
 
   const updateValue = <TKey extends keyof RequirementFormValues>(
@@ -222,9 +240,27 @@ export function RequirementForm({
         )}
         onSubmit={handleSubmit}
       >
+        {unverified.title && !draft.pendingDraft && (
+          <RequirementCreateCheck
+            projectId={projectId}
+            documentId={documentId}
+            title={unverified.title}
+            onResume={() => {
+              unverified.record(null);
+              requestAnimationFrame(() =>
+                document.getElementById(titleId)?.focus(),
+              );
+            }}
+          />
+        )}
+        {unverified.storageError && (
+          <p role="alert" className="text-sm text-destructive">
+            確認状態をこの端末に保存できません。移動前に要件一覧で登録結果を確認してください。
+          </p>
+        )}
         <FieldSet
           className="@container/field-group min-w-0 gap-5"
-          disabled={draft.loadingDraft || isPending}
+          disabled={blocked}
         >
           <div className="flex min-w-0 flex-col gap-2 text-sm">
             <p className="break-words text-muted-foreground">
@@ -549,15 +585,22 @@ export function RequirementForm({
         <FormApiError error={error} />
 
         <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-3">
-          <RequirementDraftStatus
-            dirty={dirty}
-            saving={isPending}
-            draft={draft}
-          />
+          {unverified.title ? (
+            <MutationFeedback
+              state="unknown"
+              label="作成結果を確認してください"
+            />
+          ) : (
+            <RequirementDraftStatus
+              dirty={dirty}
+              saving={isPending}
+              draft={draft}
+            />
+          )}
           <Button asChild variant="outline">
             <Link href={listPath}>要件一覧へ戻る</Link>
           </Button>
-          <Button type="submit" disabled={isPending || draft.loadingDraft}>
+          <Button type="submit" disabled={blocked}>
             {mode === "create" ? "要件を作成" : "変更を保存"}
           </Button>
           {mode === "create" && (
@@ -565,7 +608,7 @@ export function RequirementForm({
               type="submit"
               variant="outline"
               data-continue-creating="true"
-              disabled={isPending || draft.loadingDraft}
+              disabled={blocked}
             >
               保存して続けて作成
             </Button>
