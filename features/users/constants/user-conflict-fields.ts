@@ -13,6 +13,7 @@ export const USER_CONFLICT_FIELD_LABELS = {
 } satisfies Partial<Record<keyof UserFormValues, string>>;
 
 export const USER_CONFLICT_VALUE_FORMATTERS = {
+  password: (value: unknown) => (value ? "変更あり" : "変更なし"),
   userType: (value: unknown) =>
     typeof value === "string" ? getUserTypeLabel(value) : "-",
   isActive: (value: unknown) => (value ? "有効" : "無効"),

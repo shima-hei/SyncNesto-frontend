@@ -21,7 +21,6 @@ const columns: GridColumns<Column> = {
   status: { label: "状態", width: 100 },
   login: { label: "最終ログイン", width: 168 },
 };
-const href = (user: UserListItem) => `/system/users/${user.id}`;
 
 function userText(user: UserListItem, column: Column) {
   switch (column) {
@@ -44,15 +43,18 @@ function userText(user: UserListItem, column: Column) {
 
 type UsersTableProps = {
   users: UserListItem[];
+  to: (href: string) => string;
   isLoading: boolean;
   emptyMessage: string;
 };
 
 export function UsersTable({
   users,
+  to,
   isLoading,
   emptyMessage,
 }: UsersTableProps) {
+  const href = (user: UserListItem) => to(`/system/users/${user.id}`);
   if (isLoading) {
     return <TableListSkeleton avatar widths={["w-40", "w-56", "w-14"]} />;
   }

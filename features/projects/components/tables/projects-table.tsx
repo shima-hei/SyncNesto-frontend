@@ -37,6 +37,7 @@ type ProjectsTableProps = {
   projects: ProjectListItem[];
   isLoading: boolean;
   detailBasePath: string;
+  to?: (href: string) => string;
   emptyMessage: string;
 };
 
@@ -44,12 +45,16 @@ export function ProjectsTable({
   projects,
   isLoading,
   detailBasePath,
+  to,
   emptyMessage,
 }: ProjectsTableProps) {
   if (isLoading) {
     return <TableListSkeleton widths={["w-48", "w-24", "w-20", "w-28"]} />;
   }
-  const href = (project: ProjectListItem) => `${detailBasePath}/${project.id}`;
+  const href = (project: ProjectListItem) => {
+    const target = `${detailBasePath}/${project.id}`;
+    return to ? to(target) : target;
+  };
   return (
     <EntityListTable<ProjectListItem, Column>
       projectId="organization"

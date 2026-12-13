@@ -1,5 +1,7 @@
 "use client";
 
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { useMemo, useRef } from "react";
 import {
   AppliedFilters,
@@ -33,6 +35,7 @@ export function UsersPage({
 }: {
   withoutActiveMembership?: boolean;
 }) {
+  const { to } = useManagementNavigation("/system/users");
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [searchInput, setSearchInput] = useListSearchInput(q);
@@ -105,7 +108,7 @@ export function UsersPage({
         description="システムに登録されているユーザーを管理します。"
         actions={
           <Button asChild>
-            <Link href="/system/users/new">ユーザー登録</Link>
+            <Link href={to("/system/users/new")}>ユーザー登録</Link>
           </Button>
         }
       />
@@ -168,6 +171,7 @@ export function UsersPage({
         />
       ) : (
         <UsersTable
+          to={to}
           users={users}
           isLoading={isLoading}
           emptyMessage={

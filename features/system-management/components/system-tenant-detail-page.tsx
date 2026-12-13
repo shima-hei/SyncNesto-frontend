@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -27,9 +30,7 @@ import { SystemStatusFilter } from "./system-status-filter";
 
 const PAGE_SIZE = 20;
 
-const userHref = (member: SystemTenantMemberRead, tenantId: number) =>
-  `/system/users/${member.user_id}?fromTenant=${tenantId}`;
-function tenantMemberColumns(tenantId: number) {
+function tenantMemberColumns(userHref: (id: number) => string) {
   return listColumns<
     SystemTenantMemberRead,
     "user" | "role" | "department" | "status" | "account" | "login"
@@ -41,7 +42,7 @@ function tenantMemberColumns(tenantId: number) {
       text: (member) => [member.display_name, member.email].join(" "),
       render: (member) => (
         <TableDetailLink
-          href={userHref(member, tenantId)}
+          href={userHref(member.user_id)}
           className="w-full max-w-full"
           label={member.display_name}
           secondary={member.email}
@@ -100,10 +101,15 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
   const query = useSystemQuery(["tenant", tenantId], ({ signal }) =>
     getSystemTenantSystemTenantsTenantIdGet(tenantId, { signal }),
   );
-  const [page, setPage] = useState(1);
-  const [input, setInput] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("all");
+  const { to } = useManagementNavigation("/system/tenants/" + tenantId);
+  const userHref = (id: number) =>
+    to("/system/users/" + id + "?fromTenant=" + tenantId);
+  const [page, setPage] = useUrlFilterState("page", 1);
+  const [q, setQ] = useUrlFilterState("q", "");
+  const [input, setInput] = useListSearchInput(q);
+  const [rawStatus, setStatus] = useUrlFilterState("status", "all");
+  const status =
+    rawStatus === "active" || rawStatus === "suspended" ? rawStatus : "all";
   const params: ListSystemTenantMembersSystemTenantsTenantIdMembersGetParams = {
     page,
     page_size: PAGE_SIZE,
@@ -122,6 +128,8 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
     return (
       <DataLoadError
         resourceName="組織情報"
+        error={query.error}
+        isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
       />
     );
@@ -166,7 +174,7 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
                   <div key={owner.user_id}>
                     <Link
                       className="text-primary underline underline-offset-4"
-                      href={`/system/users/${owner.user_id}?fromTenant=${tenantId}`}
+                      href={userHref(owner.user_id)}
                     >
                       {owner.display_name}
                     </Link>
@@ -237,6 +245,8 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
         ) : members.isError ? (
           <DataLoadError
             resourceName="所属ユーザー"
+            error={members.error}
+            isRetrying={members.isFetching}
             onRetry={() => void members.refetch()}
           />
         ) : (
@@ -249,8 +259,8 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
               title="user"
               pinnable="role"
               rows={members.data.items}
-              {...tenantMemberColumns(tenantId)}
-              getHref={(member) => userHref(member, tenantId)}
+              {...tenantMemberColumns(userHref)}
+              getHref={(member) => userHref(member.user_id)}
               linkOnly
               emptyMessage="条件に一致する所属ユーザーがいません。"
             />

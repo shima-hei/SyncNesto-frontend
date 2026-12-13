@@ -1,5 +1,7 @@
 "use client";
 
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { useState } from "react";
 import Link from "next/link";
 import { SettingsIcon, Trash2Icon, UsersIcon } from "lucide-react";
@@ -20,6 +22,7 @@ type ProjectDetailPageProps = {
 };
 
 export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
+  const { returnTo } = useManagementNavigation("/projects/management");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { project, isLoading, error } = useProject(projectId);
   const {
@@ -52,6 +55,9 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
         actions={
           <>
             <Button asChild variant="outline">
+              <Link href={returnTo}>プロジェクト一覧へ戻る</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href={`/projects/joined/${project.id}/navigation`}>
                 <SettingsIcon data-icon="inline-start" />
                 案件メニュー設定
@@ -76,23 +82,23 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
       />
 
       <ProjectForm
-        key={project.version}
+        key={project.id}
         mode="update"
+        version={project.version}
+        returnHref={returnTo}
         initialValues={getProjectFormValues(project)}
         isPending={isPending}
         error={updateError}
-        conflictValues={
-          conflictCurrent ? getProjectFormValues(conflictCurrent) : null
+        conflict={
+          conflictCurrent
+            ? {
+                values: getProjectFormValues(conflictCurrent),
+                version: conflictCurrent.version,
+              }
+            : undefined
         }
         onCloseConflict={resetConflict}
-        onResolveConflict={(values) => {
-          if (!conflictCurrent) {
-            return Promise.resolve();
-          }
-
-          return updateProject(values, conflictCurrent.version);
-        }}
-        onSubmit={(values) => updateProject(values, project.version)}
+        onSubmit={updateProject}
       />
 
       <ResourceDeleteDialog

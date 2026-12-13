@@ -1,5 +1,7 @@
 "use client";
 
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/shared/display/user-avatar";
@@ -21,6 +23,9 @@ type UserDetailPageProps = {
 };
 
 export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
+  const { returnTo } = useManagementNavigation(
+    fromTenant ? `/system/tenants/${fromTenant}` : "/system/users",
+  );
   const { user, isLoading, error } = useUser(userId);
   const {
     updateUser,
@@ -45,9 +50,7 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
   return (
     <div className="flex flex-col gap-6">
       <Button asChild variant="outline" className="self-start">
-        <Link
-          href={fromTenant ? `/system/tenants/${fromTenant}` : "/system/users"}
-        >
+        <Link href={returnTo}>
           {fromTenant ? "組織詳細へ戻る" : "ユーザー一覧へ戻る"}
         </Link>
       </Button>
@@ -81,23 +84,23 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
           </p>
         </div>
         <UserForm
-          key={user.version}
+          key={user.id}
           mode="update"
+          version={user.version}
+          returnHref={returnTo}
           initialValues={getUserFormValues(user)}
           isPending={isPending}
           error={updateError}
-          conflictValues={
-            conflictCurrent ? getUserFormValues(conflictCurrent) : null
+          conflict={
+            conflictCurrent
+              ? {
+                  values: getUserFormValues(conflictCurrent),
+                  version: conflictCurrent.version,
+                }
+              : undefined
           }
           onCloseConflict={resetConflict}
-          onResolveConflict={(values) => {
-            if (!conflictCurrent) {
-              return Promise.resolve();
-            }
-
-            return updateUser(values, conflictCurrent.version);
-          }}
-          onSubmit={(values) => updateUser(values, user.version)}
+          onSubmit={updateUser}
         />
       </section>
       <UserMfaRecovery userId={userId} email={user.email} />

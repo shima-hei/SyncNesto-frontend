@@ -1,5 +1,7 @@
 "use client";
 
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { useMemo, useRef } from "react";
 import Link from "next/link";
 
@@ -45,6 +47,7 @@ export function ProjectListPage({
   createHref,
   memberOnly = false,
 }: ProjectListPageProps) {
+  const { to } = useManagementNavigation(detailBasePath);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [searchInput, setSearchInput] = useListSearchInput(q);
@@ -98,7 +101,7 @@ export function ProjectListPage({
         actions={
           createHref ? (
             <Button asChild>
-              <Link href={createHref}>プロジェクト登録</Link>
+              <Link href={to(createHref)}>プロジェクト登録</Link>
             </Button>
           ) : null
         }
@@ -153,6 +156,7 @@ export function ProjectListPage({
             projects={projects}
             isLoading={isLoading}
             detailBasePath={detailBasePath}
+            to={createHref ? to : undefined}
             emptyMessage={
               q || status !== ALL_STATUSES
                 ? "条件に一致するプロジェクトがありません。"
