@@ -7,10 +7,8 @@ import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-gri
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
 import { DesignStatusBadge } from "./design-status-badge";
-import {
-  GridContextMenu,
-  GridContextMenuItem,
-} from "@/components/shared/grids/grid-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { useSearchParams } from "next/navigation";
 import {
   readScreenListSort,
@@ -909,6 +907,19 @@ export function ScreenListTable({
     ? (rectangle.bottom - rectangle.top + 1) *
       (rectangle.right - rectangle.left + 1)
     : 0;
+  function clipboardText(address: Address, useRange: boolean) {
+    return useRange && rectangle
+      ? copyScreenList(
+          ordered.slice(rectangle.top, rectangle.bottom + 1),
+          visible.slice(rectangle.left, rectangle.right + 1),
+          false,
+        )
+      : copyScreenList(
+          ordered.filter((row) => row.id === address.id),
+          [address.column],
+          false,
+        );
+  }
   const copyRows = () =>
     copyScreenList(
       ordered.filter((row) => selected.has(row.id)),
@@ -1989,31 +2000,33 @@ export function ScreenListTable({
             onRetry={() => void listing.refetch()}
           />
         ) : (
-          <GridContextMenu
+          <GridCellContextMenu
             wrapGrid={(content) => (
               <GridColumnContextMenu {...columnSettings}>
                 {content}
               </GridColumnContextMenu>
             )}
-            targetFrom={(element) => {
-              if (
-                element.closest(
-                  "input,textarea,select,[role=dialog],[contenteditable]",
-                )
-              )
-                return;
-              const address = addressOf(element);
-              const row =
-                address &&
-                ordered.find((candidate) => candidate.id === address.id);
-              if (row && address) return { row, column: address.column };
+            grid={{
+              rows: rowOrder,
+              columns: visible,
+              rect: rectangle,
+              scope: JSON.stringify([
+                projectId,
+                selectionKey,
+                rowOrder,
+                visible,
+              ]),
+              getAddress: addressOf,
+              clipboardText,
             }}
-            actions={({ row, column }) => (
+            columnLabel={(key) => screenColumns[key].label}
+            copy={(text) => void copyText(text)}
+            beforeCopy={({ address }) => (
               <>
                 <GridContextMenuItem
                   onSelect={() =>
                     document
-                      .getElementById(`${cellId(row.id, "id")}-detail`)
+                      .getElementById(`${cellId(address.id, "id")}-detail`)
                       ?.click()
                   }
                 >
@@ -2022,7 +2035,7 @@ export function ScreenListTable({
                 <GridContextMenuItem
                   onSelect={() =>
                     void copyText(
-                      new URL(fromListHref(row.id), window.location.origin)
+                      new URL(fromListHref(address.id), window.location.origin)
                         .href,
                       "画面リンクをコピーしました。",
                     )
@@ -2030,16 +2043,23 @@ export function ScreenListTable({
                 >
                   画面リンクをコピー
                 </GridContextMenuItem>
-                {canEdit && column === "title" && (
+              </>
+            )}
+            afterCopy={({ address }) => {
+              const row = ordered.find((item) => item.id === address.id);
+              return (
+                row &&
+                canEdit &&
+                address.column === "title" && (
                   <GridContextMenuItem
                     afterClose
                     onSelect={() => start(row, "title")}
                   >
                     画面名を編集
                   </GridContextMenuItem>
-                )}
-              </>
-            )}
+                )
+              );
+            }}
           >
             <DesignListGrid
               label="画面一覧の表"
@@ -2088,18 +2108,10 @@ export function ScreenListTable({
                     checked.length > 0 && !(active && rectangle);
                   const text = copyChecked
                     ? copyRows()
-                    : rectangle
-                      ? copyScreenList(
-                          ordered.slice(rectangle.top, rectangle.bottom + 1),
-                          visible.slice(rectangle.left, rectangle.right + 1),
-                          false,
-                        )
-                      : active
-                        ? copyScreenList(
-                            ordered.filter((row) => row.id === active.id),
-                            [active.column],
-                            false,
-                          )
+                    : active
+                      ? clipboardText(active, true)
+                      : rectangle && range
+                        ? clipboardText(range.anchor, true)
                         : null;
                   if (text === null) return;
                   event.preventDefault();
@@ -2529,7 +2541,7 @@ export function ScreenListTable({
                 </DesignQuickAddRow>
               )}
             </DesignListGrid>
-          </GridContextMenu>
+          </GridCellContextMenu>
         )}
         {listing.data && listing.data.total > 50 && (
           <DataPagination

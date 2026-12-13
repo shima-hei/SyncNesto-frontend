@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/table";
 import { GridColumnContextMenu } from "./grid-column-context-menu";
 import { GridColumnResizeHandle } from "./grid-column-resize-handle";
+import { gridMenuTarget } from "@/lib/tables/grid-geometry";
+import { GridCopyItem } from "./grid-cell-context-menu";
 import { GridContextMenu, GridContextMenuItem } from "./grid-context-menu";
 import { GridDensityButton, useGridDensity } from "./grid-density";
 import { GridToolbar } from "./grid-toolbar";
@@ -298,12 +300,22 @@ export function EntityListTable<
           const elementRow = element.closest<HTMLElement>(
             "[data-entity-list-id]",
           );
+          if (elementRow?.contains(element.closest("[role=dialog]"))) return;
           const row =
             elementRow && byId.get(elementRow.dataset.entityListId ?? "");
           const address = clipboardValue
             ? cells.getAddress(element)
             : undefined;
-          if (row && (getHref || address))
+          const target =
+            address &&
+            gridMenuTarget(
+              cells.rows,
+              cells.columns,
+              cells.rect,
+              address,
+              (key) => columns[key].label,
+            );
+          if (row && (getHref || target))
             return {
               row,
               rename:
@@ -317,36 +329,46 @@ export function EntityListTable<
                       )
                   : undefined,
               address,
-              selected: element.closest("[data-grid-selected=true]") !== null,
+              label: target?.label ?? rows.indexOf(row) + 1 + "行目",
+              scope: cells.scope,
+              selected: target?.selected ?? false,
             };
         }}
-        actions={({ row, address, selected, rename }) => (
-          <>
-            {getHref && (
-              <GridContextMenuItem asChild>
-                <Link href={getHref(row)} onNavigate={() => onNavigate?.(row)}>
-                  詳細を開く
-                </Link>
-              </GridContextMenuItem>
-            )}
-            {rename && (
-              <GridContextMenuItem afterClose onSelect={() => rename.click()}>
-                名称を変更
-              </GridContextMenuItem>
-            )}
-            {address && (
-              <GridContextMenuItem
-                onSelect={() => {
-                  void navigator.clipboard
-                    .writeText(cells.clipboardText(address, selected))
-                    .catch(() => toast.error("コピーできませんでした"));
-                }}
-              >
-                {selected ? "選択範囲をコピー" : "セルをコピー"}
-              </GridContextMenuItem>
-            )}
-          </>
-        )}
+        showLabel
+        label={(target) =>
+          target.scope === cells.scope ? target.label : "表示内容が変わりました"
+        }
+        actions={({ row, address, selected, rename, scope }) =>
+          scope !== cells.scope || !byId.has(String(row.id)) ? (
+            <GridContextMenuItem disabled>
+              セルを選び直してください
+            </GridContextMenuItem>
+          ) : (
+            <>
+              {getHref && (
+                <GridContextMenuItem asChild>
+                  <Link
+                    href={getHref(row)}
+                    onNavigate={() => onNavigate?.(row)}
+                  >
+                    詳細を開く
+                  </Link>
+                </GridContextMenuItem>
+              )}
+              {rename && (
+                <GridContextMenuItem afterClose onSelect={() => rename.click()}>
+                  名称を変更
+                </GridContextMenuItem>
+              )}
+              {address && (
+                <GridCopyItem
+                  selected={selected}
+                  read={() => cells.clipboardText(address, selected)}
+                />
+              )}
+            </>
+          )
+        }
       >
         <div
           ref={contentRef}

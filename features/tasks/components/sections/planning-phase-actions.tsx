@@ -16,10 +16,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import {
-  GridContextMenu,
-  GridContextMenuItem,
-} from "@/components/shared/grids/grid-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import {
   useUrlFilterState,
   useViewDetailHref,
@@ -730,45 +728,42 @@ export function PlanningPhaseActions({
           </dl>
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
-              <GridContextMenu<PhaseListItem>
+              <GridCellContextMenu
                 className="contents"
-                targetFrom={(node) => {
-                  if (
-                    node.closest(
-                      "button,input,textarea,select,[contenteditable]",
+                grid={grid}
+                columnLabel={(key) => phaseColumns[key].label}
+                beforeCopy={({ address }) => {
+                  if (address.column !== "name") return;
+                  const phase = visiblePhases.find(
+                    (item) => address.id === "phase:" + item.id,
+                  );
+                  return (
+                    phase && (
+                      <>
+                        <GridContextMenuItem asChild>
+                          <Link
+                            href={phaseHref(phase.id)}
+                            prefetch={false}
+                            scroll={false}
+                            onNavigate={(event) =>
+                              showReadOnly(event, phase.id)
+                            }
+                          >
+                            詳細を開く
+                          </Link>
+                        </GridContextMenuItem>
+                        {canRename(phase.id) && (
+                          <GridContextMenuItem
+                            afterClose
+                            onSelect={() => editName(phase)}
+                          >
+                            名称を変更
+                          </GridContextMenuItem>
+                        )}
+                      </>
                     )
-                  )
-                    return;
-                  const key = node.closest<HTMLElement>(
-                    '[data-grid-column="name"]',
-                  )?.dataset.gridRow;
-                  return visiblePhases.find(
-                    (phase) => key === "phase:" + phase.id,
                   );
                 }}
-                label={(phase) => phase.name + "の操作"}
-                actions={(phase) => (
-                  <>
-                    <GridContextMenuItem asChild>
-                      <Link
-                        href={phaseHref(phase.id)}
-                        prefetch={false}
-                        scroll={false}
-                        onNavigate={(event) => showReadOnly(event, phase.id)}
-                      >
-                        詳細を開く
-                      </Link>
-                    </GridContextMenuItem>
-                    {canRename(phase.id) && (
-                      <GridContextMenuItem
-                        afterClose
-                        onSelect={() => editName(phase)}
-                      >
-                        名称を変更
-                      </GridContextMenuItem>
-                    )}
-                  </>
-                )}
               >
                 <GridColumnContextMenu
                   {...layout}
@@ -1163,7 +1158,7 @@ export function PlanningPhaseActions({
                     </TableBody>
                   </Table>
                 </GridColumnContextMenu>
-              </GridContextMenu>
+              </GridCellContextMenu>
             </div>
             {openPhase && (
               <PhaseDetailPanel

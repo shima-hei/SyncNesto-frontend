@@ -8,6 +8,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -583,115 +584,124 @@ function EffortBreakdownGrid<
           />
         </div>
       </div>
-      <GridColumnContextMenu
-        {...layout}
-        viewport={{
-          ...grid.viewport,
-          ref: measureRef,
-          className: cn(
-            styles.scroller,
-            "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
-          ),
-          role: "region",
-          tabIndex: 0,
-          "aria-label": scrollLabel,
-          style: { scrollPaddingInlineStart: fixedWidth },
-        }}
+      <GridCellContextMenu
+        className="contents"
+        grid={grid}
+        columnLabel={(key) => definitions[key].label}
       >
-        <table
-          role="grid"
-          aria-label={label}
-          aria-readonly="true"
-          className={cn(styles.sheet, "table-fixed")}
-          style={{
-            width: layout.visible.reduce(
-              (sum, id) => sum + layout.widths[id],
-              0,
+        <GridColumnContextMenu
+          {...layout}
+          viewport={{
+            ...grid.viewport,
+            ref: measureRef,
+            className: cn(
+              styles.scroller,
+              "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
             ),
+            role: "region",
+            tabIndex: 0,
+            "aria-label": scrollLabel,
+            style: { scrollPaddingInlineStart: fixedWidth },
           }}
         >
-          <colgroup>
-            {layout.visible.map((id) => (
-              <col key={id} style={{ width: layout.widths[id] }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              {layout.columns
-                .filter((column) => column.visible)
-                .map(({ id, label, canMove }) => (
-                  <th
-                    key={id}
-                    scope="col"
-                    data-grid-column-header={id}
-                    style={{ insetInlineStart: offsets.get(id) }}
-                    {...(canMove ? drag.target(id) : {})}
-                  >
-                    <span
-                      className={cn("block truncate", canMove && "cursor-grab")}
-                      {...(canMove ? drag.handle(id, label) : {})}
+          <table
+            role="grid"
+            aria-label={label}
+            aria-readonly="true"
+            className={cn(styles.sheet, "table-fixed")}
+            style={{
+              width: layout.visible.reduce(
+                (sum, id) => sum + layout.widths[id],
+                0,
+              ),
+            }}
+          >
+            <colgroup>
+              {layout.visible.map((id) => (
+                <col key={id} style={{ width: layout.widths[id] }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                {layout.columns
+                  .filter((column) => column.visible)
+                  .map(({ id, label, canMove }) => (
+                    <th
+                      key={id}
+                      scope="col"
+                      data-grid-column-header={id}
+                      style={{ insetInlineStart: offsets.get(id) }}
+                      {...(canMove ? drag.target(id) : {})}
                     >
-                      {label}
-                    </span>
-                    <GridColumnResizeHandle
-                      label={label}
-                      width={layout.widths[id]}
-                      onPreview={(width) => layout.previewWidth(id, width)}
-                      onResize={(width) => layout.onWidth(id, width)}
-                      clamp={clampGridColumnWidth}
-                      autoSize
-                    />
-                  </th>
-                ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.key}>
-                {layout.visible.map((id) => {
-                  if (id === "group") {
+                      <span
+                        className={cn(
+                          "block truncate",
+                          canMove && "cursor-grab",
+                        )}
+                        {...(canMove ? drag.handle(id, label) : {})}
+                      >
+                        {label}
+                      </span>
+                      <GridColumnResizeHandle
+                        label={label}
+                        width={layout.widths[id]}
+                        onPreview={(width) => layout.previewWidth(id, width)}
+                        onResize={(width) => layout.onWidth(id, width)}
+                        clamp={clampGridColumnWidth}
+                        autoSize
+                      />
+                    </th>
+                  ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  {layout.visible.map((id) => {
+                    if (id === "group") {
+                      return (
+                        <th
+                          key={id}
+                          {...grid.cell(row.key, id)}
+                          scope="row"
+                          aria-label={row.label}
+                          className={cn(
+                            "truncate",
+                            offsets.has(id) && "sticky z-1 bg-background",
+                          )}
+                          style={{ insetInlineStart: offsets.get(id) }}
+                        >
+                          {renderGroup(row)}
+                        </th>
+                      );
+                    }
+                    const metric = row.metrics.find(({ key }) => key === id);
+                    const note = metric && measureNote(metric.total);
                     return (
-                      <th
+                      <td
                         key={id}
                         {...grid.cell(row.key, id)}
-                        scope="row"
-                        aria-label={row.label}
                         className={cn(
                           "truncate",
                           offsets.has(id) && "sticky z-1 bg-background",
                         )}
                         style={{ insetInlineStart: offsets.get(id) }}
                       >
-                        {renderGroup(row)}
-                      </th>
+                        {value(row.key, id)}
+                        {note && (
+                          <small className="block truncate text-muted-foreground">
+                            {note}
+                          </small>
+                        )}
+                      </td>
                     );
-                  }
-                  const metric = row.metrics.find(({ key }) => key === id);
-                  const note = metric && measureNote(metric.total);
-                  return (
-                    <td
-                      key={id}
-                      {...grid.cell(row.key, id)}
-                      className={cn(
-                        "truncate",
-                        offsets.has(id) && "sticky z-1 bg-background",
-                      )}
-                      style={{ insetInlineStart: offsets.get(id) }}
-                    >
-                      {value(row.key, id)}
-                      {note && (
-                        <small className="block truncate text-muted-foreground">
-                          {note}
-                        </small>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </GridColumnContextMenu>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </GridColumnContextMenu>
+      </GridCellContextMenu>
     </>
   );
 }

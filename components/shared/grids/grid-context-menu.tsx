@@ -19,6 +19,7 @@ export function GridContextMenu<T>({
   className = "min-w-0",
   targetFrom,
   label,
+  showLabel = false,
   focusTarget,
   wrapGrid,
   portalContainer,
@@ -28,6 +29,7 @@ export function GridContextMenu<T>({
   className?: string;
   targetFrom: (element: Element) => T | undefined;
   label?: (target: T) => string;
+  showLabel?: boolean;
   focusTarget?: (element: Element) => HTMLElement | SVGElement | undefined;
   portalContainer?: HTMLElement | null;
   wrapGrid?: (content: ReactElement) => ReactElement;
@@ -58,6 +60,7 @@ export function GridContextMenu<T>({
     );
     return true;
   }
+  const name = target !== undefined ? label?.(target) : undefined;
   return (
     <ContextMenu.Root modal={false}>
       <div
@@ -84,18 +87,24 @@ export function GridContextMenu<T>({
       <ContextMenu.Trigger ref={trigger} className="hidden" aria-hidden />
       <ContextMenu.Portal container={portalContainer}>
         <ContextMenu.Content
-          aria-label={target !== undefined ? label?.(target) : undefined}
+          aria-label={name}
           collisionPadding={8}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const action = onDismiss.current;
             onDismiss.current = null;
+            if (showLabel) setTarget(undefined);
             if (focusOrigin.current?.isConnected)
               focusOrigin.current.focus({ preventScroll: true });
             if (action) requestAnimationFrame(action);
           }}
           className="z-50 max-h-[var(--radix-context-menu-content-available-height)] min-w-44 max-w-[calc(100vw-1rem)] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
+          {showLabel && name && (
+            <ContextMenu.Label className="mb-1 max-w-64 border-b px-2 py-1.5 text-xs font-medium whitespace-normal text-muted-foreground wrap-anywhere">
+              {name}
+            </ContextMenu.Label>
+          )}
           <DeferredMenuAction.Provider
             value={(action) => {
               onDismiss.current = action;

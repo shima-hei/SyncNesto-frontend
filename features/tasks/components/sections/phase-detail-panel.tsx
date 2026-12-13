@@ -15,6 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -419,162 +420,169 @@ export function PhaseTaskRows({
           所属タスクはありません。
         </p>
       )}
-      <GridColumnContextMenu
-        {...layout}
-        viewport={{
-          ...grid.viewport,
-          ref: measureRef,
-          style: { scrollPaddingInlineStart: fixedWidth },
-          className:
-            "overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
-        }}
+      <GridCellContextMenu
+        className="contents"
+        grid={grid}
+        columnLabel={(key) => phaseTaskColumns[key].label}
       >
-        <table
-          role="grid"
-          aria-label="所属タスクの表"
-          className={cn(styles.sheet, "table-fixed")}
-          style={{
-            width: layout.visible.reduce(
-              (sum, id) => sum + layout.widths[id],
-              0,
-            ),
+        <GridColumnContextMenu
+          {...layout}
+          viewport={{
+            ...grid.viewport,
+            ref: measureRef,
+            style: { scrollPaddingInlineStart: fixedWidth },
+            className:
+              "overflow-auto [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
           }}
         >
-          <colgroup>
-            {layout.visible.map((id) => (
-              <col key={id} style={{ width: layout.widths[id] }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              {layout.columns
-                .filter((column) => column.visible)
-                .map(({ id, label, canMove }) => (
+          <table
+            role="grid"
+            aria-label="所属タスクの表"
+            className={cn(styles.sheet, "table-fixed")}
+            style={{
+              width: layout.visible.reduce(
+                (sum, id) => sum + layout.widths[id],
+                0,
+              ),
+            }}
+          >
+            <colgroup>
+              {layout.visible.map((id) => (
+                <col key={id} style={{ width: layout.widths[id] }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                {layout.columns
+                  .filter((column) => column.visible)
+                  .map(({ id, label, canMove }) => (
+                    <th
+                      scope="col"
+                      data-grid-column-header={id}
+                      key={id}
+                      style={{ insetInlineStart: offsets.get(id) }}
+                      {...(canMove ? drag.target(id) : {})}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {canUpdate && id === "title" && (
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-primary"
+                            aria-label="表示中の所属タスクをすべて選択"
+                            disabled={!rows.length || locked}
+                            checked={checks.hasAll}
+                            ref={(node) => {
+                              if (node)
+                                node.indeterminate =
+                                  count > 0 && !checks.hasAll;
+                            }}
+                            onChange={(event) => {
+                              checks.selectAll(event.target.checked);
+                              move.reset();
+                            }}
+                          />
+                        )}
+                        <span
+                          className={cn(
+                            "block min-w-0 flex-1 truncate",
+                            canMove && "cursor-grab",
+                          )}
+                          {...(canMove ? drag.handle(id, label) : {})}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                      <GridColumnResizeHandle
+                        label={label}
+                        width={layout.widths[id]}
+                        onPreview={(width) => layout.previewWidth(id, width)}
+                        onResize={(width) => layout.onWidth(id, width)}
+                        clamp={clampGridColumnWidth}
+                        autoSize
+                      />
+                    </th>
+                  ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((task) => (
+                <tr key={task.id}>
                   <th
-                    scope="col"
-                    data-grid-column-header={id}
-                    key={id}
-                    style={{ insetInlineStart: offsets.get(id) }}
-                    {...(canMove ? drag.target(id) : {})}
+                    scope="row"
+                    {...grid.cell(task.id, "title")}
+                    className={cn(
+                      "truncate",
+                      offsets.has("title") && "sticky z-1 bg-background",
+                    )}
+                    style={{ insetInlineStart: offsets.get("title") }}
                   >
-                    <div className="flex min-w-0 items-center gap-2">
-                      {canUpdate && id === "title" && (
+                    <div className="flex items-center gap-2">
+                      {canUpdate && (
                         <input
                           type="checkbox"
-                          className="size-4 shrink-0 accent-primary"
-                          aria-label="表示中の所属タスクをすべて選択"
-                          disabled={!rows.length || locked}
-                          checked={checks.hasAll}
-                          ref={(node) => {
-                            if (node)
-                              node.indeterminate = count > 0 && !checks.hasAll;
-                          }}
+                          className="mt-0.5 size-4 shrink-0 accent-primary"
+                          aria-label={`${task.title}を選択`}
+                          checked={checks.checked.has(task.id)}
+                          disabled={locked || conflict}
                           onChange={(event) => {
-                            checks.selectAll(event.target.checked);
+                            checks.toggle(
+                              task.id,
+                              event.target.checked,
+                              event.nativeEvent instanceof MouseEvent &&
+                                event.nativeEvent.shiftKey,
+                            );
                             move.reset();
                           }}
                         />
                       )}
-                      <span
-                        className={cn(
-                          "block min-w-0 flex-1 truncate",
-                          canMove && "cursor-grab",
-                        )}
-                        {...(canMove ? drag.handle(id, label) : {})}
+                      <Link
+                        href={`/projects/joined/${projectId}/tasks/${task.id}`}
+                        className="min-w-0 truncate text-sm hover:underline"
+                        title={task.title}
                       >
-                        {label}
-                      </span>
+                        {task.title}{" "}
+                        <span className="text-xs text-muted-foreground">
+                          {task.task_code}
+                        </span>
+                      </Link>
                     </div>
-                    <GridColumnResizeHandle
-                      label={label}
-                      width={layout.widths[id]}
-                      onPreview={(width) => layout.previewWidth(id, width)}
-                      onResize={(width) => layout.onWidth(id, width)}
-                      clamp={clampGridColumnWidth}
-                      autoSize
-                    />
                   </th>
-                ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((task) => (
-              <tr key={task.id}>
-                <th
-                  scope="row"
-                  {...grid.cell(task.id, "title")}
-                  className={cn(
-                    "truncate",
-                    offsets.has("title") && "sticky z-1 bg-background",
-                  )}
-                  style={{ insetInlineStart: offsets.get("title") }}
-                >
-                  <div className="flex items-center gap-2">
-                    {canUpdate && (
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0 accent-primary"
-                        aria-label={`${task.title}を選択`}
-                        checked={checks.checked.has(task.id)}
-                        disabled={locked || conflict}
-                        onChange={(event) => {
-                          checks.toggle(
-                            task.id,
-                            event.target.checked,
-                            event.nativeEvent instanceof MouseEvent &&
-                              event.nativeEvent.shiftKey,
-                          );
-                          move.reset();
-                        }}
-                      />
-                    )}
-                    <Link
-                      href={`/projects/joined/${projectId}/tasks/${task.id}`}
-                      className="min-w-0 truncate text-sm hover:underline"
-                      title={task.title}
-                    >
-                      {task.title}{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {task.task_code}
-                      </span>
-                    </Link>
-                  </div>
-                </th>
-                {layout.visible
-                  .filter((id) => id !== "title")
-                  .map((id) => (
-                    <td
-                      key={id}
-                      {...grid.cell(task.id, id)}
-                      data-number={
-                        id === "estimated" || id === "actual" ? "" : undefined
-                      }
-                      className={cn(
-                        "truncate",
-                        offsets.has(id) && "sticky z-1 bg-background",
-                      )}
-                      style={{ insetInlineStart: offsets.get(id) }}
-                    >
-                      {id === "phase" ? (
-                        <TaskPhaseCell
-                          task={task}
-                          phases={phases}
-                          editable={
-                            canUpdate && !locked && !selectedTasks.length
-                          }
-                        />
-                      ) : id === "status" ? (
-                        <TaskStatusBadge status={task.status} />
-                      ) : (
-                        taskValues.get(task.id)?.[id]
-                      )}
-                    </td>
-                  ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </GridColumnContextMenu>
+                  {layout.visible
+                    .filter((id) => id !== "title")
+                    .map((id) => (
+                      <td
+                        key={id}
+                        {...grid.cell(task.id, id)}
+                        data-number={
+                          id === "estimated" || id === "actual" ? "" : undefined
+                        }
+                        className={cn(
+                          "truncate",
+                          offsets.has(id) && "sticky z-1 bg-background",
+                        )}
+                        style={{ insetInlineStart: offsets.get(id) }}
+                      >
+                        {id === "phase" ? (
+                          <TaskPhaseCell
+                            task={task}
+                            phases={phases}
+                            editable={
+                              canUpdate && !locked && !selectedTasks.length
+                            }
+                          />
+                        ) : id === "status" ? (
+                          <TaskStatusBadge status={task.status} />
+                        ) : (
+                          taskValues.get(task.id)?.[id]
+                        )}
+                      </td>
+                    ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </GridColumnContextMenu>
+      </GridCellContextMenu>
       {list.data && list.data.total > pageSize && (
         <DataPagination
           page={page}

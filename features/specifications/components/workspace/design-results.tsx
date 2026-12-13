@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon, GripVerticalIcon } from "lucide-react";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import type { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
@@ -407,75 +408,82 @@ function DatabaseDictionaryTable({
         )}
       </header>
       {rows.length ? (
-        <GridColumnContextMenu {...layout}>
-          <DesignResults
-            label={
-              tableTotal === undefined
-                ? `${node.title}のカラム定義`
-                : "データ辞書のカラム"
-            }
-            headers={headers.map((label) => (
-              <span className="truncate" key={label} title={label}>
-                {label}
-              </span>
-            ))}
-            columnIds={visibleColumns}
-            widths={visibleColumns.map((id) => widths[id])}
-            pinSelection={pinPhysical}
-            canMoveColumn={(index) =>
-              !!layout.columns.find(
-                (column) => column.id === visibleColumns[index],
-              )?.canMove
-            }
-            onMoveColumn={(from, to) =>
-              layout.moveColumn(visibleColumns[from], visibleColumns[to])
-            }
-            resize={(index) => {
-              const id = visibleColumns[index];
-              return {
-                label: headers[index],
-                onResize: (width) => layout.onWidth(id, width),
-                onPreview: (width) => layout.previewWidth(id, width),
-              };
-            }}
-            viewport={{ ...grid.viewport, ref: measureRef }}
-            copy={{
-              count: rows.length,
-              label: "このテーブルのカラムをコピー",
-              getRows: () => [
-                headers,
-                ...rows.map((row) =>
-                  visibleColumns.map((id) => row.values[id]),
-                ),
-              ],
-            }}
-          >
-            {rows.map(({ id, column, values }) => (
-              <tr key={id}>
-                {visibleColumns.map((key) => (
-                  <td key={key} {...grid.cell(id, key)}>
-                    {key === "physical" && column.id ? (
-                      <Link
-                        className="wrap-anywhere text-primary hover:underline"
-                        prefetch={false}
-                        href={href(column.id)}
-                      >
-                        {values.physical || "未確定"} <span aria-hidden>↗</span>
-                      </Link>
-                    ) : key === "order" ? (
-                      values.order
-                    ) : (
-                      <ResultText
-                        value={values[key]}
-                        wide={key === "description"}
-                      />
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </DesignResults>
-        </GridColumnContextMenu>
+        <GridCellContextMenu
+          className="contents"
+          grid={grid}
+          columnLabel={(key) => dictionaryColumnDefinitions[key].label}
+        >
+          <GridColumnContextMenu {...layout}>
+            <DesignResults
+              label={
+                tableTotal === undefined
+                  ? `${node.title}のカラム定義`
+                  : "データ辞書のカラム"
+              }
+              headers={headers.map((label) => (
+                <span className="truncate" key={label} title={label}>
+                  {label}
+                </span>
+              ))}
+              columnIds={visibleColumns}
+              widths={visibleColumns.map((id) => widths[id])}
+              pinSelection={pinPhysical}
+              canMoveColumn={(index) =>
+                !!layout.columns.find(
+                  (column) => column.id === visibleColumns[index],
+                )?.canMove
+              }
+              onMoveColumn={(from, to) =>
+                layout.moveColumn(visibleColumns[from], visibleColumns[to])
+              }
+              resize={(index) => {
+                const id = visibleColumns[index];
+                return {
+                  label: headers[index],
+                  onResize: (width) => layout.onWidth(id, width),
+                  onPreview: (width) => layout.previewWidth(id, width),
+                };
+              }}
+              viewport={{ ...grid.viewport, ref: measureRef }}
+              copy={{
+                count: rows.length,
+                label: "このテーブルのカラムをコピー",
+                getRows: () => [
+                  headers,
+                  ...rows.map((row) =>
+                    visibleColumns.map((id) => row.values[id]),
+                  ),
+                ],
+              }}
+            >
+              {rows.map(({ id, column, values }) => (
+                <tr key={id}>
+                  {visibleColumns.map((key) => (
+                    <td key={key} {...grid.cell(id, key)}>
+                      {key === "physical" && column.id ? (
+                        <Link
+                          className="wrap-anywhere text-primary hover:underline"
+                          prefetch={false}
+                          href={href(column.id)}
+                        >
+                          {values.physical || "未確定"}{" "}
+                          <span aria-hidden>↗</span>
+                        </Link>
+                      ) : key === "order" ? (
+                        values.order
+                      ) : (
+                        <ResultText
+                          value={values[key]}
+                          wide={key === "description"}
+                        />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </DesignResults>
+          </GridColumnContextMenu>
+        </GridCellContextMenu>
       ) : (
         <p className="p-3 text-sm text-muted-foreground">
           {columns.length

@@ -39,6 +39,8 @@ import {
   GridDensityButton,
   useGridDensity,
 } from "@/components/shared/grids/grid-density";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -175,6 +177,7 @@ function CaseListGrid({
   fixedOffsets,
   fixedWidth,
   renderListCell,
+  openDetail,
 }: {
   scope: string;
   detailList: RefObject<HTMLDivElement | null>;
@@ -183,6 +186,7 @@ function CaseListGrid({
   standardDensity: boolean;
   fixedOffsets: Map<CaseListColumn, number>;
   fixedWidth: number;
+  openDetail: (row: TestCaseRead) => void;
   renderListCell: (
     c: TestCaseRead,
     key: Exclude<CaseListColumn, "code">,
@@ -211,155 +215,171 @@ function CaseListGrid({
     },
   });
   return (
-    <GridColumnContextMenu
-      {...columns}
-      viewport={{
-        ...grid.viewport,
-        style: {
-          scrollPaddingInlineStart: fixedWidth,
-          scrollPaddingBlockStart: 44,
-        },
-        tabIndex: 0,
-        role: "region",
-        "aria-label": "テストケース一覧",
-        className:
-          "max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-selected=true]]:inset-ring [&_[data-grid-selected=true]]:inset-ring-ring [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+    <GridCellContextMenu
+      className="contents"
+      grid={grid}
+      columnLabel={(key) => caseColumns[key].label}
+      beforeCopy={({ address }) => {
+        const row = rows.get(address.id);
+        return (
+          row && (
+            <GridContextMenuItem afterClose onSelect={() => openDetail(row)}>
+              詳細を開く
+            </GridContextMenuItem>
+          )
+        );
       }}
     >
-      <table
-        role="grid"
-        aria-label="ケースと実行状態"
-        className={cn(
-          "table-fixed text-sm",
-          standardDensity
-            ? "[&_td]:min-h-11 [&_th]:h-11"
-            : "[&_tbody_td]:py-1 [&_tbody_th]:py-1",
-        )}
-        style={{
-          width: columns.visible.reduce(
-            (width, id) => width + columns.widths[id],
-            0,
-          ),
+      <GridColumnContextMenu
+        {...columns}
+        viewport={{
+          ...grid.viewport,
+          style: {
+            scrollPaddingInlineStart: fixedWidth,
+            scrollPaddingBlockStart: 44,
+          },
+          tabIndex: 0,
+          role: "region",
+          "aria-label": "テストケース一覧",
+          className:
+            "max-h-[65dvh] overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-selected=true]]:inset-ring [&_[data-grid-selected=true]]:inset-ring-ring [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
         }}
       >
-        <colgroup>
-          {columns.visible.map((id) => (
-            <col key={id} style={{ width: columns.widths[id] }} />
-          ))}
-        </colgroup>
-        <thead className="sticky top-0 z-10">
-          <tr className="border-b bg-muted">
-            {columns.columns
-              .filter((column) => column.visible)
-              .map((column) => (
-                <th
-                  key={column.id}
-                  scope="col"
-                  data-grid-column-header={column.id}
-                  aria-label={column.label}
-                  style={{ left: fixedOffsets.get(column.id) }}
-                  className={cn(
-                    "relative p-2 pe-4 text-left",
-                    fixedOffsets.has(column.id) && "sticky z-10 bg-muted",
-                  )}
-                  {...dragColumn.target(column.id)}
-                >
-                  <span
-                    className="block truncate"
-                    {...(column.canMove
-                      ? dragColumn.handle(column.id, column.label)
-                      : {})}
+        <table
+          role="grid"
+          aria-label="ケースと実行状態"
+          className={cn(
+            "table-fixed text-sm",
+            standardDensity
+              ? "[&_td]:min-h-11 [&_th]:h-11"
+              : "[&_tbody_td]:py-1 [&_tbody_th]:py-1",
+          )}
+          style={{
+            width: columns.visible.reduce(
+              (width, id) => width + columns.widths[id],
+              0,
+            ),
+          }}
+        >
+          <colgroup>
+            {columns.visible.map((id) => (
+              <col key={id} style={{ width: columns.widths[id] }} />
+            ))}
+          </colgroup>
+          <thead className="sticky top-0 z-10">
+            <tr className="border-b bg-muted">
+              {columns.columns
+                .filter((column) => column.visible)
+                .map((column) => (
+                  <th
+                    key={column.id}
+                    scope="col"
+                    data-grid-column-header={column.id}
+                    aria-label={column.label}
+                    style={{ left: fixedOffsets.get(column.id) }}
+                    className={cn(
+                      "relative p-2 pe-4 text-left",
+                      fixedOffsets.has(column.id) && "sticky z-10 bg-muted",
+                    )}
+                    {...dragColumn.target(column.id)}
                   >
-                    {column.label}
-                  </span>
-                  <GridColumnResizeHandle
-                    label={column.label}
-                    width={columns.widths[column.id]}
-                    autoSize
-                    clamp={clampGridColumnWidth}
-                    onPreview={(width) =>
-                      columns.previewWidth(column.id, width)
-                    }
-                    onResize={(width) => columns.onWidth(column.id, width)}
-                  />
-                </th>
-              ))}
-          </tr>
-        </thead>
-        <tbody>
-          {visibleCases.map((c) => {
-            const s = sourceOf(c);
-            return (
-              <tr
-                key={c.id}
-                className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
-              >
-                {columns.visible.map((key) => {
-                  const left = fixedOffsets.get(key);
-                  const pinned = fixedOffsets.has(key);
-                  if (key === "code")
+                    <span
+                      className="block truncate"
+                      {...(column.canMove
+                        ? dragColumn.handle(column.id, column.label)
+                        : {})}
+                    >
+                      {column.label}
+                    </span>
+                    <GridColumnResizeHandle
+                      label={column.label}
+                      width={columns.widths[column.id]}
+                      autoSize
+                      clamp={clampGridColumnWidth}
+                      onPreview={(width) =>
+                        columns.previewWidth(column.id, width)
+                      }
+                      onResize={(width) => columns.onWidth(column.id, width)}
+                    />
+                  </th>
+                ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visibleCases.map((c) => {
+              const s = sourceOf(c);
+              return (
+                <tr
+                  key={c.id}
+                  className={`border-b align-top ${caseStatusByKey[c.status].rowClassName}`}
+                >
+                  {columns.visible.map((key) => {
+                    const left = fixedOffsets.get(key);
+                    const pinned = fixedOffsets.has(key);
+                    if (key === "code")
+                      return (
+                        <th
+                          {...grid.cell(c.id, key)}
+                          key={key}
+                          scope="row"
+                          style={{ left }}
+                          className={cn(
+                            "p-2 text-left font-medium break-words",
+                            pinned && "sticky z-[1] bg-background",
+                          )}
+                        >
+                          {s.item.code}
+                        </th>
+                      );
+                    const cell = grid.cell(c.id, key, {
+                      editControl: "[data-grid-editor]",
+                      activateControl: "a,button:not(:disabled)",
+                    });
                     return (
-                      <th
-                        {...grid.cell(c.id, key)}
+                      <td
+                        {...cell}
+                        onKeyDown={(event) => {
+                          if (
+                            key === "status" &&
+                            (event.key === "F2" || event.key === "Enter") &&
+                            event.target === event.currentTarget &&
+                            !event.defaultPrevented &&
+                            !event.nativeEvent.isComposing &&
+                            event.keyCode !== 229 &&
+                            !event.altKey &&
+                            !event.metaKey &&
+                            !event.ctrlKey
+                          ) {
+                            const select =
+                              event.currentTarget.querySelector<HTMLSelectElement>(
+                                "select:enabled",
+                              );
+                            if (select) {
+                              event.preventDefault();
+                              select.focus();
+                            }
+                            return;
+                          }
+                          cell.onKeyDown(event);
+                        }}
                         key={key}
-                        scope="row"
                         style={{ left }}
                         className={cn(
-                          "p-2 text-left font-medium break-words",
+                          "whitespace-pre-wrap p-2 [&_button]:max-w-full [&_button]:whitespace-normal [&_select]:max-w-full [&_select]:min-w-0",
                           pinned && "sticky z-[1] bg-background",
                         )}
                       >
-                        {s.item.code}
-                      </th>
+                        {renderListCell(c, key)}
+                      </td>
                     );
-                  const cell = grid.cell(c.id, key, {
-                    editControl: "[data-grid-editor]",
-                    activateControl: "a,button:not(:disabled)",
-                  });
-                  return (
-                    <td
-                      {...cell}
-                      onKeyDown={(event) => {
-                        if (
-                          key === "status" &&
-                          (event.key === "F2" || event.key === "Enter") &&
-                          event.target === event.currentTarget &&
-                          !event.defaultPrevented &&
-                          !event.nativeEvent.isComposing &&
-                          event.keyCode !== 229 &&
-                          !event.altKey &&
-                          !event.metaKey &&
-                          !event.ctrlKey
-                        ) {
-                          const select =
-                            event.currentTarget.querySelector<HTMLSelectElement>(
-                              "select:enabled",
-                            );
-                          if (select) {
-                            event.preventDefault();
-                            select.focus();
-                          }
-                          return;
-                        }
-                        cell.onKeyDown(event);
-                      }}
-                      key={key}
-                      style={{ left }}
-                      className={cn(
-                        "whitespace-pre-wrap p-2 [&_button]:max-w-full [&_button]:whitespace-normal [&_select]:max-w-full [&_select]:min-w-0",
-                        pinned && "sticky z-[1] bg-background",
-                      )}
-                    >
-                      {renderListCell(c, key)}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </GridColumnContextMenu>
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </GridColumnContextMenu>
+    </GridCellContextMenu>
   );
 }
 
@@ -1375,6 +1395,10 @@ export function CasesSection({
               standardDensity={standardDensity}
               fixedOffsets={fixedOffsets}
               fixedWidth={fixedWidth}
+              openDetail={(row) => {
+                detailTrigger.current = "title-" + row.id;
+                openWorkspace(row);
+              }}
               renderListCell={renderListCell}
             />
           )}

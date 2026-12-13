@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
@@ -15,10 +14,8 @@ import type { OrderedGridColumnOption } from "@/components/shared/grids/ordered-
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { guardCellComposition } from "@/lib/tables/cell-composition";
-import {
-  GridContextMenu,
-  GridContextMenuItem,
-} from "@/components/shared/grids/grid-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { useTaskListPaste } from "../../hooks/use-task-list-paste";
 import {
@@ -361,27 +358,15 @@ export function TaskTreeTable({
           保存結果を照合
         </Button>
       )}
-      <GridContextMenu
+      <GridCellContextMenu
         wrapGrid={(content) => (
           <GridColumnContextMenu {...columnLayout} autoSize={fitWidth}>
             {content}
           </GridColumnContextMenu>
         )}
-        targetFrom={(element) => {
-          if (
-            element.closest(
-              "input,textarea,select,[role=dialog],[contenteditable]",
-            )
-          )
-            return;
-          const address = grid.getAddress(element);
-          if (address)
-            return {
-              address,
-              cell: element.closest<HTMLElement>("[data-grid-row]"),
-            };
-        }}
-        actions={({ address, cell }) => (
+        grid={grid}
+        columnLabel={(key) => taskGridColumnDefinitions[key].label}
+        beforeCopy={({ address }) => (
           <>
             <GridContextMenuItem onSelect={() => onNavigate(address.id)}>
               詳細を開く
@@ -391,21 +376,10 @@ export function TaskTreeTable({
                 詳細を別のタブで開く
               </a>
             </GridContextMenuItem>
-            <GridContextMenuItem
-              onSelect={() => {
-                const text = grid.clipboardText(
-                  address,
-                  cell?.dataset.gridSelected === "true",
-                );
-                void navigator.clipboard
-                  .writeText(text)
-                  .catch(() => toast.error("コピーできませんでした"));
-              }}
-            >
-              {cell?.dataset.gridSelected === "true"
-                ? "選択範囲をコピー"
-                : "セルをコピー"}
-            </GridContextMenuItem>
+          </>
+        )}
+        afterCopy={({ address, cell }) => (
+          <>
             {address.column === "title" &&
               editIds.has(address.id) &&
               canUpdate && (
@@ -981,7 +955,7 @@ export function TaskTreeTable({
             </TableBody>
           </Table>
         </div>
-      </GridContextMenu>
+      </GridCellContextMenu>
     </>
   );
 }

@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  GridContextMenu,
-  GridContextMenuItem,
-} from "@/components/shared/grids/grid-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
 import { useProject } from "@/features/projects/hooks/use-project";
@@ -3679,25 +3677,11 @@ function DesignBrowser({
                           : undefined
                       }
                     />
-                    <GridContextMenu
+                    <GridCellContextMenu
                       wrapGrid={withColumnMenu}
-                      targetFrom={(element) => {
-                        if (
-                          element.closest(
-                            "input,textarea,select,[role=dialog],[contenteditable]",
-                          )
-                        )
-                          return;
-                        const address = listGrid.getAddress(element);
-                        if (address)
-                          return {
-                            address,
-                            cell: element.closest<HTMLElement>(
-                              "[data-grid-row]",
-                            ),
-                          };
-                      }}
-                      actions={({ address, cell }) => (
+                      grid={listGrid}
+                      columnLabel={(_, index) => columnLabels[index]}
+                      beforeCopy={({ cell }) => (
                         <>
                           <GridContextMenuItem
                             onSelect={() => {
@@ -3709,23 +3693,10 @@ function DesignBrowser({
                           >
                             詳細を開く
                           </GridContextMenuItem>
-                          <GridContextMenuItem
-                            onSelect={() => {
-                              const text = listGrid.clipboardText(
-                                address,
-                                cell?.dataset.gridSelected === "true",
-                              );
-                              void navigator.clipboard
-                                .writeText(text)
-                                .catch(() =>
-                                  toast.error("コピーできませんでした"),
-                                );
-                            }}
-                          >
-                            {cell?.dataset.gridSelected === "true"
-                              ? "選択範囲をコピー"
-                              : "セルをコピー"}
-                          </GridContextMenuItem>
+                        </>
+                      )}
+                      afterCopy={({ address, cell }) => (
+                        <>
                           {canEdit && address.column === "title" && (
                             <GridContextMenuItem
                               afterClose
@@ -4157,7 +4128,7 @@ function DesignBrowser({
                           );
                         })}
                       </DesignResults>
-                    </GridContextMenu>
+                    </GridCellContextMenu>
                     {!sorted.length && (
                       <p className="p-3 text-sm text-muted-foreground">
                         表示する設計はありません。

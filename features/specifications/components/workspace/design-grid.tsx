@@ -7,10 +7,8 @@ import { Input } from "@/components/ui/input";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
-import {
-  GridContextMenu,
-  GridContextMenuItem,
-} from "@/components/shared/grids/grid-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridDensityButton } from "@/components/shared/grids/grid-density";
@@ -327,24 +325,14 @@ export function DesignGrid<T extends Row>({
             {message}
           </p>
         )}
-        <GridContextMenu
+        <GridCellContextMenu
           wrapGrid={(content) => (
             <GridColumnContextMenu {...grid}>{content}</GridColumnContextMenu>
           )}
-          targetFrom={(element) => {
-            if (
-              element.closest("input,select,textarea,button,[contenteditable]")
-            )
-              return;
-            const address = cells.getAddress(element);
-            if (address)
-              return {
-                address,
-                cell: element.closest<HTMLElement>("[data-grid-column]"),
-                selected: !!element.closest("[data-grid-selected=true]"),
-              };
-          }}
-          actions={({ address, selected, cell }) => (
+          grid={cells}
+          columnLabel={(_, index) => shown[index].label}
+          copy={(text) => void copy(text, "コピーしました。")}
+          beforeCopy={({ address, cell }) => (
             <>
               {!readOnly &&
                 cell &&
@@ -369,16 +357,10 @@ export function DesignGrid<T extends Row>({
                     セルを編集
                   </GridContextMenuItem>
                 )}
-              <GridContextMenuItem
-                onSelect={() =>
-                  void copy(
-                    cells.clipboardText(address, selected),
-                    "コピーしました。",
-                  )
-                }
-              >
-                {selected ? "選択範囲をコピー" : "セルをコピー"}
-              </GridContextMenuItem>
+            </>
+          )}
+          afterCopy={({ address }) => (
+            <>
               <GridContextMenuItem
                 afterClose
                 onSelect={() => {
@@ -730,7 +712,7 @@ export function DesignGrid<T extends Row>({
               </tbody>
             </table>
           </div>
-        </GridContextMenu>
+        </GridCellContextMenu>
         <GridPastePreview
           rows={preview?.changes}
           description={

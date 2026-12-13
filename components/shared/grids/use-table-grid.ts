@@ -271,6 +271,10 @@ export function useTableGrid<
 
   return {
     cell,
+    rows,
+    columns,
+    rect,
+    scope,
     getAddress,
     clipboardText,
     clear,
