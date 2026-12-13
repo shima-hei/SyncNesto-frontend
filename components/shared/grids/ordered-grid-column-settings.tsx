@@ -67,6 +67,7 @@ export function OrderedGridColumnSettings<Id extends string>({
         const target = document.getElementById(targetId);
         if (target && !target.matches(":disabled")) {
           target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "nearest", inline: "nearest" });
           return;
         }
       }
@@ -87,8 +88,9 @@ export function OrderedGridColumnSettings<Id extends string>({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        collisionPadding={8}
         aria-labelledby={`${id}-title`}
-        className="max-h-[min(30rem,75dvh)] w-[min(22rem,90vw)] overflow-auto p-3"
+        className="max-h-[min(30rem,75dvh,var(--radix-popover-content-available-height))] w-[min(22rem,90vw)] overflow-auto p-3"
       >
         <PopoverTitle id={`${id}-title`}>列設定</PopoverTitle>
         {widthLimited && (
