@@ -62,7 +62,7 @@ export function ChangeLogCard({
       newLabel={valueLabels.newLabel}
     />
   ) : (
-    <div className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+    <div className="rounded-md bg-muted p-2 text-xs text-foreground/75">
       {missingFieldLabels.length
         ? `変更項目は記録されていますが、変更前後の値がレスポンスに含まれていません: ${missingFieldLabels.join("、")}`
         : "表示できる差分はありません。"}
@@ -230,7 +230,7 @@ function getChangeLogValueLabels(mode: ChangeLogValueDisplayMode) {
 function FormattedValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-muted p-2">
-      <div className="mb-1 text-xs text-muted-foreground">{label}</div>
+      <div className="mb-1 text-xs text-foreground/75">{label}</div>
       <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs">
         {value}
       </pre>
