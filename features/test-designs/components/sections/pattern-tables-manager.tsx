@@ -114,6 +114,41 @@ function PatternUsage({
   );
 }
 
+function PatternTitleInput({
+  name,
+  readOnly,
+  onRename,
+}: {
+  name: string;
+  readOnly: boolean;
+  onRename: (name: string) => void;
+}) {
+  // Keep conversion candidates out of the design draft and its undo history.
+  const [composition, setComposition] = useState<string | null>(null);
+  return (
+    <Input
+      aria-label="パターン表名"
+      className="h-10 border-transparent px-0 text-base font-semibold shadow-none hover:border-input focus-visible:border-input md:text-base"
+      disabled={readOnly}
+      value={composition ?? name}
+      onCompositionStart={(event) => setComposition(event.currentTarget.value)}
+      onCompositionEnd={(event) => {
+        setComposition(null);
+        if (event.currentTarget.value !== name)
+          onRename(event.currentTarget.value);
+      }}
+      onChange={(event) => {
+        const value = event.currentTarget.value;
+        if (composition !== null) setComposition(value);
+        else if (value !== name) onRename(value);
+      }}
+      onKeyDown={(event) => {
+        guardCellComposition(event, composition !== null);
+      }}
+    />
+  );
+}
+
 export function PatternTablesManager({
   design,
   change,
@@ -309,16 +344,15 @@ export function PatternTablesManager({
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <h2 className="sr-only">{table.name}</h2>
-              <Input
-                aria-label="パターン表名"
-                className="h-10 border-transparent px-0 text-base font-semibold shadow-none hover:border-input focus-visible:border-input md:text-base"
-                disabled={readOnly}
-                value={table.name}
-                onChange={(event) =>
+              <PatternTitleInput
+                key={table.id}
+                name={table.name}
+                readOnly={readOnly}
+                onRename={(name) =>
                   change((d) => {
                     d.pattern_tables!.find(
                       (value) => value.id === table.id,
-                    )!.name = event.target.value;
+                    )!.name = name;
                   })
                 }
               />
@@ -540,13 +574,27 @@ export function PatternTablesManager({
                             focusTitle(value.id);
                             if (save) onSaveAfterRename();
                           }}
-                          onBlur={(event) =>
+                          onBlur={(event) => {
+                            const next = event.relatedTarget;
+                            const dialog =
+                              event.currentTarget.closest('[role="dialog"]');
                             finishRename(
                               value.id,
                               value.name,
                               event.currentTarget.value,
-                            )
-                          }
+                            );
+                            // Unmounting the editor can return focus to the sheet
+                            // before the browser finishes moving to the next control.
+                            if (dialog && next instanceof HTMLElement) {
+                              requestAnimationFrame(() => {
+                                if (
+                                  document.activeElement === dialog &&
+                                  dialog.contains(next)
+                                )
+                                  next.focus();
+                              });
+                            }
+                          }}
                         />
                       ) : (
                         <DesignTargetLink
