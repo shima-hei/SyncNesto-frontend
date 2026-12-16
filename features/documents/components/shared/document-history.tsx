@@ -27,7 +27,11 @@ function revisionOptions(
   number: number | null,
 ) {
   return queryOptions({
-    queryKey: [...documentKeys.detail(projectId, documentId), "revision", number],
+    queryKey: [
+      ...documentKeys.detail(projectId, documentId),
+      "revision",
+      number,
+    ],
     queryFn: () => readRevision(projectId, documentId, number!),
     enabled: number !== null,
     retry: false,
