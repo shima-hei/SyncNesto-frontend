@@ -538,8 +538,8 @@ export function EntityListTable<
                           }
                           style={cellPosition(id)}
                           className={cn(
-                            "overflow-hidden px-2 py-1 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                            standard ? "h-11 text-sm" : "h-8 text-xs",
+                            "overflow-hidden px-2 align-middle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                            standard ? "h-11 py-2 text-sm" : "h-8 py-1 text-xs",
                             offsets.has(id) &&
                               "sticky z-10 bg-background group-hover:bg-muted/95 group-data-[state=selected]:bg-muted",
                           )}
