@@ -1789,6 +1789,7 @@ function DesignBrowser({
               <SpecificationPage
                 projectId={projectId}
                 id={detailId}
+                routeOwnsDetail
                 workspaceActions={diagramReturn}
                 onGuard={setGuard}
               />
@@ -3181,6 +3182,7 @@ function DesignBrowser({
           <SpecificationPage
             projectId={projectId}
             id={detailId}
+            routeOwnsDetail
             workspaceActions={explorerActions}
             outlinePane={detailOutlinePane}
             onGuard={setGuard}
