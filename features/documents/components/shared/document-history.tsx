@@ -1,13 +1,13 @@
 "use client";
 
-import { memo, useId, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useId, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import {
   useUrlFilterState,
   useViewDetailHref,
 } from "@/hooks/use-url-filter-state";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -21,8 +21,17 @@ import { formatDateTime } from "@/lib/format/date";
 import { documentKeys } from "../../lib/document";
 import { DocumentLoadError } from "./document-feedback";
 
-function openRevision(href: string, selected: boolean) {
-  if (!selected) window.history.pushState(null, "", href);
+function revisionOptions(
+  projectId: number,
+  documentId: number,
+  number: number | null,
+) {
+  return queryOptions({
+    queryKey: [...documentKeys.detail(projectId, documentId), "revision", number],
+    queryFn: () => readRevision(projectId, documentId, number!),
+    enabled: number !== null,
+    retry: false,
+  });
 }
 
 const RevisionEntry = memo(function RevisionEntry({
@@ -30,11 +39,13 @@ const RevisionEntry = memo(function RevisionEntry({
   href,
   selected,
   current,
+  onOpen,
 }: {
   item: DocumentRevisionSummary;
   href: string;
   selected: boolean;
   current: boolean;
+  onOpen: (number: number, href: string) => void;
 }) {
   return (
     <ActivityTimelineItem
@@ -46,7 +57,7 @@ const RevisionEntry = memo(function RevisionEntry({
           href={href}
           onNavigate={(event) => {
             event.preventDefault();
-            openRevision(href, selected);
+            if (!selected) onOpen(item.number, href);
           }}
           prefetch={false}
           aria-current={selected ? "true" : undefined}
@@ -79,17 +90,23 @@ export function DocumentHistory({
     if (numberInput.current) numberInput.current.value = String(selected ?? "");
   }, [selected, documentId]);
   const revisionHref = useViewDetailHref("revision");
+  const cache = useQueryClient();
+  const openRevision = useCallback(
+    (number: number, href: string) => {
+      // Only start the requested first read. Let the mounted query own refreshes.
+      const options = revisionOptions(projectId, documentId, number);
+      if (!cache.getQueryState(options.queryKey))
+        void cache.prefetchQuery(options);
+      window.history.pushState(null, "", href);
+    },
+    [cache, projectId, documentId],
+  );
   const key = documentKeys.detail(projectId, documentId);
   const query = useQuery({
     queryKey: [...key, "revisions"],
     queryFn: () => listRevisions(projectId, documentId),
   });
-  const revision = useQuery({
-    queryKey: [...key, "revision", selected],
-    queryFn: () => readRevision(projectId, documentId, selected!),
-    enabled: selected !== null,
-    retry: false,
-  });
+  const revision = useQuery(revisionOptions(projectId, documentId, selected));
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <p className="text-muted-foreground">
@@ -107,9 +124,10 @@ export function DocumentHistory({
               if (
                 Number.isSafeInteger(value) &&
                 value > 0 &&
-                value <= currentVersion
+                value <= currentVersion &&
+                value !== selected
               )
-                openRevision(revisionHref(value), value === selected);
+                openRevision(value, revisionHref(value));
             }}
           >
             <Field>
@@ -155,6 +173,7 @@ export function DocumentHistory({
                   href={revisionHref(item.number)}
                   selected={item.number === selected}
                   current={item.number === currentVersion}
+                  onOpen={openRevision}
                 />
               ))}
             </ol>
