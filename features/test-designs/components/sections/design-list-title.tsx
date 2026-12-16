@@ -1,6 +1,11 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import {
+  planEntityListPaste,
+  titlePasteValue,
+} from "@/lib/tables/entity-list-paste";
+import { useEntityListPaste } from "@/components/shared/grids/use-entity-list-paste";
 import { useQueryClient } from "@tanstack/react-query";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import {
@@ -28,44 +33,43 @@ function titleResult(design: Design) {
   return { title: design.name, version: design.version, design };
 }
 
-export function DesignListTitle({
-  projectId,
-  row,
-  onTab,
-  children,
-}: {
-  projectId: number;
-  row: TestDesignSummary;
-  onTab: (backward: boolean) => void;
-  children: ReactNode;
-}) {
+function useDesignTitleActions(projectId: number) {
   const { user } = useAuth();
   const { tenant } = useTenant();
   const cache = useQueryClient();
   const pending = useRef<PendingDesignSave | null>(null);
-  if (!user || row.project_id !== projectId) return children;
-  const key = designDraftKey(user, tenant?.id, row);
-  const legacy = user.demo ? null : `${user.id}:${projectId}:${row.id}`;
+  function saveKey(id: number) {
+    if (!user) throw new TitleEditBlocked("利用者を確認できませんでした。");
+    return designDraftKey(user, tenant?.id, { project_id: projectId, id });
+  }
   function checkTenant() {
     if (getApiTenant() !== (tenant?.id ?? null))
       throw new TitleEditBlocked(
         "組織が切り替わりました。一覧を開き直してください。",
       );
   }
-  async function read() {
+  async function read(id: number) {
     checkTenant();
-    const design = await readDesign(projectId, row.id);
+    const design = await readDesign(projectId, id);
     checkTenant();
-    if (design.project_id !== projectId || design.id !== row.id)
+    if (design.project_id !== projectId || design.id !== id)
       throw new TitleEditBlocked("対象の設計書を確認できませんでした。");
     return design;
   }
-  async function finish(attempt: PendingDesignSave) {
+  async function finish(key: string, attempt: PendingDesignSave) {
     await releaseDesignSave(key, attempt.token);
     pending.current = null;
   }
-  async function rename(title: string, version: number) {
-    const latest = await read();
+  async function rename(id: number, title: string, version: number) {
+    const key = saveKey(id);
+    const legacy =
+      user && !user.demo ? [user.id, projectId, id].join(":") : null;
+    const latest = await read(id).catch((error) => {
+      if (error instanceof TitleEditBlocked) throw error;
+      throw new TitleEditBlocked(
+        "設計内容を確認できなかったため保存していません。",
+      );
+    });
     if (latest.version !== version)
       throw new TitleEditBlocked(
         "設計書が更新されています。最新の名前を確認してください。",
@@ -81,7 +85,7 @@ export function DesignListTitle({
       const old = legacy && (await readDraft(legacy));
       if (
         draft ||
-        (old && old.design.id === row.id && old.design.project_id === projectId)
+        (old && old.design.id === id && old.design.project_id === projectId)
       ) {
         throw new TitleEditBlocked(
           "下書きがあります。設計書を開いて内容を確認してください。",
@@ -102,45 +106,115 @@ export function DesignListTitle({
       checkTenant();
       const result = await updateDesign(
         projectId,
-        row.id,
+        id,
         designSaveBody(attempt.design, version),
       );
-      await finish(attempt);
-      return titleResult(result);
+      await finish(key, attempt);
+      return result;
     } catch (error) {
       if (
         error instanceof TitleEditBlocked ||
         mutationFailure(error) !== "unknown"
       )
-        await finish(attempt);
+        await finish(key, attempt);
       throw error;
     }
   }
+  async function confirm(id: number) {
+    const latest = await read(id);
+    const attempt = pending.current;
+    if (attempt) {
+      if (
+        attempt.design.id !== id ||
+        getDesignSaveResult(attempt, latest) === "conflict"
+      )
+        throw new TitleEditBlocked(
+          "設計内容が変わりました。設計書を開いて保存結果を確認してください。",
+        );
+      await finish(saveKey(id), attempt);
+    }
+    return latest;
+  }
+  function remember(design: Design) {
+    cache.setQueryData(["test-design", projectId, design.id], design);
+    cache.setQueryData(["test-design-current", projectId, design.id], design);
+  }
+  const invalidate = () =>
+    cache.invalidateQueries({ queryKey: ["test-designs", projectId] });
+  async function refresh(design: Design) {
+    remember(design);
+    await invalidate();
+  }
+  return { user, rename, confirm, remember, invalidate, refresh };
+}
+
+export function useDesignTitlePaste(
+  projectId: number,
+  items: readonly TestDesignSummary[],
+  canUpdate: boolean,
+) {
+  const actions = useDesignTitleActions(projectId);
+  const code = (row: TestDesignSummary) => "#" + row.id;
+  return useEntityListPaste<TestDesignSummary, { title: string }, Design>({
+    items,
+    canUpdate: canUpdate && !!actions.user,
+    code,
+    plan: (cells, rows) =>
+      planEntityListPaste<TestDesignSummary, { title: string }>(
+        cells,
+        rows,
+        (row) => code(row) + " · 版 " + row.version,
+        (row, column, input) =>
+          column === "title" && row.project_id === projectId
+            ? titlePasteValue(row.name, input, 200)
+            : undefined,
+      ),
+    save: async (row, { title }) =>
+      actions.remember(await actions.rename(row.id, title, row.version)),
+    read: actions.confirm,
+    refresh: actions.refresh,
+    afterSave: actions.invalidate,
+    describe: (latest) => "現在の名前は " + latest.name + " です。",
+  });
+}
+
+export function DesignListTitle({
+  projectId,
+  row,
+  onTab,
+  children,
+  paste,
+}: {
+  projectId: number;
+  row: TestDesignSummary;
+  onTab: (backward: boolean) => void;
+  children: ReactNode;
+  paste: ReturnType<typeof useDesignTitlePaste>;
+}) {
+  const actions = useDesignTitleActions(projectId);
+  if (
+    !actions.user ||
+    row.project_id !== projectId ||
+    paste.pending ||
+    paste.unknown
+  )
+    return children;
+  const single = paste.single?.row.id === row.id ? paste.single : undefined;
   return (
     <EntityTitleEditor
       node={{ title: row.name, version: row.version }}
       maxLength={200}
-      saveTitle={rename}
-      readTitle={async () => {
-        const latest = await read();
-        const attempt = pending.current;
-        if (attempt) {
-          const result = getDesignSaveResult(attempt, latest);
-          if (result === "conflict")
-            throw new TitleEditBlocked(
-              "設計内容が変わりました。設計書を開いて保存結果を確認してください。",
-            );
-          await finish(attempt);
-        }
-        return titleResult(latest);
-      }}
-      onSave={async ({ design }) => {
-        cache.setQueryData(["test-design", projectId, row.id], design);
-        cache.setQueryData(["test-design-current", projectId, row.id], design);
-        await cache.invalidateQueries({
-          queryKey: ["test-designs", projectId],
-        });
-      }}
+      saveTitle={async (title, version) =>
+        titleResult(await actions.rename(row.id, title, version))
+      }
+      readTitle={async () => titleResult(await actions.confirm(row.id))}
+      onSave={({ design }) => actions.refresh(design)}
+      pasteEdit={
+        single
+          ? { after: single.values.title, version: single.row.version }
+          : undefined
+      }
+      onPasteClose={paste.close}
       onTab={onTab}
     >
       {children}

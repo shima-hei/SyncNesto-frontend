@@ -40,7 +40,11 @@ import { useDesignPermissions } from "../../hooks/use-design-permissions";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { caseDesignHref, type DesignSelection } from "../../lib/case-location";
 import { CasesSection } from "../sections/cases-section";
-import { DesignListTitle } from "../sections/design-list-title";
+import { EntityListPastePreview } from "@/components/shared/grids/entity-list-paste-preview";
+import {
+  DesignListTitle,
+  useDesignTitlePaste,
+} from "../sections/design-list-title";
 import { TestProgressSection } from "../sections/test-progress-section";
 
 type DesignColumn =
@@ -120,6 +124,9 @@ export function DesignsPage({
           ),
         )
       : query.data;
+  const canRename =
+    !cases && permissions.edit && query.isSuccess && !query.isPlaceholderData;
+  const paste = useDesignTitlePaste(projectId, visibleDesigns ?? [], canRename);
   async function create() {
     if (!name.trim() || busy) return;
     setBusy(true);
@@ -277,137 +284,152 @@ export function DesignsPage({
           />
         ) : null
       ) : query.data?.length ? (
-        <EntityListTable<TestDesignSummary, DesignColumn>
-          projectId={projectId}
-          preference="test-design-list"
-          label="テスト設計書一覧"
-          columns={designColumns}
-          identifier="id"
-          title="title"
-          rows={visibleDesigns ?? []}
-          localOrder={{
-            scope: "all",
-            fields: [
-              { key: "id", read: (row) => row.id },
-              { key: "title", read: (row) => row.name },
-              { key: "version", read: (row) => row.version },
-              { key: "updated", read: (row) => Date.parse(row.updated_at) },
-            ],
-          }}
-          getHref={designHref}
-          clipboardValue={(design, column) => {
-            switch (column) {
-              case "id":
-                return design.id;
-              case "title":
-                return design.name;
-              case "description":
-                return design.description;
-              case "version":
-                return `v${design.version}`;
-              case "items":
-                return design.item_count;
-              case "cases":
-                return design.expanded_case_count;
-              case "updated":
-                return formatDateTime(design.updated_at);
-            }
-          }}
-          emptyMessage="条件に一致するテスト設計書がありません。"
-          rowActions={
-            permissions.delete
-              ? (design) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7"
-                    disabled={busy}
-                    onClick={() =>
-                      confirm({
-                        title: `「${design.name}」を削除しますか？`,
-                        description:
-                          "設計書と全ケースが利用できなくなります。保持期限内はごみ箱から復元できます。",
-                        confirmLabel: "削除",
-                        destructive: true,
-                        onConfirm: async () => {
-                          setBusy(true);
-                          try {
-                            await deleteDesign(projectId, design.id, {
-                              version: design.version,
-                            });
-                            await query.refetch();
-                          } finally {
-                            setBusy(false);
-                          }
-                        },
-                      })
-                    }
-                  >
-                    削除
-                  </Button>
-                )
-              : undefined
-          }
-          renderCell={(design, column, moveByTab) => {
-            switch (column) {
-              case "id":
-                return (
-                  <span className="tabular-nums text-muted-foreground">
-                    {design.id}
-                  </span>
-                );
-              case "title": {
-                const link = (
-                  <TableDetailLink
-                    href={designHref(design)}
-                    label={design.name}
-                    className="w-full max-w-none"
-                  />
-                );
-                return permissions.edit && !query.isPlaceholderData ? (
-                  <DesignListTitle
-                    row={design}
-                    projectId={projectId}
-                    onTab={moveByTab}
-                  >
-                    {link}
-                  </DesignListTitle>
-                ) : (
-                  link
-                );
+        <>
+          <EntityListPastePreview
+            paste={paste}
+            unit="設計書"
+            target="テスト設計書名"
+          />
+          <EntityListTable<TestDesignSummary, DesignColumn>
+            onPaste={canRename ? paste.prepare : undefined}
+            projectId={projectId}
+            preference="test-design-list"
+            label="テスト設計書一覧"
+            columns={designColumns}
+            identifier="id"
+            title="title"
+            rows={visibleDesigns ?? []}
+            localOrder={{
+              scope: "all",
+              fields: [
+                { key: "id", read: (row) => row.id },
+                { key: "title", read: (row) => row.name },
+                { key: "version", read: (row) => row.version },
+                { key: "updated", read: (row) => Date.parse(row.updated_at) },
+              ],
+            }}
+            getHref={designHref}
+            clipboardValue={(design, column) => {
+              switch (column) {
+                case "id":
+                  return design.id;
+                case "title":
+                  return design.name;
+                case "description":
+                  return design.description;
+                case "version":
+                  return `v${design.version}`;
+                case "items":
+                  return design.item_count;
+                case "cases":
+                  return design.expanded_case_count;
+                case "updated":
+                  return formatDateTime(design.updated_at);
               }
-              case "description":
-                return (
-                  <span
-                    className="block truncate text-muted-foreground"
-                    title={design.description}
-                  >
-                    {design.description || "説明なし"}
-                  </span>
-                );
-              case "version":
-                return <span className="tabular-nums">v{design.version}</span>;
-              case "items":
-                return (
-                  <span className="tabular-nums">
-                    {design.item_count ?? "—"}
-                  </span>
-                );
-              case "cases":
-                return (
-                  <span className="tabular-nums">
-                    {design.expanded_case_count ?? "—"}
-                  </span>
-                );
-              case "updated":
-                return (
-                  <span className="tabular-nums">
-                    {formatDateTime(design.updated_at)}
-                  </span>
-                );
+            }}
+            emptyMessage="条件に一致するテスト設計書がありません。"
+            rowActions={
+              permissions.delete
+                ? (design) => (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7"
+                      disabled={
+                        busy ||
+                        paste.pending ||
+                        paste.unknown?.row.id === design.id
+                      }
+                      onClick={() =>
+                        confirm({
+                          title: `「${design.name}」を削除しますか？`,
+                          description:
+                            "設計書と全ケースが利用できなくなります。保持期限内はごみ箱から復元できます。",
+                          confirmLabel: "削除",
+                          destructive: true,
+                          onConfirm: async () => {
+                            setBusy(true);
+                            try {
+                              await deleteDesign(projectId, design.id, {
+                                version: design.version,
+                              });
+                              await query.refetch();
+                            } finally {
+                              setBusy(false);
+                            }
+                          },
+                        })
+                      }
+                    >
+                      削除
+                    </Button>
+                  )
+                : undefined
             }
-          }}
-        />
+            renderCell={(design, column, moveByTab) => {
+              switch (column) {
+                case "id":
+                  return (
+                    <span className="tabular-nums text-muted-foreground">
+                      {design.id}
+                    </span>
+                  );
+                case "title": {
+                  const link = (
+                    <TableDetailLink
+                      href={designHref(design)}
+                      label={design.name}
+                      className="w-full max-w-none"
+                    />
+                  );
+                  return canRename ? (
+                    <DesignListTitle
+                      paste={paste}
+                      row={design}
+                      projectId={projectId}
+                      onTab={moveByTab}
+                    >
+                      {link}
+                    </DesignListTitle>
+                  ) : (
+                    link
+                  );
+                }
+                case "description":
+                  return (
+                    <span
+                      className="block truncate text-muted-foreground"
+                      title={design.description}
+                    >
+                      {design.description || "説明なし"}
+                    </span>
+                  );
+                case "version":
+                  return (
+                    <span className="tabular-nums">v{design.version}</span>
+                  );
+                case "items":
+                  return (
+                    <span className="tabular-nums">
+                      {design.item_count ?? "—"}
+                    </span>
+                  );
+                case "cases":
+                  return (
+                    <span className="tabular-nums">
+                      {design.expanded_case_count ?? "—"}
+                    </span>
+                  );
+                case "updated":
+                  return (
+                    <span className="tabular-nums">
+                      {formatDateTime(design.updated_at)}
+                    </span>
+                  );
+              }
+            }}
+          />
+        </>
       ) : null}
       <ConfirmDialog {...confirmDialogProps} />
     </div>

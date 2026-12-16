@@ -2,6 +2,8 @@
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
 import Link from "next/link";
+import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { getApiTenant } from "@/lib/api/tenant-context";
 import { useDocumentNavigation } from "../shared/use-document-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
@@ -64,10 +66,23 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
     canUpdateDocument(currentProjectRole) &&
     query.isSuccess &&
     !query.isPlaceholderData;
-  const read = (id: number) => readDocument(projectId, id);
+  const { tenant } = useTenant();
+  function checkTenant() {
+    if (getApiTenant() !== (tenant?.id ?? null))
+      throw new TitleEditBlocked(
+        "組織が切り替わりました。一覧を開き直してください。",
+      );
+  }
+  async function read(id: number) {
+    checkTenant();
+    const result = await readDocument(projectId, id);
+    checkTenant();
+    return result;
+  }
   const code = (row: DocumentListItem) => "#" + row.id;
   async function saveTitle(id: number, title: string, version: number) {
-    const current = await read(id).catch(() => {
+    const current = await read(id).catch((error) => {
+      if (error instanceof TitleEditBlocked) throw error;
       throw new TitleEditBlocked(
         "本文を確認できなかったため保存していません。",
       );

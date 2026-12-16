@@ -115,6 +115,8 @@ export function useEntityListPaste<
                 ? "版の競合"
                 : "失敗";
           failure = `${code(change.row)} ${label}`;
+          if (error instanceof TitleEditBlocked)
+            failure += "（" + error.message + "）";
           if (failureState === "unknown") setUnknown(change);
           break;
         }
@@ -153,7 +155,11 @@ export function useEntityListPaste<
       const current = describe(latest, unknown.values);
       setStatus(`${code(latest)} の版 ${latest.version} を取得。${current}`);
       setUnknown(undefined);
-    } catch {
+    } catch (error) {
+      if (error instanceof TitleEditBlocked) {
+        setStatus(error.message);
+        return;
+      }
       setStatus(`${code(unknown.row)} の保存結果を確認できませんでした。`);
     } finally {
       setPending(false);
