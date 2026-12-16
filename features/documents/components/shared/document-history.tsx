@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import {
@@ -33,6 +33,11 @@ export function DocumentHistory({
   const [requested] = useUrlFilterState<number | null>("revision", null);
   const selected =
     requested !== null && requested <= currentVersion ? requested : null;
+  const numberInput = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    // Keep the same input focused when a submission or history change updates the URL.
+    if (numberInput.current) numberInput.current.value = String(selected ?? "");
+  }, [selected, documentId]);
   const revisionHref = useViewDetailHref("revision");
   const selectRevision = (number: number) => {
     if (number !== selected) {
@@ -58,7 +63,6 @@ export function DocumentHistory({
       <div className="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <form
-            key={selected ?? "empty"}
             className="flex items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
@@ -76,6 +80,7 @@ export function DocumentHistory({
             <Field>
               <FieldLabel htmlFor={inputId}>版番号</FieldLabel>
               <Input
+                ref={numberInput}
                 id={inputId}
                 type="number"
                 min={1}
