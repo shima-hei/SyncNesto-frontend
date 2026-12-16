@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef } from "react";
+import { memo, useId, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import {
@@ -16,9 +16,49 @@ import {
   listDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet as listRevisions,
   readDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet as readRevision,
 } from "@/lib/api/generated/documents/documents";
+import type { DocumentRevisionSummary } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { documentKeys } from "../../lib/document";
 import { DocumentLoadError } from "./document-feedback";
+
+function openRevision(href: string, selected: boolean) {
+  if (!selected) window.history.pushState(null, "", href);
+}
+
+const RevisionEntry = memo(function RevisionEntry({
+  item,
+  href,
+  selected,
+  current,
+}: {
+  item: DocumentRevisionSummary;
+  href: string;
+  selected: boolean;
+  current: boolean;
+}) {
+  return (
+    <ActivityTimelineItem
+      actorLabel={null}
+      occurredAt={item.created_at}
+      timeLabel={formatDateTime(item.created_at)}
+      actionLabel={
+        <Link
+          href={href}
+          onNavigate={(event) => {
+            event.preventDefault();
+            openRevision(href, selected);
+          }}
+          prefetch={false}
+          aria-current={selected ? "true" : undefined}
+          className="block rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring aria-current:bg-muted aria-current:font-bold"
+        >
+          版 {item.number}
+          {current ? "（現在）" : ""} · {item.title}
+        </Link>
+      }
+    />
+  );
+});
 
 export function DocumentHistory({
   projectId,
@@ -39,11 +79,6 @@ export function DocumentHistory({
     if (numberInput.current) numberInput.current.value = String(selected ?? "");
   }, [selected, documentId]);
   const revisionHref = useViewDetailHref("revision");
-  const selectRevision = (number: number) => {
-    if (number !== selected) {
-      window.history.pushState(null, "", revisionHref(number));
-    }
-  };
   const key = documentKeys.detail(projectId, documentId);
   const query = useQuery({
     queryKey: [...key, "revisions"],
@@ -74,7 +109,7 @@ export function DocumentHistory({
                 value > 0 &&
                 value <= currentVersion
               )
-                selectRevision(value);
+                openRevision(revisionHref(value), value === selected);
             }}
           >
             <Field>
@@ -114,29 +149,12 @@ export function DocumentHistory({
               className="flex max-h-96 flex-col gap-1 overflow-y-auto px-1"
             >
               {query.data.map((item) => (
-                <ActivityTimelineItem
+                <RevisionEntry
                   key={item.id}
-                  actorLabel={null}
-                  occurredAt={item.created_at}
-                  timeLabel={formatDateTime(item.created_at)}
-                  actionLabel={
-                    <Link
-                      href={revisionHref(item.number)}
-                      onNavigate={(event) => {
-                        event.preventDefault();
-                        selectRevision(item.number);
-                      }}
-                      prefetch={false}
-                      aria-current={
-                        item.number === selected ? "true" : undefined
-                      }
-                      className="block rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring aria-current:bg-muted aria-current:font-bold"
-                    >
-                      版 {item.number}
-                      {item.number === currentVersion ? "（現在）" : ""} ·{" "}
-                      {item.title}
-                    </Link>
-                  }
+                  item={item}
+                  href={revisionHref(item.number)}
+                  selected={item.number === selected}
+                  current={item.number === currentVersion}
                 />
               ))}
             </ol>
