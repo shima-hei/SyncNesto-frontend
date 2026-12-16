@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 import { EntityTitleEditor } from "@/components/shared/grids/grid-title-editor";
-import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
-import { Button } from "@/components/ui/button";
+import { EntityListPastePreview } from "@/components/shared/grids/entity-list-paste-preview";
 import type { useRequirementGridPaste } from "../../hooks/use-requirement-grid-paste";
 import type { RequirementGridRow } from "../../lib/requirement-grid-paste";
 
@@ -58,49 +57,6 @@ export function RequirementGridPastePreview({
   paste: Paste;
   unit: "要件" | "定義書";
 }) {
-  const { preview } = paste;
   const target = unit === "要件" ? "要件名・優先度" : "要件定義書名";
-  return (
-    <>
-      <GridPastePreview
-        cellCount={preview?.cellCount}
-        description={
-          preview
-            ? `変更候補${preview.rows.length - preview.errorCount}、エラー${preview.errorCount}。空欄${preview.blankCount}、同じ値${preview.unchangedCount}は変更しません。${target}が対象です。`
-            : ""
-        }
-        rows={preview?.rows}
-        pending={paste.pending}
-        onClose={paste.close}
-        restoreFocus={paste.restoreFocus}
-        onApply={() => void paste.apply()}
-        approveDisabled={!!preview?.errorCount}
-        partialSave={
-          preview && !preview.errorCount && preview.changes.length > 1
-            ? {
-                unit,
-                accepted: paste.allowPartial,
-                onChange: paste.setAllowPartial,
-              }
-            : undefined
-        }
-      />
-      {paste.status && (
-        <p role="status" className="mb-2 text-sm wrap-anywhere">
-          {paste.status}
-        </p>
-      )}
-      {paste.unknown && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="mb-2"
-          disabled={paste.pending}
-          onClick={() => void paste.reconcile()}
-        >
-          保存結果を照合
-        </Button>
-      )}
-    </>
-  );
+  return <EntityListPastePreview paste={paste} unit={unit} target={target} />;
 }

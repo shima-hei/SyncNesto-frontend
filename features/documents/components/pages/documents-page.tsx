@@ -17,7 +17,13 @@ import {
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
 import { Button } from "@/components/ui/button";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
-import type { DocumentListItem } from "@/lib/api/generated/model";
+import { useEntityListPaste } from "@/components/shared/grids/use-entity-list-paste";
+import { EntityListPastePreview } from "@/components/shared/grids/entity-list-paste-preview";
+import {
+  planEntityListPaste,
+  titlePasteValue,
+} from "@/lib/tables/entity-list-paste";
+import type { DocumentListItem, DocumentRead } from "@/lib/api/generated/model";
 import {
   canCreateDocument,
   canUpdateDocument,
@@ -54,6 +60,67 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
       listDocuments(projectId, { page, page_size: 20, q: q || undefined }),
   });
   const items = query.data?.items ?? [];
+  const canUpdate =
+    canUpdateDocument(currentProjectRole) &&
+    query.isSuccess &&
+    !query.isPlaceholderData;
+  const read = (id: number) => readDocument(projectId, id);
+  const code = (row: DocumentListItem) => "#" + row.id;
+  async function saveTitle(id: number, title: string, version: number) {
+    const current = await read(id).catch(() => {
+      throw new TitleEditBlocked(
+        "本文を確認できなかったため保存していません。",
+      );
+    });
+    if (
+      current.version !== version ||
+      current.id !== id ||
+      current.project_id !== projectId
+    )
+      throw new TitleEditBlocked(
+        "ドキュメントが更新されています。最新の名前を確認してください。",
+        true,
+      );
+    return updateDocument(projectId, id, {
+      title,
+      version,
+      body: current.body,
+    });
+  }
+  function remember(saved: DocumentRead) {
+    cache.setQueryData(documentKeys.detail(projectId, saved.id), saved);
+  }
+  const invalidate = () =>
+    cache.invalidateQueries({ queryKey: documentKeys.all(projectId) });
+  const refresh = async (saved: DocumentRead) => {
+    remember(saved);
+    await invalidate();
+  };
+  const paste = useEntityListPaste<
+    DocumentListItem,
+    { title: string },
+    DocumentRead
+  >({
+    items,
+    canUpdate,
+    read,
+    refresh,
+    code,
+    plan: (cells, rows) =>
+      planEntityListPaste<DocumentListItem, { title: string }>(
+        cells,
+        rows,
+        (row) => code(row) + " · 版 " + row.version,
+        (row, column, input) =>
+          column === "title"
+            ? titlePasteValue(row.title, input, 200)
+            : undefined,
+      ),
+    save: async (row, { title }) =>
+      remember(await saveTitle(row.id, title, row.version)),
+    afterSave: invalidate,
+    describe: (latest) => "現在の名前は " + latest.title + " です。",
+  });
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
@@ -89,6 +156,11 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
           setQ(search.trim().slice(0, 200));
         }}
       />
+      <EntityListPastePreview
+        paste={paste}
+        unit="ドキュメント"
+        target="ドキュメント名"
+      />
       {query.error ? (
         <DocumentLoadError
           error={query.error}
@@ -103,6 +175,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
             <EntityListTable<DocumentListItem, Column>
               projectId={projectId}
               preference="documents-list"
+              onPaste={canUpdate ? paste.prepare : undefined}
               label="ドキュメント一覧"
               columns={columns}
               identifier="id"
@@ -151,39 +224,30 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                         className="w-full max-w-none"
                       />
                     );
-                    if (
-                      !canUpdateDocument(currentProjectRole) ||
-                      query.isPlaceholderData
-                    )
+                    if (!canUpdate || paste.pending || paste.unknown)
                       return link;
-                    const read = () => readDocument(projectId, document.id);
+                    const single =
+                      paste.single?.row.id === document.id
+                        ? paste.single
+                        : undefined;
                     return (
                       <EntityTitleEditor
                         node={document}
                         maxLength={200}
-                        readTitle={read}
-                        saveTitle={async (title, version) => {
-                          const current = await read();
-                          if (current.version !== version)
-                            throw new TitleEditBlocked(
-                              "ドキュメントが更新されています。最新の名前を確認してください。",
-                              true,
-                            );
-                          return updateDocument(projectId, document.id, {
-                            title,
-                            version,
-                            body: current.body,
-                          });
-                        }}
-                        onSave={async (saved) => {
-                          cache.setQueryData(
-                            documentKeys.detail(projectId, saved.id),
-                            saved,
-                          );
-                          await cache.invalidateQueries({
-                            queryKey: documentKeys.all(projectId),
-                          });
-                        }}
+                        readTitle={() => read(document.id)}
+                        saveTitle={(title, version) =>
+                          saveTitle(document.id, title, version)
+                        }
+                        onSave={refresh}
+                        pasteEdit={
+                          single
+                            ? {
+                                after: single.values.title,
+                                version: single.row.version,
+                              }
+                            : undefined
+                        }
+                        onPasteClose={paste.close}
                         onTab={moveByTab}
                       >
                         {link}
