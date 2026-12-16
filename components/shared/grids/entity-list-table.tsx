@@ -553,7 +553,11 @@ export function EntityListTable<
                         </TableCell>
                       );
                     })}
-                    {rowActions && <TableCell>{rowActions(row)}</TableCell>}
+                    {rowActions && (
+                      <TableCell className={standard ? "py-2" : "py-0.5"}>
+                        {rowActions(row)}
+                      </TableCell>
+                    )}
                   </EntityRow>
                 );
               })}

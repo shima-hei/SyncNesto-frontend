@@ -244,6 +244,7 @@ export const dictionaryColumnDefinitions = {
 type DictionaryColumnId = keyof typeof dictionaryColumnDefinitions;
 type DictionaryOptions = {
   layout: ReturnType<typeof useOrderedGridColumns<DictionaryColumnId>>;
+  standardDensity: boolean;
   query: string;
 };
 
@@ -331,6 +332,7 @@ function DatabaseDictionaryTable({
   href,
   tableTotal,
   layout,
+  standardDensity,
   query,
 }: {
   node: DesignNode;
@@ -415,6 +417,7 @@ function DatabaseDictionaryTable({
         >
           <GridColumnContextMenu {...layout}>
             <DesignResults
+              standardDensity={standardDensity}
               label={
                 tableTotal === undefined
                   ? `${node.title}のカラム定義`

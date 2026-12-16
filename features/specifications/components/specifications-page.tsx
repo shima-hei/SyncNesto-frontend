@@ -398,10 +398,6 @@ function DesignBrowser({
   const router = useRouter();
   const cache = useQueryClient();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
-  const [standardListDensity, setListDensity] = useGridDensity(
-    projectId,
-    `design-${kind}-list`,
-  );
   const canCreate = canCreateDocument(currentProjectRole);
   const canEdit = canUpdateDocument(currentProjectRole);
   const browserParams = useSearchParams();
@@ -624,6 +620,10 @@ function DesignBrowser({
     kind === "api" && (!initialView || initialView === "tree")
       ? "list"
       : initialView || "diagram";
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
+  );
   const [right, setRight] = useState(
     kind === "database" && view === "diagram" && !detailId && Boolean(tableId),
   );
@@ -3420,8 +3420,8 @@ function DesignBrowser({
                       />
                     )}
                     <GridDensityButton
-                      standard={standardListDensity}
-                      onChange={setListDensity}
+                      standard={standardDensity}
+                      onChange={setDensity}
                     />
                     <TableCopyButton
                       count={listIds.length}
@@ -3568,11 +3568,16 @@ function DesignBrowser({
                         }
                       />
                       <OrderedGridColumnSettings {...dictionaryLayout} />
+                      <GridDensityButton
+                        standard={standardDensity}
+                        onChange={setDensity}
+                      />
                     </GridToolbar>
                     {dictionaryAll ? (
                       <div className="divide-y">
                         {matches.map((node) => (
                           <DatabaseDictionary
+                            standardDensity={standardDensity}
                             layout={dictionaryLayout}
                             query={dictionarySearch}
                             key={node.id}
@@ -3589,6 +3594,7 @@ function DesignBrowser({
                       </div>
                     ) : dictionaryNode ? (
                       <DatabaseDictionary
+                        standardDensity={standardDensity}
                         layout={dictionaryLayout}
                         query={dictionarySearch}
                         projectId={projectId}
@@ -3719,7 +3725,7 @@ function DesignBrowser({
                       <DesignResults
                         columnIds={["selection", ...listColumns]}
                         standardDensity={
-                          view === "list" ? standardListDensity : undefined
+                          view === "list" ? standardDensity : undefined
                         }
                         footer={
                           canCreate &&
