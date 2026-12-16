@@ -7,6 +7,15 @@ import { formatDateTime } from "@/lib/format/date";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import type { ProjectActivity } from "@/lib/api/generated/model";
+import { listRequirementChangeLogsProjectsProjectIdChangeLogsGet } from "@/lib/api/generated/requirements/requirements";
+import {
+  needsRequirementTarget,
+  requirementTarget,
+  requirementTargetRange,
+  requirementTargets,
+} from "../../lib/activity-requirements";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { PageHeader } from "@/components/shared/layout/page-header";
@@ -23,6 +32,40 @@ import {
 } from "../../lib/project-overview-links";
 
 const PAGE_SIZE = 20;
+
+function ActivityLink({
+  projectId,
+  item,
+  targets,
+}: {
+  projectId: number;
+  item: ProjectActivity;
+  targets: ReturnType<typeof requirementTargets> | undefined;
+}) {
+  const title =
+    item.title === item.code ? item.code : item.code + " " + item.title;
+  const ambiguous = needsRequirementTarget(item);
+  if (ambiguous && !targets) {
+    return (
+      <span aria-busy="true" className="w-full">
+        {title}
+      </span>
+    );
+  }
+  const type =
+    ambiguous && targets ? requirementTarget(item, targets) : undefined;
+  const href = activityHref(projectId, item);
+  return (
+    <Link
+      href={type === "requirement" ? href + "/items/" + item.target_id : href}
+      prefetch={false}
+      className="w-full rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {title}
+      {ambiguous && !type && "（定義書を開く）"}
+    </Link>
+  );
+}
 
 export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
   const [page, setPage] = useUrlFilterState("page", 1);
@@ -47,6 +90,27 @@ export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
       },
     },
   );
+
+  const range = requirementTargetRange(query.data?.items ?? []);
+  const targets = useQuery({
+    queryKey: [
+      "activity-requirement-targets",
+      tenant?.id,
+      user?.id,
+      projectId,
+      range,
+    ],
+    enabled: Boolean(range && tenant && user && query.isSuccess),
+    retry: false,
+    queryFn: async ({ signal }) =>
+      requirementTargets(
+        await listRequirementChangeLogsProjectsProjectIdChangeLogsGet(
+          projectId,
+          range,
+          { signal },
+        ),
+      ),
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -85,14 +149,11 @@ export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
                   timeLabel={formatDateTime(item.occurred_at)}
                   actionLabel={activityDescription(item)}
                   description={
-                    <Link
-                      href={activityHref(projectId, item)}
-                      prefetch={false}
-                      className="w-full rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      {item.code}
-                      {item.title !== item.code && " " + item.title}
-                    </Link>
+                    <ActivityLink
+                      projectId={projectId}
+                      item={item}
+                      targets={targets.isError ? [] : targets.data}
+                    />
                   }
                 />
               ))}
