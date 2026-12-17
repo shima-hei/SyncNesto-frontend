@@ -3,11 +3,15 @@ export function frozenColumnCount(
   viewport: number,
   widths: number[],
   requested: number,
+  focus?: { index: number; width: number },
 ) {
   let occupied = 48;
   let count = 0;
   for (const width of widths.slice(0, requested)) {
-    if (occupied + width + 96 > viewport) break;
+    // 指摘先の列が固定領域の後ろに隠れないよう、表示中だけ必要幅を残す。
+    const reserve =
+      focus && count < focus.index ? Math.max(96, focus.width) : 96;
+    if (occupied + width + reserve > viewport) break;
     occupied += width;
     count++;
   }

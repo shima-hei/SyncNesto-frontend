@@ -292,6 +292,13 @@ function GridBody({
   }, [editing]);
   const [scrollTop, setScrollTop] = useState(0);
   const [horizontal, setHorizontal] = useState({ left: 0, width: 1600 });
+  const matrixFocus =
+    sheet === "matrix" && focusColumnKey && view
+      ? {
+          index: columns.findIndex((column) => column.key === focusColumnKey),
+          width: view.widths[focusColumnKey],
+        }
+      : undefined;
   const requested = view
     ? view.titleFixed && columns[1]?.key === view.columns[1]?.id
       ? 2
@@ -304,6 +311,7 @@ function GridBody({
         horizontal.width,
         columns.slice(0, requested).map((c) => view.widths[c.key]),
         requested,
+        matrixFocus,
       )
     : requested;
   useEffect(() => {
@@ -371,6 +379,13 @@ function GridBody({
   useEffect(() => {
     const node = container.current;
     if (!node || focusedOnMount.current) return;
+    // ペインの実幅で固定列が決まるまで、初回の移動を消費しない。
+    const matrixTarget = sheet === "matrix" && !!focusColumnKey;
+    if (
+      matrixTarget &&
+      (!node.clientWidth || horizontal.width !== node.clientWidth)
+    )
+      return;
     focusedOnMount.current = true;
     node.scrollTop = Math.max(0, (offsets[initialPoint.row] ?? 0) - 100);
     if (focusColumnKey) {
@@ -397,15 +412,24 @@ function GridBody({
                 48,
               )
           : 0;
-      node.scrollLeft = Math.max(
-        0,
-        left - Math.max(frozenWidth, node.clientWidth / 3),
-      );
+      node.scrollLeft =
+        matrixTarget && initialPoint.col < frozenColumns
+          ? 0
+          : Math.max(
+              0,
+              left -
+                (matrixTarget
+                  ? frozenWidth
+                  : Math.max(frozenWidth, node.clientWidth / 3)),
+            );
+      if (matrixTarget)
+        node.scrollIntoView({ block: "nearest", inline: "nearest" });
       node.focus({ preventScroll: true });
     }
   }, [
     columns,
     focusColumnKey,
+    horizontal.width,
     initialPoint,
     layout.widths,
     personalWidths,

@@ -44,6 +44,19 @@ test("テスト表は行番号と操作できる領域を残して固定し、�
   assert.equal(frozenColumnCount(900, [640, 180], 1), 1);
 });
 
+test("指摘先の水準・組み合わせ列が収まる幅で固定列を復帰する", () => {
+  const level = { index: 1, width: 180 };
+  const pattern = { index: 5, width: 120 };
+  const count = (viewport, target) =>
+    frozenColumnCount(viewport, [140, 180], 2, target);
+  assert.equal(count(337, level), 0);
+  assert.equal(count(368, level), 1);
+  assert.equal(count(464, level), 2);
+  assert.equal(count(370, pattern), 1);
+  assert.equal(count(487, pattern), 1);
+  assert.equal(count(488, pattern), 2);
+});
+
 test("表示列を移動したときは同じ列を追い、非表示なら識別列に戻る", () => {
   const before = ["code", "content", "expected"];
   const point = { row: 9, col: 1 };

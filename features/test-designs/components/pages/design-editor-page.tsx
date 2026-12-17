@@ -249,7 +249,7 @@ function Editor({ initial }: { initial: Design }) {
 
   const openInternalComments = () => {
     setInternalCommentRequest((request) => request + 1);
-    setInspector("comments");
+    changeInspector("comments");
   };
   function selectPatternTarget(target: DesignCommentTarget, tableId: string) {
     setFocusColumnKey(undefined);
