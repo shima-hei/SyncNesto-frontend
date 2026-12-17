@@ -1483,6 +1483,8 @@ function DesignBrowser({
     rows: listIds,
     columns: listColumns,
     scope: listSelectionKey,
+    // 先に保存した名前で行が並び替わっても、同じ一覧の競合は残す。
+    comparisonScope: JSON.stringify([projectId, listReturnScope]),
     getItem: (id) => (canEdit ? listNodes.get(id) : undefined),
     maxLength: 200,
     save: ({ id, after, version }) =>

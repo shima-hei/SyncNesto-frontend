@@ -26,6 +26,7 @@ export function useGridTitlePaste<
   projectId,
   columns,
   scope,
+  comparisonScope,
   getItem,
   maxLength,
   save,
@@ -37,6 +38,7 @@ export function useGridTitlePaste<
   projectId: number;
   columns: readonly Column[];
   scope: string;
+  comparisonScope: string;
   getItem: (id: number) => TitleItem | undefined;
   maxLength: number;
   save: (change: TitleChange) => Promise<Saved>;
@@ -71,7 +73,7 @@ export function useGridTitlePaste<
   if (single && single.scope !== scope) setSingle(undefined);
   if (
     comparison &&
-    (comparison.scope !== scope || !getItem(comparison.value.id))
+    (comparison.scope !== comparisonScope || !getItem(comparison.value.id))
   )
     setComparison(undefined);
 
@@ -86,7 +88,7 @@ export function useGridTitlePaste<
       { title: change.after },
       current,
     );
-    if (value) setComparison({ scope, value });
+    if (value) setComparison({ scope: comparisonScope, value });
   }
 
   function prepare(
@@ -160,6 +162,7 @@ export function useGridTitlePaste<
     setPending(true);
     const saved: Saved[] = [];
     const failures: number[] = [];
+    let conflict = false;
     let interrupted: number | undefined;
     try {
       for (const change of changes) {
@@ -172,8 +175,10 @@ export function useGridTitlePaste<
             break;
           }
           failures.push(change.id);
-          if (mutationFailure(error) === "conflict")
+          if (mutationFailure(error) === "conflict") {
+            conflict = true;
             compare(change, getConflictCurrent(error));
+          }
           break;
         }
       }
@@ -187,7 +192,7 @@ export function useGridTitlePaste<
         [
           `保存済み ${saved.length}件`,
           failures.length
-            ? `失敗 ${failures.length}件（${failures.map(label).join("、")}）`
+            ? `${conflict ? "版の競合" : "失敗"} ${failures.length}件（${failures.map(label).join("、")}）`
             : "",
           interrupted === undefined ? "" : `結果不明 ${label(interrupted)}`,
           remaining ? `未処理 ${remaining}件` : "",
