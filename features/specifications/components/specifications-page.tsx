@@ -184,6 +184,7 @@ import { ScreenLayoutsView } from "./workspace/screen-layouts-view";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { ScreenListTable } from "./workspace/screen-list-table";
 import { ScreenWorkPane } from "./workspace/screen-work-pane";
+import { useDesignFormGuard } from "./workspace/use-design-form-guard";
 import { DesignQuickAddRow } from "./workspace/design-quick-add-row";
 import { DesignBulkGroups } from "./workspace/design-bulk-groups";
 import { DesignBatchCreate } from "./workspace/design-batch-create";
@@ -433,16 +434,9 @@ function DesignBrowser({
     (guard: (() => boolean) | null) => {
       inlineGuard.current = guard;
       if (kind === "screen") listGuard.current = guard;
-      else if (detailId || kind === "api") workspaceGuardRef.current = guard;
     },
-    [detailId, kind, workspaceGuardRef],
+    [kind],
   );
-  useEffect(() => {
-    if (kind !== "screen")
-      return () => {
-        workspaceGuardRef.current = null;
-      };
-  }, [kind, workspaceGuardRef]);
   const setGroup = (group: string) => {
     setEdge(undefined);
     setSelected(new Set());
@@ -1317,6 +1311,32 @@ function DesignBrowser({
       creating.current = false;
     },
   });
+  const allowCreateDeparture = useDesignFormGuard({
+    busy: creating,
+    pending: !isScreen && create.isPending,
+    dirty: Boolean(
+      !isScreen &&
+      (creation || quickCreate) &&
+      (name.trim() ||
+        Object.values(createDetails).some((field) => field.trim())),
+    ),
+    message: "登録フォームの入力内容を破棄しますか？",
+  });
+  const allowWorkspaceDeparture = useCallback(
+    () =>
+      inlineGuard.current?.() !== false &&
+      batchGuard.current?.() !== false &&
+      allowCreateDeparture(),
+    [allowCreateDeparture],
+  );
+  useEffect(() => {
+    if (isScreen) return;
+    workspaceGuardRef.current = allowWorkspaceDeparture;
+    return () => {
+      if (workspaceGuardRef.current === allowWorkspaceDeparture)
+        workspaceGuardRef.current = null;
+    };
+  }, [allowWorkspaceDeparture, isScreen, workspaceGuardRef]);
   async function reflectSavedTitles(saved: SpecificationRead[]) {
     if (!saved.length) return;
     const current = cache
@@ -2033,9 +2053,7 @@ function DesignBrowser({
               if (
                 (current && !detailId && !apiId) ||
                 !allowInspectorDeparture() ||
-                inlineGuard.current?.() === false ||
-                batchGuard.current?.() === false ||
-                !allowCreateDeparture()
+                !allowWorkspaceDeparture()
               )
                 return;
               setBatchCreate(null);
@@ -2074,15 +2092,6 @@ function DesignBrowser({
   const createUnconfirmed = Boolean(
     create.error && mutationFailure(create.error) === "unknown",
   );
-  function allowCreateDeparture() {
-    return (
-      !create.isPending &&
-      (!(creation || quickCreate) ||
-        (!name.trim() &&
-          Object.values(createDetails).every((field) => !field.trim())) ||
-        window.confirm("登録フォームの入力内容を破棄しますか？"))
-    );
-  }
   function closeCreate() {
     if (!allowCreateDeparture()) return;
     setCreation(null);
@@ -2496,11 +2505,7 @@ function DesignBrowser({
                   }
                   onSelect={(value) => {
                     if (detailId || view === "list") {
-                      if (
-                        inlineGuard.current?.() === false ||
-                        !allowCreateDeparture()
-                      )
-                        return;
+                      if (!allowWorkspaceDeparture()) return;
                       router.push(
                         designDetailHref(projectId, value, view, browserParams),
                       );

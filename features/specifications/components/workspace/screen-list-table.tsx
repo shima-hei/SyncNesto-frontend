@@ -385,7 +385,10 @@ export function ScreenListTable({
   const [quickOptions, setQuickOptions] = useState<QuickOptions>({});
   const quickNameInput = useRef<HTMLInputElement>(null);
   const [batch, setBatch] = useState<ScreenListBatch>(emptyBatch);
-  const [paste, setPaste] = useState<ScreenPasteSource | null>(null);
+  const [paste, setPaste] = useState<
+    (ScreenPasteSource & { key: string }) | null
+  >(null);
+  const pasteGuard = useRef<(() => boolean) | null>(null);
   const pasteOrigin = useRef<HTMLElement | null>(null);
   const [duplicate, setDuplicate] = useState<ScreenListRow>();
   const duplicateOrigin = useRef<HTMLElement | null>(null);
@@ -493,11 +496,13 @@ export function ScreenListTable({
   const dirtyText = Boolean(edit && edit.original !== edit.value);
   const allowDeparture = useCallback(() => {
     if (busy.current || save.isPending || bulkSaving) return false;
+    if (pasteGuard.current?.() === false) return false;
     if (
       (dirtyText || cellError || choice) &&
       !window.confirm("一覧の未保存のセル編集を取り消しますか？")
     )
       return false;
+    setPaste(null);
     setEdit(undefined);
     setChoice(undefined);
     setCellError(undefined);
@@ -668,7 +673,7 @@ export function ScreenListTable({
 
   const changeSettings = (next: typeof settings) => {
     setRange(undefined);
-    if (paste?.mode !== "create") setPaste(null);
+    // Preview rows and columns refer to the original paste, even after resizing.
     setSerialized(JSON.stringify(next));
   };
   const orderDrag = useGridColumnDrag<Column>((id, target) => {
@@ -836,7 +841,7 @@ export function ScreenListTable({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setPaste(source);
+    setPaste({ ...source, key: crypto.randomUUID() });
   };
   const clearSelection = (notify = false) => {
     if (notify && selected.size)
@@ -937,7 +942,8 @@ export function ScreenListTable({
         ?.focus({ preventScroll: true }),
   });
   const pasteCells = (text: string, address: Address) => {
-    if (!canEdit || !allowDeparture()) return;
+    if (!canEdit || !allowDeparture() || guardCreateDeparture?.() === false)
+      return;
     const top = rectangle?.top ?? rowOrder.indexOf(address.id);
     const left = rectangle?.left ?? visible.indexOf(address.column);
     if (top < 0 || left < 0) return;
@@ -1517,7 +1523,8 @@ export function ScreenListTable({
   };
   const pasteComponent = paste ? (
     <ScreenPasteForm
-      key={paste.mode}
+      key={paste.key}
+      guardRef={pasteGuard}
       projectId={projectId}
       source={paste}
       groups={groups}
