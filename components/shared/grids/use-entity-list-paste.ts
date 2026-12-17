@@ -3,7 +3,12 @@
 import { useRef, useState } from "react";
 import type { EntityListPaste } from "@/components/shared/grids/entity-list-table";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
-import { TitleEditBlocked } from "./grid-title-editor";
+import { gridConflictCurrent, TitleEditBlocked } from "./grid-title-editor";
+import {
+  compareGridChange,
+  type ConflictSource,
+  type GridConflict,
+} from "@/lib/tables/grid-conflict";
 import {
   saveListChanges,
   type ListPastePlan,
@@ -11,11 +16,12 @@ import {
 } from "@/lib/tables/entity-list-paste";
 
 export function useEntityListPaste<
-  Row extends { id: number; version: number },
-  Values extends object,
+  Row extends ConflictSource,
+  Values extends { title?: string; priority?: string },
   Read extends Row = Row,
 >({
   items,
+  projectId,
   canUpdate,
   save,
   batch,
@@ -25,9 +31,11 @@ export function useEntityListPaste<
   plan,
   code,
   describe,
+  priorityLabel,
   afterSave,
 }: {
   items: readonly Row[];
+  projectId?: number;
   canUpdate: boolean;
   save: (row: Row, data: Values, current?: Read) => Promise<unknown>;
   batch?: {
@@ -46,6 +54,7 @@ export function useEntityListPaste<
   ) => ListPastePlan<Row, Values>;
   code: (row: Row) => string;
   describe: (latest: Row, values: Values) => string;
+  priorityLabel?: (priority?: string) => string;
   afterSave?: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState<ListPastePlan<Row, Values>>();
@@ -60,10 +69,13 @@ export function useEntityListPaste<
     summary: string;
   }>();
   const [status, setStatus] = useState("");
+  const [comparison, setComparison] = useState<GridConflict>();
   const busy = useRef(false);
   const restore = useRef<() => void>(undefined);
   const findRow = (id: number) => items.find((row) => row.id === id);
   const restoreFocus = () => restore.current?.();
+  if (comparison && (!canUpdate || !findRow(comparison.id)))
+    setComparison(undefined);
   if (
     draft &&
     !pending &&
@@ -86,6 +98,7 @@ export function useEntityListPaste<
       return;
     }
     setStatus("");
+    setComparison(undefined);
     setAllowPartial(false);
     const next = plan(paste.cells, items);
     if (!next.rows.length) {
@@ -110,9 +123,18 @@ export function useEntityListPaste<
     )
       return;
     if (draft.changes.length > 1 && !allowPartial) return;
-    if (
-      draft.changes.some(({ row }) => findRow(row.id)?.version !== row.version)
-    ) {
+    const stale = draft.changes.find(
+      ({ row }) => findRow(row.id)?.version !== row.version,
+    );
+    if (stale) {
+      setComparison(
+        compareGridChange(
+          stale.row,
+          stale.values,
+          findRow(stale.row.id),
+          priorityLabel,
+        ),
+      );
       setStatus("対象の版が変わりました。貼り付けをやり直してください。");
       close();
       return;
@@ -153,6 +175,18 @@ export function useEntityListPaste<
         failure = `${code(change.row)} ${label}`;
         if (error instanceof TitleEditBlocked)
           failure += "（" + error.message + "）";
+        if (failureState === "conflict") {
+          setComparison(
+            compareGridChange(
+              projectId === undefined
+                ? change.row
+                : { ...change.row, project_id: projectId },
+              change.values,
+              gridConflictCurrent(error),
+              priorityLabel,
+            ),
+          );
+        }
         if (failureState === "unknown") {
           if (uncertainIds)
             failure = `結果不明（${uncertainIds.map((id) => "#" + id).join("、")}）`;
@@ -228,6 +262,7 @@ export function useEntityListPaste<
     restoreFocus,
     reconcile,
     status,
+    comparison,
     unknown,
     pending,
     preview: draft && !draft.single ? draft : undefined,

@@ -31,7 +31,13 @@ import { getDesignSaveResult } from "../../lib/save-result";
 import { useDesignTitleBatch } from "../../hooks/use-design-title-batch";
 
 function titleResult(design: Design) {
-  return { title: design.name, version: design.version, design };
+  return {
+    id: design.id,
+    project_id: design.project_id,
+    title: design.name,
+    version: design.version,
+    design,
+  };
 }
 
 function useDesignTitleActions(projectId: number) {
@@ -90,6 +96,12 @@ function useDesignTitleActions(projectId: number) {
       throw new TitleEditBlocked(
         "設計書が更新されています。最新の名前を確認してください。",
         true,
+        {
+          id: latest.id,
+          project_id: latest.project_id,
+          version: latest.version,
+          name: latest.name,
+        },
       );
     const attempt = {
       design: { ...latest, name: title },
@@ -234,7 +246,12 @@ export function DesignListTitle({
   const single = paste.single?.row.id === row.id ? paste.single : undefined;
   return (
     <EntityTitleEditor
-      node={{ title: row.name, version: row.version }}
+      node={{
+        id: row.id,
+        project_id: row.project_id,
+        title: row.name,
+        version: row.version,
+      }}
       maxLength={200}
       saveTitle={async (title, version) =>
         titleResult(await actions.rename(row.id, title, version))
@@ -243,7 +260,11 @@ export function DesignListTitle({
       onSave={({ design }) => actions.refresh(design)}
       pasteEdit={
         single
-          ? { after: single.values.title, version: single.row.version }
+          ? {
+              before: single.row.name,
+              after: single.values.title,
+              version: single.row.version,
+            }
           : undefined
       }
       onPasteClose={paste.close}

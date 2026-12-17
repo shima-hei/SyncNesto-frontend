@@ -146,6 +146,15 @@ export function useDesignTitleBatch(
                 API_ERROR_MESSAGES[result.failed.code] ??
                   API_ERROR_FALLBACK_MESSAGES.default,
                 result.failed.code === "VERSION_CONFLICT",
+                result.failed.code === "VERSION_CONFLICT" &&
+                  result.failed.current
+                  ? {
+                      id: result.failed.current.id,
+                      project_id: projectId,
+                      name: result.failed.current.name,
+                      version: result.failed.current.version,
+                    }
+                  : undefined,
               ),
             },
           };

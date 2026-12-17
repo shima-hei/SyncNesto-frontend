@@ -77,6 +77,8 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
     checkTenant();
     const result = await readDocument(projectId, id);
     checkTenant();
+    if (result.id !== id || result.project_id !== projectId)
+      throw new TitleEditBlocked("対象のドキュメントを確認できませんでした。");
     return result;
   }
   const code = (row: DocumentListItem) => "#" + row.id;
@@ -87,14 +89,16 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
         "本文を確認できなかったため保存していません。",
       );
     });
-    if (
-      current.version !== version ||
-      current.id !== id ||
-      current.project_id !== projectId
-    )
+    if (current.version !== version)
       throw new TitleEditBlocked(
         "ドキュメントが更新されています。最新の名前を確認してください。",
         true,
+        {
+          id: current.id,
+          project_id: current.project_id,
+          version: current.version,
+          title: current.title,
+        },
       );
     return updateDocument(projectId, id, {
       title,
@@ -117,6 +121,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
     DocumentRead
   >({
     items,
+    projectId,
     canUpdate,
     read,
     refresh,
@@ -247,7 +252,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                         : undefined;
                     return (
                       <EntityTitleEditor
-                        node={document}
+                        node={{ ...document, project_id: projectId }}
                         maxLength={200}
                         readTitle={() => read(document.id)}
                         saveTitle={(title, version) =>
@@ -258,6 +263,7 @@ export function DocumentsPage({ projectId }: { projectId: number }) {
                           single
                             ? {
                                 after: single.values.title,
+                                before: single.row.title,
                                 version: single.row.version,
                               }
                             : undefined

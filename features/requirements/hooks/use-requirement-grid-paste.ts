@@ -30,6 +30,7 @@ export function useRequirementGridPaste<Row extends RequirementGridRow>({
     refresh,
     plan: planRequirementGridPaste,
     code: requirementGridCode,
+    priorityLabel: getRequirementPriorityLabel,
     describe: (latest, values) =>
       [
         values.title !== undefined

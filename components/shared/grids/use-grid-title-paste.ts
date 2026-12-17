@@ -3,6 +3,11 @@
 import { useRef, useState } from "react";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { planGridPaste } from "@/lib/tables/grid-paste";
+import { getConflictCurrent } from "@/lib/api/conflict";
+import {
+  compareGridChange,
+  type GridConflict,
+} from "@/lib/tables/grid-conflict";
 import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
 
 type TitleItem = { id: number; title: string; version: number };
@@ -18,6 +23,7 @@ export function useGridTitlePaste<
   Saved extends TitleItem,
 >({
   rows,
+  projectId,
   columns,
   scope,
   getItem,
@@ -28,6 +34,7 @@ export function useGridTitlePaste<
   titleLabel = "名称",
 }: {
   rows: readonly number[];
+  projectId: number;
   columns: readonly Column[];
   scope: string;
   getItem: (id: number) => TitleItem | undefined;
@@ -48,6 +55,10 @@ export function useGridTitlePaste<
   }>();
   const [allowPartial, setAllowPartial] = useState(false);
   const [status, setStatus] = useState("");
+  const [comparison, setComparison] = useState<{
+    scope: string;
+    value: GridConflict;
+  }>();
   const [unknown, setUnknown] = useState<number>();
   const [protectedItem, setProtectedItem] = useState<number>();
   const inFlight = useRef(false);
@@ -58,6 +69,25 @@ export function useGridTitlePaste<
     );
   }
   if (single && single.scope !== scope) setSingle(undefined);
+  if (
+    comparison &&
+    (comparison.scope !== scope || !getItem(comparison.value.id))
+  )
+    setComparison(undefined);
+
+  function compare(change: TitleChange, current: unknown) {
+    const value = compareGridChange(
+      {
+        id: change.id,
+        project_id: projectId,
+        version: change.version,
+        title: change.before,
+      },
+      { title: change.after },
+      current,
+    );
+    if (value) setComparison({ scope, value });
+  }
 
   function prepare(
     text: string,
@@ -74,6 +104,7 @@ export function useGridTitlePaste<
       return;
     }
     setStatus("");
+    setComparison(undefined);
     setProtectedItem(undefined);
     setAllowPartial(false);
     try {
@@ -113,10 +144,12 @@ export function useGridTitlePaste<
     if (!preview || inFlight.current) return;
     const { changes } = preview;
     if (changes.length > 1 && !allowPartial) return;
-    if (
-      preview.scope !== scope ||
-      changes.some((change) => getItem(change.id)?.version !== change.version)
-    ) {
+    const stale = changes.find(
+      (change) => getItem(change.id)?.version !== change.version,
+    );
+    if (preview.scope !== scope || stale) {
+      if (stale && preview.scope === scope)
+        compare(stale, { ...getItem(stale.id), project_id: projectId });
       setStatus(
         "一覧または版が変わりました。貼り付け内容をもう一度確認してください。",
       );
@@ -139,6 +172,8 @@ export function useGridTitlePaste<
             break;
           }
           failures.push(change.id);
+          if (mutationFailure(error) === "conflict")
+            compare(change, getConflictCurrent(error));
           break;
         }
       }
@@ -172,6 +207,7 @@ export function useGridTitlePaste<
     apply,
     pending,
     status,
+    comparison: comparison?.value,
     unknown,
     protectedItem,
     single: single?.change,

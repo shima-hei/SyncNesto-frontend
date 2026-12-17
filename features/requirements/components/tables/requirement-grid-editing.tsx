@@ -40,7 +40,11 @@ export function RequirementGridTitle<Row extends RequirementGridRow>({
       onTab={moveByTab}
       pasteEdit={
         single?.values.title
-          ? { after: single.values.title, version: single.row.version }
+          ? {
+              before: single.row.title,
+              after: single.values.title,
+              version: single.row.version,
+            }
           : undefined
       }
       onPasteClose={paste.close}

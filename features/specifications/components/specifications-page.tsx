@@ -45,6 +45,7 @@ import { EllipsisIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GridTitleEditor } from "@/components/shared/grids/grid-title-editor";
 import { useGridTitlePaste } from "@/components/shared/grids/use-grid-title-paste";
+import { GridChangeComparison } from "@/components/shared/grids/grid-change-comparison";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
 import { useGridRowSelection } from "@/components/shared/grids/use-grid-row-selection";
@@ -1471,8 +1472,14 @@ function DesignBrowser({
     order,
   ];
   const listReturnScope = JSON.stringify(listScope);
-  const listSelectionKey = JSON.stringify([...listScope, listIds, listColumns]);
+  const listSelectionKey = JSON.stringify([
+    projectId,
+    ...listScope,
+    listIds,
+    listColumns,
+  ]);
   const paste = useGridTitlePaste({
+    projectId,
     rows: listIds,
     columns: listColumns,
     scope: listSelectionKey,
@@ -3656,6 +3663,9 @@ function DesignBrowser({
                         )}
                       </p>
                     )}
+                    {paste.comparison && (
+                      <GridChangeComparison comparison={paste.comparison} />
+                    )}
                     {paste.unknown !== undefined && (
                       <Button
                         size="sm"
@@ -4013,7 +4023,7 @@ function DesignBrowser({
                                   readTitle={() =>
                                     readSpecification(projectId, node.id)
                                   }
-                                  node={node}
+                                  node={{ ...node, project_id: projectId }}
                                   pasteEdit={pastedTitle}
                                   onPasteClose={paste.closeSingle}
                                   onSave={reflectSavedTitle}
@@ -4400,11 +4410,24 @@ async function saveDesignTitle(
   version: number,
 ) {
   const row = await readSpecification(projectId, id);
-  if (row.version !== version)
+  if (row.id !== id || row.project_id !== projectId || row.version !== version)
     throw new ApiError({
       status: 409,
+      code: "VERSION_CONFLICT",
       message: "設計が更新されています。最新版を確認してください。",
-      data: { current: row },
+      data: {
+        code: "VERSION_CONFLICT",
+        message: "設計が更新されています。",
+        current:
+          row.project_id === projectId
+            ? {
+                id: row.id,
+                project_id: projectId,
+                version: row.version,
+                title: row.title,
+              }
+            : null,
+      },
     });
   return updateSpecification(projectId, id, {
     title,

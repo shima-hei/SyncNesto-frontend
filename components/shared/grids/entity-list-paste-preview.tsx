@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GridPastePreview } from "./grid-paste-preview";
+import { GridChangeComparison } from "./grid-change-comparison";
 import type { useEntityListPaste } from "./use-entity-list-paste";
 
 type Paste = Omit<ReturnType<typeof useEntityListPaste>, "setSingleValues">;
@@ -54,6 +55,9 @@ export function EntityListPastePreview({
         <p role="status" className="mb-2 text-sm wrap-anywhere">
           {paste.status}
         </p>
+      )}
+      {paste.comparison && (
+        <GridChangeComparison comparison={paste.comparison} />
       )}
       {paste.unknown && (
         <Button

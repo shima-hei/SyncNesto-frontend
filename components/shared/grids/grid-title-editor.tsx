@@ -12,16 +12,35 @@ import {
 } from "@/components/shared/forms/mutation-feedback";
 import { cn } from "@/lib/utils";
 import { guardCellComposition } from "@/lib/tables/cell-composition";
+import { getConflictCurrent } from "@/lib/api/conflict";
+import {
+  compareGridChange,
+  type ConflictSource,
+} from "@/lib/tables/grid-conflict";
+import { GridChangeComparison } from "./grid-change-comparison";
 
-type Title = { title: string; version: number };
+type Title = ConflictSource & { title: string };
+type Draft = {
+  value: string;
+  version: number;
+  before: string;
+  startVersion: number;
+};
 
 export class TitleEditBlocked extends Error {
   constructor(
     message: string,
     readonly conflict = false,
+    readonly current?: ConflictSource,
   ) {
     super(message);
   }
+}
+
+export function gridConflictCurrent(error: unknown) {
+  return error instanceof TitleEditBlocked
+    ? error.current
+    : getConflictCurrent(error);
 }
 
 function TitleError({ error }: { error: Error | null }) {
@@ -65,15 +84,20 @@ export function GridTitleEditor<Saved extends Title>({
   children?: ReactNode;
   readTitle: () => Promise<Saved>;
   saveTitle: (title: string, version: number) => Promise<Saved>;
-  pasteEdit?: { after: string; version: number };
+  pasteEdit?: { before: string; after: string; version: number };
   onPasteClose?: () => void;
   onSave: (row: Saved) => Promise<void>;
   onTab: (backward: boolean) => void;
 }) {
-  const [draft, setDraft] = useState<{ value: string; version: number }>();
+  const [draft, setDraft] = useState<Draft>();
   const edit =
     draft ??
-    (pasteEdit && { value: pasteEdit.after, version: pasteEdit.version });
+    (pasteEdit && {
+      value: pasteEdit.after,
+      version: pasteEdit.version,
+      before: pasteEdit.before,
+      startVersion: pasteEdit.version,
+    });
   const value = edit?.value ?? node.title;
   const [checkedTitle, setCheckedTitle] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -126,7 +150,21 @@ export function GridTitleEditor<Saved extends Title>({
     save.mutate(returnFocus);
   };
   const check = useMutation({
-    mutationFn: readTitle,
+    mutationFn: async () => {
+      const latest = await readTitle();
+      if (
+        latest.id !== node.id ||
+        (node.project_id !== undefined &&
+          latest.project_id !== node.project_id) ||
+        (node.document_id !== undefined &&
+          latest.document_id !== node.document_id) ||
+        !Number.isSafeInteger(latest.version) ||
+        !edit ||
+        latest.version < edit.version
+      )
+        throw new TitleEditBlocked("対象の名前と版を確認できませんでした。");
+      return latest;
+    },
     onSuccess: async (latest) => {
       if (latest.title === value.trim()) {
         await onSave(latest);
@@ -134,7 +172,7 @@ export function GridTitleEditor<Saved extends Title>({
         close(focusTrigger);
       } else {
         setCheckedTitle(latest.title);
-        setDraft({ value, version: latest.version });
+        if (edit) setDraft({ ...edit, version: latest.version });
       }
       save.reset();
     },
@@ -155,7 +193,12 @@ export function GridTitleEditor<Saved extends Title>({
             aria-label={`${node.title}の名前を編集`}
             onClick={() => {
               save.reset();
-              setDraft({ value: node.title, version: node.version });
+              setDraft({
+                value: node.title,
+                version: node.version,
+                before: node.title,
+                startVersion: node.version,
+              });
             }}
           >
             <PencilIcon
@@ -172,13 +215,37 @@ export function GridTitleEditor<Saved extends Title>({
       </>
     );
   }
+  const comparison =
+    failure === "conflict" ||
+    (!failure && checkedTitle !== undefined && edit.version > edit.startVersion)
+      ? compareGridChange(
+          {
+            id: node.id,
+            project_id: node.project_id,
+            document_id: node.document_id,
+            title: edit.before,
+            version: edit.startVersion,
+          },
+          { title: value },
+          failure
+            ? gridConflictCurrent(save.error)
+            : {
+                id: node.id,
+                project_id: node.project_id,
+                document_id: node.document_id,
+                title: checkedTitle,
+                version: edit.version,
+              },
+        )
+      : undefined;
   return (
     <form
       data-grid-title-input=""
       onClick={(event) => event.stopPropagation()}
       className={cn(
         "relative py-1",
-        (pasteEdit || explicit) && "w-full min-w-0 whitespace-normal",
+        (pasteEdit || explicit || failure || checkedTitle !== undefined) &&
+          "w-full min-w-0 whitespace-normal",
       )}
       style={
         pasteEdit && !explicit
@@ -208,7 +275,7 @@ export function GridTitleEditor<Saved extends Title>({
           event.currentTarget.setCustomValidity(
             event.target.value.trim() ? "" : "名前を入力してください。",
           );
-          setDraft({ value: event.target.value, version: edit.version });
+          setDraft({ ...edit, value: event.target.value });
         }}
         onKeyDown={(event) => {
           if (guardCellComposition(event)) return;
@@ -235,7 +302,7 @@ export function GridTitleEditor<Saved extends Title>({
           }
         }}
         onBlur={() => {
-          if (explicit || pasteEdit) return;
+          if (explicit || pasteEdit || checkedTitle !== undefined) return;
           if (
             value.trim() &&
             value.trim() !== node.title &&
@@ -254,7 +321,7 @@ export function GridTitleEditor<Saved extends Title>({
           }
         }}
       />
-      {(pasteEdit || explicit) && (
+      {(pasteEdit || explicit || checkedTitle !== undefined) && (
         <div className="mt-1 flex flex-wrap gap-1">
           <Button
             type="submit"
@@ -279,11 +346,20 @@ export function GridTitleEditor<Saved extends Title>({
           </Button>
         </div>
       )}
-      {checkedTitle !== undefined && !save.isPending && !failure && (
-        <p role="status" className="text-xs break-words text-muted-foreground">
-          最新の名前　{checkedTitle}
-        </p>
+      {comparison && !save.isPending && (
+        <GridChangeComparison inline comparison={comparison} />
       )}
+      {checkedTitle !== undefined &&
+        !comparison &&
+        !save.isPending &&
+        !failure && (
+          <p
+            role="status"
+            className="text-xs break-words text-muted-foreground"
+          >
+            最新の名前　{checkedTitle}
+          </p>
+        )}
       {save.isPending && (
         <span
           className={
