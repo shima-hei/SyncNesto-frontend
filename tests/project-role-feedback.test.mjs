@@ -117,6 +117,34 @@ test("案件ロールの拒否後は再取得に成功するまで拒否前の�
   }
 });
 
+test("共有と固定版は親の拒否を優先し、親が照会しないときだけ案件ロールを取得する", () => {
+  const user = { user_type: "internal", demo: false };
+  const requests = [];
+  const { useArtifactActionVisibility: visible } = load(
+    "../features/projects/hooks/use-artifact-action-visibility.ts",
+    {
+      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+      "./use-current-project-role": {
+        useCurrentProjectRole: (id, enabled) => {
+          if (enabled) requests.push(id);
+          return { currentProjectRole: { role: { key: "project_admin" } } };
+        },
+      },
+    },
+  );
+  assert.equal(visible(1, null), false);
+  assert.equal(visible(1, "member"), false);
+  assert.equal(visible(1, "manager"), true);
+  assert.deepEqual(requests, []);
+  assert.equal(visible(2), true);
+  assert.deepEqual(requests, [2]);
+  user.demo = true;
+  assert.equal(visible(1, "project_admin"), false);
+  user.demo = false;
+  user.user_type = "guest";
+  assert.equal(visible(1, "project_admin"), false);
+});
+
 test("閲覧専用に変わっても未保存と結果不明を区別する", () => {
   const feedback = load("../components/shared/forms/mutation-feedback.tsx", {
     "@/lib/api/error": { ApiError },

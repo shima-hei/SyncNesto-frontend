@@ -597,12 +597,14 @@ function Editor({
             )}
             <ArtifactReleaseLink
               projectId={design.project_id}
+              projectRoleKey={permissions.projectRoleKey}
               kind="test_design"
               sourceId={design.id}
               version={design.version}
             />
             <ArtifactPublicationLink
               projectId={design.project_id}
+              projectRoleKey={permissions.projectRoleKey}
               kind="test_design"
               id={design.id}
               version={design.version}

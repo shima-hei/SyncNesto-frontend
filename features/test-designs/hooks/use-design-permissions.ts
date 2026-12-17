@@ -7,6 +7,7 @@ export function useDesignPermissions(projectId: number) {
   const key = role?.role?.key ?? "";
   return {
     isLoading,
+    projectRoleKey: role?.role?.key ?? null,
     edit: !!admin || ["manager", "member"].includes(key),
     delete: !!admin,
     generate: !!admin || key === "manager",

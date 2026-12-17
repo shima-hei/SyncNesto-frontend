@@ -8,8 +8,7 @@ import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { displayDate } from "@/features/artifact-releases/lib/display";
-import { useAuth } from "@/features/auth/providers/auth-provider";
-import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { useArtifactActionVisibility } from "@/features/projects/hooks/use-artifact-action-visibility";
 import type { ListPublicationsProjectsProjectIdArtifactPublicationsGetSourceKind } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
@@ -41,19 +40,7 @@ export function SourceCommentTabs({
   onSharedDirty?: (dirty: boolean) => void;
   children: ReactNode;
 }) {
-  const { user } = useAuth();
-  const { currentProjectRole } = useCurrentProjectRole(
-    projectId,
-    projectRoleKey === undefined,
-  );
-  const role =
-    projectRoleKey === undefined
-      ? currentProjectRole?.role?.key
-      : projectRoleKey;
-  const canOpenShared =
-    user?.user_type === "internal" &&
-    !user.demo &&
-    (role === "project_admin" || role === "manager");
+  const canOpenShared = useArtifactActionVisibility(projectId, projectRoleKey);
   const [selection, setSelection] = useState({
     tab: "internal",
     internalRequest,
