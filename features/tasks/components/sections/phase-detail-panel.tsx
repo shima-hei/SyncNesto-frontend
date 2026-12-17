@@ -577,7 +577,7 @@ export function PhaseTaskRows({
                       <Link
                         data-grid-native-selection=""
                         {...taskLink(task.id)}
-                        className="min-w-0 truncate rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        className="min-w-0 scroll-mt-16 truncate rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                         title={task.title}
                       >
                         {task.title}{" "}

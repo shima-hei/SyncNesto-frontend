@@ -19,9 +19,15 @@ export function usePlanningTaskLink(
   // open in a tab without the originating tab's expansion history.
   if (phaseTasks) list.searchParams.set("phaseTasks", phaseTasks);
   const destination = list.pathname + list.search;
-  const remember = useListReturnFocus(region, path + "/" + scope, ready);
-  return (id: number, key = String(id)) => ({
-    href: withListReturn(`${path}/tasks/${id}`, destination),
+  const remember = useListReturnFocus(
+    region,
+    path + "/" + scope,
+    ready,
+    "planning-",
+  );
+  return (id: number, key = `planning-task-${id}`) => ({
+    id: key,
+    href: withListReturn(`${path}/tasks/${id}`, destination + "#" + key),
     prefetch: false,
     "data-list-return": key,
     onNavigate: () => remember(key),

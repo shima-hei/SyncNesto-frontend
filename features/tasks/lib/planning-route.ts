@@ -35,6 +35,19 @@ export function getTaskEstimateHref(projectId: number, taskId: number) {
 }
 
 export const phaseTaskPageSizes = [20, 50, 100] as const;
+
+// Only restore a known row anchor. The path and query are validated by
+// useListNavigation, which intentionally drops arbitrary fragments.
+export function planningRowAnchor(returnTo: string | null) {
+  const fragment = returnTo?.split("#");
+  if (fragment?.length !== 2) return "";
+  const anchor = fragment[1];
+  return /^planning-(?:task-[1-9]\d{0,9}|dependency-[1-9]\d{0,9}-(?:source|target))$/.test(
+    anchor,
+  )
+    ? "#" + anchor
+    : "";
+}
 export type PhaseTaskPage = { page: number; pageSize: number };
 
 export function readPhaseTaskPage(value: string) {

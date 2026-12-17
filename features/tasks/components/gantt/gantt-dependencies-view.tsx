@@ -301,9 +301,9 @@ export function GanttDependenciesView({
                       <Link
                         {...taskLink(
                           id === "source" ? from.id : to.id,
-                          `${edge.id}:${id}`,
+                          `planning-dependency-${edge.id}-${id}`,
                         )}
-                        className="rounded-sm text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                        className="scroll-mt-16 rounded-sm text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {values[id]}
                       </Link>

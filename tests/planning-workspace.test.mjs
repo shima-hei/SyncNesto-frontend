@@ -11,10 +11,33 @@ const {
   selectGanttPhaseRows,
   summarizeGanttTree,
 } = load("planning-phases");
-const { getPlanningHref, phaseTaskPages, readPhaseTaskPage } =
-  load("planning-route");
+const {
+  getPlanningHref,
+  phaseTaskPages,
+  readPhaseTaskPage,
+  planningRowAnchor,
+} = load("planning-route");
 const { estimateDrillHref, readEffortFilter } = load("effort-workspace");
 const { buildGanttRows } = load("gantt-rows");
+
+test("計画への復帰では所属タスクと依存の元・先のアンカーだけを使う", () => {
+  const base = "/projects/joined/1/planning?planningView=dependencies";
+  for (const id of ["task-1", "dependency-2-source", "dependency-2-target"]) {
+    const hash = "#planning-" + id;
+    assert.equal(planningRowAnchor(base + hash), hash);
+  }
+  for (const bad of [
+    null,
+    base,
+    "#form",
+    "#planning-task-0",
+    "#planning-task-1/other",
+    "#planning-dependency-1-delete",
+    "#a#planning-task-1",
+  ]) {
+    assert.equal(planningRowAnchor(bad), "");
+  }
+});
 
 test("工程展開は識別子・頁・表示件数を検証し、URL単独では複数工程を取得しない", () => {
   const active = "unclassified.2.50";

@@ -50,7 +50,10 @@ import { useDeleteTask } from "../../hooks/use-delete-task";
 import { useDuplicateTask } from "../../hooks/use-duplicate-task";
 import { useTask } from "../../hooks/use-task";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
-import { getTaskEstimateHref } from "../../lib/planning-route";
+import {
+  getTaskEstimateHref,
+  planningRowAnchor,
+} from "../../lib/planning-route";
 import { TaskEditableSection } from "../forms/task-editable-section";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskRequirementEditor } from "../forms/task-requirement-editor";
@@ -75,6 +78,9 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
   const params = useSearchParams();
   const planningPath = `/projects/joined/${projectId}/planning`;
   const fromPlanning = params.get("returnTo")?.split("?")[0] === planningPath;
+  const rowAnchor = fromPlanning
+    ? planningRowAnchor(params.get("returnTo"))
+    : "";
   const { returnTo } = useListNavigation(
     fromPlanning
       ? planningPath
@@ -201,7 +207,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     >
       <OverviewReturn projectId={projectId} />
       <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link href={createReturn ?? returnTo}>
+        <Link href={createReturn ?? returnTo + rowAnchor}>
           <ArrowLeftIcon aria-hidden />
           {createReturn
             ? "起票元へ戻る"
