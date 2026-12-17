@@ -13,6 +13,8 @@ export interface TestExecutionRead {
   id: string;
   case_id: string;
   run_number: number;
+  /** 実行結果の保存時に取得した設計書の版。未記録はnull。 */
+  design_version_at_execution?: number | null;
   status: string;
   actual_result: string;
   notes: string;

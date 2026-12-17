@@ -589,8 +589,7 @@ function ExecutionSpecification({
         実行時の仕様
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">
-        実行時の項目 {source.item.code} {source.pattern?.code} ·
-        設計書の版番号は記録されていません。
+        実行時の項目 {source.item.code} {source.pattern?.code}
       </p>
       {open &&
         (!isActive ? (
@@ -804,6 +803,12 @@ export function CaseExecutionHistory({
                     emptyLabel="実行者不明"
                   />{" "}
                   · {formatDateTime(execution.executed_at)}
+                  <span className="block">
+                    保存時の設計書版{" "}
+                    {execution.design_version_at_execution == null
+                      ? "記録なし"
+                      : `v${execution.design_version_at_execution}`}
+                  </span>
                 </p>
                 <p className="whitespace-pre-wrap">
                   実際の結果: {execution.actual_result || "－"}
