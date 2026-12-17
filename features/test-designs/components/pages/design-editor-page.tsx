@@ -104,6 +104,7 @@ export function DesignEditorPage({
   projectId: number;
   designId: number;
 }) {
+  const permissions = useDesignPermissions(projectId);
   const query = useQuery({
     queryKey: ["test-design", projectId, designId],
     queryFn: () => readDesign(projectId, designId),
@@ -112,12 +113,25 @@ export function DesignEditorPage({
   });
   if (query.isPending) return <p>テスト設計を読み込み中…</p>;
   if (query.error) return <p role="alert">{query.error.message}</p>;
-  return <Editor key={query.data.id} initial={query.data} />;
+  if (query.data.project_id !== projectId || query.data.id !== designId)
+    return <p role="alert">案件とテスト設計書の組み合わせを確認できません。</p>;
+  return (
+    <Editor
+      key={query.data.id}
+      initial={query.data}
+      permissions={permissions}
+    />
+  );
 }
 
-function Editor({ initial }: { initial: Design }) {
+function Editor({
+  initial,
+  permissions,
+}: {
+  initial: Design;
+  permissions: ReturnType<typeof useDesignPermissions>;
+}) {
   const params = useSearchParams();
-  const permissions = useDesignPermissions(initial.project_id);
   const state = useDesignEditor(initial, permissions.edit);
   const { confirm, confirmDialogProps } = useConfirmAction();
   const { design, change } = state;
@@ -301,6 +315,7 @@ function Editor({ initial }: { initial: Design }) {
   });
   // 再取得で作業中の選択を動かさず、下書きの確認を優先する。
   const waitForNotice =
+    permissions.isLoading ||
     commentsQuery.isPending ||
     commentsQuery.isFetching ||
     state.loadingDraft ||
@@ -316,6 +331,13 @@ function Editor({ initial }: { initial: Design }) {
     openedNotice.current = notice;
     openNotification(notice);
   }, [notice, waitForNotice, sheet]);
+
+  // 応答を待つ間に利用者が選んだペインや入力中のセルを優先する。
+  function cancelPendingNotice() {
+    if (!notice || openedNotice.current === notice) return;
+    openedNotice.current = notice;
+    targets.dismissNotice();
+  }
 
   const commentsPanel = (
     <SourceCommentTabs
@@ -440,6 +462,9 @@ function Editor({ initial }: { initial: Design }) {
   return (
     <div
       className="flex min-w-0 flex-col gap-2"
+      onPointerDownCapture={cancelPendingNotice}
+      onKeyDownCapture={cancelPendingNotice}
+      onClickCapture={cancelPendingNotice}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
