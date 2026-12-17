@@ -189,6 +189,7 @@ export function PhaseTaskRows({
     elementRef,
     `phase:${selection.phase_id ?? selection.kind}`,
     active && list.isSuccess,
+    `${selection.phase_id ?? selection.kind}.${page}.${pageSize}`,
   );
   const grid = useTableGrid({
     regionRef: elementRef,
@@ -430,11 +431,34 @@ export function PhaseTaskRows({
           所属タスクを取得中…
         </p>
       ) : null}
-      {list.data?.total === 0 && (
+      {list.isSuccess && list.data.total === 0 && (
         <p className="text-sm text-muted-foreground">
           所属タスクはありません。
         </p>
       )}
+      {active &&
+        list.isSuccess &&
+        list.data.total > 0 &&
+        page > 1 &&
+        !rows.length && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span role="status">
+              このページに表示できるタスクはありません。
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={locked || list.isFetching}
+              onClick={() => {
+                clearSelection();
+                setPage(1);
+              }}
+            >
+              先頭ページを表示
+            </Button>
+          </div>
+        )}
       <GridCellContextMenu
         className="contents"
         grid={grid}
@@ -599,7 +623,7 @@ export function PhaseTaskRows({
           </table>
         </GridColumnContextMenu>
       </GridCellContextMenu>
-      {list.data && list.data.total > pageSize && (
+      {list.isSuccess && rows.length > 0 && list.data.total > pageSize && (
         <DataPagination
           page={page}
           pageSize={pageSize}

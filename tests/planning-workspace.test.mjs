@@ -19,6 +19,10 @@ const { buildGanttRows } = load("gantt-rows");
 test("工程展開は識別子・頁・表示件数を検証し、URL単独では複数工程を取得しない", () => {
   const active = "unclassified.2.50";
   const saved = active + ",11.3.20,shared.1.100,12.1.500,unclassified.1.20";
+  assert.equal(
+    phaseTaskPages("11.3.20", active + ",11.3.20").get("unclassified")?.page,
+    2,
+  );
   assert.deepEqual(
     [...phaseTaskPages(active, saved)],
     [

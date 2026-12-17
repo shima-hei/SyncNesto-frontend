@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { usePlanningTaskLink } from "../../hooks/use-planning-task-link";
 
 import { LoadingState } from "@/components/shared/feedback/loading-state";
@@ -59,13 +60,13 @@ export function GanttDependenciesView({
   onLocate: (taskId: number) => void;
 }) {
   const [search, setSearch] = useUrlFilterState("dependencySearch", "");
-  const [composition, setComposition] = useState<string | null>(null);
-  const filter = composition ?? search;
+  const [filter, setFilter] = useListSearchInput(search);
   const [warningFilter, setWarningFilter] = useUrlFilterState(
     "dependencyWarnings",
     "",
   );
-  const warningsOnly = warningFilter === "1";
+  const [warningInput, setWarningInput] = useListSearchInput(warningFilter);
+  const warningsOnly = warningInput === "1";
   const [selectedTask, selectTask] = useState("");
   const internal = useAuth().user?.user_type === "internal";
   const tasks = new Map(gantt?.tasks.map((task) => [task.id, task]));
@@ -166,16 +167,14 @@ export function GanttDependenciesView({
           type="search"
           maxLength={200}
           value={filter}
-          onCompositionStart={(event) =>
-            setComposition(event.currentTarget.value)
-          }
           onCompositionEnd={(event) => {
-            setComposition(null);
+            setFilter(event.currentTarget.value);
             setSearch(event.currentTarget.value);
           }}
           onChange={(event) => {
-            if (composition !== null) setComposition(event.target.value);
-            else setSearch(event.target.value);
+            setFilter(event.target.value);
+            if (!(event.nativeEvent as InputEvent).isComposing)
+              setSearch(event.target.value);
           }}
           aria-label="依存するタスクを検索"
           placeholder="タスク名・コードを検索"
@@ -185,9 +184,11 @@ export function GanttDependenciesView({
           <input
             type="checkbox"
             checked={warningsOnly}
-            onChange={(event) =>
-              setWarningFilter(event.target.checked ? "1" : "")
-            }
+            onChange={(event) => {
+              const value = event.target.checked ? "1" : "";
+              setWarningInput(value);
+              setWarningFilter(value);
+            }}
           />
           予定の警告のみ
         </label>

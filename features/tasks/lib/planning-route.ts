@@ -55,8 +55,8 @@ export function phaseTaskPages(current: string, saved: string) {
   if (!primary) return pages;
   // An external URL may open a single group, never a batch of arbitrary queries.
   const items = saved.split(",");
-  if (items[0] === current) {
-    for (const raw of items.slice(1)) {
+  if (items.includes(current)) {
+    for (const raw of items) {
       const item = readPhaseTaskPage(raw);
       if (item)
         pages.set(item.key, { page: item.page, pageSize: item.pageSize });
