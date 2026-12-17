@@ -151,7 +151,8 @@ export function SpecificationPage({
   outlinePane?: { target: HTMLElement | null; onSelect: () => void };
 }) {
   const localRole = useCurrentProjectRole(projectId, !routeRole);
-  const { currentProjectRole, isLoading } = routeRole ?? localRole;
+  const role = routeRole ?? localRole;
+  const { currentProjectRole, isLoading } = role;
   const query = useQuery({
     queryKey: specificationKeys.detail(projectId, id ?? 0),
     queryFn: () => readSpecification(projectId, id!),
@@ -264,6 +265,16 @@ export function SpecificationPage({
       canDelete={canDeleteDocument(currentProjectRole)}
       canApprove={canReviewRequirement(currentProjectRole)}
       projectRoleKey={currentProjectRole?.role?.key ?? null}
+      roleFailure={
+        role.error && (
+          <DataLoadError
+            resourceName="案件の権限情報"
+            error={role.error}
+            isRetrying={role.isFetching}
+            onRetry={() => void role.refetch()}
+          />
+        )
+      }
     />
   );
 }
@@ -351,6 +362,7 @@ function DesignEditor({
   canDelete,
   canApprove,
   projectRoleKey,
+  roleFailure,
   inline,
   onGuard,
   workspaceActions,
@@ -363,6 +375,7 @@ function DesignEditor({
   canDelete: boolean;
   canApprove: boolean;
   projectRoleKey: string | null;
+  roleFailure: ReactNode;
   inline: boolean;
   onGuard?: (guard: (() => boolean) | null) => void;
   workspaceActions?: ReactNode;
@@ -1253,8 +1266,9 @@ function DesignEditor({
           に統合済みです。
         </p>
       )}
+      {roleFailure}
       <FormApiError error={saved.error ?? status.error ?? deleted.error} />
-      {row.kind === "screen" && tab === "spec" && specEditing && (
+      {row.kind === "screen" && tab === "spec" && specEditing && canEdit && (
         <div className="flex min-w-0 items-center gap-2 rounded-md border px-2 py-1 text-sm">
           <span className="shrink-0 font-medium">機能グループ</span>
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
@@ -1321,7 +1335,7 @@ function DesignEditor({
           )}
         </div>
       )}
-      {row.kind === "screen" && tab === "spec" && specEditing && (
+      {row.kind === "screen" && tab === "spec" && specEditing && canEdit && (
         <FormApiError
           error={groupSave.error ?? memberships.error ?? collections.error}
         />
@@ -1992,7 +2006,7 @@ function DesignEditor({
         </div>
       </div>
       <ConfirmDialog
-        open={approving}
+        open={approving && canApprove && canEdit}
         onOpenChange={setApproving}
         title="画面仕様を承認しますか？"
         description={
@@ -2010,7 +2024,7 @@ function DesignEditor({
         }
       />
       <ConfirmDialog
-        open={deleting}
+        open={deleting && canDelete}
         onOpenChange={setDeleting}
         title="設計書をごみ箱に移動しますか？"
         description={deletionDescription}
