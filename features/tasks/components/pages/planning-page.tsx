@@ -702,12 +702,13 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               tasks={filteredEffort}
               phases={phases.data ?? []}
               userLabel={getTaskUserLabel}
-              onDrill={(patch) => {
+              onDrill={(href) => {
                 if (!mayLeaveEffortEditor()) return;
                 setEstimateTask(null);
                 setLinkedTask(null);
                 setEffortRevision((n) => n + 1);
-                goToView("estimate", { ...effortFilter, ...patch });
+                window.history.pushState(null, "", href);
+                setUnscheduledGroup(null);
                 requestAnimationFrame(() =>
                   page.current?.focus({ preventScroll: true }),
                 );

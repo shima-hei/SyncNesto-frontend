@@ -163,6 +163,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         <TaskPhaseCell
           task={task}
           quiet
+          wrapLabel
           phases={phases.data ?? []}
           editable={canUpdate && phases.isSuccess}
         />

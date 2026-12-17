@@ -59,6 +59,8 @@ import {
 } from "@/lib/api/generated/tasks/tasks";
 
 import type { usePlanningPhases } from "../../hooks/use-planning-phases";
+import { usePhaseTaskPages } from "../../hooks/use-phase-task-pages";
+import { phaseTaskPageSizes } from "../../lib/planning-route";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { useGanttOrder } from "../../hooks/use-gantt-order";
 import { invalidateTaskProjectSurfaces } from "../../lib/task-cache";
@@ -151,7 +153,11 @@ export function PlanningPhaseActions({
     action: "edit" | "archive" | "restore";
     restored?: PhaseEditorRecovery;
   }>();
-  const [showArchived, setShowArchived] = useState(false);
+  const [archiveFilter, setArchiveFilter] = useUrlFilterState(
+    "phaseArchived",
+    "",
+  );
+  const showArchived = archiveFilter === "1";
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
   const [restoredDetail, setRestoredDetail] = useState<
     PhaseDetailsRecovery | PhaseTransferRecovery
@@ -305,11 +311,14 @@ export function PlanningPhaseActions({
     setRestoredDetail(entry);
     setSelectedPhase({ kind: "phase", phase_id: entry.phaseId });
   }
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const { pages: expanded, change: changePanel } = usePhaseTaskPages(projectId);
   const groups = groupEffortTasks(tasks ?? [], phaseKey);
   const toggle = (key: string) =>
-    setExpanded((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    changePanel(
+      key,
+      expanded.has(key)
+        ? undefined
+        : { page: 1, pageSize: phaseTaskPageSizes[0] },
     );
   const metric = (members: TaskRead[], key: "estimated" | "actual") => {
     const total = sumMeasure(members, key);
@@ -418,25 +427,31 @@ export function PlanningPhaseActions({
       "text-right tabular-nums",
       offsets.has(column) && "sticky z-1 bg-background",
     );
-  const taskRows = (key: string, selection: PhaseAssignment) =>
-    expanded.includes(key) && (
-      <TableRow>
-        <TableCell
-          colSpan={layout.visible.length + 1}
-          className="bg-muted/20 p-2 pl-5 whitespace-normal"
-        >
-          <PhaseTaskRows
-            transfer={transfer}
-            availableWidth={viewportWidth}
-            active={active}
-            projectId={projectId}
-            selection={selection}
-            phases={allPhases}
-            canUpdate={canUpdate && !planning.pendingDraft}
-          />
-        </TableCell>
-      </TableRow>
+  const taskRows = (key: string, selection: PhaseAssignment) => {
+    const position = expanded.get(key);
+    return (
+      position && (
+        <TableRow>
+          <TableCell
+            colSpan={layout.visible.length + 1}
+            className="bg-muted/20 p-2 pl-5 whitespace-normal"
+          >
+            <PhaseTaskRows
+              position={position}
+              onPositionChange={(next) => changePanel(key, next)}
+              transfer={transfer}
+              availableWidth={viewportWidth}
+              active={active}
+              projectId={projectId}
+              selection={selection}
+              phases={allPhases}
+              canUpdate={canUpdate && !planning.pendingDraft}
+            />
+          </TableCell>
+        </TableRow>
+      )
     );
+  };
   const announceName = async (
     phase: PhaseRead,
     creating: boolean,
@@ -950,10 +965,10 @@ export function PlanningPhaseActions({
                                         variant="ghost"
                                         size="icon-xs"
                                         aria-label={phase.name + "のタスク"}
-                                        aria-expanded={expanded.includes(key)}
+                                        aria-expanded={expanded.has(key)}
                                         onClick={() => toggle(key)}
                                       >
-                                        {expanded.includes(key) ? (
+                                        {expanded.has(key) ? (
                                           <ChevronDownIcon />
                                         ) : (
                                           <ChevronRightIcon />
@@ -1115,10 +1130,10 @@ export function PlanningPhaseActions({
                                   data-phase-toggle=""
                                   variant="ghost"
                                   size="sm"
-                                  aria-expanded={expanded.includes(key)}
+                                  aria-expanded={expanded.has(key)}
                                   onClick={() => toggle(key)}
                                 >
-                                  {expanded.includes(key) ? (
+                                  {expanded.has(key) ? (
                                     <ChevronDownIcon />
                                   ) : (
                                     <ChevronRightIcon />
@@ -1190,7 +1205,7 @@ export function PlanningPhaseActions({
               className="self-start"
               aria-pressed={showArchived}
               disabled={nameEditors.size > 0 || order.isPending}
-              onClick={() => setShowArchived(!showArchived)}
+              onClick={() => setArchiveFilter(showArchived ? "" : "1")}
             >
               アーカイブ済みも表示
             </Button>

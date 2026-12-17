@@ -33,3 +33,35 @@ export function getPlanningHref(
 export function getTaskEstimateHref(projectId: number, taskId: number) {
   return `/projects/joined/${projectId}/planning?planningView=estimate&estimateTask=${taskId}`;
 }
+
+export const phaseTaskPageSizes = [20, 50, 100] as const;
+export type PhaseTaskPage = { page: number; pageSize: number };
+
+export function readPhaseTaskPage(value: string) {
+  const parts =
+    /^(shared|unclassified|[1-9]\d{0,9})\.([1-9]\d{0,9})\.(\d{2,3})$/.exec(
+      value,
+    );
+  if (!parts || Number(parts[1]) > 2147483647) return;
+  const page = Number(parts[2]);
+  const pageSize = phaseTaskPageSizes.find((size) => String(size) === parts[3]);
+  if (!pageSize || page > Math.ceil(2147483647 / pageSize)) return;
+  return { key: parts[1], page, pageSize };
+}
+
+export function phaseTaskPages(current: string, saved: string) {
+  const pages = new Map<string, PhaseTaskPage>();
+  const primary = readPhaseTaskPage(current);
+  if (!primary) return pages;
+  // An external URL may open a single group, never a batch of arbitrary queries.
+  const items = saved.split(",");
+  if (items[0] === current) {
+    for (const raw of items.slice(1)) {
+      const item = readPhaseTaskPage(raw);
+      if (item)
+        pages.set(item.key, { page: item.page, pageSize: item.pageSize });
+    }
+  }
+  pages.set(primary.key, { page: primary.page, pageSize: primary.pageSize });
+  return pages;
+}

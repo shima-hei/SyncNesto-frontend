@@ -76,6 +76,18 @@ export function writeEffortFilter(
   });
 }
 
+export function estimateDrillHref(
+  params: URLSearchParams,
+  filter: EffortFilter,
+) {
+  const next = new URLSearchParams(params);
+  next.set("planningView", "estimate");
+  next.delete("effortView");
+  next.delete("estimateTask");
+  writeEffortFilter(next, filter);
+  return "?" + next.toString();
+}
+
 export const phaseKey = (task: TaskRead) =>
   task.phase_scope === "phase"
     ? String(task.phase_id)

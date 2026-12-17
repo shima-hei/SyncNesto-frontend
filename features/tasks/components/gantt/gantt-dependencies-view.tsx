@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePlanningTaskLink } from "../../hooks/use-planning-task-link";
 
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -56,8 +58,14 @@ export function GanttDependenciesView({
   canUpdate: boolean;
   onLocate: (taskId: number) => void;
 }) {
-  const [filter, setFilter] = useState("");
-  const [warningsOnly, setWarningsOnly] = useState(false);
+  const [search, setSearch] = useUrlFilterState("dependencySearch", "");
+  const [composition, setComposition] = useState<string | null>(null);
+  const filter = composition ?? search;
+  const [warningFilter, setWarningFilter] = useUrlFilterState(
+    "dependencyWarnings",
+    "",
+  );
+  const warningsOnly = warningFilter === "1";
   const [selectedTask, selectTask] = useState("");
   const internal = useAuth().user?.user_type === "internal";
   const tasks = new Map(gantt?.tasks.map((task) => [task.id, task]));
@@ -107,6 +115,12 @@ export function GanttDependenciesView({
     elementRef,
     measureRef,
   } = useGridViewportWidth();
+  const taskLink = usePlanningTaskLink(
+    projectId,
+    elementRef,
+    "dependencies",
+    !!gantt && !isLoading && !hasError,
+  );
   const grid = useTableGrid({
     regionRef: elementRef,
     rows: rowIds,
@@ -150,8 +164,19 @@ export function GanttDependenciesView({
         <h2 className="text-sm font-semibold">タスク間の依存</h2>
         <Input
           type="search"
+          maxLength={200}
           value={filter}
-          onChange={(event) => setFilter(event.target.value)}
+          onCompositionStart={(event) =>
+            setComposition(event.currentTarget.value)
+          }
+          onCompositionEnd={(event) => {
+            setComposition(null);
+            setSearch(event.currentTarget.value);
+          }}
+          onChange={(event) => {
+            if (composition !== null) setComposition(event.target.value);
+            else setSearch(event.target.value);
+          }}
           aria-label="依存するタスクを検索"
           placeholder="タスク名・コードを検索"
           className="h-8 w-56"
@@ -160,7 +185,9 @@ export function GanttDependenciesView({
           <input
             type="checkbox"
             checked={warningsOnly}
-            onChange={(event) => setWarningsOnly(event.target.checked)}
+            onChange={(event) =>
+              setWarningFilter(event.target.checked ? "1" : "")
+            }
           />
           予定の警告のみ
         </label>
@@ -269,10 +296,16 @@ export function GanttDependenciesView({
                     )}
                     style={{ insetInlineStart: fixed.get(id) }}
                   >
-                    {id === "source" ? (
-                      <TaskLink task={from} />
-                    ) : id === "target" ? (
-                      <TaskLink task={to} />
+                    {id === "source" || id === "target" ? (
+                      <Link
+                        {...taskLink(
+                          id === "source" ? from.id : to.id,
+                          `${edge.id}:${id}`,
+                        )}
+                        className="rounded-sm text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {values[id]}
+                      </Link>
                     ) : (
                       values[id]
                     )}
@@ -346,17 +379,5 @@ export function GanttDependenciesView({
         </InspectorSheetContent>
       </Sheet>
     </section>
-  );
-}
-
-function TaskLink({ task }: { task: TaskRead }) {
-  return (
-    <Link
-      href={`/projects/joined/${task.project_id}/tasks/${task.id}`}
-      prefetch={false}
-      className="rounded-sm text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      {taskLabel(task)}
-    </Link>
   );
 }

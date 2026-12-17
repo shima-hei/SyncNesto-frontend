@@ -7,7 +7,9 @@ import {
   TimerResetIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { ComponentProps, ReactNode } from "react";
 import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
@@ -29,6 +31,7 @@ import {
   groupEffortTasks,
   hasEffortIssue,
   phaseKey,
+  estimateDrillHref,
   sumMeasure,
   type EffortFilter,
 } from "../../lib/effort-workspace";
@@ -86,9 +89,23 @@ export function PlanningEffortSummary({
   phases: PhaseRead[];
   filter: EffortFilter;
   userLabel: (id: number) => string;
-  onDrill: (filter: Partial<EffortFilter>) => void;
+  onDrill: (href: string) => void;
   onGantt: (id: number) => void;
 }) {
+  const params = useSearchParams();
+  const drillLink = (
+    patch: Partial<EffortFilter>,
+  ): Pick<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> => {
+    const href = estimateDrillHref(params, { ...filter, ...patch });
+    return {
+      href,
+      prefetch: false,
+      onNavigate(event) {
+        event.preventDefault();
+        onDrill(href);
+      },
+    };
+  };
   const scopedReserves = phases.filter((phase) =>
     filter.phase ? String(phase.id) === filter.phase : !phase.archived_at,
   );
@@ -183,7 +200,7 @@ export function PlanningEffortSummary({
     ...byPerson.map((person) => person.planned.minutes),
   );
   const linkClass =
-    "inline-flex min-h-7 items-center gap-1 text-left font-medium hover:underline";
+    "inline-flex min-h-7 items-center gap-1 rounded-sm text-left font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring";
   return (
     <section aria-label="工数分析" className="flex min-w-0 flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
@@ -225,33 +242,54 @@ export function PlanningEffortSummary({
               tone: "danger",
             },
           ] as const
-        ).map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            disabled={!x.count}
-            onClick={() => onDrill({ issue: x.key })}
-            className="min-w-0 rounded-lg border px-3 py-2.5 text-left enabled:cursor-pointer enabled:hover:brightness-110"
-            style={{
-              background: `var(--status-${x.tone}-bg)`,
-              color: `var(--status-${x.tone}-fg)`,
-              borderColor: `var(--status-${x.tone}-border)`,
-            }}
-          >
-            <span className="flex items-center gap-1.5 text-xs">
-              <TriangleAlertIcon size={15} />
-              {x.label}
-            </span>
-            <strong className="block pt-1 text-xl tabular-nums">
-              {x.count} <small className="text-xs">件</small>
-            </strong>
-            {x.count > 0 && (
-              <span className="flex items-center gap-1 text-xs">
-                対象を確認 <ArrowRightIcon size={12} />
+        ).map((x) => {
+          const style = {
+            background: `var(--status-${x.tone}-bg)`,
+            color: `var(--status-${x.tone}-fg)`,
+            borderColor: `var(--status-${x.tone}-border)`,
+          };
+          const card =
+            "flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2.5 text-left";
+          const content = (
+            <>
+              <span className="flex items-center gap-1.5 text-xs">
+                <TriangleAlertIcon size={15} />
+                {x.label}
               </span>
-            )}
-          </button>
-        ))}
+              <strong className="block pt-1 text-xl tabular-nums">
+                {x.count} <small className="text-xs">件</small>
+              </strong>
+              {x.count > 0 && (
+                <span className="flex items-center gap-1 text-xs">
+                  対象を確認 <ArrowRightIcon size={12} />
+                </span>
+              )}
+            </>
+          );
+          return x.count > 0 ? (
+            <Link
+              key={x.key}
+              {...drillLink({ issue: x.key })}
+              className={cn(
+                card,
+                "hover:brightness-110 focus-visible:outline-2 focus-visible:outline-ring",
+              )}
+              style={style}
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={x.key}
+              type="button"
+              disabled
+              className={card}
+              style={style}
+            >
+              {content}
+            </button>
+          );
+        })}
       </div>
       {showReserves && (
         <details className="rounded-md border bg-card px-3 py-2 text-sm">
@@ -294,13 +332,10 @@ export function PlanningEffortSummary({
               : "条件に一致するタスクはありません"}
           </h3>
           {tasks.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => onDrill(needs ? { issue: "missing" } : {})}
-            >
-              見積表を開く <ArrowRightIcon />
+            <Button variant="outline" size="sm" className="mt-2" asChild>
+              <Link {...drillLink(needs ? { issue: "missing" } : {})}>
+                見積表を開く <ArrowRightIcon />
+              </Link>
             </Button>
           )}
         </div>
@@ -332,15 +367,15 @@ export function PlanningEffortSummary({
                     key={g.key}
                     className="grid grid-cols-[minmax(5rem,1fr)_minmax(8rem,2fr)] items-center gap-3 py-2"
                   >
-                    <button
+                    <Link
                       className={linkClass}
-                      onClick={() => onDrill({ phase: g.key })}
+                      {...drillLink({ phase: g.key })}
                     >
                       <PhaseDot
                         phase={phases.find((p) => String(p.id) === g.key)}
                       />
                       <span className="wrap-anywhere">{g.label}</span>
-                    </button>
+                    </Link>
                     <div className="grid gap-0.5">
                       {g.metrics.slice(0, 3).map((m) => (
                         <div
@@ -385,15 +420,15 @@ export function PlanningEffortSummary({
                 {byPerson.map((p) => (
                   <li className="py-2" key={p.key}>
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <button
+                      <Link
                         className={linkClass}
-                        onClick={() => onDrill({ assignee: p.key })}
+                        {...drillLink({ assignee: p.key })}
                       >
                         {p.key === "none"
                           ? "担当なし"
                           : userLabel(Number(p.key))}
                         <ArrowRightIcon size={12} />
-                      </button>
+                      </Link>
                       <span className="text-xs tabular-nums">
                         計画 {measureValue(p.planned)}
                         {p.planned.entered > 0 && p.planned.missing
@@ -458,12 +493,9 @@ export function PlanningEffortSummary({
               rows={byPhase}
               values={phaseValues}
               renderGroup={(row) => (
-                <button
-                  className={linkClass}
-                  onClick={() => onDrill({ phase: row.key })}
-                >
+                <Link className={linkClass} {...drillLink({ phase: row.key })}>
                   {row.label}
-                </button>
+                </Link>
               )}
             />
           </div>

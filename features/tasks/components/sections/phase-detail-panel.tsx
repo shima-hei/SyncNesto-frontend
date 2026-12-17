@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePlanningTaskLink } from "../../hooks/use-planning-task-link";
+import {
+  phaseTaskPageSizes as pageSizes,
+  type PhaseTaskPage,
+} from "../../lib/planning-route";
 import { useRef, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { XIcon, CheckIcon } from "lucide-react";
@@ -79,7 +84,6 @@ import { getTaskStatusLabel } from "../../constants/task-options";
 import styles from "./effort-workspace.module.css";
 
 const selectClass = "h-8 w-full rounded-md border bg-background px-2 text-sm";
-const pageSizes = [20, 50, 100] as const;
 const phaseTaskColumns = {
   title: { label: "タスク", width: 248, required: true },
   phase: { label: "工程", width: 152 },
@@ -115,6 +119,8 @@ function destinations(phases: PhaseRead[], from: PhaseAssignment) {
 }
 
 export function PhaseTaskRows({
+  position: { page, pageSize },
+  onPositionChange,
   transfer,
   availableWidth,
   active,
@@ -123,6 +129,8 @@ export function PhaseTaskRows({
   phases,
   canUpdate,
 }: {
+  position: PhaseTaskPage;
+  onPositionChange: (position: PhaseTaskPage) => void;
   transfer: PhaseTaskTransfer;
   availableWidth: number;
   active: boolean;
@@ -131,8 +139,7 @@ export function PhaseTaskRows({
   phases: PhaseRead[];
   canUpdate: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(pageSizes[0]);
+  const setPage = (next: number) => onPositionChange({ page: next, pageSize });
   const [destinationKey, setDestinationKey] = useState("");
   const { getTaskUserLabel } = useTaskUserMap(projectId);
   const list = useListTasksProjectsProjectIdTasksGet(
@@ -177,6 +184,12 @@ export function PhaseTaskRows({
     elementRef,
     measureRef,
   } = useGridViewportWidth();
+  const taskLink = usePlanningTaskLink(
+    projectId,
+    elementRef,
+    `phase:${selection.phase_id ?? selection.kind}`,
+    active && list.isSuccess,
+  );
   const grid = useTableGrid({
     regionRef: elementRef,
     rows: rowIds,
@@ -389,8 +402,10 @@ export function PhaseTaskRows({
               disabled={locked}
               onChange={(event) => {
                 clearSelection();
-                setPageSize(Number(event.target.value));
-                setPage(1);
+                onPositionChange({
+                  page: 1,
+                  pageSize: Number(event.target.value),
+                });
               }}
             >
               {pageSizes.map((size) => (
@@ -537,8 +552,8 @@ export function PhaseTaskRows({
                       )}
                       <Link
                         data-grid-native-selection=""
-                        href={`/projects/joined/${projectId}/tasks/${task.id}`}
-                        className="min-w-0 truncate text-sm hover:underline"
+                        {...taskLink(task.id)}
+                        className="min-w-0 truncate rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                         title={task.title}
                       >
                         {task.title}{" "}
