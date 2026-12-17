@@ -46,12 +46,14 @@ export function JoinedProjectNav({
 }) {
   const pathname = usePathname();
   const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
+  const { project } = useProject(projectId);
   if (isLoading) return <div aria-busy="true" className="h-8" />;
   if (!canViewProjectFeature(currentProjectRole)) return null;
 
   return (
     <ProjectNavigation
       projectId={projectId}
+      project={project}
       pathname={pathname}
       canManage={canManageProjectMembers(currentProjectRole)}
       canOpenTrash={canUpdateDocument(currentProjectRole)}
@@ -62,18 +64,19 @@ export function JoinedProjectNav({
 
 function ProjectNavigation({
   projectId,
+  project,
   pathname,
   canManage,
   canOpenTrash,
   onSelect,
 }: {
   projectId: number;
+  project: ReturnType<typeof useProject>["project"];
   pathname: string;
   canManage: boolean;
   canOpenTrash: boolean;
   onSelect?: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
-  const { project } = useProject(projectId);
   const params = useSearchParams();
   const handlers = useProjectViewNavigation();
   const navigation = project?.navigation ?? defaultProjectNavigation;
