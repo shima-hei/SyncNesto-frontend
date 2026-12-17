@@ -22,7 +22,6 @@ import {
   CopyIcon,
   EditIcon,
   EllipsisIcon,
-  MessageSquarePlusIcon,
   Trash2Icon,
 } from "lucide-react";
 
@@ -33,6 +32,7 @@ import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { RequirementPriorityBadge } from "../shared/requirement-badges";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -920,11 +920,8 @@ function RequirementInfo({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{label}</span>
         {field && onSelectTargetAnchor ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2 text-xs pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+          <CommentAnchorButton
+            className="h-6 px-2 text-xs"
             onMouseDown={(event) => {
               if (window.getSelection()?.isCollapsed === false)
                 event.preventDefault();
@@ -935,10 +932,7 @@ function RequirementInfo({
                 createRequirementFieldCommentAnchor(field, label, quote),
               );
             }}
-          >
-            <MessageSquarePlusIcon data-icon="inline-start" />
-            コメント
-          </Button>
+          />
         ) : null}
       </div>
       <div ref={valueRef} className="whitespace-pre-wrap break-words text-sm">

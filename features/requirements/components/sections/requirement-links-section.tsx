@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  EditIcon,
-  ExternalLinkIcon,
-  MessageSquarePlusIcon,
-  PlusIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { EditIcon, ExternalLinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import {
@@ -15,6 +9,7 @@ import {
   type StatusTone,
 } from "@/components/shared/display/status-badge";
 import { Badge } from "@/components/ui/badge";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import { RelatedItemsGroup } from "@/components/shared/detail/related-items-group";
 import {
@@ -144,20 +139,13 @@ export function RequirementLinksSection({
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {onSelectCommentAnchor ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
-                      size="sm"
+                    <CommentAnchorButton
                       onClick={() =>
                         onSelectCommentAnchor(
                           createRequirementLinkCommentAnchor(link),
                         )
                       }
-                    >
-                      <MessageSquarePlusIcon data-icon="inline-start" />
-                      コメント
-                    </Button>
+                    />
                   ) : null}
                   {canLink ? (
                     <>
