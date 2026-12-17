@@ -921,6 +921,7 @@ export function TaskTreeTable({
                             <Button
                               size="icon-sm"
                               variant="ghost"
+                              data-task-quick-trigger={task.id}
                               aria-label={`${task.title}の操作`}
                             >
                               <EllipsisIcon />

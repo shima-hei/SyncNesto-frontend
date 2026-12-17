@@ -2929,6 +2929,8 @@ function DesignBrowser({
     <>
       {creation && canCreate && (
         <ScreenWorkPane
+          projectId={projectId}
+          preference={`design:${kind}:create`}
           title={createLabel}
           busy={create.isPending}
           close={closeCreate}
@@ -3089,6 +3091,8 @@ function DesignBrowser({
       )}
       {batchCreate && canCreate && (
         <DesignBatchCreate
+          projectId={projectId}
+          kind={kind}
           title={kind === "api" ? "APIを表から登録" : "テーブルを表から登録"}
           scope={batchCreate.label}
           guardRef={batchGuard}

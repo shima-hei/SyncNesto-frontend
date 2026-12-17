@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useId,
   useRef,
   useSyncExternalStore,
   type CSSProperties,
@@ -15,12 +14,9 @@ import { createPortal } from "react-dom";
 import { useInspectorContent } from "./use-inspector-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
-import {
-  CommentPaneResizeHandle,
-  useResizablePaneWidth,
-} from "@/components/shared/comments/comment-pane-resize";
+import { CommentPaneResizeHandle } from "@/components/shared/comments/comment-pane-resize";
+import { protectComposition, useWorkPaneWidth } from "./use-work-pane-width";
 import { InspectorSheetContent } from "./inspector-sheet-content";
 
 const mediaQuery = "(min-width: 1280px)";
@@ -65,13 +61,8 @@ export function ResponsiveInspector({
       ? Math.min(widths.max, availableWidth - 432)
       : widths.max;
   const bounds = { ...widths, max, initial: Math.min(widths.initial, max) };
-  const id = useId();
-  const { user } = useAuth();
   const { tenant } = useTenant();
-  const pane = useResizablePaneWidth(
-    `syncnesto:inspector-width:${user?.demo?.id ?? "normal"}:${user?.id}:${tenant?.id}:${projectId}:${preference}`,
-    bounds,
-  );
+  const pane = useWorkPaneWidth(projectId, preference, bounds);
   const closeButton = useRef<HTMLButtonElement>(null);
   const { contentNode, placeContent, protectContent } = useInspectorContent();
 
@@ -94,7 +85,8 @@ export function ResponsiveInspector({
       wide &&
       event.key === "Escape" &&
       !event.defaultPrevented &&
-      !event.nativeEvent.isComposing
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229
     ) {
       event.stopPropagation();
       close();
@@ -109,6 +101,7 @@ export function ResponsiveInspector({
             preference={`${tenant?.id}:${projectId}:${preference}`}
             previousPreference={`${projectId}:${preference}`}
             closeLabel={closeLabel}
+            onEscapeKeyDown={protectComposition}
             onInteractOutside={protectContent}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -127,7 +120,7 @@ export function ResponsiveInspector({
       ) : (
         open && (
           <aside
-            id={id}
+            id={pane.pane}
             aria-label={title}
             data-responsive-inspector="inline"
             style={
@@ -150,12 +143,7 @@ export function ResponsiveInspector({
             >
               {closeLabel ?? <XIcon aria-hidden />}
             </Button>
-            <CommentPaneResizeHandle
-              {...pane}
-              pane={id}
-              bounds={bounds}
-              label="詳細ペインの幅"
-            />
+            <CommentPaneResizeHandle {...pane} label="詳細ペインの幅" />
             <div ref={placeContent} className="contents [&>div]:contents" />
           </aside>
         )

@@ -877,7 +877,13 @@ export function ScreenPasteForm({
       ? "貼り付け内容を確認"
       : "ID指定で一括更新";
   return positional ? (
-    <ScreenWorkPane title={title} busy={working} close={closeForm}>
+    <ScreenWorkPane
+      projectId={projectId}
+      preference="design:screen:paste"
+      title={title}
+      busy={working}
+      close={closeForm}
+    >
       {content}
     </ScreenWorkPane>
   ) : (

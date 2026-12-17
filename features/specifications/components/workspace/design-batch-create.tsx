@@ -21,6 +21,8 @@ type RowResult = { state: "success" | "error" | "unknown"; note: string };
 const limits = { rows: 20, bytes: 1024 * 1024 };
 
 export function DesignBatchCreate({
+  projectId,
+  kind,
   title,
   scope,
   save,
@@ -28,6 +30,8 @@ export function DesignBatchCreate({
   close,
   guardRef,
 }: {
+  projectId: number;
+  kind: "api" | "database";
   title: string;
   scope: string;
   save: (title: string) => Promise<string>;
@@ -176,6 +180,8 @@ export function DesignBatchCreate({
   }
   return (
     <ScreenWorkPane
+      projectId={projectId}
+      preference={`design:${kind}:batch`}
       title={title}
       busy={pending}
       close={() => {

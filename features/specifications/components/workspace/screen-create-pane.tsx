@@ -210,7 +210,13 @@ export function ScreenCreatePane({
   return standalone ? (
     form
   ) : (
-    <ScreenWorkPane title="画面を追加" busy={saving} close={cancel}>
+    <ScreenWorkPane
+      projectId={projectId}
+      preference="design:screen:create"
+      title="画面を追加"
+      busy={saving}
+      close={cancel}
+    >
       {form}
     </ScreenWorkPane>
   );

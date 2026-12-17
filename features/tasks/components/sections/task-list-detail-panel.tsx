@@ -8,6 +8,11 @@ import {
 } from "react";
 import { ExternalLinkIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CommentPaneResizeHandle } from "@/components/shared/comments/comment-pane-resize";
+import {
+  protectComposition,
+  useWorkPaneWidth,
+} from "@/components/shared/detail/use-work-pane-width";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -63,6 +68,11 @@ export function TaskListDetailPanel({
   editor: TaskListEditingController;
 }) {
   const wide = useSyncExternalStore(subscribeWide, getWide, getServerWide);
+  const size = useWorkPaneWidth(projectId, "task-list", {
+    min: 320,
+    initial: 416,
+    max: 560,
+  });
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -245,16 +255,25 @@ export function TaskListDetailPanel({
   if (wide)
     return (
       <aside
+        id={size.pane}
+        style={{ width: size.width }}
         ref={panelRef}
         aria-labelledby="task-list-panel-title"
         className="sticky top-4 flex max-h-[calc(100dvh-5rem)] min-w-0 flex-col self-start rounded-lg border bg-background"
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            event.keyCode !== 229
+          ) {
             event.preventDefault();
+            event.stopPropagation();
             onClose();
           }
         }}
       >
+        <CommentPaneResizeHandle {...size} label="簡易詳細の幅" />
         <header className="flex items-start justify-between gap-3 border-b p-4">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{description}</p>
@@ -279,6 +298,7 @@ export function TaskListDetailPanel({
     >
       <SheetContent
         showCloseButton={false}
+        onEscapeKeyDown={protectComposition}
         className="gap-0 data-[side=right]:w-[min(100vw,28rem)] data-[side=right]:sm:max-w-none"
         onCloseAutoFocus={(event) => {
           event.preventDefault();

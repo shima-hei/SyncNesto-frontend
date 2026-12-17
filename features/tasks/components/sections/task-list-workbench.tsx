@@ -198,9 +198,13 @@ export function TaskListWorkbench({
     }
   }, [isLoading, isPlaceholderData, tree.parentLoading, tree.rows, scroll]);
   const restoreFocus = () => {
-    const target = document.querySelector<HTMLButtonElement>(
-      `[data-task-select="${lastActive.current}"]`,
-    );
+    const target =
+      document.querySelector<HTMLButtonElement>(
+        `[data-task-quick-trigger="${lastActive.current}"]`,
+      ) ??
+      document.querySelector<HTMLAnchorElement>(
+        `[data-task-select="${lastActive.current}"]`,
+      );
     (target ?? region.current)?.focus({ preventScroll: true });
   };
   const closePanel = () => {
@@ -285,7 +289,7 @@ export function TaskListWorkbench({
     <div
       className={cn(
         "grid min-w-0 items-start gap-4",
-        activeId && "xl:grid-cols-[minmax(0,1fr)_26rem]",
+        activeId && "xl:grid-cols-[minmax(0,1fr)_auto]",
       )}
     >
       <div
