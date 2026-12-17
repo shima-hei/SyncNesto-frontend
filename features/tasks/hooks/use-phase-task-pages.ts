@@ -33,7 +33,7 @@ export function usePhaseTaskPages(projectId: number) {
     const entries = Array.from(
       next,
       ([id, { page, pageSize }]) => `${id}.${page}.${pageSize}`,
-    ).reverse();
+    );
     const value = entries.join(",");
     if (key) {
       try {
@@ -45,7 +45,7 @@ export function usePhaseTaskPages(projectId: number) {
     }
     startTransition(() => {
       setLocal({ key, value });
-      setCurrent(entries[0] ?? "");
+      setCurrent(entries.at(-1) ?? "");
     });
   }
   return { pages, change };

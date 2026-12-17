@@ -58,7 +58,7 @@ export function phaseTaskPages(current: string, saved: string) {
   if (items.includes(current)) {
     for (const raw of items) {
       const item = readPhaseTaskPage(raw);
-      if (item)
+      if (item && item.key !== primary.key)
         pages.set(item.key, { page: item.page, pageSize: item.pageSize });
     }
   }
