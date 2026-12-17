@@ -18,12 +18,12 @@ export function SaveStatus({
   version?: number;
 }) {
   let state: MutationState = "success";
-  if (readOnly) state = "readonly";
-  else if (saving) state = "pending";
+  if (saving) state = "pending";
   else if (conflict) state = "conflict";
   else if (unknown) state = "unknown";
   else if (failed) state = "error";
   else if (dirty) state = "dirty";
+  else if (readOnly) state = "readonly";
 
   const label =
     state === "success" && version !== undefined
@@ -31,5 +31,12 @@ export function SaveStatus({
       : state === "unknown" && typeof unknown === "string"
         ? unknown
         : undefined;
-  return <MutationFeedback state={state} label={label} />;
+  const feedback = <MutationFeedback state={state} label={label} />;
+  if (!readOnly || state === "readonly") return feedback;
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+      <MutationFeedback state="readonly" />
+      {feedback}
+    </span>
+  );
 }

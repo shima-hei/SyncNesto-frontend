@@ -266,13 +266,19 @@ export function SpecificationPage({
       canApprove={canReviewRequirement(currentProjectRole)}
       projectRoleKey={currentProjectRole?.role?.key ?? null}
       roleFailure={
-        role.error && (
-          <DataLoadError
-            resourceName="案件の権限情報"
-            error={role.error}
-            isRetrying={role.isFetching}
-            onRetry={() => void role.refetch()}
-          />
+        role.error instanceof ApiError && role.error.status === 403 ? (
+          <p role="alert" className="text-sm">
+            案件の権限を確認できないため、閲覧専用で表示しています。
+          </p>
+        ) : (
+          role.error && (
+            <DataLoadError
+              resourceName="案件の権限情報"
+              error={role.error}
+              isRetrying={role.isFetching}
+              onRetry={() => void role.refetch()}
+            />
+          )
         )
       }
     />
@@ -1040,11 +1046,11 @@ function DesignEditor({
           </Badge>
           <SaveStatus
             readOnly={!canEdit}
-            saving={saved.isPending}
+            saving={saved.isPending || groupSave.isPending}
             conflict={Boolean(conflict) || saveFailure === "conflict"}
             unknown={saveFailure === "unknown"}
             failed={Boolean(saved.error)}
-            dirty={dirty}
+            dirty={dirty || !!groupDraft}
           />
           {(saveFailure === "unknown" ||
             (saveFailure === "conflict" && !conflict)) && (
