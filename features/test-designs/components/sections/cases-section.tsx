@@ -1641,6 +1641,7 @@ export function CasesSection({
                 projectId={projectId}
                 designId={designId}
                 testCase={selected}
+                savingResult={busy}
                 editable={
                   permissions.execute &&
                   !accessLost &&

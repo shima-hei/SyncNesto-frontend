@@ -150,6 +150,7 @@ function EvidenceFiles({
   executionId,
   editable,
   current = true,
+  savingResult = false,
   onPendingChange,
 }: {
   projectId: number;
@@ -158,6 +159,7 @@ function EvidenceFiles({
   executionId: string;
   editable: boolean;
   current?: boolean;
+  savingResult?: boolean;
   onPendingChange?: (value: boolean) => void;
 }) {
   const client = useQueryClient();
@@ -177,6 +179,8 @@ function EvidenceFiles({
   const query = useQuery({
     queryKey: key,
     queryFn: () => listEvidence(projectId, designId, caseId, executionId),
+    // 保存中に旧履歴が届いたとき、移動元の添付を新たに読み始めない。
+    enabled: (entry) => !savingResult || entry.state.data !== undefined,
   });
   const readEvidence = () =>
     listEvidence(projectId, designId, caseId, executionId);
@@ -324,8 +328,14 @@ function EvidenceFiles({
   }
   return (
     <div className="space-y-2 border-t pt-2 text-sm">
-      <p className="font-medium">エビデンス {query.data?.length ?? 0}件</p>
-      {query.isLoading && <p className="text-muted-foreground">読み込み中…</p>}
+      <p className="font-medium">
+        エビデンス{query.data && ` ${query.data.length}件`}
+      </p>
+      {query.isPending && (
+        <p className="text-muted-foreground">
+          {savingResult && !query.isFetching ? "結果を保存中…" : "読み込み中…"}
+        </p>
+      )}
       {query.error && <p role="alert">エビデンスを読み込めませんでした。</p>}
       {query.data?.map((evidence) => (
         <div
@@ -657,6 +667,7 @@ export function CaseExecutionHistory({
   testCase,
   currentSource,
   editable,
+  savingResult,
   initialExecutionId,
   onPendingChange,
 }: {
@@ -665,6 +676,7 @@ export function CaseExecutionHistory({
   testCase: TestCaseRead;
   currentSource: CaseSource;
   editable: boolean;
+  savingResult: boolean;
   initialExecutionId?: string;
   onPendingChange?: (value: boolean) => void;
 }) {
@@ -743,6 +755,7 @@ export function CaseExecutionHistory({
               caseId={caseId}
               executionId={target.id}
               editable={editable}
+              savingResult={savingResult && !attachmentPending}
               current={matchesDisplayedCase}
               onPendingChange={handleAttachmentPending}
             />
