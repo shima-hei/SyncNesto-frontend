@@ -3,6 +3,10 @@
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  API_ERROR_MESSAGES,
+  API_ERROR_FALLBACK_MESSAGES,
+} from "@/lib/messages/api-error-message";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { TitleEditBlocked } from "@/components/shared/grids/grid-title-editor";
 import type { ListSaveResult } from "@/lib/tables/entity-list-paste";
@@ -139,7 +143,8 @@ export function useDesignTitleBatch(
             failure: {
               change: changes[saved],
               error: new TitleEditBlocked(
-                result.failed.message,
+                API_ERROR_MESSAGES[result.failed.code] ??
+                  API_ERROR_FALLBACK_MESSAGES.default,
                 result.failed.code === "VERSION_CONFLICT",
               ),
             },

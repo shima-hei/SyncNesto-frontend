@@ -57,6 +57,7 @@ export function useEntityListPaste<
     uncertainIds?: number[];
     saved: number;
     remaining: string;
+    summary: string;
   }>();
   const [status, setStatus] = useState("");
   const busy = useRef(false);
@@ -73,7 +74,11 @@ export function useEntityListPaste<
   function prepare(paste: EntityListPaste<string>) {
     if (busy.current || !canUpdate) return;
     if (unknown) {
-      setStatus(`${code(unknown.row)} の保存結果を先に確認してください。`);
+      setStatus(
+        unknown.uncertainIds
+          ? unknown.summary + "。保存結果を先に確認してください。"
+          : `${code(unknown.row)} の保存結果を先に確認してください。`,
+      );
       return;
     }
     if (draft?.single) {
@@ -127,6 +132,10 @@ export function useEntityListPaste<
       const unprocessed = remaining.length
         ? `未処理（${remaining.map(({ row }) => code(row)).join("、")}）`
         : "";
+      const summary = () =>
+        [`保存済み ${result.saved}件`, failure, unprocessed]
+          .filter(Boolean)
+          .join(" · ");
       if (result.failure) {
         const { change, error } = result.failure;
         const failureState =
@@ -152,14 +161,11 @@ export function useEntityListPaste<
             uncertainIds,
             saved: result.saved,
             remaining: unprocessed,
+            summary: summary(),
           });
         }
       }
-      setStatus(
-        [`保存済み ${result.saved}件`, failure, unprocessed]
-          .filter(Boolean)
-          .join(" · "),
-      );
+      setStatus(summary());
       await afterSave?.();
     } finally {
       close();
@@ -196,6 +202,14 @@ export function useEntityListPaste<
       setStatus(`${code(latest)} の版 ${latest.version} を取得。${current}`);
       setUnknown(undefined);
     } catch (error) {
+      if (unknown.uncertainIds) {
+        const detail =
+          error instanceof TitleEditBlocked
+            ? error.message
+            : "保存結果を確認できませんでした。";
+        setStatus(unknown.summary + "。" + detail);
+        return;
+      }
       if (error instanceof TitleEditBlocked) {
         setStatus(error.message);
         return;
