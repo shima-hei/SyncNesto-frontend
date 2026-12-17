@@ -8,7 +8,15 @@ import { VerificationReturn } from "@/features/requirement-verifications/compone
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
-import { Activity, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDesignTargets } from "../../hooks/use-design-targets";
@@ -75,6 +83,7 @@ import {
   commentCounts,
   commentTargetKey,
   patternCommentIndex,
+  patternNotificationTarget,
   matrixCommentFocus,
 } from "../../lib/pattern-comments";
 import {
@@ -82,7 +91,11 @@ import {
   type DesignCommentTarget,
 } from "../sections/design-comments-panel";
 import { RequirementLinksPanel } from "../sections/requirement-links-panel";
-import { caseCounts, createPatternTable } from "../../lib/pattern-tables";
+import {
+  caseCounts,
+  createPatternTable,
+  tableDesign,
+} from "../../lib/pattern-tables";
 
 export function DesignEditorPage({
   projectId,
@@ -111,7 +124,7 @@ function Editor({ initial }: { initial: Design }) {
   const [sheet, setSheet] = useUrlTabState({
     values: sheets,
     defaultValue: "items",
-    clearOnTabChange: ["case", "execution"],
+    clearOnTabChange: ["case", "execution", "patternComment"],
   });
   const grid = useMemo(() => gridData(design, "items"), [design]);
   const readOnly =
@@ -238,6 +251,72 @@ function Editor({ initial }: { initial: Design }) {
     setInternalCommentRequest((request) => request + 1);
     setInspector("comments");
   };
+  function selectPatternTarget(target: DesignCommentTarget, tableId: string) {
+    setFocusColumnKey(undefined);
+    setActiveTable(tableId);
+    setPatternTab("combinations");
+    setInspector("patterns");
+    if (matrixCommentFocus(design, target))
+      setCommentFocus((previous) => ({
+        target,
+        request: (previous?.request ?? 0) + 1,
+      }));
+  }
+
+  const notice = params.get("patternComment");
+  const openedNotice = useRef<string | null>(null);
+  const openNotification = useEffectEvent((id: string) => {
+    if (commentsQuery.isError) {
+      toast.error("通知のコメントを取得できませんでした。");
+      return;
+    }
+    const target = patternNotificationTarget(
+      design.id,
+      commentsQuery.data ?? [],
+      id,
+    );
+    const tableId =
+      target &&
+      commentIndex.tables.get(`${target.target_type}:${target.target_id}`);
+    if (
+      !target ||
+      !tableId ||
+      !design.pattern_tables?.some((table) => table.id === tableId) ||
+      !matrixCommentFocus(tableDesign(design, tableId), target)
+    ) {
+      toast.info("通知の対象を現在の設計書で確認できません。");
+      return;
+    }
+    const label =
+      commentIndex.labels.get(commentTargetKey(target)) ??
+      commentIndex.labels.get(
+        commentTargetKey({
+          ...target,
+          field: target.target_type === "combination" ? "code" : "name",
+        }),
+      ) ??
+      "組み合わせ";
+    if (changeCommentTarget(target, label))
+      selectPatternTarget(target, tableId);
+  });
+  // 再取得で作業中の選択を動かさず、下書きの確認を優先する。
+  const waitForNotice =
+    commentsQuery.isPending ||
+    commentsQuery.isFetching ||
+    state.loadingDraft ||
+    (permissions.edit && !!state.recovery) ||
+    state.pendingSave;
+  useEffect(() => {
+    if (!notice) {
+      openedNotice.current = null;
+      return;
+    }
+    if (waitForNotice || openedNotice.current === notice || sheet !== "items")
+      return;
+    openedNotice.current = notice;
+    openNotification(notice);
+  }, [notice, waitForNotice, sheet]);
+
   const commentsPanel = (
     <SourceCommentTabs
       projectId={design.project_id}
@@ -306,19 +385,11 @@ function Editor({ initial }: { initial: Design }) {
             setInspector("comments");
             setSheet("items");
           } else if (target.target_type !== "design") {
-            setFocusColumnKey(undefined);
             const tableId = commentIndex.tables.get(
               `${target.target_type}:${target.target_id ?? ""}`,
             );
             if (tableId) {
-              setActiveTable(tableId);
-              setPatternTab("combinations");
-              setInspector("patterns");
-              if (matrixCommentFocus(design, target))
-                setCommentFocus((previous) => ({
-                  target,
-                  request: (previous?.request ?? 0) + 1,
-                }));
+              selectPatternTarget(target, tableId);
               setSheet("items");
             }
           }

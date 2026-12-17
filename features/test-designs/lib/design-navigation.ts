@@ -7,6 +7,7 @@ export function designTargetHref(
 ) {
   const url = new URL(path, "https://syncnesto.invalid");
   const params = url.searchParams;
+  params.delete("patternComment");
   if (target === "item") {
     params.delete("table");
     params.delete("tab");

@@ -71,6 +71,35 @@ test("shared comment notices open the fixed discussion and require both scoped i
   );
 });
 
+test("matrix notifications link to the scoped comment without copying its content or field", () => {
+  const notice = {
+    ...item,
+    type: "mentioned",
+    target_type: "test_design_comment",
+    target_id: "92",
+    context: { design_id: 5, subject_id: "a&table=other" },
+  };
+  const base = "/projects/joined/7/test-designs/5";
+  for (const subject_type of [
+    "factor",
+    "factor_level",
+    "combination",
+    "expected_value",
+  ]) {
+    const n = { ...notice, context: { ...notice.context, subject_type } };
+    assert.equal(notificationHref(n), base + "?patternComment=92");
+    assert.equal(notificationHref({ ...n, target_id: "92&item=1" }), base);
+    assert.equal(notificationHref({ ...n, target_status: "forbidden" }), null);
+  }
+  assert.equal(
+    notificationHref({
+      ...notice,
+      context: { design_id: 5, subject_type: "design" },
+    }),
+    base,
+  );
+});
+
 test("target information maps to existing task, requirement, issue and comment routes", () => {
   assert.equal(notificationHref(item), "/projects/joined/7/tasks/8");
   assert.equal(

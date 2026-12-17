@@ -99,6 +99,15 @@ export function notificationHref(
         params.set("tab", "patterns");
         params.set("table", subject_id);
       }
+      if (
+        subject_type &&
+        ["factor", "factor_level", "combination", "expected_value"].includes(
+          subject_type,
+        ) &&
+        /^[1-9]\d*$/.test(notification.target_id)
+      ) {
+        params.set("patternComment", notification.target_id);
+      }
       return `${base}/test-designs/${design_id}${params.size ? `?${params}` : ""}`;
     }
   }

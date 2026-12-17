@@ -52,7 +52,13 @@ export function useDesignTargets(
   function hidePanel() {
     const url = new URL(window.location.href);
     const tab = url.searchParams.get("tab");
-    if (!url.searchParams.has("table") && tab !== "patterns") return;
+    if (
+      !url.searchParams.has("table") &&
+      !url.searchParams.has("patternComment") &&
+      tab !== "patterns"
+    )
+      return;
+    url.searchParams.delete("patternComment");
     url.searchParams.delete("table");
     if (tab === "patterns") url.searchParams.delete("tab");
     history.replaceState(
@@ -64,6 +70,16 @@ export function useDesignTargets(
 
   function closeTable() {
     const url = new URL(window.location.href);
+    if (url.searchParams.has("patternComment")) {
+      url.searchParams.delete("patternComment");
+      url.searchParams.set("tab", "patterns");
+      history.replaceState(
+        { testCaseList: history.state?.testCaseList },
+        "",
+        url,
+      );
+      return;
+    }
     if (!url.searchParams.has("table")) return;
     if (history.state?.designView?.kind === "table") {
       history.back();

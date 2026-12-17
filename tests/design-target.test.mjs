@@ -37,3 +37,16 @@ test("パターン表の参照は名前を含めず、設計書の経路を保�
     table: "x&item=second",
   });
 });
+
+test("通知から別の項目や表へ移った後は元のコメントを開き直さない", () => {
+  for (const key of ["item", "table"]) {
+    assert.equal(
+      designTargetHref(
+        "/projects/joined/1/test-designs/3?patternComment=2&from=overview",
+        key,
+        "id",
+      ),
+      "/projects/joined/1/test-designs/3?from=overview&" + key + "=id",
+    );
+  }
+});
