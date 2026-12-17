@@ -135,7 +135,7 @@ export function SpecificationPage({
   id,
   kind = "api",
   inline = false,
-  routeOwnsDetail = false,
+  routeRole,
   onGuard,
   workspaceActions,
   outlinePane,
@@ -145,18 +145,19 @@ export function SpecificationPage({
   mode?: "create" | "view" | "edit";
   kind?: Kind;
   inline?: boolean;
-  routeOwnsDetail?: boolean;
+  routeRole?: ReturnType<typeof useCurrentProjectRole>;
   onGuard?: (guard: (() => boolean) | null) => void;
   workspaceActions?: ReactNode;
   outlinePane?: { target: HTMLElement | null; onSelect: () => void };
 }) {
-  const { currentProjectRole, isLoading } = useCurrentProjectRole(projectId);
+  const localRole = useCurrentProjectRole(projectId, !routeRole);
+  const { currentProjectRole, isLoading } = routeRole ?? localRole;
   const query = useQuery({
     queryKey: specificationKeys.detail(projectId, id ?? 0),
     queryFn: () => readSpecification(projectId, id!),
     enabled: Boolean(id),
-    // DesignDetailRoute keeps the same query active while this editor mounts.
-    refetchOnMount: !routeOwnsDetail,
+    // 詳細ルートでは親が設計書と権限を購読している。
+    refetchOnMount: !routeRole,
     retry: false,
   });
   const createParams = useSearchParams();

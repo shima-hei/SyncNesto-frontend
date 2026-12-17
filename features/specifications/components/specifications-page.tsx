@@ -270,12 +270,25 @@ function DesignListCopyMenu({
   );
 }
 
-export function SpecificationsPage({
+type DesignDetail = {
+  id: number;
+  kind: Kind;
+  role: ReturnType<typeof useCurrentProjectRole>;
+};
+
+export function SpecificationsPage({ projectId }: { projectId: number }) {
+  const { project } = useProject(projectId);
+  return <SpecificationsWorkspace projectId={projectId} project={project} />;
+}
+
+export function SpecificationsWorkspace({
   projectId,
+  project,
   detail,
 }: {
   projectId: number;
-  detail?: { id: number; kind: Kind };
+  project: ReturnType<typeof useProject>["project"];
+  detail?: DesignDetail;
 }) {
   const router = useRouter();
   const pagePath = usePathname();
@@ -301,7 +314,6 @@ export function SpecificationsPage({
       scroll: false,
     });
   };
-  const { project } = useProject(projectId);
   const hiddenInSidebar = project?.navigation?.items.some(
     ({ key, placement }) => key === "design" && placement === "hidden",
   );
@@ -360,7 +372,7 @@ export function SpecificationsPage({
           initialView={
             detail ? (params.get("from") ?? "list") : (params.get("view") ?? "")
           }
-          detailId={detail?.id}
+          detail={detail}
           expanded={params.get("expanded") === "1"}
           unclassified={params.get("unclassified") === "1"}
           focusScreen={Number(params.get("screen")) || undefined}
@@ -380,7 +392,7 @@ function DesignBrowser({
   expanded,
   unclassified,
   focusScreen,
-  detailId,
+  detail,
   onNavigate,
   workspaceGuardRef,
 }: {
@@ -391,13 +403,15 @@ function DesignBrowser({
   expanded: boolean;
   unclassified: boolean;
   focusScreen?: number;
-  detailId?: number;
+  detail?: DesignDetail;
   onNavigate: (updates: Record<string, string>) => void;
   workspaceGuardRef: MutableRefObject<(() => boolean) | null>;
 }) {
   const router = useRouter();
   const cache = useQueryClient();
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const detailId = detail?.id;
+  const listRole = useCurrentProjectRole(projectId, !detail);
+  const { currentProjectRole } = detail?.role ?? listRole;
   const canCreate = canCreateDocument(currentProjectRole);
   const canEdit = canUpdateDocument(currentProjectRole);
   const browserParams = useSearchParams();
@@ -1789,7 +1803,7 @@ function DesignBrowser({
               <SpecificationPage
                 projectId={projectId}
                 id={detailId}
-                routeOwnsDetail
+                routeRole={detail.role}
                 workspaceActions={diagramReturn}
                 onGuard={setGuard}
               />
@@ -3182,7 +3196,7 @@ function DesignBrowser({
           <SpecificationPage
             projectId={projectId}
             id={detailId}
-            routeOwnsDetail
+            routeRole={detail.role}
             workspaceActions={explorerActions}
             outlinePane={detailOutlinePane}
             onGuard={setGuard}
