@@ -4,10 +4,10 @@ import { useRef, useState } from "react";
 import type { EntityListPaste } from "@/components/shared/grids/entity-list-table";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { gridConflictCurrent, TitleEditBlocked } from "./grid-title-editor";
+import { usePasteComparison } from "./use-paste-comparison";
 import {
   compareGridChange,
   type ConflictSource,
-  type GridConflict,
 } from "@/lib/tables/grid-conflict";
 import {
   saveListChanges,
@@ -22,6 +22,7 @@ export function useEntityListPaste<
 >({
   items,
   projectId,
+  documentId,
   canUpdate,
   save,
   batch,
@@ -35,7 +36,8 @@ export function useEntityListPaste<
   afterSave,
 }: {
   items: readonly Row[];
-  projectId?: number;
+  projectId: number;
+  documentId?: number;
   canUpdate: boolean;
   save: (row: Row, data: Values, current?: Read) => Promise<unknown>;
   batch?: {
@@ -69,13 +71,15 @@ export function useEntityListPaste<
     summary: string;
   }>();
   const [status, setStatus] = useState("");
-  const [comparison, setComparison] = useState<GridConflict>();
+  const { comparison, setComparison } = usePasteComparison(
+    projectId,
+    canUpdate,
+    documentId,
+  );
   const busy = useRef(false);
   const restore = useRef<() => void>(undefined);
   const findRow = (id: number) => items.find((row) => row.id === id);
   const restoreFocus = () => restore.current?.();
-  if (comparison && (!canUpdate || !findRow(comparison.id)))
-    setComparison(undefined);
   if (
     draft &&
     !pending &&
@@ -178,7 +182,8 @@ export function useEntityListPaste<
         if (failureState === "conflict") {
           setComparison(
             compareGridChange(
-              projectId === undefined
+              // 個別要件の応答には案件IDがなく、親定義書のIDを照合する。
+              change.row.document_id !== undefined
                 ? change.row
                 : { ...change.row, project_id: projectId },
               change.values,

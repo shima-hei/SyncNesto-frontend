@@ -197,6 +197,7 @@ export function useDesignTitlePaste(
   const code = (row: TestDesignSummary) => "#" + row.id;
   return useEntityListPaste<TestDesignSummary, { title: string }, Design>({
     items,
+    projectId,
     canUpdate: canUpdate && !!actions.user,
     code,
     plan: (cells, rows) =>

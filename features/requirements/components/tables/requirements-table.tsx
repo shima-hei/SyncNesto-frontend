@@ -133,6 +133,8 @@ export function RequirementsTable({
     useUpdateRequirementListItem(projectId);
   const read = (id: number) => readRequirement(projectId, id);
   const paste = useRequirementGridPaste({
+    projectId,
+    documentId,
     read,
     items: requirements,
     canUpdate,

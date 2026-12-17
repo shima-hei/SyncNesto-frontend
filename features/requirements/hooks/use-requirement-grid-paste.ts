@@ -10,12 +10,16 @@ import {
 import { getRequirementPriorityLabel } from "../constants/requirement-options";
 
 export function useRequirementGridPaste<Row extends RequirementGridRow>({
+  projectId,
+  documentId,
   items,
   canUpdate,
   save,
   read,
   refresh,
 }: {
+  projectId: number;
+  documentId?: number;
   items: readonly Row[];
   canUpdate: boolean;
   save: (row: Row, data: RequirementGridValues) => Promise<unknown>;
@@ -23,6 +27,8 @@ export function useRequirementGridPaste<Row extends RequirementGridRow>({
   refresh: (row: Row) => Promise<void>;
 }) {
   const paste = useEntityListPaste<Row, RequirementGridValues>({
+    projectId,
+    documentId,
     items,
     canUpdate,
     save,

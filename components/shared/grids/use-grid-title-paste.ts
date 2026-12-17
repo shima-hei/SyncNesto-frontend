@@ -4,10 +4,8 @@ import { useRef, useState } from "react";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { planGridPaste } from "@/lib/tables/grid-paste";
 import { getConflictCurrent } from "@/lib/api/conflict";
-import {
-  compareGridChange,
-  type GridConflict,
-} from "@/lib/tables/grid-conflict";
+import { compareGridChange } from "@/lib/tables/grid-conflict";
+import { usePasteComparison } from "./use-paste-comparison";
 import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
 
 type TitleItem = { id: number; title: string; version: number };
@@ -27,6 +25,7 @@ export function useGridTitlePaste<
   columns,
   scope,
   comparisonScope,
+  canUpdate,
   getItem,
   maxLength,
   save,
@@ -39,6 +38,7 @@ export function useGridTitlePaste<
   columns: readonly Column[];
   scope: string;
   comparisonScope: string;
+  canUpdate: boolean;
   getItem: (id: number) => TitleItem | undefined;
   maxLength: number;
   save: (change: TitleChange) => Promise<Saved>;
@@ -57,25 +57,21 @@ export function useGridTitlePaste<
   }>();
   const [allowPartial, setAllowPartial] = useState(false);
   const [status, setStatus] = useState("");
-  const [comparison, setComparison] = useState<{
-    scope: string;
-    value: GridConflict;
-  }>();
+  const { comparison, setComparison } = usePasteComparison(
+    projectId,
+    canUpdate,
+    comparisonScope,
+  );
   const [unknown, setUnknown] = useState<number>();
   const [protectedItem, setProtectedItem] = useState<number>();
   const inFlight = useRef(false);
-  if (preview && preview.scope !== scope && !pending) {
+  if (preview && (!canUpdate || preview.scope !== scope) && !pending) {
     setPreview(undefined);
     setStatus(
       "一覧の表示が変わりました。貼り付け内容をもう一度確認してください。",
     );
   }
-  if (single && single.scope !== scope) setSingle(undefined);
-  if (
-    comparison &&
-    (comparison.scope !== comparisonScope || !getItem(comparison.value.id))
-  )
-    setComparison(undefined);
+  if (single && (!canUpdate || single.scope !== scope)) setSingle(undefined);
 
   function compare(change: TitleChange, current: unknown) {
     const value = compareGridChange(
@@ -88,7 +84,7 @@ export function useGridTitlePaste<
       { title: change.after },
       current,
     );
-    if (value) setComparison({ scope: comparisonScope, value });
+    setComparison(value);
   }
 
   function prepare(
@@ -96,7 +92,7 @@ export function useGridTitlePaste<
     address: GridAddress<number, Column>,
     range?: GridRange<number, Column>,
   ) {
-    if (inFlight.current) return;
+    if (inFlight.current || !canUpdate) return;
     if (single) {
       setStatus("編集中の名称を保存または取り消してください。");
       return;
@@ -143,7 +139,7 @@ export function useGridTitlePaste<
   }
 
   async function apply() {
-    if (!preview || inFlight.current) return;
+    if (!preview || inFlight.current || !canUpdate) return;
     const { changes } = preview;
     if (changes.length > 1 && !allowPartial) return;
     const stale = changes.find(
@@ -212,7 +208,7 @@ export function useGridTitlePaste<
     apply,
     pending,
     status,
-    comparison: comparison?.value,
+    comparison,
     unknown,
     protectedItem,
     single: single?.change,

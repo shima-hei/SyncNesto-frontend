@@ -63,6 +63,7 @@ export function RequirementDocumentsTable({
     ]);
   };
   const paste = useRequirementGridPaste({
+    projectId,
     items: documents,
     canUpdate,
     read,
