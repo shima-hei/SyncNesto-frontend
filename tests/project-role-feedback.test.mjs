@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient } from "@tanstack/react-query";
 import ts from "typescript";
 import { loadTypeScript } from "./load-typescript.mjs";
 
@@ -37,8 +38,9 @@ test("案件権限の再取得が拒否されたら、以前の管理者権限�
     "../features/projects/hooks/use-current-project-role.ts",
     {
       "@/lib/api/error": { ApiError },
+      "@tanstack/react-query": { useQuery: () => result },
       "@/lib/api/generated/projects/projects": {
-        useReadCurrentProjectRoleProjectsProjectIdMeGet: () => result,
+        getReadCurrentProjectRoleProjectsProjectIdMeGetQueryKey: (id) => [id],
       },
     },
   );
@@ -52,6 +54,67 @@ test("案件権限の再取得が拒否されたら、以前の管理者権限�
   result.data = { role: { key: "viewer" } };
   result.error = null;
   assert.equal(readStubbedRole(1).currentProjectRole.role.key, "viewer");
+});
+
+test("案件ロールの拒否後は再取得に成功するまで拒否前の値を使わない", async (t) => {
+  const client = new QueryClient();
+  const other = new QueryClient();
+  t.after(() => {
+    client.clear();
+    other.clear();
+  });
+  const key = (id) => [`/projects/${id}/me`];
+  const admin = { role: { key: "project_admin" } };
+  const viewer = { role: { key: "viewer" } };
+  let next = admin;
+  let query;
+  const { useCurrentProjectRole: read } = load(
+    "../features/projects/hooks/use-current-project-role.ts",
+    {
+      "@/lib/api/error": { ApiError },
+      "@tanstack/react-query": {
+        useQuery: (options) => {
+          query = options;
+          return client.getQueryState(options.queryKey) ?? {};
+        },
+      },
+      "@/lib/api/generated/projects/projects": {
+        getReadCurrentProjectRoleProjectsProjectIdMeGetQueryKey: key,
+        readCurrentProjectRoleProjectsProjectIdMeGet: async (
+          id,
+          { signal },
+        ) => {
+          assert.equal(id, 1);
+          assert.equal(signal.aborted, false);
+          if (next instanceof Error) throw next;
+          return next;
+        },
+      },
+    },
+  );
+  client.setQueryData(key(2), admin);
+  other.setQueryData(key(1), admin);
+  read(1);
+  for (const status of [401, 403, 404]) {
+    next = admin;
+    await client.fetchQuery(query);
+    const fail = async (code) => {
+      next = new ApiError({ status: code, message: "照会失敗" });
+      await assert.rejects(client.fetchQuery(query), (error) => error === next);
+      assert.equal(read(1).error, next);
+    };
+    await fail(500);
+    assert.deepEqual(read(1).currentProjectRole, admin);
+    await fail(status);
+    assert.equal(client.getQueryData(key(1)), null);
+    await fail(500);
+    assert.equal(read(1).currentProjectRole, null);
+    assert.equal(client.getQueryData(key(2)), admin);
+    assert.equal(other.getQueryData(key(1)), admin);
+    next = viewer;
+    await client.fetchQuery(query);
+    assert.deepEqual(read(1).currentProjectRole, viewer);
+  }
 });
 
 test("閲覧専用に変わっても未保存と結果不明を区別する", () => {
