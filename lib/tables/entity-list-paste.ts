@@ -17,6 +17,40 @@ export type ListPastePlan<Row, Values> = {
   single: boolean;
 };
 
+// 書き込みは表示順に1件ずつ。先読みは次の1件だけで、結果は今回の貼り付け内に閉じる。
+export async function saveListChanges<Row extends { id: number }, Values, Read>(
+  changes: ListPastePlan<Row, Values>["changes"],
+  save: (row: Row, values: Values, current?: Read) => Promise<unknown>,
+  readForSave?: (id: number) => Promise<Read>,
+  onSaved?: (count: number) => void,
+) {
+  async function load(index: number) {
+    const next = changes[index];
+    try {
+      return {
+        current:
+          next && readForSave ? await readForSave(next.row.id) : undefined,
+      };
+    } catch (error) {
+      // 直前の書き込みが失敗した場合、次の行には進まない。
+      return { error };
+    }
+  }
+  let current = readForSave && load(0);
+  for (const [index, change] of changes.entries()) {
+    try {
+      const result = await current;
+      if (result && "error" in result) throw result.error;
+      current = readForSave && load(index + 1);
+      await save(change.row, change.values, result?.current);
+    } catch (error) {
+      return { saved: index, failure: { change, error } };
+    }
+    onSaved?.(index + 1);
+  }
+  return { saved: changes.length };
+}
+
 export function titlePasteValue(
   title: string,
   input: string,

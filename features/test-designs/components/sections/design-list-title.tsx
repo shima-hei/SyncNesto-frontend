@@ -60,17 +60,30 @@ function useDesignTitleActions(projectId: number) {
     await releaseDesignSave(key, attempt.token);
     pending.current = null;
   }
-  async function rename(id: number, title: string, version: number) {
-    const key = saveKey(id);
-    const legacy =
-      user && !user.demo ? [user.id, projectId, id].join(":") : null;
-    const latest = await read(id).catch((error) => {
+  function readForSave(id: number) {
+    return read(id).catch((error) => {
       if (error instanceof TitleEditBlocked) throw error;
       throw new TitleEditBlocked(
         "設計内容を確認できなかったため保存していません。",
       );
     });
-    if (latest.version !== version)
+  }
+  async function rename(
+    id: number,
+    title: string,
+    version: number,
+    current?: Design,
+  ) {
+    const key = saveKey(id);
+    const legacy =
+      user && !user.demo ? [user.id, projectId, id].join(":") : null;
+    const latest = current ?? (await readForSave(id));
+    checkTenant();
+    if (
+      latest.id !== id ||
+      latest.project_id !== projectId ||
+      latest.version !== version
+    )
       throw new TitleEditBlocked(
         "設計書が更新されています。最新の名前を確認してください。",
         true,
@@ -145,7 +158,7 @@ function useDesignTitleActions(projectId: number) {
     remember(design);
     await invalidate();
   }
-  return { user, rename, confirm, remember, invalidate, refresh };
+  return { user, rename, readForSave, confirm, remember, invalidate, refresh };
 }
 
 export function useDesignTitlePaste(
@@ -169,8 +182,11 @@ export function useDesignTitlePaste(
             ? titlePasteValue(row.name, input, 200)
             : undefined,
       ),
-    save: async (row, { title }) =>
-      actions.remember(await actions.rename(row.id, title, row.version)),
+    readForSave: actions.readForSave,
+    save: async (row, { title }, current) =>
+      actions.remember(
+        await actions.rename(row.id, title, row.version, current),
+      ),
     read: actions.confirm,
     refresh: actions.refresh,
     afterSave: actions.invalidate,

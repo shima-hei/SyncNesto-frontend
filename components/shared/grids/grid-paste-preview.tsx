@@ -28,6 +28,7 @@ export function GridPastePreview({
   cellCount,
   applyLabel = "変更を反映",
   pending,
+  pendingLabel,
   onClose,
   onApply,
   restoreFocus,
@@ -42,6 +43,7 @@ export function GridPastePreview({
   cellCount?: number;
   applyLabel?: string;
   pending?: boolean;
+  pendingLabel?: string;
   onClose: () => void;
   onApply: () => void;
   restoreFocus?: () => void;
@@ -62,6 +64,7 @@ export function GridPastePreview({
       }}
     >
       <DialogContent
+        showCloseButton={!pending}
         className={cn(
           "flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto [@media(max-height:30rem)]:gap-2",
           (options || partialSave) && "sm:max-w-xl",
@@ -133,7 +136,7 @@ export function GridPastePreview({
         </div>
         <DialogFooter className="[@media(max-height:30rem)]:min-[30rem]:flex-row [@media(max-height:30rem)]:min-[30rem]:flex-wrap [@media(max-height:30rem)]:min-[30rem]:justify-end">
           {feedback}
-          {pending && <MutationFeedback state="pending" />}
+          {pending && <MutationFeedback state="pending" label={pendingLabel} />}
           <Button
             type="button"
             variant="outline"

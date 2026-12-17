@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GridPastePreview } from "./grid-paste-preview";
 import type { useEntityListPaste } from "./use-entity-list-paste";
@@ -16,6 +17,8 @@ export function EntityListPastePreview({
   target: string;
 }) {
   const { preview } = paste;
+  const [saved, setSaved] = useState(0);
+  const total = preview?.changes.length ?? 0;
   return (
     <>
       <GridPastePreview
@@ -27,9 +30,15 @@ export function EntityListPastePreview({
         }
         rows={preview?.rows}
         pending={paste.pending}
+        pendingLabel={
+          total > 1 ? `保存中… ${total}件中${saved}件完了` : undefined
+        }
         onClose={paste.close}
         restoreFocus={paste.restoreFocus}
-        onApply={() => void paste.apply()}
+        onApply={() => {
+          setSaved(0);
+          void paste.apply(setSaved);
+        }}
         approveDisabled={!!preview?.errorCount}
         partialSave={
           preview && !preview.errorCount && preview.changes.length > 1

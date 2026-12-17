@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import type { EntityListPaste } from "@/components/shared/grids/entity-list-table";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { TitleEditBlocked } from "./grid-title-editor";
-import type { ListPastePlan } from "@/lib/tables/entity-list-paste";
+import {
+  saveListChanges,
+  type ListPastePlan,
+} from "@/lib/tables/entity-list-paste";
 
 export function useEntityListPaste<
   Row extends { id: number; version: number },
@@ -14,6 +17,7 @@ export function useEntityListPaste<
   items,
   canUpdate,
   save,
+  readForSave,
   read,
   refresh,
   plan,
@@ -23,7 +27,8 @@ export function useEntityListPaste<
 }: {
   items: readonly Row[];
   canUpdate: boolean;
-  save: (row: Row, data: Values) => Promise<unknown>;
+  save: (row: Row, data: Values, current?: Read) => Promise<unknown>;
+  readForSave?: (id: number) => Promise<Read>;
   read: (id: number) => Promise<Read>;
   refresh: (row: Read) => Promise<void>;
   plan: (
@@ -76,7 +81,7 @@ export function useEntityListPaste<
     setDraft(undefined);
   }
 
-  async function apply() {
+  async function apply(onSaved?: (count: number) => void) {
     if (
       !draft ||
       busy.current ||
@@ -94,39 +99,39 @@ export function useEntityListPaste<
     }
     busy.current = true;
     setPending(true);
-    const saved: string[] = [];
     let failure = "";
     try {
-      for (const change of draft.changes) {
-        try {
-          await save(change.row, change.values);
-          saved.push(code(change.row));
-        } catch (error) {
-          const failureState =
-            error instanceof TitleEditBlocked
-              ? error.conflict
-                ? "conflict"
-                : "error"
-              : mutationFailure(error);
-          const label =
-            failureState === "unknown"
-              ? "結果不明"
-              : failureState === "conflict"
-                ? "版の競合"
-                : "失敗";
-          failure = `${code(change.row)} ${label}`;
-          if (error instanceof TitleEditBlocked)
-            failure += "（" + error.message + "）";
-          if (failureState === "unknown") setUnknown(change);
-          break;
-        }
+      const result = await saveListChanges(
+        draft.changes,
+        save,
+        readForSave,
+        onSaved,
+      );
+      if (result.failure) {
+        const { change, error } = result.failure;
+        const failureState =
+          error instanceof TitleEditBlocked
+            ? error.conflict
+              ? "conflict"
+              : "error"
+            : mutationFailure(error);
+        const label =
+          failureState === "unknown"
+            ? "結果不明"
+            : failureState === "conflict"
+              ? "版の競合"
+              : "失敗";
+        failure = `${code(change.row)} ${label}`;
+        if (error instanceof TitleEditBlocked)
+          failure += "（" + error.message + "）";
+        if (failureState === "unknown") setUnknown(change);
       }
       const remaining = draft.changes.slice(
-        saved.length + Number(Boolean(failure)),
+        result.saved + Number(Boolean(failure)),
       );
       setStatus(
         [
-          `保存済み ${saved.length}件`,
+          `保存済み ${result.saved}件`,
           failure,
           remaining.length
             ? `未処理（${remaining.map(({ row }) => code(row)).join("、")}）`
