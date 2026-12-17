@@ -338,7 +338,8 @@ export function DesignsPage({
                       disabled={
                         busy ||
                         paste.pending ||
-                        paste.unknown?.row.id === design.id
+                        paste.unknown?.row.id === design.id ||
+                        !!paste.unknown?.uncertainIds?.includes(design.id)
                       }
                       onClick={() =>
                         confirm({

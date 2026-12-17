@@ -7,6 +7,7 @@ import { TitleEditBlocked } from "./grid-title-editor";
 import {
   saveListChanges,
   type ListPastePlan,
+  type ListSaveResult,
 } from "@/lib/tables/entity-list-paste";
 
 export function useEntityListPaste<
@@ -17,6 +18,7 @@ export function useEntityListPaste<
   items,
   canUpdate,
   save,
+  batch,
   readForSave,
   read,
   refresh,
@@ -28,6 +30,13 @@ export function useEntityListPaste<
   items: readonly Row[];
   canUpdate: boolean;
   save: (row: Row, data: Values, current?: Read) => Promise<unknown>;
+  batch?: {
+    save: (
+      changes: ListPastePlan<Row, Values>["changes"],
+      onSaved?: (count: number) => void,
+    ) => Promise<ListSaveResult<Row, Values>>;
+    reconcile: () => Promise<string>;
+  };
   readForSave?: (id: number) => Promise<Read>;
   read: (id: number) => Promise<Read>;
   refresh: (row: Read) => Promise<void>;
@@ -42,7 +51,13 @@ export function useEntityListPaste<
   const [draft, setDraft] = useState<ListPastePlan<Row, Values>>();
   const [allowPartial, setAllowPartial] = useState(false);
   const [pending, setPending] = useState(false);
-  const [unknown, setUnknown] = useState<{ row: Row; values: Values }>();
+  const [unknown, setUnknown] = useState<{
+    row: Row;
+    values: Values;
+    uncertainIds?: number[];
+    saved: number;
+    remaining: string;
+  }>();
   const [status, setStatus] = useState("");
   const busy = useRef(false);
   const restore = useRef<() => void>(undefined);
@@ -101,12 +116,17 @@ export function useEntityListPaste<
     setPending(true);
     let failure = "";
     try {
-      const result = await saveListChanges(
-        draft.changes,
-        save,
-        readForSave,
-        onSaved,
+      const result =
+        batch && draft.changes.length > 1
+          ? await batch.save(draft.changes, onSaved)
+          : await saveListChanges(draft.changes, save, readForSave, onSaved);
+      const uncertainIds = result.failure?.uncertainIds;
+      const remaining = draft.changes.slice(
+        result.saved + (uncertainIds?.length ?? Number(!!result.failure)),
       );
+      const unprocessed = remaining.length
+        ? `未処理（${remaining.map(({ row }) => code(row)).join("、")}）`
+        : "";
       if (result.failure) {
         const { change, error } = result.failure;
         const failureState =
@@ -124,19 +144,19 @@ export function useEntityListPaste<
         failure = `${code(change.row)} ${label}`;
         if (error instanceof TitleEditBlocked)
           failure += "（" + error.message + "）";
-        if (failureState === "unknown") setUnknown(change);
+        if (failureState === "unknown") {
+          if (uncertainIds)
+            failure = `結果不明（${uncertainIds.map((id) => "#" + id).join("、")}）`;
+          setUnknown({
+            ...change,
+            uncertainIds,
+            saved: result.saved,
+            remaining: unprocessed,
+          });
+        }
       }
-      const remaining = draft.changes.slice(
-        result.saved + Number(Boolean(failure)),
-      );
       setStatus(
-        [
-          `保存済み ${result.saved}件`,
-          failure,
-          remaining.length
-            ? `未処理（${remaining.map(({ row }) => code(row)).join("、")}）`
-            : "",
-        ]
+        [`保存済み ${result.saved}件`, failure, unprocessed]
           .filter(Boolean)
           .join(" · "),
       );
@@ -153,6 +173,21 @@ export function useEntityListPaste<
     busy.current = true;
     setPending(true);
     try {
+      if (unknown.uncertainIds) {
+        if (!batch) throw new Error();
+        const result = await batch.reconcile();
+        setStatus(
+          [
+            unknown.saved ? `照合前に保存済み ${unknown.saved}件` : "",
+            result,
+            unknown.remaining,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+        setUnknown(undefined);
+        return;
+      }
       const latest = await read(unknown.row.id);
       if (latest.id !== unknown.row.id || latest.version < unknown.row.version)
         throw new Error();

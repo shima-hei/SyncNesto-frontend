@@ -17,13 +17,23 @@ export type ListPastePlan<Row, Values> = {
   single: boolean;
 };
 
+export type ListSaveResult<Row, Values> = {
+  saved: number;
+  failure?: {
+    change: { row: Row; values: Values };
+    error: unknown;
+    // 応答が不明な一括送信の範囲。未送信の行とは区別する。
+    uncertainIds?: number[];
+  };
+};
+
 // 書き込みは表示順に1件ずつ。先読みは次の1件だけで、結果は今回の貼り付け内に閉じる。
 export async function saveListChanges<Row extends { id: number }, Values, Read>(
   changes: ListPastePlan<Row, Values>["changes"],
   save: (row: Row, values: Values, current?: Read) => Promise<unknown>,
   readForSave?: (id: number) => Promise<Read>,
   onSaved?: (count: number) => void,
-) {
+): Promise<ListSaveResult<Row, Values>> {
   async function load(index: number) {
     const next = changes[index];
     try {

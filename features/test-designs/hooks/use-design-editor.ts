@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -66,10 +66,13 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   // Keep the existing explicit save and publication rules, but only protect real input.
   const numberingOnly = dirty && design === openedDesign;
   const hasInput = dirty && !numberingOnly;
+  const loadPending = useEffectEvent((key: string) =>
+    readPendingDesignSave(key, initial),
+  );
   useEffect(() => {
     if (!draftKey) return;
     let active = true;
-    Promise.all([readDraft(draftKey), readPendingDesignSave(draftKey)])
+    Promise.all([readDraft(draftKey), loadPending(draftKey)])
       .then(async ([draft, pending]) => {
         if (!active) return;
         if (pending) {

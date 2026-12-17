@@ -28,6 +28,7 @@ import {
   type PendingDesignSave,
 } from "../../lib/draft";
 import { getDesignSaveResult } from "../../lib/save-result";
+import { useDesignTitleBatch } from "../../hooks/use-design-title-batch";
 
 function titleResult(design: Design) {
   return { title: design.name, version: design.version, design };
@@ -41,6 +42,9 @@ function useDesignTitleActions(projectId: number) {
   function saveKey(id: number) {
     if (!user) throw new TitleEditBlocked("利用者を確認できませんでした。");
     return designDraftKey(user, tenant?.id, { project_id: projectId, id });
+  }
+  function legacyKey(id: number) {
+    return user && !user.demo ? [user.id, projectId, id].join(":") : null;
   }
   function checkTenant() {
     if (getApiTenant() !== (tenant?.id ?? null))
@@ -75,8 +79,7 @@ function useDesignTitleActions(projectId: number) {
     current?: Design,
   ) {
     const key = saveKey(id);
-    const legacy =
-      user && !user.demo ? [user.id, projectId, id].join(":") : null;
+    const legacy = legacyKey(id);
     const latest = current ?? (await readForSave(id));
     checkTenant();
     if (
@@ -158,7 +161,18 @@ function useDesignTitleActions(projectId: number) {
     remember(design);
     await invalidate();
   }
-  return { user, rename, readForSave, confirm, remember, invalidate, refresh };
+  return {
+    user,
+    rename,
+    readForSave,
+    confirm,
+    remember,
+    invalidate,
+    refresh,
+    saveKey,
+    legacyKey,
+    checkTenant,
+  };
 }
 
 export function useDesignTitlePaste(
@@ -167,6 +181,7 @@ export function useDesignTitlePaste(
   canUpdate: boolean,
 ) {
   const actions = useDesignTitleActions(projectId);
+  const batch = useDesignTitleBatch(projectId, actions);
   const code = (row: TestDesignSummary) => "#" + row.id;
   return useEntityListPaste<TestDesignSummary, { title: string }, Design>({
     items,
@@ -183,6 +198,7 @@ export function useDesignTitlePaste(
             : undefined,
       ),
     readForSave: actions.readForSave,
+    batch,
     save: async (row, { title }, current) =>
       actions.remember(
         await actions.rename(row.id, title, row.version, current),
