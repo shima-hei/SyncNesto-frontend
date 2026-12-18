@@ -1,4 +1,9 @@
 "use client";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { useListNavigation } from "@/hooks/use-list-navigation";
@@ -74,7 +79,16 @@ type TaskDetailPageProps = {
   taskId: number;
 };
 
-export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
+export function TaskDetailPage(props: TaskDetailPageProps) {
+  const { register } = useInspectorFormGuard();
+  return (
+    <InspectorFormRegistration value={register}>
+      <TaskDetailBody {...props} />
+    </InspectorFormRegistration>
+  );
+}
+
+function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
   const params = useSearchParams();
   const planningPath = `/projects/joined/${projectId}/planning`;
   const fromPlanning = params.get("returnTo")?.split("?")[0] === planningPath;
@@ -103,6 +117,12 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     taskId,
   );
   const actions = useRef<HTMLButtonElement>(null);
+  const propertiesRoot = useRef<HTMLElement>(null);
+  const returnLink = useListReturnLinks(
+    propertiesRoot,
+    `task-properties:${projectId}:${taskId}`,
+    !!task && task.project_id === projectId && !isLoading && !error,
+  );
   const {
     duplicateTask,
     isPending: isDuplicatePending,
@@ -184,6 +204,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         {task.parent_task_id ? (
           <Link
             className="break-words underline-offset-4 hover:underline"
+            {...returnLink(`parent:${task.parent_task_id}`)}
             href={`/projects/joined/${projectId}/tasks/${task.parent_task_id}`}
           >
             {getTaskReferenceLabel(parentTask, task.parent_task_id)}
@@ -319,6 +340,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         </div>
 
         <aside
+          ref={propertiesRoot}
           id="task-properties"
           tabIndex={-1}
           aria-label="プロパティと工数"
@@ -440,6 +462,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </section>
           <div id="task-dependencies" tabIndex={-1} className="scroll-mt-4">
             <TaskDependenciesSection
+              linkTasks
               projectId={projectId}
               taskId={taskId}
               canUpdate={canUpdate}

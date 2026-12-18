@@ -1,5 +1,6 @@
 "use client";
 
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { TaskPriorityBadge } from "../shared/task-badges";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -115,6 +116,7 @@ export function TaskForm({
   const formRef = useRef<HTMLFormElement>(null);
   const needsSaveConfirmation = Boolean(saveRecovery);
   const hasConflict = Boolean(conflictValues);
+  useInspectorFormState(dirty || needsSaveConfirmation, isPending);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (

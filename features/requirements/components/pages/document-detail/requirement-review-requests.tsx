@@ -4,6 +4,8 @@ import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { usePageCorrection } from "@/hooks/use-page-correction";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileCheckIcon, MessageSquareIcon } from "lucide-react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { useRef } from "react";
 import Link from "next/link";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
@@ -31,6 +33,12 @@ export function RequirementReviewRequests({
     placeholderData: keepPreviousData,
     retry: false,
   });
+  const root = useRef<HTMLElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `review-requests:${projectId}:${documentId}`,
+    query.isSuccess && !query.isFetching && !query.isPlaceholderData,
+  );
   usePageCorrection(page, setPage, pageSize, {
     total: query.data?.total,
     isFetching: query.isFetching,
@@ -39,6 +47,7 @@ export function RequirementReviewRequests({
   });
   return (
     <section
+      ref={root}
       aria-label="レビュー・正式承認の依頼"
       className="flex min-w-0 flex-col gap-3 border-b pb-4"
     >
@@ -63,6 +72,7 @@ export function RequirementReviewRequests({
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <Link
+                  {...returnLink(entry.id)}
                   href={`/projects/joined/${projectId}/requirement-workflow/${entry.id}`}
                   className="flex min-w-0 items-center gap-2 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >

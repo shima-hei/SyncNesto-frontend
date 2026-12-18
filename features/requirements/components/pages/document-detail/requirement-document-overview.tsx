@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import {
   ChevronDownIcon,
@@ -184,6 +185,14 @@ export function RequirementDocumentOverview({
     (requirement) => !requirement.section_id,
   );
   const documentPath = `/projects/joined/${projectId}/requirements/${documentId}`;
+  const returnLink = useListReturnLinks(
+    articleRef,
+    documentPath + "/overview",
+    !isSectionsLoading &&
+      !sectionsError &&
+      requirementsQuery.isSuccess &&
+      !requirementsQuery.isFetching,
+  );
   const openComments = () => {
     setActivityOpened(true);
     setCommentsOpen(true);
@@ -657,6 +666,7 @@ export function RequirementDocumentOverview({
                         </Button>
                       ) : null}
                       <DocumentPreviewSection
+                        returnLink={returnLink}
                         documentPath={documentPath}
                         documentId={documentId}
                         documentVersion={document.version}
@@ -678,6 +688,7 @@ export function RequirementDocumentOverview({
               {unassignedRequirements.length ? (
                 <div id="unassigned-requirements" className="scroll-mt-24">
                   <DocumentPreviewSection
+                    returnLink={returnLink}
                     documentPath={documentPath}
                     documentId={documentId}
                     documentVersion={document.version}
@@ -839,6 +850,7 @@ export function RequirementDocumentOverview({
 }
 
 type DocumentPreviewSectionProps = {
+  returnLink: ReturnType<typeof useListReturnLinks>;
   documentPath: string;
   documentId: number;
   documentVersion: number;
@@ -859,6 +871,7 @@ type DocumentPreviewSectionProps = {
 };
 
 function DocumentPreviewSection({
+  returnLink,
   documentPath,
   documentId,
   documentVersion,
@@ -909,6 +922,7 @@ function DocumentPreviewSection({
             {requirements.map((requirement) => (
               <li key={requirement.id}>
                 <Link
+                  {...returnLink(`item:${requirement.id}`)}
                   href={`${documentPath}/items/${requirement.id}`}
                   className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded-sm py-2.5 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >

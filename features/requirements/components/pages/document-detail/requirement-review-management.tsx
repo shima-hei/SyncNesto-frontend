@@ -2,7 +2,8 @@
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 
-import type { ComponentProps } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { type ComponentProps, useRef } from "react";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
@@ -58,6 +59,12 @@ export function RequirementReviewManagement(
     page,
   });
   const data = query.data;
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `review-management:${projectId}:${documentId}`,
+    query.isSuccess && !query.isFetching && !query.isPlaceholderData,
+  );
   usePageCorrection(page, setPage, pageSize, {
     total: data?.correction_total,
     isFetching: query.isFetching,
@@ -78,7 +85,7 @@ export function RequirementReviewManagement(
     : null;
 
   return (
-    <div className="grid min-w-0 gap-5">
+    <div ref={root} className="grid min-w-0 gap-5">
       <section
         aria-label="レビューと正式承認の状況"
         className="grid min-w-0 gap-4 border-b pb-5"
@@ -111,6 +118,7 @@ export function RequirementReviewManagement(
                   {data.formal_approval ? (
                     <Link
                       className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      {...returnLink(`formal:${data.formal_approval.id}`)}
                       href={requirementWorkflowHref(
                         projectId,
                         data.formal_approval.id,
@@ -134,6 +142,7 @@ export function RequirementReviewManagement(
                   </h2>
                   <Link
                     className="flex items-center gap-1 rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    {...returnLink(`review-version:${review.id}`)}
                     href={requirementWorkflowHref(projectId, review.id)}
                   >
                     {review.version_label}{" "}
@@ -141,7 +150,13 @@ export function RequirementReviewManagement(
                   </Link>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <span>{review.target_title}</span>
+                  <Link
+                    {...returnLink(`review-title:${review.id}`)}
+                    href={requirementWorkflowHref(projectId, review.id)}
+                    className="min-w-0 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [overflow-wrap:anywhere]"
+                  >
+                    {review.target_title}
+                  </Link>
                   <Badge variant="outline">
                     {reviewRequestStatus[review.status]}
                   </Badge>
@@ -243,6 +258,7 @@ export function RequirementReviewManagement(
                 <li key={item.id}>
                   <Link
                     className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-sm py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    {...returnLink(`correction:${item.request_id}:${item.id}`)}
                     href={requirementWorkflowHref(projectId, item.request_id, {
                       nodeId: item.node_id,
                       threadId: item.id,

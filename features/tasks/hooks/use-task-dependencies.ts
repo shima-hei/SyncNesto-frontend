@@ -16,5 +16,7 @@ export function useTaskDependencies(taskId: number) {
     dependencies: dependenciesQuery.data ?? [],
     isLoading: dependenciesQuery.isLoading,
     error: dependenciesQuery.error,
+    isFetching: dependenciesQuery.isFetching,
+    refetch: dependenciesQuery.refetch,
   };
 }
