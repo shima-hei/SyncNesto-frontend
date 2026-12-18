@@ -36,7 +36,8 @@ const states = [
 ] as const;
 
 function formalStatus(formal: RequirementWorkflowRead | null) {
-  if (!formal) return "未申請";
+  // The progress summary excludes requests whose fixed content is restricted.
+  if (!formal) return "閲覧できる申請なし";
   return formal.status === "requested"
     ? "承認待ち"
     : reviewRequestStatus[formal.status];
@@ -192,7 +193,7 @@ export function RequirementReviewManagement(
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                レビュー依頼はまだありません。
+                進捗を表示できるレビュー依頼はありません。
               </p>
             )}
             <details className="text-sm">
