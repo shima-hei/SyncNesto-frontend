@@ -2,6 +2,9 @@
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
+import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import { RequirementBaselineComparison } from "./requirement-baseline-comparison";
 import { ApprovedRequirementVersionExport } from "./approved-requirement-version-export";
 import dynamic from "next/dynamic";
@@ -46,11 +49,13 @@ export function RequirementDocumentHistory({
   document: RequirementDocumentRead;
   internal: boolean;
 }) {
+  const [view, setView] = useUrlTabState({
+    values: internal ? ["versions", "changes"] : ["changes"],
+    defaultValue: internal ? "versions" : "changes",
+    paramName: "historyView",
+  });
   return (
-    <Tabs
-      defaultValue={internal ? "versions" : "changes"}
-      className="min-w-0 gap-4"
-    >
+    <Tabs value={view} onValueChange={setView} className="min-w-0 gap-4">
       {internal ? (
         <TabsList
           variant="line"
@@ -92,7 +97,7 @@ function RequirementVersions({
   projectId: number;
   document: RequirementDocumentRead;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("versionPage", 1);
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [compared, setCompared] = useState<{
@@ -113,6 +118,11 @@ function RequirementVersions({
     queryKey: ["requirement-formal-approval-baseline", projectId, document.id],
     queryFn: ({ signal }) => readBaseline(projectId, document.id, { signal }),
     retry: false,
+  });
+  usePageCorrection(page, setPage, query.data?.page_size ?? 15, {
+    total: query.data?.total,
+    isFetching: query.isFetching,
+    error: query.error,
   });
   const rows = query.data?.items ?? [];
   const baselineId = baseline.data?.id;

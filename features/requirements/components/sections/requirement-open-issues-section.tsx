@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
 import {
   ArrowUpRightIcon,
@@ -72,18 +74,18 @@ export function RequirementOpenIssuesSection({
     useState<RequirementOpenIssueRead | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
-  const [requestedPages, setRequestedPages] = useState<Record<string, number>>(
-    {},
+  const [page, setPage] = useUrlFilterState(
+    resolved === undefined
+      ? "allIssuePage"
+      : resolved
+        ? "resolvedIssuePage"
+        : "openIssuePage",
+    1,
   );
-  const pageKey = String(resolved);
-  const page = requestedPages[pageKey] ?? 1;
   const pageSize = 10;
   const { openIssues, isLoading, isFetching, error, total, refetch } =
     useOpenIssues(projectId, documentId, { page, pageSize, resolved });
-  const lastPage = Math.max(1, Math.ceil((total ?? 0) / pageSize));
-  if (total !== undefined && page > lastPage) {
-    setRequestedPages({ ...requestedPages, [pageKey]: lastPage });
-  }
+  usePageCorrection(page, setPage, pageSize, { total, isFetching, error });
   const {
     createOpenIssue,
     isPending: isCreatePending,
@@ -419,9 +421,7 @@ export function RequirementOpenIssuesSection({
             total={total}
             currentCount={openIssues.length}
             isFetching={isFetching}
-            onPageChange={(value) =>
-              setRequestedPages({ ...requestedPages, [pageKey]: value })
-            }
+            onPageChange={setPage}
           />
         ) : null}
 

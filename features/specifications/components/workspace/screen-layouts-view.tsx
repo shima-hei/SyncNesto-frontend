@@ -6,6 +6,8 @@ import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import {
   Empty,
   EmptyDescription,
@@ -15,6 +17,8 @@ import {
 import { specificationCode } from "../../lib/specification";
 import { designKey, readDesignDiagram } from "../../lib/workspace";
 import { SpecificationPage } from "../specification-page";
+
+const pageSize = 50;
 
 export function ScreenLayoutsView({
   projectId,
@@ -29,9 +33,9 @@ export function ScreenLayoutsView({
   onGuard: (guard: (() => boolean) | null) => void;
   createdId?: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("layoutPage", 1);
   const [selected, setSelected] = useState<{
-    id: number;
+    id?: number;
     afterCreation?: number;
   }>();
   const departureGuard = useRef<(() => boolean) | null>(null);
@@ -51,11 +55,16 @@ export function ScreenLayoutsView({
     queryFn: ({ signal }) =>
       readDesignDiagram(
         projectId,
-        { kind: "screen", screen_kind: "layout", page, page_size: 50 },
+        { kind: "screen", screen_kind: "layout", page, page_size: pageSize },
         { signal },
       ),
   });
 
+  const correcting = usePageCorrection(page, setPage, pageSize, {
+    total: layouts.data?.total,
+    isFetching: layouts.isFetching,
+    error: layouts.error,
+  });
   if (layouts.isError)
     return (
       <DataLoadError
@@ -65,7 +74,7 @@ export function ScreenLayoutsView({
         onRetry={() => void layouts.refetch()}
       />
     );
-  if (layouts.isPending)
+  if (layouts.isPending || correcting)
     return (
       <p className="p-4 text-sm" role="status">
         共通レイアウトを読み込み中…
@@ -103,8 +112,7 @@ export function ScreenLayoutsView({
     );
 
   const id =
-    (selected?.afterCreation === createdId ? selected?.id : undefined) ??
-    createdId ??
+    (selected?.afterCreation === createdId ? selected?.id : createdId) ??
     layouts.data.nodes[0]?.id;
   return (
     <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-auto p-3">
@@ -141,15 +149,16 @@ export function ScreenLayoutsView({
           </Button>
         )}
       </div>
-      {layouts.data.total > 50 && (
+      {layouts.data.total > pageSize && (
         <DataPagination
           page={page}
           total={layouts.data.total}
-          pageSize={50}
+          pageSize={pageSize}
           currentCount={layouts.data.nodes.length}
           onPageChange={(next) => {
             if (!allowDeparture()) return;
-            setSelected(undefined);
+            // Paging dismisses the automatic selection of a newly created layout.
+            setSelected({ afterCreation: createdId });
             setPage(next);
           }}
         />

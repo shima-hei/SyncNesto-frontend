@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileCheckIcon, MessageSquareIcon } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ export function RequirementReviewRequests({
   projectId: number;
   documentId: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("requestPage", 1);
   const pageSize = 10;
   const query = useQuery({
     queryKey: ["requirement-workflow", projectId, documentId, page],
@@ -29,6 +30,12 @@ export function RequirementReviewRequests({
       ),
     placeholderData: keepPreviousData,
     retry: false,
+  });
+  usePageCorrection(page, setPage, pageSize, {
+    total: query.data?.total,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    error: query.error,
   });
   return (
     <section

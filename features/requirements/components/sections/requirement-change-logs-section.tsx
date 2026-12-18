@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import { useQueries } from "@tanstack/react-query";
 import { ChevronRightIcon } from "lucide-react";
 import { ChangeLogCard } from "@/components/shared/change-log/change-log-card";
@@ -48,7 +50,9 @@ export function RequirementChangeLogsSection({
   targetId,
   compact = false,
 }: RequirementChangeLogsSectionProps) {
-  const [page, setPage] = useState(1);
+  const documentPage = useUrlFilterState("changePage", 1);
+  const localPage = useState(1);
+  const [page, setPage] = compact ? documentPage : localPage;
   const { sections } = useRequirementSections(projectId, documentId);
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
   const labels = {
@@ -61,6 +65,11 @@ export function RequirementChangeLogsSection({
       targetId,
       page,
     });
+  usePageCorrection(page, setPage, 20, {
+    total: isLoading ? undefined : total,
+    isFetching,
+    error,
+  });
   const visibleChangeLogs = getVisibleChangeLogs(changeLogs);
   const itemIds = compact
     ? [

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { GitCompareArrowsIcon } from "lucide-react";
 
@@ -55,7 +56,7 @@ export function RequirementBaselineComparison({
   baselineId: string;
   documentVersion: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("baselinePage", 1);
   const query = useQuery({
     queryKey: [
       "requirement-workflow",
@@ -77,10 +78,12 @@ export function RequirementBaselineComparison({
     retry: false,
   });
   const data = query.data;
-  if (data && !query.isPlaceholderData) {
-    const lastPage = Math.max(1, Math.ceil(data.total / pageSize));
-    if (page > lastPage) setPage(lastPage);
-  }
+  usePageCorrection(page, setPage, pageSize, {
+    total: data?.total,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    error: query.error,
+  });
   return (
     <section
       aria-label="承認済み版との差分"

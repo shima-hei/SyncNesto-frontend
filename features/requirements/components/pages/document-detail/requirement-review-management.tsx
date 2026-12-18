@@ -2,7 +2,9 @@
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 
-import { useState, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
 import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 
@@ -46,18 +48,22 @@ export function RequirementReviewManagement(
   >,
 ) {
   const { projectId, documentId } = props;
-  const [state, setState] = useState<(typeof states)[number]>(states[0]);
-  const [page, setPage] = useState(1);
+  const [resolution, setResolution] = useUrlFilterState("resolution", "open");
+  const state =
+    states.find((option) => option.value === resolution) ?? states[0];
+  const [page, setPage] = useUrlFilterState("correctionPage", 1);
   const query = useRequirementReviewManagement(projectId, documentId, {
     view: state.value,
     resolved: state.resolved ?? null,
     page,
   });
   const data = query.data;
-  if (data && !query.isPlaceholderData) {
-    const lastPage = Math.max(1, Math.ceil(data.correction_total / pageSize));
-    if (page > lastPage) setPage(lastPage);
-  }
+  usePageCorrection(page, setPage, pageSize, {
+    total: data?.correction_total,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    error: query.error,
+  });
   const review = data?.current_review;
   const participants = review?.participants ?? [];
   const answered = participants.filter(
@@ -218,7 +224,7 @@ export function RequirementReviewManagement(
                 variant={state.value === option.value ? "secondary" : "ghost"}
                 aria-pressed={state.value === option.value}
                 onClick={() => {
-                  setState(option);
+                  setResolution(option.value);
                   setPage(1);
                 }}
               >
@@ -282,7 +288,7 @@ export function RequirementReviewManagement(
           {...props}
           resolved={state.resolved}
           onCreated={() => {
-            setState(states[0]);
+            setResolution(states[0].value);
             setPage(1);
           }}
         />
