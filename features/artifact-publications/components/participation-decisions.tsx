@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
+import { guestHistoryKey, guestHistoryScope } from "../lib/guest-history";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -40,11 +42,14 @@ function requestLabel(item: GuestParticipationDecisionRead) {
 export function ParticipationDecisions({
   projectId,
   participationId,
+  initialPage,
 }: {
   projectId: number;
   participationId: string;
+  initialPage: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
+  const root = useRef<HTMLDivElement>(null);
   const query = useQuery({
     queryKey: [
       "guest-participation-decisions",
@@ -62,6 +67,18 @@ export function ParticipationDecisions({
     retry: false,
     gcTime: 0,
   });
+  const remember = useListReturnFocus(
+    root,
+    guestHistoryScope(projectId),
+    query.isSuccess && !query.isFetching,
+  );
+  const keyFor = (item: GuestParticipationDecisionRead) =>
+    guestHistoryKey(
+      participationId,
+      "decisions",
+      page,
+      item.kind + ":" + item.id,
+    );
   if (query.isError)
     return (
       <DataLoadError
@@ -75,10 +92,11 @@ export function ParticipationDecisions({
   if (!query.data.items.length)
     return <EmptyState message="閲覧できる判断依頼はありません。" />;
   return (
-    <div className="grid gap-3">
+    <div ref={root} className="grid min-w-0 gap-3">
       <EntityListTable
         projectId={projectId}
         preference="guest-decisions"
+        onNavigate={({ item }) => remember(keyFor(item))}
         label="判断依頼"
         sortParam="decisionSort"
         rows={query.data.items.map((item) => {
@@ -137,6 +155,8 @@ export function ParticipationDecisions({
                 </p>
                 <Link
                   href={href}
+                  data-list-return={keyFor(item)}
+                  onNavigate={() => remember(keyFor(item))}
                   prefetch={false}
                   className="underline underline-offset-4"
                 >

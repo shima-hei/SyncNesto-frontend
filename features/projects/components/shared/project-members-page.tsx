@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -63,7 +64,8 @@ export function ProjectMembersPage({
   userSelectMode = "directory",
 }: ProjectMembersPageProps) {
   const { user: currentUser } = useAuth();
-  const [view, setView] = useState("members");
+  const [tab, setView] = useUrlFilterState("membersTab", "members");
+  const view = tab === "guests" || tab === "invitations" ? tab : "members";
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteKind, setInviteKind] = useState<"member" | "guest">();
   const [sendingGuest, setSendingGuest] = useState(false);
@@ -301,7 +303,11 @@ export function ProjectMembersPage({
             className="min-w-0 data-[state=inactive]:hidden"
           >
             <div className="grid gap-5">
-              <GuestParticipationsPanel projectId={projectId} canManage />
+              <GuestParticipationsPanel
+                projectId={projectId}
+                canManage
+                active={view === "guests"}
+              />
               <GuestProjectSettings projectId={projectId} />
             </div>
           </TabsContent>

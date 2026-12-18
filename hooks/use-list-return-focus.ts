@@ -1,8 +1,27 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useCallback, useEffect, type RefObject } from "react";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getApiTenant } from "@/lib/api/tenant-context";
+
+// A nested list may need to open its parent dialog before focusing the row.
+export function useListReturnKey(scope: string) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  return useCallback(
+    (consume = false) => {
+      const state = window.history.state;
+      const saved = state?.listReturnFocus;
+      if (!userId || saved?.scope !== scope) return;
+      const matches =
+        saved.userId === userId && saved.tenant === getApiTenant();
+      if (consume || !matches)
+        window.history.replaceState({ ...state, listReturnFocus: null }, "");
+      if (matches && typeof saved.key === "string") return saved.key as string;
+    },
+    [scope, userId],
+  );
+}
 
 // Remember only a row identifier on the originating history entry. Never fetch a
 // missing row or restore selection from a different account or organization.
@@ -14,28 +33,25 @@ export function useListReturnFocus(
 ) {
   const { user } = useAuth();
   const userId = user?.id;
+  const readKey = useListReturnKey(scope);
   useEffect(() => {
     if (!ready || !userId || !root.current) return;
-    const state = window.history.state;
-    const saved = state?.listReturnFocus;
-    if (saved) {
-      if (saved.scope !== scope) return;
-      window.history.replaceState({ ...state, listReturnFocus: null }, "");
-      if (saved.userId !== userId || saved.tenant !== getApiTenant()) return;
-    }
+    const saved = window.history.state?.listReturnFocus;
+    const savedKey = readKey(true);
+    if (saved && !savedKey) return;
     // An explicit return link can arrive in a new tab without a previous
     // history entry. Only match anchors already rendered inside this list.
     const hash = window.location.hash.slice(1);
     const key =
-      saved?.key ??
-      (anchorPrefix && hash.startsWith(anchorPrefix) ? hash : null);
+      savedKey ?? (anchorPrefix && hash.startsWith(anchorPrefix) ? hash : null);
     if (!key) return;
     // The user may already be typing in a filter while the list refetches.
     const active = document.activeElement;
     if (
       active &&
       active !== document.body &&
-      active !== document.documentElement
+      active !== document.documentElement &&
+      active !== root.current.closest('[role="dialog"]')
     )
       return;
     const link = Array.from(
@@ -46,7 +62,7 @@ export function useListReturnFocus(
     if (details && !details.open) details.open = true;
     link.focus({ preventScroll: true });
     link.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [ready, root, scope, userId, anchorPrefix]);
+  }, [ready, root, readKey, userId, anchorPrefix]);
 
   return (key: string) => {
     if (!userId) return;

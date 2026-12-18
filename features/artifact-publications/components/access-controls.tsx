@@ -2,7 +2,18 @@
 
 import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  useListReturnFocus,
+  useListReturnKey,
+} from "@/hooks/use-list-return-focus";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  guestHistoryKey,
+  guestHistoryScope,
+  guestHistoryTarget,
+  type HistoryTab,
+} from "../lib/guest-history";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -927,13 +938,22 @@ export function PublicationAccessPanel({
 export function GuestParticipationsPanel({
   projectId,
   canManage,
+  active,
 }: {
   projectId: number;
   canManage: boolean;
+  active: boolean;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("guestPage", 1);
+  const panel = useRef<HTMLElement>(null);
   const dialogFocus = useDialogReturnFocus();
-  const [selected, setSelected] = useState<GuestParticipationRead>();
+  const readKey = useListReturnKey(guestHistoryScope(projectId));
+  const [history, setHistory] = useState<{
+    id: string;
+    tab: HistoryTab;
+    page: number;
+    restore?: boolean;
+  }>();
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: ["guest-participations", projectId, page],
@@ -941,9 +961,64 @@ export function GuestParticipationsPanel({
     enabled: canManage,
     retry: false,
   });
+  const selected =
+    active && query.isSuccess
+      ? query.data.items.find((row) => row.id === history?.id)
+      : undefined;
+  const restore = useEffectEvent(() => {
+    const key = readKey();
+    if (
+      !key ||
+      !active ||
+      !panel.current ||
+      !query.isSuccess ||
+      query.isFetching ||
+      history
+    )
+      return;
+    const target = guestHistoryTarget(key, query.data.items);
+    const trigger =
+      target &&
+      Array.from(
+        panel.current.querySelectorAll<HTMLButtonElement>(
+          "button[data-guest-history]",
+        ),
+      ).find((button) => button.dataset.guestHistory === target.id);
+    if (
+      !trigger ||
+      !target ||
+      (document.activeElement && panel.current.contains(document.activeElement))
+    ) {
+      readKey(true);
+      return;
+    }
+    dialogFocus.remember(trigger);
+    setHistory({ ...target, restore: true });
+  });
+  useEffect(() => {
+    if (
+      !active ||
+      !canManage ||
+      !query.isSuccess ||
+      query.isFetching ||
+      !readKey()
+    )
+      return;
+    // Wait for the authorized rows and their dialog triggers to be mounted.
+    const frame = requestAnimationFrame(() => restore());
+    return () => cancelAnimationFrame(frame);
+  }, [
+    active,
+    canManage,
+    query.isSuccess,
+    query.isFetching,
+    query.data,
+    readKey,
+  ]);
   if (!canManage) return null;
   return (
     <section
+      ref={panel}
       className="flex min-w-0 flex-col gap-3"
       aria-label="外部ゲストの参加資格"
     >
@@ -1007,9 +1082,10 @@ export function GuestParticipationsPanel({
                   type="button"
                   variant="outline"
                   size="sm"
+                  data-guest-history={part.id}
                   onClick={(event) => {
                     dialogFocus.remember(event.currentTarget);
-                    setSelected(part);
+                    setHistory({ id: part.id, tab: "grants", page: 1 });
                   }}
                 >
                   共有資料・判断履歴
@@ -1063,11 +1139,23 @@ export function GuestParticipationsPanel({
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
-          if (!open) setSelected(undefined);
+          if (!open) {
+            readKey(true);
+            setHistory(undefined);
+          }
         }}
       >
-        {selected && (
+        {selected && history && (
           <DialogContent
+            onOpenAutoFocus={(event) => {
+              if (
+                history.restore &&
+                event.currentTarget instanceof HTMLElement
+              ) {
+                event.preventDefault();
+                event.currentTarget.focus();
+              }
+            }}
             onCloseAutoFocus={dialogFocus.onCloseAutoFocus}
             onEscapeKeyDown={onGridDialogEscape}
             className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
@@ -1080,7 +1168,11 @@ export function GuestParticipationsPanel({
                 参加{selected.generation}回目
               </DialogDescription>
             </DialogHeader>
-            <Tabs defaultValue="grants" key={selected.id}>
+            <Tabs
+              defaultValue={history.tab}
+              key={selected.id}
+              onValueChange={() => readKey(true)}
+            >
               <TabsList aria-label="ゲストの共有と判断">
                 <TabsTrigger value="grants">共有資料</TabsTrigger>
                 <TabsTrigger value="decisions">判断依頼</TabsTrigger>
@@ -1089,12 +1181,14 @@ export function GuestParticipationsPanel({
                 <ParticipationGrants
                   projectId={projectId}
                   participationId={selected.id}
+                  initialPage={history.tab === "grants" ? history.page : 1}
                 />
               </TabsContent>
               <TabsContent value="decisions">
                 <ParticipationDecisions
                   projectId={projectId}
                   participationId={selected.id}
+                  initialPage={history.tab === "decisions" ? history.page : 1}
                 />
               </TabsContent>
             </Tabs>
@@ -1108,11 +1202,14 @@ export function GuestParticipationsPanel({
 function ParticipationGrants({
   projectId,
   participationId,
+  initialPage,
 }: {
   projectId: number;
   participationId: string;
+  initialPage: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
+  const root = useRef<HTMLDivElement>(null);
   const query = useQuery({
     queryKey: ["guest-participation-grants", projectId, participationId, page],
     queryFn: ({ signal }) =>
@@ -1124,6 +1221,13 @@ function ParticipationGrants({
       ),
     retry: false,
   });
+  const remember = useListReturnFocus(
+    root,
+    guestHistoryScope(projectId),
+    query.isSuccess && !query.isFetching,
+  );
+  const keyFor = (grant: GuestPublicationGrantRead) =>
+    guestHistoryKey(participationId, "grants", page, grant.id);
   if (query.isError)
     return (
       <DataLoadError
@@ -1141,10 +1245,11 @@ function ParticipationGrants({
       </p>
     );
   return (
-    <>
+    <div ref={root} className="grid min-w-0 gap-3">
       <EntityListTable
         projectId={projectId}
         preference="guest-grants"
+        onNavigate={(grant) => remember(keyFor(grant))}
         label="共有資料"
         sortParam="guestGrantSort"
         rows={query.data.items}
@@ -1165,6 +1270,8 @@ function ParticipationGrants({
               <div className="whitespace-normal break-words">
                 <Link
                   href={`/projects/joined/${projectId}/artifact-publications?publication=${grant.publication_id}`}
+                  data-list-return={keyFor(grant)}
+                  onNavigate={() => remember(keyFor(grant))}
                   className="underline underline-offset-4"
                 >
                   {grant.publication_title}
@@ -1210,7 +1317,7 @@ function ParticipationGrants({
           onPageChange={setPage}
         />
       )}
-    </>
+    </div>
   );
 }
 
