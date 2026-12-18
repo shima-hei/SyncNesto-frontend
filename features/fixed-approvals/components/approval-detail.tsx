@@ -65,6 +65,12 @@ import {
 } from "../lib/display";
 import { ChoiceField } from "./choice-field";
 import { LegacyOriginCard } from "./legacy-origin-card";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { ApiError } from "@/lib/api/error";
+import {
+  approvalRecovery,
+  type ApprovalAttempt,
+} from "../lib/approval-recovery";
 import { useApprovalDraftGuard } from "../hooks/use-approval-draft-guard";
 
 function ConfirmationField({
@@ -108,11 +114,12 @@ export function ApprovalDetail({
   const [exceptions, setExceptions] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [operationId, setOperationId] = useState("");
-  const [cancelOperationId, setCancelOperationId] = useState("");
+  const [recoveryHidden, setRecoveryHidden] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const approvalKey = ["approval", projectId, approvalId];
   const [downloadError, setDownloadError] = useState("");
   const query = useQuery({
-    queryKey: ["approval", projectId, approvalId],
+    queryKey: approvalKey,
     queryFn: () => readApproval(projectId, approvalId),
     retry: false,
   });
@@ -134,63 +141,85 @@ export function ApprovalDetail({
     enabled: query.data?.target_kind === "requirement_document",
     retry: false,
   });
+  function startReview(value: ApprovalDecisionPreview) {
+    setReview(value);
+    setFixed(false);
+    setChanged(false);
+    setExceptions(false);
+  }
   const begin = useMutation({
     mutationFn: () => previewDecision(projectId, approvalId),
-    onSuccess: (value) => {
-      setReview(value);
-      setFixed(false);
-      setChanged(false);
-      setExceptions(false);
-      setOperationId(crypto.randomUUID());
-    },
+    onSuccess: startReview,
   });
-  const complete = async () => {
-    guard.markSaved();
-    setComment("");
-    setCancelReason("");
-    setReview(null);
-    setCancelOpen(false);
-    await Promise.all([
-      cache.invalidateQueries({
-        queryKey: ["approval", projectId, approvalId],
-      }),
-      cache.invalidateQueries({ queryKey: ["approval-history", projectId] }),
-    ]);
-  };
-  const submit = useMutation({
-    mutationFn: () => {
-      if (!review) throw new Error("対象を確認してください");
-      return decideApproval(projectId, approvalId, {
-        version: review.version,
-        operation_id: operationId,
-        expected_review_digest: review.review_digest,
-        decision: decision === "reject" ? "reject" : "approve",
-        comment: comment.trim() || null,
-        confirm_fixed_scope: fixed,
-        confirm_changed_or_unknown: changed,
-        confirm_exceptions: exceptions,
+  const save = useMutation({
+    retry: false,
+    mutationFn: ({ projectId, id, input }: ApprovalAttempt) =>
+      "decision" in input
+        ? decideApproval(projectId, id, input)
+        : cancelApproval(projectId, id, input),
+    onSuccess: async (saved) => {
+      guard.markSaved();
+      setComment("");
+      setCancelReason("");
+      setReview(null);
+      setCancelOpen(false);
+      await cache.cancelQueries({ queryKey: approvalKey });
+      cache.setQueryData(approvalKey, saved);
+      await cache.invalidateQueries({
+        queryKey: ["approval-history", projectId],
       });
     },
-    onSuccess: complete,
   });
-  const cancel = useMutation({
-    mutationFn: () => {
-      if (!query.data) throw new Error("依頼を読み込んでください");
-      return cancelApproval(projectId, approvalId, {
-        version: query.data.version,
-        operation_id: cancelOperationId,
-        reason: cancelReason.trim(),
-      });
+  const check = useMutation({
+    retry: false,
+    mutationFn: async (attempt: ApprovalAttempt) => {
+      const latest = await readApproval(projectId, approvalId);
+      const state = approvalRecovery(attempt, latest);
+      if (state === "mismatch")
+        throw new Error("同じ依頼の固定内容を確認できません。");
+      const preview =
+        state === "review" && "decision" in attempt.input
+          ? await previewDecision(projectId, approvalId)
+          : null;
+      if (
+        preview &&
+        (preview.approval_id !== latest.id ||
+          preview.version !== latest.version)
+      )
+        throw new Error("判断対象の版が変わりました。");
+      return { latest, state, preview };
     },
-    onSuccess: complete,
+    onSuccess: async ({ latest, state, preview }) => {
+      await cache.cancelQueries({ queryKey: approvalKey });
+      cache.setQueryData(approvalKey, latest);
+      if (state === "review") {
+        if (preview) startReview(preview);
+        save.reset();
+      } else if (state === "closed") {
+        await cache.invalidateQueries({
+          queryKey: ["approval-history", projectId],
+        });
+      }
+    },
   });
+  const failure = save.error && mutationFailure(save.error);
+  const recovering =
+    failure === "unknown" ||
+    failure === "conflict" ||
+    (save.error instanceof ApiError && save.error.status === 403);
+  const busy = save.isPending || check.isPending;
+  const locked = busy || recovering;
+  useEffect(() => {
+    if (recovering && !busy && !recoveryHidden) feedbackRef.current?.focus();
+  }, [busy, recovering, recoveryHidden]);
   const guard = useApprovalDraftGuard(
     Boolean(
+      recovering ||
       comment ||
       cancelReason ||
       (review && (decision !== "approve" || fixed || changed || exceptions)),
     ),
-    submit.isPending || cancel.isPending,
+    busy,
   );
   if (query.error)
     return (
@@ -203,6 +232,103 @@ export function ApprovalDetail({
   if (!query.data)
     return <LoadingState message="判断対象を読み込んでいます…" />;
   const row = query.data;
+  function record(input: ApprovalAttempt["input"]) {
+    if (!query.data || locked) return;
+    check.reset();
+    save.mutate({
+      id: query.data.id,
+      projectId,
+      scope: query.data.scope_digest,
+      input,
+    });
+  }
+  function dismiss() {
+    if (busy) return;
+    if (recovering) {
+      setRecoveryHidden(true);
+      return;
+    }
+    save.reset();
+    check.reset();
+    setCancelOpen(false);
+    setReview(null);
+  }
+  const current = check.data?.latest;
+  const closed = check.data?.state === "closed";
+  const historyEvent = current?.events?.find(
+    (event) => event.action === current.status,
+  );
+  const feedback = recovering ? (
+    <Alert
+      ref={feedbackRef}
+      tabIndex={-1}
+      className="min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <AlertTitle>
+        {current
+          ? "現在の状態　" + (statusLabels[current.status] ?? current.status)
+          : failure === "unknown"
+            ? "保存結果を確認できません"
+            : "依頼の状態と権限を確認してください"}
+      </AlertTitle>
+      <AlertDescription className="min-w-0">
+        {closed ? (
+          <>
+            <p>依頼は確定済みです。送信内容と履歴を照合してください。</p>
+            <p
+              className="max-h-28 overflow-y-auto whitespace-pre-wrap wrap-anywhere"
+              tabIndex={0}
+            >
+              {historyEvent?.actor_name || "操作者不明"} ／{" "}
+              {historyEvent?.reason || "理由・メモなし"}
+            </p>
+          </>
+        ) : current ? (
+          "版または操作権限が変わったため、この入力は送信できません。"
+        ) : (
+          "入力を保持しています。最新の状態を確認するまで再送しません。"
+        )}
+      </AlertDescription>
+      <FormApiError
+        error={check.error}
+        fallbackMessage="最新の状態を取得できませんでした。"
+      />
+      {closed ? (
+        <Button
+          variant="outline"
+          onClick={() => {
+            setComment("");
+            setCancelReason("");
+            setReview(null);
+            setCancelOpen(false);
+            save.reset();
+            check.reset();
+            const section = historySection.current;
+            if (section) section.open = true;
+            requestAnimationFrame(() => section?.focus());
+          }}
+        >
+          入力を閉じて履歴へ
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            if (save.variables && !busy) check.mutate(save.variables);
+          }}
+        >
+          {check.isPending ? "確認しています…" : "依頼の最新状態を確認"}
+        </Button>
+      )}
+    </Alert>
+  ) : save.error ? (
+    <FormApiError error={save.error} />
+  ) : check.data?.state === "review" ? (
+    <p className="text-sm text-muted-foreground" role="status">
+      判断待ちです。送信前に内容をもう一度確認してください。
+    </p>
+  ) : null;
   const title = textValue(row.scope_manifest.title, "固定した判断対象");
   const files = Array.isArray(row.scope_manifest.files)
     ? row.scope_manifest.files.map(recordValue)
@@ -294,7 +420,11 @@ export function ApprovalDetail({
           <FormApiError error={begin.error} />
         </CardContent>
         <CardFooter className="flex flex-wrap gap-2">
-          {row.can_decide ? (
+          {recoveryHidden ? (
+            <Button onClick={() => setRecoveryHidden(false)}>
+              送信内容と依頼の状態を確認
+            </Button>
+          ) : row.can_decide ? (
             <Button
               type="button"
               disabled={begin.isPending}
@@ -309,12 +439,13 @@ export function ApprovalDetail({
                 : "このアカウントでは判断できません。指定先と閲覧権限を確認してください。"}
             </p>
           ) : null}
-          {row.can_cancel ? (
+          {!recoveryHidden && row.can_cancel ? (
             <Button
               type="button"
               variant="outline"
+              disabled={begin.isPending}
               onClick={() => {
-                setCancelOperationId(crypto.randomUUID());
+                begin.reset();
                 setCancelOpen(true);
               }}
             >
@@ -563,14 +694,14 @@ export function ApprovalDetail({
         </p>
       </details>
       <Dialog
-        open={review !== null}
+        open={review !== null && !recoveryHidden}
         onOpenChange={(open) => {
-          if (!open && !submit.isPending) setReview(null);
+          if (!open) dismiss();
         }}
       >
         <DialogContent
           className="max-h-[90dvh] overflow-y-auto"
-          showCloseButton={!submit.isPending}
+          showCloseButton={!busy}
         >
           <DialogHeader>
             <DialogTitle>固定した内容への判断</DialogTitle>
@@ -608,7 +739,7 @@ export function ApprovalDetail({
                 },
                 { value: "reject", label: "差し戻す" },
               ]}
-              disabled={submit.isPending}
+              disabled={locked}
             />
             <Field>
               <FieldLabel htmlFor="decision-comment">
@@ -621,10 +752,10 @@ export function ApprovalDetail({
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
                 maxLength={2000}
-                disabled={submit.isPending}
+                disabled={locked}
               />
             </Field>
-            <FieldSet disabled={submit.isPending}>
+            <FieldSet disabled={locked}>
               <FieldLegend>判断前の確認</FieldLegend>
               <FieldGroup>
                 <ConfirmationField checked={fixed} onChange={setFixed}>
@@ -645,42 +776,43 @@ export function ApprovalDetail({
                 ) : null}
               </FieldGroup>
             </FieldSet>
-            <FormApiError error={submit.error} />
-            {submit.error ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={begin.isPending}
-                onClick={() => begin.mutate()}
-              >
-                対象と現在の状態を再確認
-              </Button>
-            ) : null}
+            {feedback}
           </FieldGroup>
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={submit.isPending}
-              onClick={() => setReview(null)}
-            >
-              判断をやめる
+            <Button variant="outline" disabled={busy} onClick={dismiss}>
+              {recovering ? "閉じる" : "判断をやめる"}
             </Button>
             <Button
-              disabled={!ready || submit.isPending}
-              onClick={() => submit.mutate()}
+              disabled={!ready || locked}
+              onClick={() =>
+                review &&
+                record({
+                  version: review.version,
+                  operation_id: crypto.randomUUID(),
+                  expected_review_digest: review.review_digest,
+                  decision: decision === "reject" ? "reject" : "approve",
+                  comment: comment.trim() || null,
+                  confirm_fixed_scope: fixed,
+                  confirm_changed_or_unknown: changed,
+                  confirm_exceptions: exceptions,
+                })
+              }
             >
-              {submit.isPending ? "保存しています…" : "この判断を記録する"}
+              {save.isPending ? "保存しています…" : "この判断を記録する"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog
-        open={cancelOpen}
+        open={cancelOpen && !recoveryHidden}
         onOpenChange={(open) => {
-          if (!cancel.isPending) setCancelOpen(open);
+          if (!open) dismiss();
         }}
       >
-        <DialogContent showCloseButton={!cancel.isPending}>
+        <DialogContent
+          className="max-h-[90dvh] overflow-y-auto"
+          showCloseButton={!busy}
+        >
           <DialogHeader>
             <DialogTitle>未判断の依頼を取り消す</DialogTitle>
             <DialogDescription>
@@ -692,25 +824,27 @@ export function ApprovalDetail({
             <Textarea
               id="cancel-reason"
               value={cancelReason}
-              disabled={cancel.isPending}
+              disabled={locked}
               onChange={(event) => setCancelReason(event.target.value)}
               maxLength={2000}
             />
           </Field>
-          <FormApiError error={cancel.error} />
+          {feedback}
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={cancel.isPending}
-              onClick={() => setCancelOpen(false)}
-            >
-              戻る
+            <Button variant="outline" disabled={busy} onClick={dismiss}>
+              {recovering ? "閉じる" : "戻る"}
             </Button>
             <Button
-              disabled={!cancelReason.trim() || cancel.isPending}
-              onClick={() => cancel.mutate()}
+              disabled={!cancelReason.trim() || locked}
+              onClick={() =>
+                record({
+                  version: row.version,
+                  operation_id: crypto.randomUUID(),
+                  reason: cancelReason.trim(),
+                })
+              }
             >
-              {cancel.isPending ? "取り消しています…" : "理由を残して取り消す"}
+              {save.isPending ? "取り消しています…" : "理由を残して取り消す"}
             </Button>
           </DialogFooter>
         </DialogContent>
