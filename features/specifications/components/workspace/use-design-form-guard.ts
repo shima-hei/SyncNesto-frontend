@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, type RefObject } from "react";
 import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
 
 export function useDesignFormGuard({
   dirty,
@@ -11,13 +12,13 @@ export function useDesignFormGuard({
   guardRef,
 }: {
   dirty: boolean;
-  busy: RefObject<boolean>;
+  busy?: RefObject<boolean>;
   pending: boolean;
   message: string;
   guardRef?: RefObject<(() => boolean) | null>;
 }) {
   const allow = useCallback(
-    () => !busyRef.current && !pending && (!dirty || window.confirm(message)),
+    () => !busyRef?.current && !pending && (!dirty || window.confirm(message)),
     [busyRef, dirty, message, pending],
   );
   useEffect(() => {
@@ -32,13 +33,7 @@ export function useDesignFormGuard({
     if (!dirty && !pending) return;
     const unload = (event: BeforeUnloadEvent) => event.preventDefault();
     const traverse = (event: NavigateEvent) => {
-      if (
-        event.navigationType === "traverse" &&
-        event.destination.sameDocument &&
-        event.cancelable &&
-        !allow()
-      )
-        event.preventDefault();
+      if (draftTraversal(event, location) && !allow()) event.preventDefault();
     };
     const leave = (event: MouseEvent) => {
       const target = sameTabLink(event);

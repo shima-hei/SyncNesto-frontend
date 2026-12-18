@@ -31,12 +31,14 @@ import {
 import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
 import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 
 export function useDesignEditor(initial: Design, canEdit: boolean) {
   const router = useRouter();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const approvedNavigation = useRef(false);
+  const approvedEntry = useRef({});
   const { user } = useAuth();
   const { tenant } = useTenant();
   const draftKey =
@@ -129,9 +131,46 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     pendingSave,
   ]);
   useEffect(() => {
-    if (!hasInput) return;
+    if (!hasInput && !saving) return;
     const beforeUnload = (e: BeforeUnloadEvent) => {
       if (!approvedNavigation.current) e.preventDefault();
+    };
+    const askBeforeLeave = (destination: URL, entryKey?: string) => {
+      if (savingRef.current) {
+        toast.info("保存が完了してから移動してください。");
+        return;
+      }
+      confirm({
+        title: "未保存の変更があります",
+        description:
+          "編集内容がまだ保存されていません。このまま移動すると変更内容が失われます。",
+        cancelLabel: "編集を続ける",
+        confirmLabel: "変更を破棄して移動",
+        destructive: true,
+        onConfirm: () => {
+          if (savingRef.current) return;
+          if (entryKey) {
+            window.navigation.traverseTo(entryKey, {
+              info: approvedEntry.current,
+            });
+            return;
+          }
+          if (destination.origin === window.location.origin) {
+            router.push(
+              destination.pathname + destination.search + destination.hash,
+            );
+          } else {
+            approvedNavigation.current = true;
+            window.location.assign(destination.href);
+          }
+        },
+      });
+    };
+    const traverse = (event: NavigateEvent) => {
+      const target = draftTraversal(event, location, approvedEntry.current);
+      if (!target || target.url.pathname === location.pathname) return;
+      event.preventDefault();
+      askBeforeLeave(target.url, target.entryKey);
     };
     const onClick = (e: MouseEvent) => {
       const target = sameTabLink(e);
@@ -154,32 +193,17 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         return;
       e.preventDefault();
       e.stopPropagation();
-      confirm({
-        title: "未保存の変更があります",
-        description:
-          "編集内容がまだ保存されていません。このまま移動すると変更内容が失われます。",
-        cancelLabel: "編集を続ける",
-        confirmLabel: "変更を破棄して移動",
-        destructive: true,
-        onConfirm: () => {
-          if (destination.origin === window.location.origin) {
-            router.push(
-              destination.pathname + destination.search + destination.hash,
-            );
-          } else {
-            approvedNavigation.current = true;
-            window.location.assign(destination.href);
-          }
-        },
-      });
+      askBeforeLeave(destination);
     };
+    window.navigation?.addEventListener("navigate", traverse);
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
+      window.navigation?.removeEventListener("navigate", traverse);
       document.removeEventListener("click", onClick, true);
     };
-  }, [hasInput, confirm, router]);
+  }, [hasInput, saving, confirm, router]);
 
   function change(mutate: (next: Design) => void) {
     if (savingRef.current || pendingSave) return;

@@ -14,6 +14,7 @@ import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-r
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { useFormDraft } from "@/hooks/use-form-draft";
+import { useDesignFormGuard } from "./workspace/use-design-form-guard";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
   ScreenListBatch,
@@ -79,14 +80,6 @@ export function SpecificationForm({
     onRestore: setValues,
   });
   const dirty = !saved && JSON.stringify(values) !== JSON.stringify(initial);
-  useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
   useEffect(() => {
     const focus = params.get("focus");
     if (focus) {
@@ -197,6 +190,11 @@ export function SpecificationForm({
     },
     onError: (error) =>
       setConflict(getConflictCurrent<SpecificationRead>(error)),
+  });
+  useDesignFormGuard({
+    dirty,
+    pending: save.isPending && !saved,
+    message: "未保存の入力があります。この画面を離れますか？",
   });
   const current = conflict ? initialValues(kind, conflict) : null;
   const comparison = current

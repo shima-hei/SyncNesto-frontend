@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
@@ -65,7 +66,13 @@ export function DesignGrid<T extends Row>({
   detailsBelow?: boolean;
 }) {
   const [selected, setSelected] = useState<string>();
-  const [editing, setEditing] = useState<{ path: string; text: string }>();
+  const [editing, setEditing] = useState<{
+    path: string;
+    text: string;
+    initial: string;
+  }>();
+  // F2編集中の値は確定まで親の設計データに含まれない。
+  useInspectorFormState(editing?.text !== editing?.initial, false);
   const original = useRef<{ path: string; value: T[keyof T] } | null>(null);
   const [batchSize, setBatchSize] = useState(2);
   const [message, setMessage] = useState("");
@@ -194,6 +201,9 @@ export function DesignGrid<T extends Row>({
           setEditing({
             path: `${path}/${rows[at].id}/${column.key}`,
             text: String(next[column.key] ?? ""),
+            initial: String(
+              rows[at][column.key] ?? (column.type === "boolean" ? false : ""),
+            ),
           });
         } else if (next[column.key] !== rows[at][column.key]) {
           update(at, next);
@@ -471,7 +481,7 @@ export function DesignGrid<T extends Row>({
                         ? editing.text
                         : String(value ?? "");
                       const change = (next: string) => {
-                        if (inEdit) setEditing({ path: cellPath, text: next });
+                        if (inEdit) setEditing({ ...editing, text: next });
                         else update(at, apply(row, column, next));
                       };
                       const finish = (cancel = false) => {
@@ -488,11 +498,13 @@ export function DesignGrid<T extends Row>({
                       };
                       const begin = () => {
                         cells.clear();
+                        const initial = String(
+                          value ?? (column.type === "boolean" ? false : ""),
+                        );
                         setEditing({
                           path: cellPath,
-                          text: String(
-                            value ?? (column.type === "boolean" ? false : ""),
-                          ),
+                          text: initial,
+                          initial,
                         });
                       };
                       return (

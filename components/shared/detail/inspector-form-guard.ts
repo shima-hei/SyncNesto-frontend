@@ -18,7 +18,7 @@ export const InspectorFormRegistration = createContext<RegisterForm | null>(
   null,
 );
 
-export function useInspectorFormGuard(
+export function useInspectorRegistration(
   onActiveChange?: (active: boolean) => void,
 ) {
   const forms = useRef(new Map<symbol, Exclude<FormState, "clean">>());
@@ -56,6 +56,14 @@ export function useInspectorFormGuard(
     );
   }, []);
 
+  return { forms, register, allowLeave };
+}
+
+export function useInspectorFormGuard(
+  onActiveChange?: (active: boolean) => void,
+) {
+  const { forms, register, allowLeave } =
+    useInspectorRegistration(onActiveChange);
   useEffect(() => {
     const traverse = (event: NavigateEvent) => {
       if (
@@ -71,6 +79,9 @@ export function useInspectorFormGuard(
       if (
         !target ||
         target.local ||
+        // 通常リンクはブラウザの離脱確認を使う。保存中はページ自体に留まる。
+        (target.link.hasAttribute("data-document-navigation") &&
+          ![...forms.current.values()].includes("pending")) ||
         target.destination.origin !== location.origin
       )
         return;
@@ -85,7 +96,7 @@ export function useInspectorFormGuard(
       window.navigation?.removeEventListener("navigate", traverse);
       window.removeEventListener("click", follow, true);
     };
-  }, [allowLeave]);
+  }, [allowLeave, forms]);
 
   return { register, allowLeave };
 }

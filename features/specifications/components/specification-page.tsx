@@ -19,6 +19,8 @@ import { ArtifactReleaseLink } from "@/features/artifact-releases/components/art
 import { ArtifactPublicationLink } from "@/features/artifact-publications/components/artifact-publication-link";
 import { ActivityPanel } from "@/components/shared/detail/activity-panel";
 import { ResponsiveInspector } from "@/components/shared/detail/responsive-inspector";
+import { useInspectorRegistration } from "@/components/shared/detail/inspector-form-guard";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -889,7 +891,9 @@ function DesignEditor({
       : current.content.type === "api"
         ? `${current.content.method ?? ""} ${current.content.path ?? ""}`.trim()
         : current.content.physical_name;
-  const hasUnsaved = dirty || Boolean(groupDraft) || unsent;
+  const [cellDirty, setCellDirty] = useState(false);
+  const { register } = useInspectorRegistration(setCellDirty);
+  const hasUnsaved = dirty || Boolean(groupDraft) || unsent || cellDirty;
   const savePending = saved.isPending || groupSave.isPending || reviewSending;
   const allowDeparture = useCallback(() => {
     if (savePending) {
@@ -905,6 +909,29 @@ function DesignEditor({
       )
     );
   }, [hasUnsaved, savePending, unsent]);
+  useEffect(() => {
+    if (!hasUnsaved && !savePending) return;
+    const traverse = (event: NavigateEvent) => {
+      const target = draftTraversal(event, location);
+      if (!target) return;
+      // 同一の設計内の目次・履歴では本文と未送信コメントが保持される。
+      if (!cellDirty && target.url.pathname === location.pathname) {
+        const current = new URL(location.href);
+        if (
+          !inline ||
+          ["kind", "api", "screen", "view"].every(
+            (key) =>
+              target.url.searchParams.get(key) ===
+              current.searchParams.get(key),
+          )
+        )
+          return;
+      }
+      if (!allowDeparture()) event.preventDefault();
+    };
+    window.navigation?.addEventListener("navigate", traverse);
+    return () => window.navigation?.removeEventListener("navigate", traverse);
+  }, [allowDeparture, hasUnsaved, savePending, inline, cellDirty]);
   useEffect(() => {
     if (!onGuard) return;
     onGuard(allowDeparture);
@@ -1028,6 +1055,7 @@ function DesignEditor({
   );
   const editor = (
     <DesignDetailShell
+      register={register}
       title={row.title}
       code={specificationCode(row)}
       identifier={identifier || undefined}
