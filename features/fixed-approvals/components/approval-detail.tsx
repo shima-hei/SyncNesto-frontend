@@ -111,7 +111,6 @@ export function ApprovalDetail({
   const [operationId, setOperationId] = useState("");
   const [cancelOperationId, setCancelOperationId] = useState("");
   const [downloadError, setDownloadError] = useState("");
-  const guard = useApprovalDraftGuard(!!comment || !!cancelReason);
   const query = useQuery({
     queryKey: ["approval", projectId, approvalId],
     queryFn: () => readApproval(projectId, approvalId),
@@ -185,6 +184,14 @@ export function ApprovalDetail({
     },
     onSuccess: complete,
   });
+  const guard = useApprovalDraftGuard(
+    Boolean(
+      comment ||
+      cancelReason ||
+      (review && (decision !== "approve" || fixed || changed || exceptions)),
+    ),
+    submit.isPending || cancel.isPending,
+  );
   if (query.error)
     return (
       <DataLoadError
@@ -561,7 +568,10 @@ export function ApprovalDetail({
           if (!open && !submit.isPending) setReview(null);
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent
+          className="max-h-[90dvh] overflow-y-auto"
+          showCloseButton={!submit.isPending}
+        >
           <DialogHeader>
             <DialogTitle>固定した内容への判断</DialogTitle>
             <DialogDescription>
@@ -614,7 +624,7 @@ export function ApprovalDetail({
                 disabled={submit.isPending}
               />
             </Field>
-            <FieldSet>
+            <FieldSet disabled={submit.isPending}>
               <FieldLegend>判断前の確認</FieldLegend>
               <FieldGroup>
                 <ConfirmationField checked={fixed} onChange={setFixed}>
@@ -670,7 +680,7 @@ export function ApprovalDetail({
           if (!cancel.isPending) setCancelOpen(open);
         }}
       >
-        <DialogContent>
+        <DialogContent showCloseButton={!cancel.isPending}>
           <DialogHeader>
             <DialogTitle>未判断の依頼を取り消す</DialogTitle>
             <DialogDescription>
@@ -682,20 +692,25 @@ export function ApprovalDetail({
             <Textarea
               id="cancel-reason"
               value={cancelReason}
+              disabled={cancel.isPending}
               onChange={(event) => setCancelReason(event.target.value)}
               maxLength={2000}
             />
           </Field>
           <FormApiError error={cancel.error} />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCancelOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={cancel.isPending}
+              onClick={() => setCancelOpen(false)}
+            >
               戻る
             </Button>
             <Button
               disabled={!cancelReason.trim() || cancel.isPending}
               onClick={() => cancel.mutate()}
             >
-              理由を残して取り消す
+              {cancel.isPending ? "取り消しています…" : "理由を残して取り消す"}
             </Button>
           </DialogFooter>
         </DialogContent>
