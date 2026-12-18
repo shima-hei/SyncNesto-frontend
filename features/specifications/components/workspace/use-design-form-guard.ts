@@ -44,9 +44,13 @@ export function useDesignFormGuard({
       const target = sameTabLink(event);
       if (!target || target.destination.origin !== window.location.origin)
         return;
-      // The design workspace checks its own links and view switches, including
-      // inline edits. Only intercept links out of the workspace here.
-      if (target.local || target.link.closest("[data-design-workspace]"))
+      // Full-page links already fire beforeunload. Design links and view
+      // switches check their own guards, including inline edits.
+      if (
+        target.local ||
+        target.link.hasAttribute("data-document-navigation") ||
+        target.link.closest("[data-design-workspace]")
+      )
         return;
       if (allow()) return;
       event.preventDefault();
