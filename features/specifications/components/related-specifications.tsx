@@ -18,8 +18,8 @@ import {
   specificationHref,
   specificationCode,
   kindLabels,
-  statusLabels,
 } from "../lib/specification";
+import { DesignStatusBadge } from "./workspace/design-status-badge";
 
 export function useRelatedSpecifications(
   projectId: number,
@@ -125,9 +125,7 @@ export function RelatedSpecifications({
                         </span>
                         {row.title}
                       </Link>
-                      <span className="text-xs text-muted-foreground">
-                        {statusLabels[row.status]}
-                      </span>
+                      <DesignStatusBadge status={row.status} />
                     </li>
                   ))}
                 </ul>
@@ -174,8 +172,8 @@ export function RelatedSpecifications({
               >
                 {row.title}
               </Link>
-              <p className="text-xs text-muted-foreground">
-                {kindLabels[row.kind]}・{statusLabels[row.status]}
+              <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                {kindLabels[row.kind]} <DesignStatusBadge status={row.status} />
               </p>
             </li>
           ))}

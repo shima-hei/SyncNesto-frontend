@@ -10,8 +10,22 @@ const tones = {
 
 export function DesignStatusBadge({
   status,
+  version,
+  title,
 }: {
   status: keyof typeof statusLabels;
+  version?: number;
+  title?: string;
 }) {
-  return <StatusBadge tone={tones[status]}>{statusLabels[status]}</StatusBadge>;
+  if (version === undefined)
+    return (
+      <StatusBadge tone={tones[status]}>{statusLabels[status]}</StatusBadge>
+    );
+  return (
+    <StatusBadge tone={tones[status]} asChild>
+      <span title={title}>
+        版 {version} · {statusLabels[status]}
+      </span>
+    </StatusBadge>
+  );
 }

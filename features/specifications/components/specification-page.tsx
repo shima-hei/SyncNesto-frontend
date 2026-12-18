@@ -32,6 +32,7 @@ import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-di
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { DesignStatusBadge } from "./workspace/design-status-badge";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -79,7 +80,6 @@ import {
   specificationCode,
   specificationHref,
   specificationKeys,
-  statusLabels,
   type Kind,
   type Values,
   type DesignReviewQuote,
@@ -1065,13 +1065,11 @@ function DesignEditor({
       actions={
         <>
           {workspaceActions}
-          <Badge
-            variant="outline"
-            className="shrink-0"
+          <DesignStatusBadge
+            status={row.status}
+            version={row.version}
             title={formatDateTime(row.updated_at)}
-          >
-            版 {row.version} · {statusLabels[row.status]}
-          </Badge>
+          />
           <SaveStatus
             readOnly={!canEdit}
             saving={saved.isPending || groupSave.isPending}
@@ -2257,7 +2255,8 @@ function DesignHistory({
         <div className="space-y-3 border-t pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">
-              版 {past.version} · {statusLabels[past.status]} · 閲覧専用
+              <DesignStatusBadge status={past.status} version={past.version} />{" "}
+              · 閲覧専用
             </h2>
             {past.status === "approved" && (
               <ArtifactPublicationLink

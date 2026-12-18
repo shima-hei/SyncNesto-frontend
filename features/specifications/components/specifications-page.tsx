@@ -2730,12 +2730,12 @@ function DesignBrowser({
           {active && !edge && !newConnection && (
             <>
               <div className="space-y-1">
-                <p className="text-xs text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                   {specificationCode(active)} · 第{active.version}版 ·{" "}
-                  {statusLabels[active.status]}
+                  <DesignStatusBadge status={active.status} />
                 </p>
                 <h3
-                  className="truncate text-sm font-semibold"
+                  className="text-sm font-semibold wrap-anywhere"
                   title={active.title}
                 >
                   {active.title}

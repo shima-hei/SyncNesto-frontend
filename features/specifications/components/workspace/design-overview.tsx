@@ -20,6 +20,7 @@ import {
   specificationHref,
   statusLabels,
 } from "../../lib/specification";
+import { DesignStatusBadge } from "./design-status-badge";
 import { DesignReviewQueue } from "./design-review-requests";
 
 export function DesignOverview({ projectId }: { projectId: number }) {
@@ -36,6 +37,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
   });
   const provisional = useQuery({
     queryKey: [...designKey(projectId), "overview-provisional"],
+    retry: false,
     queryFn: () =>
       searchDesignApis(projectId, { maturity: "provisional", page_size: 5 }),
   });
@@ -86,7 +88,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
         {specificationCode(item)}
       </span>
       <Link
-        className="min-w-0 truncate hover:underline"
+        className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         {...returnLink(`${tab ?? "pending"}:${item.id}`)}
         href={{
           pathname: specificationHref(projectId, item.id),
@@ -96,9 +98,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
       >
         {item.title}
       </Link>
-      <span className="text-xs text-muted-foreground">
-        {statusLabels[item.status]}
-      </span>
+      <DesignStatusBadge status={item.status} />
     </li>
   );
   return (
@@ -236,7 +236,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                   className="flex items-center justify-between gap-3 py-2 text-sm"
                 >
                   <Link
-                    className="truncate hover:underline"
+                    className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     {...returnLink(`recent:${item.id}`)}
                     href={specificationHref(projectId, item.id)}
                   >
@@ -261,12 +261,23 @@ export function DesignOverview({ projectId }: { projectId: number }) {
           <h2 className="border-b pb-2 text-base font-semibold">
             契約が未確定のAPI
           </h2>
-          {provisional.data?.items.length ? (
+          {provisional.isError ? (
+            <DataLoadError
+              resourceName="契約未確定のAPI"
+              error={provisional.error}
+              isRetrying={provisional.isFetching}
+              onRetry={() => void provisional.refetch()}
+            />
+          ) : provisional.isPending ? (
+            <p role="status" className="mb-5 py-2 text-muted-foreground">
+              契約未確定のAPIを取得中…
+            </p>
+          ) : provisional.data.items.length ? (
             <ul className="mb-5 divide-y">
               {provisional.data.items.map((api) => (
                 <li className="flex justify-between gap-2 py-2" key={api.id}>
                   <Link
-                    className="min-w-0 truncate hover:underline"
+                    className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     {...apiLink(`api:${api.id}`)}
                     href={`${specificationHref(projectId, api.id)}?tab=usage`}
                   >
@@ -280,11 +291,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
             </ul>
           ) : (
             <p className="mb-5 py-2 text-muted-foreground">
-              {provisional.isPending
-                ? "取得中…"
-                : provisional.isError
-                  ? "契約の状態を取得できませんでした。"
-                  : "契約未確定のAPIはありません。"}
+              契約未確定のAPIはありません。
             </p>
           )}
           <h2 className="border-b pb-2 text-base font-semibold">
