@@ -162,7 +162,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
   });
   const planningHref = getPlanningHref(projectId, searchParams);
   const taskTypes = useTaskTypes(projectId);
-  const boardGuard = useInspectorFormGuard();
+  const [boardHasInput, setBoardHasInput] = useState(false);
+  const boardGuard = useInspectorFormGuard(setBoardHasInput);
   const listNavigationGuard = useRef<(action: () => void) => void>((action) =>
     action(),
   );
@@ -452,6 +453,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
 
       <Tabs
         value={activeTab}
+        // 未保存時はフォーカス移動で破棄確認を出さず、クリック・Enter・Spaceで切り替える。
+        activationMode={boardHasInput ? "manual" : "automatic"}
         onValueChange={(value) => {
           const switchTab = () => {
             setQuickOpen(false);

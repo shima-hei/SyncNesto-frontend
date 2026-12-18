@@ -18,7 +18,9 @@ export const InspectorFormRegistration = createContext<RegisterForm | null>(
   null,
 );
 
-export function useInspectorFormGuard() {
+export function useInspectorFormGuard(
+  onActiveChange?: (active: boolean) => void,
+) {
   const forms = useRef(new Map<symbol, Exclude<FormState, "clean">>());
   const warnBeforeUnload = useCallback((event: BeforeUnloadEvent) => {
     event.preventDefault();
@@ -27,16 +29,20 @@ export function useInspectorFormGuard() {
   const register = useCallback<RegisterForm>(
     (state) => {
       const form = Symbol();
-      if (!forms.current.size)
+      if (!forms.current.size) {
         window.addEventListener("beforeunload", warnBeforeUnload);
+        onActiveChange?.(true);
+      }
       forms.current.set(form, state);
       return () => {
         forms.current.delete(form);
-        if (!forms.current.size)
+        if (!forms.current.size) {
           window.removeEventListener("beforeunload", warnBeforeUnload);
+          onActiveChange?.(false);
+        }
       };
     },
-    [warnBeforeUnload],
+    [warnBeforeUnload, onActiveChange],
   );
 
   const allowLeave = useCallback(() => {
