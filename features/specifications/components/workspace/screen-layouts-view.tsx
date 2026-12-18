@@ -118,7 +118,7 @@ export function ScreenLayoutsView({
     <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-auto p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 items-center gap-2 text-sm">
-          レイアウト
+          <span className="shrink-0">レイアウト</span>
           <select
             aria-label="編集する共通レイアウト"
             className="h-8 max-w-64 min-w-0 rounded border bg-background px-2"

@@ -64,7 +64,7 @@ export function DesignDetailShell({
             {actions}
           </div>
         </div>
-        <div className="flex min-w-0 items-center justify-between gap-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 pb-1">
           {navigation}
         </div>
       </header>

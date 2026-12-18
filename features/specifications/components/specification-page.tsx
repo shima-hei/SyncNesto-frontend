@@ -478,7 +478,7 @@ function DesignEditor({
     const resize = new ResizeObserver(revealActive);
     resize.observe(list);
     return () => resize.disconnect();
-  }, [tab]);
+  }, [selectedTab]);
   const [treeOpen, setTreeOpen] = useState<boolean>();
   const [specEditing, setSpecEditing] = useState(false);
   const [definitionEditing, setDefinitionEditing] = useState(false);
@@ -1104,7 +1104,7 @@ function DesignEditor({
               value={selectedTab}
               onValueChange={chooseTab}
               activationMode="manual"
-              className="min-w-0"
+              className="min-w-0 max-w-full"
             >
               <TabsList
                 ref={tabList}
