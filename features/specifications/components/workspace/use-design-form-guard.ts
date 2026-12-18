@@ -5,7 +5,7 @@ import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
 
 export function useDesignFormGuard({
   dirty,
-  busy,
+  busy: busyRef,
   pending,
   message,
   guardRef,
@@ -17,8 +17,8 @@ export function useDesignFormGuard({
   guardRef?: RefObject<(() => boolean) | null>;
 }) {
   const allow = useCallback(
-    () => !busy.current && !pending && (!dirty || window.confirm(message)),
-    [busy, dirty, message, pending],
+    () => !busyRef.current && !pending && (!dirty || window.confirm(message)),
+    [busyRef, dirty, message, pending],
   );
   useEffect(() => {
     if (!guardRef) return;
