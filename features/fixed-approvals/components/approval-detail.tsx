@@ -752,7 +752,8 @@ export function ApprovalDetail({
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
                 maxLength={2000}
-                disabled={locked}
+                readOnly={recovering}
+                disabled={busy}
               />
             </Field>
             <FieldSet disabled={locked}>
@@ -824,7 +825,8 @@ export function ApprovalDetail({
             <Textarea
               id="cancel-reason"
               value={cancelReason}
-              disabled={locked}
+              readOnly={recovering}
+              disabled={busy}
               onChange={(event) => setCancelReason(event.target.value)}
               maxLength={2000}
             />
