@@ -10,7 +10,6 @@ import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
-import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
 import { GridFilterPopover } from "@/components/shared/grids/grid-filter-popover";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
@@ -50,7 +49,7 @@ export function RequirementProjectInbox({
   const [page, setPage] = useUrlFilterState("workflowPage", 1);
   const [rawKind, setKind] = useUrlFilterState("workflowKind", "");
   const [rawStatus, setStatus] = useUrlFilterState("workflowStatus", "");
-  const [search, setSearch] = useUrlFilterState("workflowQ", "");
+  const [search, setSearch] = useUrlFilterState("workflowQ", "", 100);
   const [searchDraft, setSearchDraft] = useListSearchInput(search);
   const view = views.find((item) => item.value === rawView)?.value ?? "all";
   const kind = Object.hasOwn(kinds, rawKind)
@@ -90,7 +89,7 @@ export function RequirementProjectInbox({
           page_size: 20,
           kind,
           status,
-          q: search.slice(0, 100) || undefined,
+          q: search || undefined,
         },
         { signal },
       ),
@@ -137,6 +136,18 @@ export function RequirementProjectInbox({
         searchLabel="対象名・版番号"
         searchPlaceholder="要件定義、R-001"
         searchMaxLength={100}
+        applied={{
+          query: search,
+          clearQuery: () => {
+            setSearchDraft("");
+            resetAndChoose(setSearch, "");
+          },
+          filters: activeFilters.map(({ label, value, choices, choose }) => ({
+            key: label,
+            label: `${label} · ${(choices as Record<string, string>)[value ?? ""]}`,
+            onRemove: () => resetAndChoose(choose, ""),
+          })),
+        }}
         variant="compact"
         onSearchValueChange={setSearchDraft}
         onSearch={() =>
@@ -175,27 +186,6 @@ export function RequirementProjectInbox({
               }),
             )}
           />
-          {activeFilters.map(({ label, value, choices, choose }) => (
-            <GridFilterChip
-              key={label}
-              label={`${label} · ${(choices as Record<string, string>)[value ?? ""]}`}
-              onClear={() => resetAndChoose(choose, "")}
-            />
-          ))}
-          {activeFilters.length > 1 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              type="button"
-              onClick={() => {
-                setKind("");
-                setStatus("");
-                setPage(1);
-              }}
-            >
-              フィルタをすべて解除
-            </Button>
-          )}
         </GridToolbar>
       </SearchFilterBar>
       {query.error ? (
@@ -263,7 +253,9 @@ export function RequirementProjectInbox({
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          この条件に該当する依頼はありません。
+          {search || activeFilters.length || view !== "all"
+            ? "この条件に該当する依頼はありません。"
+            : "レビュー・正式承認の依頼はまだありません。"}
         </p>
       )}
       {query.data && query.data.total > query.data.page_size ? (
