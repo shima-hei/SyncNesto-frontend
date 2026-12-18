@@ -6,6 +6,54 @@ export type BreadcrumbItem = {
   workflowId?: string;
 };
 
+export type NamedResource = {
+  id?: number | string;
+  kind?: string;
+  title?: string;
+  name?: string;
+  project_id?: number;
+  requirement?: { id: number; title: string; document_id: number };
+};
+
+export function breadcrumbResourceLabel(
+  item: BreadcrumbItem,
+  record: NamedResource,
+  projectId: number | null,
+  documentId?: number,
+) {
+  if (
+    !projectId ||
+    (record.project_id != null && record.project_id !== projectId)
+  )
+    return;
+  if (item.workflowId) {
+    if (record.id !== item.workflowId || record.project_id !== projectId)
+      return;
+    if (record.kind === "formal_approval") return "正式承認";
+    if (record.kind === "review") return "レビュー";
+    return;
+  }
+  if (!item.dynamicId || !item.dynamicType) return;
+  if (item.dynamicType === "requirement") {
+    const requirement = record.requirement;
+    if (
+      requirement?.id === item.dynamicId &&
+      documentId &&
+      requirement.document_id === documentId
+    )
+      return requirement.title;
+    return;
+  }
+  if (record.id !== item.dynamicId) return;
+  if (
+    item.dynamicType === "project"
+      ? record.id !== projectId
+      : record.project_id !== projectId
+  )
+    return;
+  return record.title ?? record.name;
+}
+
 const RESOURCE_SEGMENTS: Record<
   string,
   {

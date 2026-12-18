@@ -19,18 +19,11 @@ import { getReadTaskTasksTaskIdGetQueryOptions as taskQuery } from "@/lib/api/ge
 import { readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readTestDesign } from "@/lib/api/generated/test-designs/test-designs";
 
 import {
+  breadcrumbResourceLabel,
   getProjectIdFromBreadcrumbItems,
   type BreadcrumbItem,
+  type NamedResource,
 } from "../utils/breadcrumbs";
-
-type NamedResource = {
-  id?: number | string;
-  kind?: string;
-  title?: string;
-  name?: string;
-  project_id?: number;
-  requirement?: { title: string; document_id: number };
-};
 
 type NameQuery = Pick<UseQueryOptions<NamedResource>, "queryKey" | "queryFn">;
 
@@ -52,26 +45,14 @@ export function useBreadcrumbLabels(items: BreadcrumbItem[]) {
 
   for (const [position, result] of results.entries()) {
     const record = result.isSuccess ? result.data : undefined;
-    if (
-      !record ||
-      (record.project_id != null && record.project_id !== projectId)
-    ) {
-      continue;
-    }
+    if (!record) continue;
     const index = entries[position].index;
-    const workflowId = items[index].workflowId;
-    if (workflowId) {
-      if (record.id === workflowId && record.project_id === projectId) {
-        if (record.kind === "formal_approval") labels[index] = "正式承認";
-        if (record.kind === "review") labels[index] = "レビュー";
-      }
-      continue;
-    }
-    const label = record.requirement
-      ? record.requirement.document_id === documentId
-        ? record.requirement.title
-        : undefined
-      : (record.title ?? record.name);
+    const label = breadcrumbResourceLabel(
+      items[index],
+      record,
+      projectId,
+      documentId,
+    );
     if (label?.trim()) labels[index] = label;
   }
   return labels;
