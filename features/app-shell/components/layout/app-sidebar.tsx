@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import {
   CommandIcon,
@@ -43,6 +43,7 @@ import {
   mainNavigation,
   managementNavigation,
 } from "../../constants/navigation";
+import { useSidebarPreference } from "../../hooks/use-sidebar-preference";
 import {
   getVisibleNavigationItems,
   isNavigationItemActive,
@@ -62,56 +63,16 @@ function subscribeHash(callback: () => void) {
   return () => window.removeEventListener("hashchange", callback);
 }
 
-const sidebarPreferenceChanged = "syncnesto:sidebar-preference-changed";
-
-function subscribeSidebarPreference(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(sidebarPreferenceChanged, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(sidebarPreferenceChanged, callback);
-  };
-}
-
 export function AppSidebar({
   compact,
   ...props
 }: Props & { compact?: boolean }) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { expanded: preferredExpanded, toggleSidebar } = useSidebarPreference();
   const projectId =
     props.scope === "organization" ? getJoinedProjectId(pathname) : null;
-  const storageKey =
-    user && !user.demo ? `syncnesto:sidebar:v1:${user.id}` : null;
-  const readExpanded = useCallback(() => {
-    try {
-      return !storageKey || localStorage.getItem(storageKey) !== "collapsed";
-    } catch {
-      return true;
-    }
-  }, [storageKey]);
-  const storedExpanded = useSyncExternalStore(
-    subscribeSidebarPreference,
-    readExpanded,
-    () => true,
-  );
-  const [sessionExpanded, setSessionExpanded] = useState<boolean | null>(null);
-  const expanded = !compact && (sessionExpanded ?? storedExpanded);
+  const expanded = !compact && preferredExpanded;
   const toggleLabel = expanded ? "サイドバーを折りたたむ" : "サイドバーを展開";
-
-  function toggleSidebar() {
-    if (!storageKey) {
-      setSessionExpanded(!expanded);
-      return;
-    }
-    try {
-      localStorage.setItem(storageKey, expanded ? "collapsed" : "expanded");
-      window.dispatchEvent(new Event(sidebarPreferenceChanged));
-    } catch {
-      // 保存できない環境では現在のセッションで扱う。
-      setSessionExpanded(!expanded);
-    }
-  }
 
   return (
     <aside

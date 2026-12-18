@@ -18,6 +18,82 @@ function load(path, dependencies = {}) {
 }
 
 const demo = load("../lib/demo/session.ts");
+test("サイドバーは同一IDの通常利用とデモを分離し、保存に失敗した設定を他の人へ引き継がない", () => {
+  let user = { id: 3 };
+  let temporary;
+  const { useSidebarPreference } = load(
+    "../features/app-shell/hooks/use-sidebar-preference.ts",
+    {
+      react: {
+        useCallback: (fn) => fn,
+        useSyncExternalStore: (_, snapshot) => snapshot(),
+        useState: () => [
+          temporary,
+          (next) => {
+            temporary = next;
+          },
+        ],
+      },
+      "@/lib/demo/session": demo,
+      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+    },
+  );
+  function storage() {
+    const map = new Map();
+    return {
+      get length() {
+        return map.size;
+      },
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => map.set(key, value),
+      key: (i) => Array.from(map.keys())[i],
+      removeItem: (key) => map.delete(key),
+    };
+  }
+  const local = storage();
+  const session = storage();
+  let disabled = false;
+  global.window = {
+    dispatchEvent() {},
+    localStorage: local,
+    get sessionStorage() {
+      if (disabled) throw new Error("storage disabled");
+      return session;
+    },
+  };
+  try {
+    assert.equal(useSidebarPreference().expanded, true);
+    useSidebarPreference().toggleSidebar();
+    assert.equal(local.getItem("syncnesto:sidebar:v1:3"), "collapsed");
+    user = { id: 3, demo: { id: "one" } };
+    demo.registerDemoUser(user);
+    assert.equal(useSidebarPreference().expanded, true);
+    disabled = true;
+    useSidebarPreference().toggleSidebar();
+    assert.equal(useSidebarPreference().expanded, false);
+    user = { id: 4, demo: { id: "one" } };
+    assert.equal(useSidebarPreference().expanded, true);
+    user = { id: 3, demo: { id: "one" } };
+    disabled = false;
+    useSidebarPreference().toggleSidebar();
+    assert.equal(temporary, undefined);
+    assert.equal(
+      session.getItem(demo.demoViewPrefix("one") + "sidebar:v1:3"),
+      "expanded",
+    );
+    useSidebarPreference().toggleSidebar();
+    assert.equal(useSidebarPreference().expanded, false);
+    demo.clearDemoData(false);
+    assert.equal(session.length, 0);
+    assert.equal(local.length, 1);
+    user = { id: 3 };
+    assert.equal(useSidebarPreference().expanded, false);
+  } finally {
+    demo.clearDemoData(false);
+    delete global.window;
+  }
+});
+
 test("案件一覧は選択組織別、システム管理一覧は組織未所属でも利用者別に保存する", () => {
   let user = { id: 7 };
   let tenant = 1;
