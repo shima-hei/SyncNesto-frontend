@@ -149,9 +149,6 @@ export function TaskDetailSheet({
                 href={withReturn(
                   `/projects/joined/${projectId}/tasks/${task.id}`,
                 )}
-                onNavigate={(event) => {
-                  if (!allowLeave()) event.preventDefault();
-                }}
               >
                 <ExternalLinkIcon data-icon="inline-start" />
                 詳細ページ

@@ -30,6 +30,13 @@ test("未保存の履歴移動は元の項目を保持し、確認した移動�
     entryKey: destination.key,
   });
   assert.equal(target({ info: approval }), undefined);
+  assert.deepEqual(
+    draftTraversal(
+      { navigationType: "traverse", cancelable: true, destination },
+      current,
+    ),
+    target(),
+  );
   assert.ok(target({ info: {} }));
   assert.ok(
     target({

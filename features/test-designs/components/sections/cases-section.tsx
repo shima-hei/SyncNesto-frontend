@@ -10,6 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -671,6 +672,12 @@ export function CasesSection({
     };
     // Back within this document must not discard an unsaved result or a file awaiting upload.
     const savedUrl = new URL(window.location.href);
+    const traverse = (event: NavigateEvent) => {
+      if (!draftTraversal(event, window.location)) return;
+      event.preventDefault();
+      warn();
+    };
+    // Navigation API で移動を取り消せない場合だけ従来の復帰処理を使う。
     const guardHistory = (event: PopStateEvent) => {
       if (
         location.pathname === savedUrl.pathname &&
@@ -684,10 +691,12 @@ export function CasesSection({
     window.addEventListener("click", guardLink, true);
     window.addEventListener("beforeunload", guard);
     window.addEventListener("popstate", guardHistory, true);
+    window.navigation?.addEventListener("navigate", traverse, true);
     return () => {
       window.removeEventListener("click", guardLink, true);
       window.removeEventListener("beforeunload", guard);
       window.removeEventListener("popstate", guardHistory, true);
+      window.navigation?.removeEventListener("navigate", traverse, true);
     };
   }, [pending]);
   useEffect(() => {

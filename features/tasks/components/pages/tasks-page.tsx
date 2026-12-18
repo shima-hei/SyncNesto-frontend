@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
+import { useInspectorFormGuard } from "@/components/shared/detail/inspector-form-guard";
 import { useCurrentRoute } from "@/hooks/use-current-route";
 import { getTaskCreateHref } from "../../lib/task-create-route";
 import {
@@ -161,6 +162,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
   });
   const planningHref = getPlanningHref(projectId, searchParams);
   const taskTypes = useTaskTypes(projectId);
+  const boardGuard = useInspectorFormGuard();
   const listNavigationGuard = useRef<(action: () => void) => void>((action) =>
     action(),
   );
@@ -456,7 +458,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
             setActiveTab(value);
           };
           if (activeTab === "list") listNavigationGuard.current(switchTab);
-          else switchTab();
+          else if (boardGuard.allowLeave()) switchTab();
         }}
       >
         <TabsList
@@ -693,6 +695,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
               : ""}
           </p>
           <TasksBoardSection
+            detailGuard={boardGuard}
             key={`${user?.id ?? "anonymous"}:${projectId}`}
             projectId={projectId}
             tasks={board.tasks}

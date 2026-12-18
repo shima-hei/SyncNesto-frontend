@@ -479,7 +479,6 @@ function Editor({
         onNavigate={(event) => {
           if (
             runPending ||
-            !commentGuard.allowLeave() ||
             (sharedCommentDirty.current &&
               !window.confirm("保存していない共有コメントを取り消しますか？"))
           )

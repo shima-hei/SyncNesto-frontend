@@ -27,7 +27,7 @@ import {
 } from "@/components/shared/grids/grid-context-menu";
 import {
   InspectorFormRegistration,
-  useInspectorFormGuard,
+  type useInspectorFormGuard,
 } from "@/components/shared/detail/inspector-form-guard";
 import type { useTaskBoardColumns } from "../../hooks/use-task-board-columns";
 
@@ -57,6 +57,7 @@ import { TaskDetailSheet } from "./task-detail-sheet";
 export type { BoardSwimlane } from "../../lib/task-board";
 
 type TasksBoardSectionProps = {
+  detailGuard: ReturnType<typeof useInspectorFormGuard>;
   projectId: number;
   tasks: TaskRead[];
   columns: ReturnType<typeof useTaskBoardColumns>["columns"];
@@ -71,6 +72,7 @@ type TasksBoardSectionProps = {
 };
 
 export function TasksBoardSection({
+  detailGuard,
   projectId,
   tasks,
   columns,
@@ -92,7 +94,6 @@ export function TasksBoardSection({
   const movingTasks = useRef(new Set<number>());
   const moveOrder = useRef(0);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
-  const detailGuard = useInspectorFormGuard();
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const { updateTaskStatus, isAwaitingReason, returnDialog } =
@@ -627,7 +628,6 @@ export function TasksBoardSection({
                                     : []
                                 }
                                 onOpenDetail={openTask}
-                                allowDetailNavigation={detailGuard.allowLeave}
                                 onBrowseChildren={onBrowseChildren}
                               />
                             ))
@@ -717,13 +717,7 @@ export function TasksBoardSection({
       actions={({ id, link, trigger }) => (
         <>
           <GridContextMenuItem asChild>
-            <Link
-              href={`${link.pathname}${link.search}`}
-              prefetch={false}
-              onNavigate={(event) => {
-                if (!detailGuard.allowLeave()) event.preventDefault();
-              }}
-            >
+            <Link href={`${link.pathname}${link.search}`} prefetch={false}>
               詳細を開く
             </Link>
           </GridContextMenuItem>

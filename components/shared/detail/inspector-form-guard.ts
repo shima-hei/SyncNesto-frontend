@@ -8,6 +8,8 @@ import {
   useRef,
 } from "react";
 import { toast } from "sonner";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
+import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
 
 type FormState = "clean" | "dirty" | "pending";
 type RegisterForm = (state: Exclude<FormState, "clean">) => () => void;
@@ -37,7 +39,7 @@ export function useInspectorFormGuard() {
     [warnBeforeUnload],
   );
 
-  const allowLeave = () => {
+  const allowLeave = useCallback(() => {
     if ([...forms.current.values()].includes("pending")) {
       toast.info("保存が完了してから移動してください。");
       return false;
@@ -46,7 +48,38 @@ export function useInspectorFormGuard() {
       forms.current.size === 0 ||
       window.confirm("未保存の入力を破棄して移動しますか？")
     );
-  };
+  }, []);
+
+  useEffect(() => {
+    const traverse = (event: NavigateEvent) => {
+      if (
+        forms.current.size &&
+        draftTraversal(event, location) &&
+        !allowLeave()
+      )
+        event.preventDefault();
+    };
+    const follow = (event: MouseEvent) => {
+      if (!forms.current.size) return;
+      const target = sameTabLink(event);
+      if (
+        !target ||
+        target.local ||
+        target.destination.origin !== location.origin
+      )
+        return;
+      if (!allowLeave()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.navigation?.addEventListener("navigate", traverse);
+    window.addEventListener("click", follow, true);
+    return () => {
+      window.navigation?.removeEventListener("navigate", traverse);
+      window.removeEventListener("click", follow, true);
+    };
+  }, [allowLeave]);
 
   return { register, allowLeave };
 }

@@ -1,13 +1,13 @@
 export function draftTraversal(
   event: NavigateEvent,
   current: Location,
-  approval: object,
+  approval?: object,
 ) {
   if (
     event.navigationType !== "traverse" ||
     !event.cancelable ||
     event.defaultPrevented ||
-    event.info === approval ||
+    (approval !== undefined && event.info === approval) ||
     !event.destination.sameDocument ||
     !event.destination.key
   )

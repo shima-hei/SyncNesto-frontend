@@ -48,7 +48,6 @@ export function TaskBoardCard({
   onMove,
   reorder,
   onOpenDetail,
-  allowDetailNavigation,
   onBrowseChildren,
 }: {
   projectId: number;
@@ -65,7 +64,6 @@ export function TaskBoardCard({
   onMove: (status: string) => Promise<unknown>;
   reorder: { label: string; move: () => Promise<unknown> }[];
   onOpenDetail: (taskId: number, trigger: HTMLButtonElement | null) => void;
-  allowDetailNavigation: () => boolean;
   onBrowseChildren: (taskId: number) => void;
 }) {
   const { withReturn } = useListNavigation(
@@ -74,9 +72,6 @@ export function TaskBoardCard({
   const detailHref = withReturn(
     `/projects/joined/${projectId}/tasks/${task.id}`,
   );
-  const guardDetailNavigation = (event: { preventDefault: () => void }) => {
-    if (!allowDetailNavigation()) event.preventDefault();
-  };
   const parent = getTaskParentSummary(task);
   const nextStatus = getNextTaskBoardStatus(task.status);
   const detailTrigger = useRef<HTMLButtonElement>(null);
@@ -160,11 +155,7 @@ export function TaskBoardCard({
               }}
             >
               <DropdownMenuItem asChild>
-                <Link
-                  href={detailHref}
-                  prefetch={false}
-                  onNavigate={guardDetailNavigation}
-                >
+                <Link href={detailHref} prefetch={false}>
                   詳細ページを開く
                 </Link>
               </DropdownMenuItem>
@@ -179,7 +170,6 @@ export function TaskBoardCard({
                     href={withReturn(
                       `/projects/joined/${projectId}/tasks/${task.parent_task_id}`,
                     )}
-                    onNavigate={guardDetailNavigation}
                   >
                     親を開く{parent?.title ? ` · ${parent.title}` : ""}
                   </Link>
@@ -259,7 +249,6 @@ export function TaskBoardCard({
           draggable={false}
           title={task.title}
           className="line-clamp-2 min-w-0 rounded text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          onNavigate={guardDetailNavigation}
         >
           {task.title}
         </Link>

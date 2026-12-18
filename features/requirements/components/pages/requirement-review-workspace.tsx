@@ -380,9 +380,6 @@ export function RequirementReviewWorkspace({
         <Link
           className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           href={`/projects/joined/${projectId}/requirements/${workflow.document_id}?tab=approvals`}
-          onNavigate={(event) => {
-            if (!discussionGuard.allowLeave()) event.preventDefault();
-          }}
         >
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
           レビュー・合意に戻る
