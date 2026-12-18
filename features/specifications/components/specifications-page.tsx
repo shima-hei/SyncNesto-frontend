@@ -8,6 +8,7 @@ import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-con
 import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
 import { useProject } from "@/features/projects/hooks/use-project";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import {
   useCallback,
   useDeferredValue,
@@ -1551,6 +1552,18 @@ function DesignBrowser({
     rows: listIds,
     scope: listSelectionKey,
   });
+  const tableInspectorEnabled = right && !groupedEr && kind === "database";
+  const rememberTable = useListReturnFocus(
+    inspectorScroll,
+    `table-inspector:${projectId}`,
+    view === "diagram" &&
+      tableInspectorEnabled &&
+      !graphAccessDenied &&
+      !!active &&
+      !edge &&
+      !newConnection &&
+      !graph.isFetching,
+  );
   const returnStateKey = useDesignListReturnKey(projectId, kind);
   const restoringGrid = useRef(false);
   useEffect(() => {
@@ -2679,9 +2692,7 @@ function DesignBrowser({
   };
   const inspector = !graphAccessDenied &&
     view === "diagram" &&
-    right &&
-    !groupedEr &&
-    kind === "database" && (
+    tableInspectorEnabled && (
       <DesignInspectorPane
         width={inspectorSize.width}
         resizeLabel="インスペクターの幅"
@@ -2749,8 +2760,13 @@ function DesignBrowser({
                 <Button asChild size="sm" variant="outline">
                   <Link
                     href={detailHref(active.id)}
+                    data-list-return={String(active.id)}
                     onNavigate={(event) => {
-                      if (!allowInspectorDeparture()) event.preventDefault();
+                      if (!allowInspectorDeparture()) {
+                        event.preventDefault();
+                        return;
+                      }
+                      rememberTable(String(active.id));
                     }}
                   >
                     テーブル詳細へ
