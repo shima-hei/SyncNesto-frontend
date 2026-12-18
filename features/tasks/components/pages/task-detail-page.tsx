@@ -15,10 +15,7 @@ import { type ReactNode, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readTaskCreateReturn } from "../../lib/task-create-route";
-import {
-  getTaskPriorityLabel,
-  getTaskTypeLabel,
-} from "../../constants/task-options";
+import { getTaskTypeLabel } from "../../constants/task-options";
 import type { TaskEditSection } from "../../lib/task-mappers";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";
@@ -53,7 +50,8 @@ import type { TaskRead } from "@/lib/api/generated/model";
 
 import { useDeleteTask } from "../../hooks/use-delete-task";
 import { useDuplicateTask } from "../../hooks/use-duplicate-task";
-import { useTask } from "../../hooks/use-task";
+import { useProjectTask } from "../../hooks/use-task";
+import { TaskLoadError } from "../shared/task-load-error";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import {
   getTaskEstimateHref,
@@ -70,6 +68,7 @@ import { TaskHierarchySection } from "../sections/task-hierarchy-section";
 import { TaskTestCasesSection } from "../sections/task-test-cases-section";
 import {
   TaskFlagBadges,
+  TaskPriorityBadge,
   TaskStatusBadge,
   TaskTags,
 } from "../shared/task-badges";
@@ -110,8 +109,9 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { getTaskUserLabel, usersById } = useTaskUserMap(projectId);
-  const { task, isLoading, error } = useTask(taskId);
-  const { task: parentTask } = useTask(task?.parent_task_id);
+  const query = useProjectTask(projectId, taskId);
+  const { task, isLoading } = query;
+  const { task: parentTask } = useProjectTask(projectId, task?.parent_task_id);
   const { deleteTask, isPending: isDeletePending } = useDeleteTask(
     projectId,
     taskId,
@@ -121,7 +121,7 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
   const returnLink = useListReturnLinks(
     propertiesRoot,
     `task-properties:${projectId}:${taskId}`,
-    !!task && task.project_id === projectId && !isLoading && !error,
+    !!task && !isLoading,
   );
   const {
     duplicateTask,
@@ -135,13 +135,7 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
     return <TaskDetailSkeleton />;
   }
 
-  if (error || !task || task.project_id !== projectId) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        タスクを取得できませんでした。
-      </div>
-    );
-  }
+  if (!task) return <TaskLoadError query={query} />;
 
   const canDelete = canDeleteTask(currentProjectRole);
   const edit = (section: TaskEditSection, label: string, value?: ReactNode) => (
@@ -176,7 +170,11 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
         )}
       </TaskProperty>
       <TaskProperty label="優先度">
-        {edit("priority", "優先度を編集", getTaskPriorityLabel(task.priority))}
+        {edit(
+          "priority",
+          "優先度を編集",
+          <TaskPriorityBadge priority={task.priority} />,
+        )}
       </TaskProperty>
       <TaskProperty label="種別">
         {edit(

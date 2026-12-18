@@ -27,7 +27,8 @@ import {
 } from "../../lib/task-effort";
 import type { TaskRead } from "@/lib/api/generated/model";
 
-import { useTask } from "../../hooks/use-task";
+import { useProjectTask } from "../../hooks/use-task";
+import { TaskLoadError } from "../shared/task-load-error";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useUpdateTaskQuick } from "../../hooks/use-update-task-quick";
 import { TaskUserSelectField } from "../forms/task-user-select-field";
@@ -74,8 +75,9 @@ export function TaskDetailSheet({
   );
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { getTaskUserLabel } = useTaskUserMap(projectId);
-  const { task, isLoading, error } = useTask(open ? taskId : null);
-  const { task: parentTask } = useTask(open ? task?.parent_task_id : null);
+  const query = useProjectTask(projectId, open ? taskId : null);
+  const { task, isLoading } = query;
+  const { task: parentTask } = useProjectTask(projectId, task?.parent_task_id);
   const canComment = canCommentTask(currentProjectRole);
   const canUpdate = canUpdateTask(currentProjectRole);
 
@@ -102,16 +104,13 @@ export function TaskDetailSheet({
           </header>
           <TaskDetailSheetSkeleton />
         </>
-      ) : error || !task ? (
+      ) : !task ? (
         <>
           <header className="flex flex-col gap-2 border-b p-4 pr-14">
             <h2 className="font-semibold">タスク詳細</h2>
-            <p className="text-sm text-muted-foreground">
-              タスクを取得できませんでした。
-            </p>
           </header>
-          <div className="p-6 text-sm text-muted-foreground">
-            タスクを取得できませんでした。
+          <div className="px-4">
+            <TaskLoadError query={query} />
           </div>
         </>
       ) : (

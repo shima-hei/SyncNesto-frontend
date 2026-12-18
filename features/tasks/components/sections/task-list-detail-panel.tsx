@@ -24,15 +24,17 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { formatDate } from "@/lib/format/date";
-import { useTask } from "../../hooks/use-task";
+import { useProjectTask } from "../../hooks/use-task";
+import { TaskLoadError } from "../shared/task-load-error";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
-import { TaskStatusBadge, TaskRequirementBadges } from "../shared/task-badges";
+import {
+  TaskPriorityBadge,
+  TaskStatusBadge,
+  TaskRequirementBadges,
+} from "../shared/task-badges";
 import { TaskHierarchyBadge } from "../shared/task-hierarchy-badge";
 import { effortBasisLabel } from "../../lib/task-effort";
-import {
-  getTaskPriorityLabel,
-  getTaskTypeLabel,
-} from "../../constants/task-options";
+import { getTaskTypeLabel } from "../../constants/task-options";
 import { TaskAssignee } from "../shared/task-assignee";
 import { TaskListQuickEdit, TaskListDraftNotice } from "./task-list-quick-edit";
 import type { TaskListEditingController } from "../../hooks/use-task-list-editing";
@@ -99,15 +101,9 @@ export function TaskListDetailPanel({
       window.removeEventListener("resize", update);
     };
   }, [wide, taskId]);
-  const { task: loaded, isLoading, error } = useTask(taskId);
-  const task = !error && loaded?.project_id === projectId ? loaded : null;
-  const { task: parentLoaded, error: parentError } = useTask(
-    task?.parent_task_id,
-  );
-  const parent =
-    !parentError && parentLoaded?.project_id === projectId
-      ? parentLoaded
-      : null;
+  const query = useProjectTask(projectId, taskId);
+  const { task, isLoading } = query;
+  const { task: parent } = useProjectTask(projectId, task?.parent_task_id);
   const { usersById } = useTaskUserMap(projectId);
   useEffect(() => {
     if (wide && taskId) closeRef.current?.focus({ preventScroll: true });
@@ -144,9 +140,7 @@ export function TaskListDetailPanel({
             <Skeleton className="h-48 w-full" />
           </>
         ) : !task ? (
-          <p role="alert">
-            削除・権限・参照先を確認してください。名称を確認できないタスクは表示しません。
-          </p>
+          <TaskLoadError query={query} />
         ) : (
           <>
             {canUpdate ? (
@@ -176,7 +170,7 @@ export function TaskListDetailPanel({
                     <TaskStatusBadge status={task.status} />
                   </dd>
                   <dt>優先度</dt>
-                  <dd>{getTaskPriorityLabel(task.priority)}</dd>
+                  <dd>{<TaskPriorityBadge priority={task.priority} />}</dd>
                   <dt>担当者</dt>
                   <dd>
                     <TaskAssignee

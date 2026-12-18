@@ -5,6 +5,7 @@ import {
   mutationFailure,
 } from "@/components/shared/forms/mutation-feedback";
 import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
+import { RequirementPriorityBadge } from "../shared/requirement-badges";
 import { RequirementCreateCheck } from "./requirement-create-check";
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
@@ -431,7 +432,7 @@ export function RequirementForm({
                       <SelectGroup>
                         {REQUIREMENT_PRIORITY_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                            <RequirementPriorityBadge priority={option.value} />
                           </SelectItem>
                         ))}
                       </SelectGroup>
