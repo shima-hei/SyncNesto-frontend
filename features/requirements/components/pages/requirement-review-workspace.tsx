@@ -590,7 +590,7 @@ export function RequirementReviewWorkspace({
           <div
             tabIndex={-1}
             ref={mainContent}
-            className="grid min-w-0 gap-5 rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid min-w-0 gap-5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
           >
             <ReviewContent
               key={selected.id}

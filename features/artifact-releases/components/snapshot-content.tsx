@@ -142,7 +142,7 @@ function useSnapshotFocus() {
         top - growth < window.innerHeight &&
         bottom - growth > 0
       ) {
-        target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        target.scrollIntoView({ block: "center", inline: "nearest" });
       }
     });
     observer.observe(snapshot);
