@@ -1065,7 +1065,7 @@ function ApiContract({
     <ApiReferenceDocument.Provider value={value}>
       <div className="space-y-3">
         <SectionLinks
-          label="契約内を移動"
+          label={revision ? `版${revision}の契約内を移動` : "契約内を移動"}
           className="gap-x-3 border-y-0 py-0"
           sections={[
             { id: `${prefix}-request`, name: "リクエスト" },
