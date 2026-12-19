@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { sectionTargetClass } from "@/components/shared/navigation/section-links";
 import { asObject } from "../../lib/openapi-schema";
 import { openApiPointer } from "../../lib/openapi-references";
 
@@ -167,7 +168,7 @@ export function ApiSchemaReference({ reference }: { reference: string }) {
       {reference} · {status}
     </p>
   ) : (
-    <div id={rootId}>
+    <div id={rootId} tabIndex={-1} className={sectionTargetClass}>
       <ReferenceNode
         rootId={rootId}
         reference={reference}

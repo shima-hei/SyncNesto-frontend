@@ -53,6 +53,10 @@ import { createDraftScope } from "@/lib/draft/draft-key";
 import { ApiError } from "@/lib/api/error";
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
 import { cn } from "@/lib/utils";
+import {
+  SectionLinks,
+  sectionTargetClass,
+} from "@/components/shared/navigation/section-links";
 import { formatDateTime } from "@/lib/format/date";
 import type {
   SpecificationRead,
@@ -1441,20 +1445,15 @@ function DesignEditor({
                       onNavigate={guardNavigation}
                     />
                   ) : (
-                    <nav
-                      aria-label="画面仕様書の目次"
-                      className="flex flex-wrap gap-1 rounded-md bg-muted/25 p-2 text-xs xl:flex-col"
-                    >
-                      {screenSections.map(([key, label]) => (
-                        <a
-                          className="rounded px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                          key={key}
-                          href={`#screen-spec-${key}`}
-                        >
-                          {label}
-                        </a>
-                      ))}
-                    </nav>
+                    <SectionLinks
+                      label="画面仕様書の目次"
+                      variant="outline"
+                      className="text-muted-foreground"
+                      sections={screenSections.map(([key, name]) => ({
+                        id: `screen-spec-${key}`,
+                        name,
+                      }))}
+                    />
                   )}
                 </aside>
                 <div className="min-w-0 flex-1 space-y-6">
@@ -1474,7 +1473,11 @@ function DesignEditor({
                   )}
                   {screenSections.map(([key, label]) => (
                     <section
-                      className="min-w-0 scroll-mt-5 space-y-3"
+                      className={cn(
+                        "min-w-0 scroll-mt-5 space-y-3",
+                        sectionTargetClass,
+                      )}
+                      tabIndex={-1}
                       key={key}
                       id={`screen-spec-${key}`}
                     >
@@ -2391,28 +2394,27 @@ function FixedScreenSpecification({
   const values = initialValues("screen", past);
   return (
     <div className="flex min-w-0 flex-col gap-3 xl:flex-row">
-      <nav
-        aria-label="固定版仕様の目次"
-        className="flex flex-wrap gap-1 self-start rounded-md bg-muted/30 p-2 text-xs xl:sticky xl:top-3 xl:w-40 xl:flex-col"
-      >
-        {screenSections
+      <SectionLinks
+        label="固定版仕様の目次"
+        variant="outline"
+        className="self-start bg-muted/30 xl:sticky xl:top-3 xl:w-40"
+        sections={screenSections
           .filter(([key]) => key !== "pending")
-          .map(([key, label]) => (
-            <a
-              key={key}
-              className="rounded px-2 py-1 hover:bg-accent"
-              href={`#fixed-screen-${past.version}-${key}`}
-            >
-              {label}
-            </a>
-          ))}
-      </nav>
+          .map(([key, name]) => ({
+            id: `fixed-screen-${past.version}-${key}`,
+            name,
+          }))}
+      />
       <div className="min-w-0 flex-1 space-y-4">
         {screenSections
           .filter(([key]) => key !== "pending")
           .map(([key, label]) => (
             <section
-              className="min-w-0 scroll-mt-4 space-y-2"
+              className={cn(
+                "min-w-0 scroll-mt-4 space-y-2",
+                sectionTargetClass,
+              )}
+              tabIndex={-1}
               key={key}
               id={`fixed-screen-${past.version}-${key}`}
             >
