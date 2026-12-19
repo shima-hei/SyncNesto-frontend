@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { SnapshotBoundary } from "@/components/shared/layout/snapshot-boundary";
 import type { ArtifactNodeRead } from "@/lib/api/generated/model";
 import { FixedDesignDetails } from "@/features/specifications/components/workspace/fixed-design-details";
 import type { Content } from "@/features/specifications/lib/specification";
@@ -109,48 +110,6 @@ export function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
   );
 }
 
-// フォーカスが本文より先へ進んだ後に、遅れて届いた固定版が展開される場合がある。
-function useSnapshotFocus() {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const snapshot = root.current;
-    if (!snapshot || typeof ResizeObserver === "undefined") return;
-    let height = snapshot.getBoundingClientRect().height;
-    const observer = new ResizeObserver(() => {
-      const rect = snapshot.getBoundingClientRect();
-      const growth = rect.height - height;
-      height = rect.height;
-      const target = document.activeElement;
-      if (
-        growth <= 0 ||
-        !(target instanceof HTMLElement) ||
-        !target.matches(":focus-visible") ||
-        snapshot.contains(target) ||
-        snapshot.closest("main, [role=dialog]") !==
-          target.closest("main, [role=dialog]") ||
-        !(
-          snapshot.compareDocumentPosition(target) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-        )
-      )
-        return;
-      // 本文が伸びた分を差し引くと画面内にあった要素に限る。フォーカスは動かさない。
-      const { top, bottom } = target.getBoundingClientRect();
-      if (
-        top >= rect.bottom &&
-        top >= window.innerHeight &&
-        top - growth < window.innerHeight &&
-        bottom - growth > 0
-      ) {
-        target.scrollIntoView({ block: "center", inline: "nearest" });
-      }
-    });
-    observer.observe(snapshot);
-    return () => observer.disconnect();
-  }, []);
-  return root;
-}
-
 export function SnapshotContent({
   projectId,
   releaseId,
@@ -182,9 +141,8 @@ export function SnapshotContent({
   }, [hasGraph, hasNextPage, isFetching, error, fetchNextPage]);
   const ready = query.isSuccess && !query.hasNextPage && nodes.length > 0;
   useEffect(() => onReady?.(ready), [onReady, ready]);
-  const root = useSnapshotFocus();
   return (
-    <div ref={root} className="flex min-w-0 flex-col gap-5">
+    <SnapshotBoundary>
       {query.isPending ? (
         <Skeleton className="h-24" />
       ) : query.error ? (
@@ -222,6 +180,6 @@ export function SnapshotContent({
           ) : null}
         </>
       )}
-    </div>
+    </SnapshotBoundary>
   );
 }

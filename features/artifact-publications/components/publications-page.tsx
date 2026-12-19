@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, EyeIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
+import { SnapshotBoundary } from "@/components/shared/layout/snapshot-boundary";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -690,14 +691,16 @@ function Detail({
             : publicationStateLabel(query.data.state ?? "prepared")}
         </Badge>
       </div>
-      <PublicationContent
-        key={`${identity}:content`}
-        projectId={projectId}
-        publicationId={identity}
-        onReady={setFullContentReady}
-        onNodes={setPublicNodes}
-        onQuote={canQuote && !threadId ? setQuote : undefined}
-      />
+      <SnapshotBoundary>
+        <PublicationContent
+          key={`${identity}:content`}
+          projectId={projectId}
+          publicationId={identity}
+          onReady={setFullContentReady}
+          onNodes={setPublicNodes}
+          onQuote={canQuote && !threadId ? setQuote : undefined}
+        />
+      </SnapshotBoundary>
       <section
         className="flex min-w-0 flex-col gap-3"
         aria-label="公開する添付一覧"
