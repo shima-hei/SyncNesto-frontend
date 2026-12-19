@@ -7,12 +7,14 @@ import {
 export function screenColumnOptions(
   settings: typeof defaultScreenColumns,
   fixed: Column[],
+  visibleWidths: ReadonlyMap<Column, number>,
 ) {
   return {
     columns: settings.order.map((id) => ({
       id,
       label: screenColumns[id].label,
-      width: settings.widths[id] ?? screenColumns[id].width,
+      width:
+        visibleWidths.get(id) ?? settings.widths[id] ?? screenColumns[id].width,
       visible: !settings.hidden.includes(id),
       required: id === "id" || id === "title",
       canFix: id === "title",

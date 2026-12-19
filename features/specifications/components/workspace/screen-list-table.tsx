@@ -1561,7 +1561,7 @@ export function ScreenListTable({
           !quickOptionColumns.includes(column as QuickColumn),
       );
   const columnSettings = {
-    ...screenColumnOptions(settings, [...pinned.keys()]),
+    ...screenColumnOptions(settings, [...pinned.keys()], widths),
     onWidth: updateWidth,
     onVisibility(id: Column, visible: boolean) {
       changeFilter(() =>

@@ -9,6 +9,28 @@ const visible = defaultScreenColumns.order.filter(
   (id) => !defaultScreenColumns.hidden.includes(id),
 );
 
+test("列設定には表示中の実幅と非表示列の保存幅を表示する", () => {
+  const { screenColumnOptions } = loadTypeScript(
+    new URL(
+      "../components/workspace/screen-column-settings.tsx",
+      import.meta.url,
+    ),
+  );
+  const settings = {
+    ...defaultScreenColumns,
+    widths: { updated_at: 208, groups: 184 },
+  };
+  for (const viewport of [1070, 1550]) {
+    const { widths } = layoutScreenColumns(visible, settings.widths, viewport);
+    const { columns } = screenColumnOptions(settings, settings.fixed, widths);
+    for (const column of columns.filter((column) => column.visible))
+      assert.equal(column.width, widths.get(column.id));
+    assert.equal(columns.find((c) => c.id === "updated_at").width, 208);
+    assert.equal(columns.find((c) => c.id === "field_count").width, 80);
+    assert.equal(widths.get("groups"), 184);
+  }
+});
+
 test("画面名とURLに余剰幅を配分する", () => {
   const layout = layoutScreenColumns(visible, {}, 1550);
 
