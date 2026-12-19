@@ -148,7 +148,7 @@ export function UserMfaRecovery({
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {email}{" "}
-                に30分有効な再登録リンクを送ります。このユーザーの既存認証手段・全ログイン・Codex接続は失効します。
+                に30分有効な再登録リンクを送ります。このユーザーの既存認証手段・全ログイン・AIエージェントとの接続は失効します。
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

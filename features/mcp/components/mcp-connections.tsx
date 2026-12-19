@@ -135,7 +135,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
                 >
                   <div className="flex flex-col gap-1 text-sm">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">Codex</span>
+                      <span className="font-medium">AIエージェント</span>
                       <Badge variant={inactive ? "secondary" : "outline"}>
                         {connection.revoked_at
                           ? "解除済み"
@@ -175,7 +175,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Codexとの接続を解除しますか？</AlertDialogTitle>
+            <AlertDialogTitle>この接続を解除しますか？</AlertDialogTitle>
             <AlertDialogDescription>
               この接続を使った次の操作から、プロジェクトにアクセスできなくなります。再び利用するには連携し直してください。
             </AlertDialogDescription>

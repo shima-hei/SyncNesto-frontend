@@ -24,6 +24,7 @@ export function McpConsent({
   const [selected, setSelected] = useState<number[]>([]);
   const [navigationError, setNavigationError] = useState<Error>();
   const pending = approve.isPending || deny.isPending;
+  const clientName = consent.data?.client_name ?? "AIエージェント";
   const projects = consent.data?.projects ?? [];
   const selectedTenant = projects.find((project) =>
     selected.includes(project.id),
@@ -50,7 +51,7 @@ export function McpConsent({
     <main className="flex min-h-svh items-center justify-center bg-muted p-4 md:p-8">
       <Card className="w-full max-w-2xl">
         <CardHeader>
-          <CardTitle>Codexとの接続を許可</CardTitle>
+          <CardTitle>{clientName}との接続を許可</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <p className="text-sm">
@@ -59,7 +60,8 @@ export function McpConsent({
           </p>
           <div className="rounded-md border bg-muted/40 p-4 text-sm">
             <p>
-              現在のご自身の権限に応じて、Codexから次の操作ができるようになります。
+              現在のご自身の権限に応じて、{clientName}
+              から次の操作ができるようになります。
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>
