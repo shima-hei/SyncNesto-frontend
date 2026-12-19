@@ -33,9 +33,28 @@ const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
 const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { executionStatus, caseStatusByKey } = load(
+  "features/test-designs/lib/case-status.ts",
+);
 const { frozenColumnCount, projectSelection } = load(
   "features/test-designs/lib/grid-view.ts",
 );
+
+test("実行履歴はケースと同じ状態を使い、未知の過去の値も維持する", () => {
+  const { TestCaseReadStatus } = load(
+    "lib/api/generated/model/testCaseReadStatus.ts",
+  );
+  for (const key of Object.values(TestCaseReadStatus)) {
+    assert.equal(executionStatus(key), caseStatusByKey[key]);
+    assert.equal(executionStatus(key).key, key);
+  }
+  assert.equal(executionStatus("failed").tone, "danger");
+  assert.equal(executionStatus("blocked").label, "保留");
+  assert.deepEqual(executionStatus("旧結果"), {
+    tone: "neutral",
+    label: "旧結果",
+  });
+});
 
 test("テスト表は行番号と操作できる領域を残して固定し、幅が戻ると復帰する", () => {
   assert.equal(frozenColumnCount(464, [140, 180], 2), 2);

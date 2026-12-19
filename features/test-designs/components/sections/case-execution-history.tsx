@@ -40,15 +40,7 @@ import {
 } from "../../lib/case-diff";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
-
-const labels: Record<string, string> = {
-  not_run: "未実行",
-  in_progress: "実施中",
-  passed: "成功",
-  failed: "失敗",
-  blocked: "保留",
-  not_applicable: "対象外",
-};
+import { CaseStatusBadge } from "../shared/case-status-badge";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -807,7 +799,7 @@ export function CaseExecutionHistory({
               >
                 <p className="font-medium">
                   実行 #{execution.run_number} ·{" "}
-                  {labels[execution.status] ?? execution.status}
+                  <CaseStatusBadge status={execution.status} />
                   {index === 0 ? " · 最新" : " · 過去"}
                 </p>
                 <p className="text-xs text-muted-foreground">

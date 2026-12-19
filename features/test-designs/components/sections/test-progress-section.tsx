@@ -13,7 +13,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { caseStatusItems } from "../../lib/case-status";
-import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
+import { TaskStatusBadge } from "@/features/tasks/components/shared/task-badges";
+import { CaseStatusBadge } from "../shared/case-status-badge";
 import {
   listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet as listCases,
   readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
@@ -224,16 +225,19 @@ export function TestProgressSection({
               )}
             </div>
             <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {caseStatusItems.map(({ key, label, barClassName }) => (
+              {caseStatusItems.map(({ key, barClassName }) => (
                 <button
                   key={key}
                   type="button"
-                  className="flex items-center justify-between rounded border p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-1 rounded border p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   onClick={() => onDrillDown({ status: key })}
                 >
                   <span className="flex items-center gap-2">
-                    <span className={`size-3 rounded-full ${barClassName}`} />
-                    {label}
+                    <span
+                      aria-hidden
+                      className={`size-3 rounded-full ${barClassName}`}
+                    />
+                    <CaseStatusBadge status={key} />
                   </span>
                   <strong>{data[key]}</strong>
                 </button>
@@ -297,11 +301,13 @@ export function TestProgressSection({
                     className="flex flex-wrap items-center justify-between gap-2 p-3"
                   >
                     <Link
-                      className="underline"
+                      className="min-w-0 wrap-anywhere"
                       href={`/projects/joined/${projectId}/tasks/${issue.task_id}`}
                     >
-                      {issue.task_code} {issue.title} ·{" "}
-                      {getTaskStatusLabel(issue.status)}
+                      <span className="underline">
+                        {issue.task_code} {issue.title}
+                      </span>{" "}
+                      <TaskStatusBadge status={issue.status} />
                     </Link>
                     <button
                       type="button"

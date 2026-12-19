@@ -1,6 +1,8 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
+import { statusToneClasses } from "@/components/shared/display/status-badge";
+import { CaseStatusBadge } from "../shared/case-status-badge";
 import {
   useEffect,
   useRef,
@@ -113,13 +115,16 @@ function CaseStatusSelect({
   return (
     <select
       aria-label={label}
-      className="min-w-24 rounded border bg-background p-2"
+      className={cn(
+        "min-w-24 rounded border p-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        statusToneClasses[caseStatusByKey[value].tone],
+      )}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as TestCaseRead["status"])}
     >
       {caseStatusItems.map(({ key, label: text }) => (
-        <option key={key} value={key}>
+        <option key={key} value={key} className="bg-background text-foreground">
           {text}
         </option>
       ))}
@@ -1516,9 +1521,7 @@ export function CasesSection({
                           <span className="font-mono text-xs">
                             {source.item.code} {source.pattern?.code}
                           </span>
-                          <span className="text-xs text-muted-foreground">
-                            {caseStatusByKey[candidate.status].label}
-                          </span>
+                          <CaseStatusBadge status={candidate.status} />
                         </span>
                         <span className="truncate text-xs">
                           {source.item.content || source.item.target_feature}
@@ -1851,7 +1854,7 @@ function CaseSpecification({
             : "テスト設計が変更されています。最新の内容を確認し、必要なら再実行してください。"}
         </p>
       )}
-      <dl className="grid grid-cols-[minmax(5rem,30%)_minmax(0,1fr)] gap-2 text-sm">
+      <dl className="grid grid-cols-[min(10em,46%)_minmax(0,1fr)] gap-2 text-sm wrap-anywhere">
         {itemColumns.slice(1).map(([key, label]) => (
           <div key={key} className="contents">
             <dt className="font-medium">{label}</dt>
@@ -1867,7 +1870,7 @@ function CaseSpecification({
           </div>
         ))}
       </dl>
-      <PatternDetails source={s} />
+      {s.pattern && <PatternDetails source={s} />}
       <h3 className="text-sm font-semibold">実行情報</h3>
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-2 text-sm">
         <dt className="font-medium">実行者</dt>

@@ -637,9 +637,15 @@ function Editor({
               : state.pendingSave
           }
           failed={state.saveFailed}
-          dirty={state.dirty}
-          version={design.version}
+          dirty={state.dirty && (permissions.edit || !state.numberingOnly)}
+          version={state.saved.version}
         />
+        {(!permissions.edit || state.dirty) && (
+          <span className="text-xs text-muted-foreground">
+            {state.dirty && permissions.edit ? "編集元" : "参照版"} v
+            {state.saved.version}
+          </span>
+        )}
         {state.numberingOnly && (
           <span className="text-xs text-muted-foreground">
             項目番号は表示順に振り直しています。
