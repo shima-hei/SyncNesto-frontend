@@ -135,7 +135,9 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
                 >
                   <div className="flex flex-col gap-1 text-sm">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">AIエージェント</span>
+                      <span className="font-medium">
+                        {connection.client_name}
+                      </span>
                       <Badge variant={inactive ? "secondary" : "outline"}>
                         {connection.revoked_at
                           ? "解除済み"
@@ -156,7 +158,7 @@ export function McpConnections({ installUrl }: { installUrl?: string }) {
                   <Button
                     variant="outline"
                     disabled={inactive || revoke.isPending}
-                    aria-label={`プロジェクト ${connection.project_ids.join(", ")} への接続を解除`}
+                    aria-label={`${connection.client_name}からプロジェクト ${connection.project_ids.join(", ")} への接続を解除`}
                     onClick={() => setDisconnectId(connection.id)}
                   >
                     接続を解除
