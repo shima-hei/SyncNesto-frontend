@@ -13,6 +13,7 @@ import { DesignGrid } from "./design-grid";
 import {
   type Design,
   generatePatterns,
+  isLargePatternGeneration,
   removePatterns,
 } from "../../lib/design";
 import { addRow } from "../../lib/sheets";
@@ -145,7 +146,20 @@ export function PatternMatrix({
                   description:
                     "この表の因子から未登録の組み合わせを追加します。上限は10,000列・100,000個の因子値です。",
                   confirmLabel: "追加",
-                  onConfirm: () => change(generatePatterns),
+                  onConfirm: async () => {
+                    // Paint the disabled confirmation and spinner before expanding a large product.
+                    if (
+                      document.visibilityState === "visible" &&
+                      isLargePatternGeneration(design)
+                    ) {
+                      await new Promise<void>((resolve) =>
+                        requestAnimationFrame(() =>
+                          requestAnimationFrame(() => resolve()),
+                        ),
+                      );
+                    }
+                    change(generatePatterns);
+                  },
                 })
               }
             >

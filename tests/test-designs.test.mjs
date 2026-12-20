@@ -597,6 +597,35 @@ test("10,000行を一括追加して一意なIDとコードを保持する", () 
   assert.equal(d.items[9999].content, "項目10000");
 });
 
+test("別表の組み合わせや因子値も保存上限に含め、超過時はどちらの表も変更しない", () => {
+  for (const [field, limit, error] of [
+    ["patterns", 10_000, /設計書全体.*10,000/],
+    ["values", 100_000, /設計書全体.*100,000/],
+  ]) {
+    const d = empty();
+    const a = tables.createPatternTable(d);
+    const b = tables.createPatternTable(d);
+    d.patterns.push({ id: "other", table_id: b });
+    const existing =
+      field === "values" ? { pattern_id: "other" } : { table_id: b };
+    d[field] = Array.from({ length: limit - 1 }, (_, i) => ({
+      ...existing,
+      id: field === "patterns" && !i ? "other" : String(i),
+    }));
+    const add = (v) => {
+      if (field === "values" && !v.patterns.length)
+        v.patterns.push({ id: "here" });
+      v[field].push({ id: "new-" + v[field].length, pattern_id: "here" });
+    };
+    tables.editPatternTable(d, a, add);
+    assert.equal(d[field].length, limit);
+    const snapshot = JSON.stringify(d);
+    assert.throws(() => tables.editPatternTable(d, a, add), error);
+    assert.equal(JSON.stringify(d), snapshot);
+    tables.editPatternTable(d, a, (v) => v[field].pop());
+    assert.equal(d[field].length, limit - 1);
+  }
+});
 test("生成上限まで登録済みでも再生成は重複しない", () => {
   const d = empty();
   d.factors = [{ id: "f", name: "因子" }];

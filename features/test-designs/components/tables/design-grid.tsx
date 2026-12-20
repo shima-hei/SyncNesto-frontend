@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -906,9 +907,9 @@ function GridBody({
         </div>
       )}
       {!viewOnly ? (
-        <div
-          className="flex flex-wrap items-center gap-2 border-y py-1"
-          aria-label="セルの書式設定"
+        <GridToolbar
+          label="セルの書式設定"
+          className="h-11 flex-nowrap overflow-x-auto border-y px-1 whitespace-nowrap [scrollbar-width:thin] [&>*]:shrink-0"
         >
           {sheet !== "matrix" && (
             <>
@@ -1157,7 +1158,7 @@ function GridBody({
               </p>
             </PopoverContent>
           </Popover>
-        </div>
+        </GridToolbar>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {view && (
