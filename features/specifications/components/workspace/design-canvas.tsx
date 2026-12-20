@@ -754,6 +754,7 @@ export function DesignCanvas({
           >
             <title>{edge.name}</title>
             <path
+              data-target-id={edge.target_id}
               d={path}
               fill="none"
               stroke="currentColor"
@@ -1030,7 +1031,7 @@ export function DesignCanvas({
   const incident = useMemo(
     () =>
       new Set(
-        routes.flatMap(({ edge }) =>
+        connections.flatMap((edge) =>
           (
             selectedEdge
               ? edgeKey(edge) === edgeKey(selectedEdge)
@@ -1040,7 +1041,7 @@ export function DesignCanvas({
             : [],
         ),
       ),
-    [routes, selected, selectedEdge],
+    [connections, selected, selectedEdge],
   );
   const drawnPaths = useMemo(() => {
     const valid = routes.filter(({ auto }) => auto);
@@ -2107,7 +2108,7 @@ export function DesignCanvas({
                       (selected.size > 0 || selectedEdge) &&
                       !selected.has(node.id) &&
                       !incident.has(node.id) &&
-                      "opacity-35 hover:opacity-100 focus-within:opacity-100",
+                      "text-muted-foreground shadow-none hover:text-foreground hover:shadow-xs focus-within:text-foreground focus-within:shadow-xs",
                     shownConnection?.targetId === node.id &&
                       "border-primary ring-2 ring-primary",
                     reference && "border-dashed",
@@ -2165,7 +2166,14 @@ export function DesignCanvas({
                       }}
                       onDoubleClick={() => openNode(node)}
                     >
-                      <span className="font-mono text-xs text-muted-foreground">
+                      <span
+                        className={cn(
+                          "font-mono text-xs",
+                          editor && selected.has(node.id)
+                            ? "text-(--status-info-fg)"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {node.id < 0
                           ? node.identifier
                           : specificationCode(node)}
