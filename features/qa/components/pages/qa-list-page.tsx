@@ -37,6 +37,7 @@ import {
   canLinkQaRequirement,
   canManageQa,
 } from "@/features/auth/utils/authorization";
+import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import { useListNavigation } from "@/hooks/use-list-navigation";
@@ -69,6 +70,8 @@ import {
 import { qaKeys } from "../../lib/qa-keys";
 import { QaCreateForm } from "../forms/qa-create-form";
 import { QaDueDate } from "../sections/qa-due-date";
+import { QaExportMenu } from "../sections/qa-export-menu";
+import { QaImportDialog } from "../sections/qa-import-dialog";
 import { QaPreview } from "../sections/qa-preview";
 
 type Column =
@@ -140,6 +143,8 @@ export function QaListPage({ projectId }: { projectId: number }) {
     canLinkRequirement: canLinkQaRequirement(currentProjectRole),
   };
   const { categories } = useQaCategories(projectId);
+  // CSV取り込みは社内ユーザーだけ（ゲスト種別はAPIでも拒否する）。
+  const internalUser = useAuth().user?.user_type === "internal";
   const cache = useQueryClient();
 
   const filters = {
@@ -148,14 +153,14 @@ export function QaListPage({ projectId }: { projectId: number }) {
     category_id: categoryId,
     requirement_document_id: documentParam ?? undefined,
   };
-  const listParams = {
+  // 出力は一覧と同じ条件の全件。ページ送りの条件だけを除く。
+  const exportParams = {
     ...filters,
     status: statuses.length ? statuses : undefined,
     overdue,
     sort: sort.api,
-    page,
-    page_size: QA_PAGE_SIZE,
   };
+  const listParams = { ...exportParams, page, page_size: QA_PAGE_SIZE };
   const query = useQuery({
     queryKey: qaKeys.list(projectId, listParams),
     queryFn: ({ signal }) => listQaItems(projectId, listParams, { signal }),
@@ -265,17 +270,29 @@ export function QaListPage({ projectId }: { projectId: number }) {
             title="Q&A"
             description="案件の質問と回答を、回答者・期限・状態とあわせて管理します。"
             actions={
-              canCreateQa(currentProjectRole) ? (
-                <Button
-                  type="button"
-                  onClick={(event) =>
-                    openPane({ kind: "create" }, event.currentTarget)
-                  }
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  Q&Aを登録
-                </Button>
-              ) : null
+              <div className="flex flex-wrap items-start justify-end gap-2">
+                {query.isError ? null : (
+                  <QaExportMenu
+                    path={`/projects/${projectId}/qa-items/export`}
+                    params={exportParams}
+                    label={String(projectId)}
+                  />
+                )}
+                {canCreateQa(currentProjectRole) && internalUser ? (
+                  <QaImportDialog projectId={projectId} />
+                ) : null}
+                {canCreateQa(currentProjectRole) ? (
+                  <Button
+                    type="button"
+                    onClick={(event) =>
+                      openPane({ kind: "create" }, event.currentTarget)
+                    }
+                  >
+                    <PlusIcon data-icon="inline-start" />
+                    Q&Aを登録
+                  </Button>
+                ) : null}
+              </div>
             }
           />
           {summary.isError ? null : (

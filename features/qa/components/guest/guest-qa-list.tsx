@@ -33,6 +33,7 @@ import {
   parseQaStatuses,
   type QaScope,
 } from "../../lib/qa";
+import { QaExportMenu } from "../sections/qa-export-menu";
 import { GuestQaCreateDialog } from "./guest-qa-create-dialog";
 
 const PAGE_SIZE = 20;
@@ -103,10 +104,21 @@ export function GuestQaList({
         ) : (
           <span />
         )}
-        <Button onClick={() => setCreating(true)}>
-          <MessageCircleQuestionIcon data-icon="inline-start" />
-          質問する
-        </Button>
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          <QaExportMenu
+            path={`/shared/projects/${participationId}/qa-items/export`}
+            params={{
+              scope,
+              q: q || undefined,
+              status: status === "all" ? undefined : parseQaStatuses(status),
+            }}
+            label=""
+          />
+          <Button onClick={() => setCreating(true)}>
+            <MessageCircleQuestionIcon data-icon="inline-start" />
+            質問する
+          </Button>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <ToggleGroup
