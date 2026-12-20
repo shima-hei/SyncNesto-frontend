@@ -4,9 +4,15 @@ import { ArrowUpRightIcon, GripVerticalIcon } from "lucide-react";
 import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import type { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import {
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTableGrid } from "@/components/shared/grids/use-table-grid";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
@@ -209,16 +215,19 @@ export function DesignResultLink({
   node,
   href,
   onNavigate,
+  returnKey,
 }: {
   node: DesignNode;
   href: string;
   onNavigate?: ComponentProps<typeof Link>["onNavigate"];
+  returnKey?: string;
 }) {
   return (
     <Link
       prefetch={false}
       href={href}
       onNavigate={onNavigate}
+      data-list-return={returnKey}
       aria-label={`${specificationCode(node)}の詳細を開く`}
       className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline focus-visible:underline"
     >
@@ -281,6 +290,7 @@ export function DatabaseDictionary({
     return (
       <DatabaseDictionaryTable
         {...options}
+        projectId={projectId}
         node={node}
         columns={dictionary.columns}
         keys={keys}
@@ -314,6 +324,7 @@ export function DatabaseDictionary({
   return (
     <DatabaseDictionaryTable
       {...options}
+      projectId={projectId}
       node={node}
       tableTotal={tableTotal}
       columns={columns}
@@ -325,6 +336,7 @@ export function DatabaseDictionary({
 }
 
 function DatabaseDictionaryTable({
+  projectId,
   node,
   columns,
   keys,
@@ -335,6 +347,7 @@ function DatabaseDictionaryTable({
   standardDensity,
   query,
 }: {
+  projectId: number;
   node: DesignNode;
   columns: DatabaseColumn[];
   keys: Map<string, Set<string>>;
@@ -342,6 +355,16 @@ function DatabaseDictionaryTable({
   href: (columnId?: string) => string;
   tableTotal?: number;
 } & DictionaryOptions) {
+  const section = useRef<HTMLElement>(null);
+  const remember = useListReturnFocus(
+    section,
+    `db-dictionary:${projectId}:${node.id}`,
+    true,
+  );
+  const returnTo = (key: string) => ({
+    "data-list-return": key,
+    onNavigate: () => remember(key),
+  });
   const { visible: visibleColumns, widths, titleFixed } = layout;
   const { width, elementRef, measureRef } = useGridViewportWidth();
   const pinPhysical = titleFixed && widths.physical <= width - 120;
@@ -391,10 +414,24 @@ function DatabaseDictionaryTable({
     value: ({ id, column }) => values.get(id)?.[column],
   });
   return (
-    <section className="min-w-0">
+    <section ref={section} className="min-w-0">
       <header className="flex flex-wrap items-center gap-2 border-b p-2">
-        <DesignResultLink node={node} href={href()} />
-        <h2 className="min-w-0 font-medium wrap-anywhere">{node.title}</h2>
+        <DesignResultLink
+          node={node}
+          href={href()}
+          returnKey="id"
+          onNavigate={() => remember("id")}
+        />
+        <h2 className="min-w-0 font-medium wrap-anywhere">
+          <Link
+            href={href()}
+            prefetch={false}
+            {...returnTo("title")}
+            className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {node.title}
+          </Link>
+        </h2>
         <span className="font-mono text-xs wrap-anywhere">
           {[node.subtype, node.identifier].filter(Boolean).join(".")}
         </span>
@@ -463,12 +500,23 @@ function DatabaseDictionaryTable({
                 <tr key={id}>
                   {visibleColumns.map((key) => (
                     <td key={key} {...grid.cell(id, key)}>
-                      {key === "physical" && column.id ? (
+                      {key === "name" && column.id && values.name ? (
                         <Link
                           data-grid-native-selection=""
-                          className="wrap-anywhere text-primary hover:underline"
+                          className="block rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                           prefetch={false}
                           href={href(column.id)}
+                          {...returnTo(`name:${column.id}`)}
+                        >
+                          <ResultText value={values.name} />
+                        </Link>
+                      ) : key === "physical" && column.id ? (
+                        <Link
+                          data-grid-native-selection=""
+                          className="rounded-sm wrap-anywhere text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          prefetch={false}
+                          href={href(column.id)}
+                          {...returnTo(`physical:${column.id}`)}
                         >
                           {values.physical || "未確定"}{" "}
                           <span aria-hidden>↗</span>
