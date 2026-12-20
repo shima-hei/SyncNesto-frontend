@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -43,6 +46,9 @@ import { GridToolbar } from "./grid-toolbar";
 import { OrderedGridColumnSettings } from "./ordered-grid-column-settings";
 import { useGridColumnDrag } from "./use-grid-column-drag";
 import { useTableGrid, type GridValue } from "./use-table-grid";
+
+// 同じ表を複数の画面で使う場合、ダイアログ内も含めて個人設定を分ける。
+export const EntityListView = createContext<string | null>(null);
 
 type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
   onRowNavigate?: () => void;
@@ -163,14 +169,22 @@ export function EntityListTable<
   actionWidth?: number;
   emptyMessage: string;
 }) {
+  const variant = useContext(EntityListView);
+  const viewScope = useMemo(
+    () =>
+      typeof projectId === "number" && variant
+        ? { projectId, variant }
+        : projectId,
+    [projectId, variant],
+  );
   const grid = useOrderedGridColumns(
-    projectId,
+    viewScope,
     preference,
     columns,
     identifier,
     pinnable,
   );
-  const [standard, setStandard] = useGridDensity(projectId, preference);
+  const [standard, setStandard] = useGridDensity(viewScope, preference);
   const [sort, setSort] = useUrlFilterState(sortParam, "");
   const order = localOrder
     ? parseListOrder(sort, localOrder.fields)
@@ -211,7 +225,7 @@ export function EntityListTable<
     columns: grid.visible,
     regionRef: contentRef,
     selectOnClick: !getHref || linkOnly === true,
-    scope: JSON.stringify([projectId, preference, rowIds, grid.visible]),
+    scope: JSON.stringify([viewScope, preference, rowIds, grid.visible]),
     value: ({ id, column }) => {
       const row = byId.get(String(id));
       return row && clipboardValue?.(row, column);

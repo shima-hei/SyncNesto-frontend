@@ -17,6 +17,7 @@ import { UserPlusIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { EntityListView } from "@/components/shared/grids/entity-list-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictFields } from "@/lib/api/conflict";
@@ -43,6 +44,7 @@ import { GuestProjectSettings } from "@/features/guest-workspace/components/gues
 
 type ProjectMembersPageProps = {
   projectId: number;
+  workspace: "joined" | "management";
   canManageMembers?: boolean;
   isPermissionLoading?: boolean;
   userSelectMode?: "directory" | "candidates";
@@ -59,6 +61,7 @@ type ProjectMemberUpdateAttempt = {
 
 export function ProjectMembersPage({
   projectId,
+  workspace,
   canManageMembers = true,
   isPermissionLoading = false,
   userSelectMode = "directory",
@@ -184,7 +187,7 @@ export function ProjectMembersPage({
       />
     </div>
   );
-  return (
+  const content = (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title="メンバー管理"
@@ -352,6 +355,11 @@ export function ProjectMembersPage({
         />
       ) : null}
     </div>
+  );
+  return (
+    <EntityListView.Provider value={workspace}>
+      {content}
+    </EntityListView.Provider>
   );
 }
 
