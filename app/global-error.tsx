@@ -43,11 +43,15 @@ export default function GlobalError({
           title="ページを表示できませんでした"
           description="ページを再読み込みしてください。問題が続く場合は、時間をおいてお試しください。"
         >
-          <Button type="button" onClick={() => window.location.reload()}>
+          <Button
+            type="button"
+            className="transition-none"
+            onClick={() => window.location.reload()}
+          >
             再読み込み
           </Button>
           {!error?.digest && (
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="transition-none">
               <Link
                 href="/"
                 prefetch={false}
