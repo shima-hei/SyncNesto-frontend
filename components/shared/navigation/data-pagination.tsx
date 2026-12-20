@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 type DataPaginationProps = {
   page: number;
   pageSize: number;
+  maxPage?: number;
   currentCount: number;
   showCount?: boolean;
   isFetching?: boolean;
@@ -17,6 +18,7 @@ type DataPaginationProps = {
 export function DataPagination({
   page,
   pageSize,
+  maxPage,
   total,
   hasMore,
   currentCount,
@@ -55,7 +57,10 @@ export function DataPagination({
           type="button"
           variant="outline"
           size="sm"
-          disabled={totalPages === null ? !hasMore : page >= totalPages}
+          disabled={
+            (maxPage !== undefined && page >= maxPage) ||
+            (totalPages === null ? !hasMore : page >= totalPages)
+          }
           onClick={() => onPageChange(page + 1)}
         >
           次へ

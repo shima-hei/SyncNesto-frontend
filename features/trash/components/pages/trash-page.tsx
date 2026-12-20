@@ -25,15 +25,24 @@ import {
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { listColumns } from "@/components/shared/grids/list-columns";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   listTrashProjectsProjectIdTrashGet as listTrash,
   restoreTrashProjectsProjectIdTrashKindResourceIdRestorePost as restoreTrash,
 } from "@/lib/api/generated/trash/trash";
-import type { TrashItem, TrashKind } from "@/lib/api/generated/model";
+import type { TrashItem } from "@/lib/api/generated/model";
 import { ApiError } from "@/lib/api/error";
 import { formatDateTime } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
-import { restoredHref, TRASH_LABELS } from "../../lib/trash";
+import {
+  restoredHref,
+  TRASH_LABELS,
+  TRASH_MAX_PAGE,
+  trashKindFilter,
+} from "../../lib/trash";
+
+const PAGE_SIZE = 20;
 
 const trashColumns = listColumns<
   { id: string; item: TrashItem },
@@ -82,10 +91,13 @@ const trashColumns = listColumns<
 });
 
 export function TrashPage({ projectId }: { projectId: number }) {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  const [kind, setKind] = useState<TrashKind | "all">("all");
+  const [requestedPage, setPage] = useUrlFilterState("page", 1);
+  const page = requestedPage <= TRASH_MAX_PAGE ? requestedPage : 1;
+  const [queryText, setQ] = useUrlFilterState("q", "", 200);
+  const q = queryText.trim();
+  const [search, setSearch] = useListSearchInput(q);
+  const [rawKind, setKind] = useUrlFilterState("kind", "all");
+  const kind = trashKindFilter(rawKind);
   const [restoring, setRestoring] = useState<TrashItem | null>(null);
   const [restored, setRestored] = useState<TrashItem | null>(null);
   const { tenant } = useTenant();
@@ -95,7 +107,12 @@ export function TrashPage({ projectId }: { projectId: number }) {
     queryFn: ({ signal }) =>
       listTrash(
         projectId,
-        { page, page_size: 20, q, kind: kind === "all" ? undefined : kind },
+        {
+          page,
+          page_size: PAGE_SIZE,
+          q,
+          kind: kind === "all" ? undefined : kind,
+        },
         { signal },
       ),
   });
@@ -179,7 +196,7 @@ export function TrashPage({ projectId }: { projectId: number }) {
           <Select
             value={kind}
             onValueChange={(value) => {
-              setKind(value as TrashKind | "all");
+              setKind(trashKindFilter(value));
               setPage(1);
             }}
           >
@@ -242,13 +259,20 @@ export function TrashPage({ projectId }: { projectId: number }) {
           )}
           <DataPagination
             page={page}
-            pageSize={20}
+            pageSize={PAGE_SIZE}
+            maxPage={TRASH_MAX_PAGE}
             total={query.data?.total ?? 0}
             currentCount={items.length}
             isFetching={query.isFetching}
             isLoading={query.isPending}
             onPageChange={setPage}
           />
+          {page === TRASH_MAX_PAGE &&
+          (query.data?.total ?? 0) > page * PAGE_SIZE ? (
+            <p className="text-xs text-muted-foreground">
+              表示上限に達しました。名前や種類で絞り込んでください。
+            </p>
+          ) : null}
         </>
       )}
       <ConfirmDialog

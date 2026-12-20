@@ -1,4 +1,4 @@
-import type { TrashItem } from "@/lib/api/generated/model";
+import type { TrashItem, TrashKind } from "@/lib/api/generated/model";
 
 export const TRASH_LABELS = {
   requirement_document: "要件定義書",
@@ -9,7 +9,13 @@ export const TRASH_LABELS = {
   document: "ドキュメント",
   specification: "設計書",
   document_attachment: "文書添付",
-} as const;
+} as const satisfies Record<TrashKind, string>;
+
+export const TRASH_MAX_PAGE = 500;
+
+export function trashKindFilter(value: string): TrashKind | "all" {
+  return Object.hasOwn(TRASH_LABELS, value) ? (value as TrashKind) : "all";
+}
 
 export const restoredHref = (projectId: number, item: TrashItem) => {
   const base = `/projects/joined/${projectId}`;
