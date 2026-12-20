@@ -1,6 +1,8 @@
 "use client";
 
 import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
+import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -24,16 +26,15 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { listAuditLogsTenantsCurrentAuditLogsGet } from "@/lib/api/generated/audit-logs/audit-logs";
-import type {
-  AuditLogRead,
-  ListAuditLogsTenantsCurrentAuditLogsGetParams,
-} from "@/lib/api/generated/model";
+import type { AuditLogRead } from "@/lib/api/generated/model";
 import {
   TenantAdminGuard,
   useTenant,
 } from "@/features/tenants/providers/tenant-provider";
 import {
-  auditParams,
+  AUDIT_MAX_PAGE,
+  applyAuditSearch,
+  readAuditSearch,
   EMPTY_FILTERS,
   EVENT_LABELS,
   eventLabel,
@@ -144,39 +145,36 @@ const auditColumns = listColumns<
 });
 
 export function AuditLogsPage() {
+  const { key } = useProjectViewKey("organization", "audit-search");
   return (
     <TenantAdminGuard>
-      <AuditLogsContent />
+      <AuditLogsContent key={key} searchKey={key} />
     </TenantAdminGuard>
   );
 }
 
-function AuditLogsContent() {
+function AuditLogsContent({ searchKey }: { searchKey: string }) {
   const { tenant } = useTenant();
   const id = useId();
-  const [filters, setFilters] = useState<AuditFilters>(EMPTY_FILTERS);
-  const [applied, setApplied] = useState<AuditFilters>(EMPTY_FILTERS);
-  const [params, setParams] =
-    useState<ListAuditLogsTenantsCurrentAuditLogsGetParams>(() =>
-      auditParams(EMPTY_FILTERS),
-    );
+  const [{ applied, params }, setSearch] = useState(() =>
+    readAuditSearch(searchKey),
+  );
+  const [filters, setFilters] = useState<AuditFilters>(applied);
   const [error, setError] = useState("");
   const dialogFocus = useDialogReturnFocus();
   const [selected, setSelected] = useState<AuditLogRead | null>(null);
   const logs = useQuery({
-    queryKey: ["audit-logs", tenant?.id, params],
+    queryKey: ["audit-logs", tenant?.id, searchKey, params],
     queryFn: ({ signal }) =>
       listAuditLogsTenantsCurrentAuditLogsGet(params, { signal }),
     enabled: Boolean(tenant),
     retry: false,
   });
   const page = params.page ?? 1;
-  const pages = Math.max(1, Math.ceil((logs.data?.total ?? 0) / 25));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      setParams(auditParams(filters));
-      setApplied(filters);
+      setSearch(applyAuditSearch(searchKey, filters));
       setError("");
     } catch (reason) {
       setError(
@@ -188,8 +186,7 @@ function AuditLogsContent() {
   }
   function reset() {
     setFilters(EMPTY_FILTERS);
-    setApplied(EMPTY_FILTERS);
-    setParams(auditParams(EMPTY_FILTERS));
+    setSearch(applyAuditSearch(searchKey, EMPTY_FILTERS));
     setError("");
   }
   return (
@@ -269,8 +266,7 @@ function AuditLogsContent() {
                   label: label + " " + applied[key].trim(),
                   onRemove: () => {
                     const next = { ...applied, [key]: "" };
-                    setParams(auditParams(next));
-                    setApplied(next);
+                    setSearch(applyAuditSearch(searchKey, next));
                     setFilters((current) => ({ ...current, [key]: "" }));
                     setError("");
                   },
@@ -326,35 +322,20 @@ function AuditLogsContent() {
           />
         </div>
       )}
-      <nav
-        aria-label="監査ログのページ"
-        className="flex flex-wrap items-center gap-3"
-      >
-        <Button
-          type="button"
-          variant="outline"
-          disabled={page <= 1 || logs.isFetching}
-          onClick={() =>
-            setParams((current) => ({ ...current, page: page - 1 }))
-          }
-        >
-          前へ
-        </Button>
-        <span className="text-sm">
-          {page} / {logs.data ? pages : "…"}
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={
-            !logs.data || page >= pages || page >= 500 || logs.isFetching
-          }
-          onClick={() =>
-            setParams((current) => ({ ...current, page: page + 1 }))
-          }
-        >
-          次へ
-        </Button>
+      <nav aria-label="監査ログのページ">
+        <fieldset disabled={logs.isFetching} className="min-w-0">
+          <DataPagination
+            page={page}
+            pageSize={params.page_size ?? 25}
+            maxPage={AUDIT_MAX_PAGE}
+            currentCount={logs.data?.items.length ?? 0}
+            showCount={false}
+            {...(logs.data ? { total: logs.data.total } : { hasMore: false })}
+            onPageChange={(next) =>
+              setSearch(applyAuditSearch(searchKey, applied, next))
+            }
+          />
+        </fieldset>
       </nav>
       <Dialog
         open={selected !== null}
