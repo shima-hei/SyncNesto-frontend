@@ -14,15 +14,24 @@ export default function GlobalError({
   error: Error & { digest?: string };
 }) {
   useEffect(() => {
+    const root = document.documentElement;
     try {
       const preference = localStorage.getItem(themeStorageKey);
-      const dark =
-        preference === "dark" ||
-        (preference !== "light" &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.classList.toggle("dark", dark);
+      if (preference === "dark" || preference === "light") {
+        root.classList.toggle("dark", preference === "dark");
+        return;
+      }
     } catch {
-      // Storage or media queries can themselves have caused the original failure.
+      // The system preference is still usable when storage is unavailable.
+    }
+    try {
+      const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+      const sync = () => root.classList.toggle("dark", scheme.matches);
+      sync();
+      scheme.addEventListener("change", sync);
+      return () => scheme.removeEventListener("change", sync);
+    } catch {
+      // A failing media query must not prevent recovery.
     }
   }, []);
   return (
