@@ -16,6 +16,16 @@ import { Button } from "@/components/ui/button";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
+import { GridCopyItem } from "@/components/shared/grids/grid-cell-context-menu";
+import {
+  designMenuAction,
+  designMenuTarget,
+  type DesignRect,
+} from "../../lib/design-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
@@ -651,6 +661,36 @@ function GridBody({
     onEdit(edits, rows.length);
   }
 
+  function selectRow(row: number) {
+    setHasSelection(true);
+    setSelectionKind("row");
+    setAnchor({ row, col: 0 });
+    setActive({ row, col: columns.length - 1 });
+    onSelection?.(rows[row].id, columns[active.col]?.key ?? "");
+    container.current?.focus({ preventScroll: true });
+  }
+
+  function beginEdit(point: Point) {
+    const { row, col } = point;
+    if (readOnly || !rows[row] || !columns[col] || columns[col].readOnly)
+      return;
+    const selector = container.current?.querySelector<HTMLElement>(
+      `[id="${sheet}-${row}-${col}"] [data-pattern-selector], [id="${sheet}-${row}-${col}"] select`,
+    );
+    if (selector) {
+      selector.focus({ preventScroll: true });
+      if (selector.matches("button")) selector.click();
+      return;
+    }
+    flushSync(() =>
+      setEditing({
+        point,
+        select: !!columns[col].options,
+        value: rows[row].values[columns[col].key] ?? "",
+      }),
+    );
+  }
+
   function keyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (guardCellComposition(e, composing.current)) return;
     if (e.target !== e.currentTarget && e.target !== input.current) {
@@ -689,6 +729,7 @@ function GridBody({
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
+      setSelectionKind("cell");
       setAnchor({ row: 0, col: 0 });
       setActive({ row: rows.length - 1, col: columns.length - 1 });
       return;
@@ -731,36 +772,33 @@ function GridBody({
       e.key === "F2"
     ) {
       e.preventDefault();
-      const selector = container.current?.querySelector<HTMLElement>(
-        `[id="${sheet}-${active.row}-${active.col}"] [data-pattern-selector], [id="${sheet}-${active.row}-${active.col}"] select`,
-      );
-      if (selector) {
-        selector.focus({ preventScroll: true });
-        if (selector.matches("button")) selector.click();
-        return;
-      }
-      flushSync(() =>
-        setEditing({
-          point: active,
-          select: !!columns[active.col].options,
-          value: rows[active.row].values[columns[active.col].key] ?? "",
-        }),
-      );
+      beginEdit(active);
     }
   }
 
-  function copy(e: ClipboardEvent, cut: boolean) {
-    if (e.target !== container.current && e.target !== input.current) return;
-    if (editing || (cut && readOnly)) return;
+  const selection = {
+    top: minRow,
+    bottom: maxRow,
+    left: minCol,
+    right: maxCol,
+  };
+  function clipboardCells(rect: DesignRect) {
     const data: ClipboardCell[][] = [];
-    for (let r = minRow; r <= maxRow; r++) {
+    for (let r = rect.top; r <= rect.bottom; r++) {
       data.push([]);
-      for (let c = minCol; c <= maxCol; c++)
+      for (let c = rect.left; c <= rect.right; c++)
         data.at(-1)!.push({
           value: rows[r].values[columns[c].key] ?? "",
           style: layout.cells?.[styleKey(rows[r].id, columns[c].key)],
         });
     }
+    return data;
+  }
+
+  function copy(e: ClipboardEvent, cut: boolean) {
+    if (e.target !== container.current && e.target !== input.current) return;
+    if (editing || (cut && readOnly)) return;
+    const data = clipboardCells(selection);
     e.preventDefault();
     e.clipboardData.setData("text/plain", toTsv(data));
     e.clipboardData.setData("text/html", toHtml(data));
@@ -917,7 +955,7 @@ function GridBody({
   const labelClass = showSize
     ? "sr-only @min-[32rem]/tools:not-sr-only"
     : undefined;
-  return (
+  const content = (
     <div className="@container/tools flex min-w-0 flex-col gap-2">
       {readingRow && readingColumn && (
         <GridCellTextDialog
@@ -1575,13 +1613,8 @@ function GridBody({
                 <div
                   role="rowheader"
                   className="sticky left-0 z-10 w-12 shrink-0 border-b border-r bg-muted p-2 text-xs"
-                  onClick={() => {
-                    setHasSelection(true);
-                    setSelectionKind("row");
-                    setAnchor({ row: r, col: 0 });
-                    setActive({ row: r, col: columns.length - 1 });
-                    onSelection?.(row.id, columns[active.col]?.key ?? "");
-                    container.current?.focus({ preventScroll: true });
+                  onClick={(e) => {
+                    if (!e.ctrlKey) selectRow(r);
                   }}
                 >
                   {row.spacer ? "区切" : r + 1}
@@ -1591,9 +1624,10 @@ function GridBody({
                       aria-label={`${r + 1}行目の高さ`}
                       aria-orientation="horizontal"
                       className="absolute inset-x-0 bottom-0 h-1 cursor-row-resize"
-                      onPointerDown={(e) =>
-                        resize(e, row.id, true, height(row))
-                      }
+                      onPointerDown={(e) => {
+                        if (e.button === 0 && !e.ctrlKey)
+                          resize(e, row.id, true, height(row));
+                      }}
                     />
                   )}
                 </div>
@@ -1693,6 +1727,7 @@ function GridBody({
                         }
                       }
                       onPointerDown={(e) => {
+                        if (e.button !== 0 || e.ctrlKey) return;
                         if (composing.current) {
                           e.preventDefault();
                           return;
@@ -1747,6 +1782,7 @@ function GridBody({
                           c >= 2 &&
                           r >= toggleStartRow &&
                           !e.shiftKey &&
+                          !e.ctrlKey &&
                           e.detail === 1 &&
                           minRow === maxRow &&
                           minCol === maxCol
@@ -1817,6 +1853,7 @@ function GridBody({
                           className="absolute right-0 top-0 opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 group-aria-selected/cell:opacity-100 flex size-5 items-center justify-center rounded-sm bg-background text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
                           onPointerDown={(event) => {
                             event.stopPropagation();
+                            if (event.button !== 0 || event.ctrlKey) return;
                             commit();
                             select({ row: r, col: c });
                           }}
@@ -1839,5 +1876,116 @@ function GridBody({
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <GridContextMenu
+      className="contents"
+      showLabel
+      focusTarget={() => container.current ?? undefined}
+      targetFrom={(element) => {
+        const grid = container.current;
+        if (
+          !grid?.contains(element) ||
+          editing ||
+          composing.current ||
+          reading ||
+          pasted
+        )
+          return;
+        if (element === input.current)
+          return designMenuTarget(
+            rows,
+            columns,
+            selection,
+            active.row,
+            selectionKind === "row" ? "row" : active.col,
+          );
+        if (
+          element.closest(
+            'a,button,input,select,textarea,[contenteditable],[role="separator"]',
+          )
+        )
+          return;
+        const cell = element.closest('[role="gridcell"],[role="rowheader"]');
+        if (!cell) return;
+        const row =
+          Number(
+            cell.closest("[aria-rowindex]")?.getAttribute("aria-rowindex"),
+          ) - 2;
+        const col =
+          cell.getAttribute("role") === "rowheader"
+            ? "row"
+            : Number(cell.getAttribute("aria-colindex")) - 2;
+        return designMenuTarget(rows, columns, selection, row, col);
+      }}
+      label={(target) => target.label}
+      actions={(target) => {
+        const { kind, row, col, rect } = target;
+        if (
+          target.rows !== rows ||
+          target.columns.length !== columns.length ||
+          target.columns.some((c, i) => c.key !== columns[i].key)
+        )
+          return (
+            <GridContextMenuItem disabled>
+              表示が変わりました。選び直してください
+            </GridContextMenuItem>
+          );
+        const copyItem = (
+          <GridCopyItem
+            selected={kind === "range"}
+            label={kind === "row" ? "行をコピー" : undefined}
+            read={() => toTsv(clipboardCells(rect))}
+          />
+        );
+        if (kind === "row")
+          return (
+            <>
+              {copyItem}
+              <GridContextMenuItem afterClose onSelect={() => selectRow(row)}>
+                行を選択
+              </GridContextMenuItem>
+            </>
+          );
+        if (kind === "range") return copyItem;
+        const column = columns[col];
+        const action = designMenuAction(sheet, rows[row], column, readOnly);
+        return (
+          <>
+            {copyItem}
+            {sheet === "items" && rows[row].values[column.key] && (
+              <GridContextMenuItem
+                afterClose
+                onSelect={() =>
+                  setReading({ rowId: rows[row].id, key: column.key })
+                }
+              >
+                全文を表示
+              </GridContextMenuItem>
+            )}
+            {action === "edit" && (
+              <GridContextMenuItem
+                afterClose
+                onSelect={() => {
+                  const point = { row, col };
+                  flushSync(() => select(point));
+                  beginEdit(point);
+                }}
+              >
+                セルを編集
+              </GridContextMenuItem>
+            )}
+            {action === "toggle" && onToggle && row >= toggleStartRow && (
+              <GridContextMenuItem onSelect={() => onToggle(row, column.key)}>
+                {rows[row].values[column.key] ? "選択を解除" : "選択する"}
+              </GridContextMenuItem>
+            )}
+          </>
+        );
+      }}
+    >
+      {content}
+    </GridContextMenu>
   );
 }

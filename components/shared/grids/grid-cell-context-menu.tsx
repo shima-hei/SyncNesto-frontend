@@ -18,10 +18,12 @@ export function GridCopyItem({
   selected,
   read,
   copy,
+  label,
 }: {
   selected: boolean;
   read: () => string;
   copy?: (text: string) => void;
+  label?: string;
 }) {
   return (
     <GridContextMenuItem
@@ -34,7 +36,7 @@ export function GridCopyItem({
             .catch(() => toast.error("コピーできませんでした"));
       }}
     >
-      {selected ? "選択範囲をコピー" : "セルをコピー"}
+      {label ?? (selected ? "選択範囲をコピー" : "セルをコピー")}
     </GridContextMenuItem>
   );
 }
