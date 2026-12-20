@@ -49,11 +49,14 @@ export function RequirementDocumentQaSection({
   projectId,
   documentId,
   resolved,
+  readOnly = false,
   onChanged,
 }: {
   projectId: number;
   documentId: number;
   resolved?: boolean;
+  // ゲスト種別は閲覧だけ（顧客公開のQ&AだけがAPIから返る）。
+  readOnly?: boolean;
   onChanged?: () => void;
 }) {
   const cache = useQueryClient();
@@ -93,7 +96,8 @@ export function RequirementDocumentQaSection({
   const trigger = useRef<HTMLButtonElement>(null);
   const guard = useInspectorFormGuard();
   const canLinkRequirement = canLinkQaRequirement(currentProjectRole);
-  const canAdd = canCreateQa(currentProjectRole) && canLinkRequirement;
+  const canAdd =
+    !readOnly && canCreateQa(currentProjectRole) && canLinkRequirement;
   const permissions = {
     canEditQuestion: true,
     canManage: canManageQa(currentProjectRole),
@@ -114,12 +118,14 @@ export function RequirementDocumentQaSection({
             ) : null}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              className="rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-              href={`/projects/joined/${projectId}/qa?requirementDocument=${documentId}`}
-            >
-              Q&Aで開く
-            </Link>
+            {readOnly ? null : (
+              <Link
+                className="rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                href={`/projects/joined/${projectId}/qa?requirementDocument=${documentId}`}
+              >
+                Q&Aで開く
+              </Link>
+            )}
             {canAdd ? (
               <Button
                 ref={trigger}
