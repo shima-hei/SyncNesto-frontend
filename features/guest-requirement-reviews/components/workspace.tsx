@@ -468,6 +468,7 @@ export function SharedRequirementReviewWorkspace({
                     </Button>
                   ) : (
                     <PublicationBody
+                      authorizationRevision={review.authorization_revision}
                       nodes={attachments}
                       publicationId={publicationId}
                       reader

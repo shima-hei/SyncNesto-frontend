@@ -318,6 +318,8 @@ export function PublicNode({
 }
 
 function PublicGraph({
+  projectId,
+  authorizationRevision,
   root,
   nodes,
   publicationId,
@@ -325,6 +327,8 @@ function PublicGraph({
   title,
 }: {
   root: PublicationNodeRead;
+  projectId?: number;
+  authorizationRevision?: string;
   nodes: PublicationNodeRead[];
   publicationId: string;
   onReady: (id: string, ready: boolean) => void;
@@ -357,6 +361,10 @@ function PublicGraph({
     );
   return (
     <PublicTestDesign
+      snapshot={{
+        projectId,
+        source: JSON.stringify([publicationId, root.id, authorizationRevision]),
+      }}
       key={`${publicationId}:${root.id}`}
       design={graph.data}
       title={title}
@@ -422,6 +430,7 @@ export function PublicationContent({
     );
   return (
     <PublicationBody
+      projectId={projectId}
       nodes={nodes}
       publicationId={publicationId}
       onReady={onReady}
@@ -431,6 +440,7 @@ export function PublicationContent({
 }
 
 export function PublicationBody({
+  projectId,
   nodes,
   publicationId,
   onReady,
@@ -441,6 +451,7 @@ export function PublicationBody({
 }: {
   nodes: PublicationNodeRead[];
   publicationId: string;
+  projectId?: number;
   onReady?: (ready: boolean) => void;
   reader?: boolean;
   sharedPublicationId?: string;
@@ -533,6 +544,8 @@ export function PublicationBody({
                 }
               >
                 <PublicGraph
+                  projectId={projectId}
+                  authorizationRevision={authorizationRevision}
                   root={node}
                   nodes={nodes}
                   publicationId={publicationId}

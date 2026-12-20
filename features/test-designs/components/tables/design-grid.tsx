@@ -20,6 +20,13 @@ import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-re
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  snapshotColumnKey,
+  snapshotColumnSlots,
+  type SnapshotTable,
+} from "../../lib/snapshot-columns";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
 import { guardCellComposition } from "@/lib/tables/cell-composition";
 import { frozenColumnCount, projectSelection } from "../../lib/grid-view";
@@ -97,6 +104,7 @@ function defaultColumnWidth(sheet: string, key: string) {
 }
 type ViewScope = { projectId: number; designId: number; tableId?: string };
 type Props = {
+  snapshot?: SnapshotTable;
   viewScope?: ViewScope;
   viewOnly?: boolean;
   columnAddLabel?: string;
@@ -131,19 +139,62 @@ type Props = {
 };
 
 export function DesignGrid(props: Props) {
+  if (props.snapshot)
+    return (
+      <SnapshotGrid
+        {...props}
+        snapshot={props.snapshot}
+        readOnly
+        viewOnly
+        viewScope={undefined}
+      />
+    );
   if (props.viewOnly)
     return <PersonalGrid {...props} readOnly viewScope={undefined} />;
   if (!props.viewScope) return <GridBody {...props} />;
   return <PersonalGrid {...props} />;
 }
 
-function PersonalGrid(props: Props) {
+function SnapshotGrid(props: Props & { snapshot: SnapshotTable }) {
+  const { projectId, source, table } = props.snapshot;
+  const path = usePathname();
+  const discussion = useSearchParams().get("view") === "discussion";
+  // 共有URLでは選択中の社内組織を使わない。本人と公開版・認可世代で分離する。
+  const { key } = useProjectViewKey(projectId ?? "system", "snapshot");
+  const identity =
+    key && path && source
+      ? JSON.stringify([key, path, discussion, source, props.sheet, table])
+      : "";
+  const [ready, setReady] = useState<{ identity: string; digest: string }>();
+  useEffect(() => {
+    if (!identity) return;
+    let active = true;
+    snapshotColumnKey(identity)
+      .then((digest) => {
+        if (active && window.sessionStorage) setReady({ identity, digest });
+      })
+      .catch(() => {
+        /* 利用不可の場合は一時表示のままにする */
+      });
+    return () => {
+      active = false;
+    };
+  }, [identity]);
+  const snapshotKey = ready?.identity === identity ? ready.digest : undefined;
+  return <PersonalGrid key={identity} {...props} snapshotKey={snapshotKey} />;
+}
+
+function PersonalGrid(props: Props & { snapshotKey?: string }) {
   const scope = props.viewScope;
   const { columns, sheet, layout, focusColumnKey } = props;
   const matrix = sheet === "matrix";
+  const slots = props.snapshot
+    ? snapshotColumnSlots(columns.map((c) => c.key))
+    : undefined;
+  const columnId = (key: string) => (slots ? slots.slot(key) : key);
   const definitions = Object.fromEntries(
     columns.map(({ key, label }, i) => [
-      key,
+      columnId(key),
       {
         label,
         width:
@@ -152,16 +203,19 @@ function PersonalGrid(props: Props) {
       },
     ]),
   );
-  const view = useOrderedGridColumns<string>(
-    scope?.projectId ?? "transient",
+  const ordered = useOrderedGridColumns<string>(
+    props.snapshotKey
+      ? { snapshot: props.snapshotKey }
+      : (scope?.projectId ?? "transient"),
     scope
       ? `test-design:${scope.designId}:${sheet}:${scope.tableId ?? ""}:columns`
       : `snapshot:${sheet}:columns`,
     definitions,
-    columns[0].key,
-    columns[1]?.key ?? null,
+    columnId(columns[0].key),
+    columns[1] ? columnId(columns[1].key) : null,
     { titleFixedByDefault: matrix, keepTitleSecond: matrix },
   );
+  const view = slots ? slots.restore(ordered) : ordered;
   const byKey = new Map(columns.map((column) => [column.key, column]));
   return (
     <GridColumnContextMenu {...view}>
@@ -175,6 +229,7 @@ function PersonalGrid(props: Props) {
 }
 
 function GridBody({
+  snapshotKey,
   viewOnly = false,
   sheet,
   columns: currentColumns,
@@ -206,7 +261,10 @@ function GridBody({
   focusRowId,
   focusColumnKey,
   columnAddLabel = "列を追加",
-}: Props & { view?: ReturnType<typeof useOrderedGridColumns<string>> }) {
+}: Props & {
+  snapshotKey?: string;
+  view?: ReturnType<typeof useOrderedGridColumns<string>>;
+}) {
   const drag = useGridColumnDrag<string>((id, target) =>
     view?.moveColumn(id, target),
   );
@@ -1187,7 +1245,11 @@ function GridBody({
             読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
             {view && (
               <span className="block">
-                列の変更はこの表を閉じると元に戻ります。
+                {snapshotKey
+                  ? "列設定はこのタブに保存します。固定版の内容は変わりません。"
+                  : "列の変更はこの表を閉じると元に戻ります。"}
+                {view.columns.length > view.visible.length &&
+                  ` 非表示 ${view.columns.length - view.visible.length}列`}
               </span>
             )}
           </p>

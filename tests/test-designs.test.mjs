@@ -157,6 +157,57 @@ const { frozenColumnCount, projectSelection } = load(
   "features/test-designs/lib/grid-view.ts",
 );
 
+test("固定版の列の設定は番号だけを保存し、描画と操作には元のIDを使う", async () => {
+  const { snapshotColumnSlots, snapshotColumnKey } = load(
+    "features/test-designs/lib/snapshot-columns.ts",
+  );
+  const keys = ["code", "担当者,備考", "パターンID"];
+  const slots = snapshotColumnSlots(keys);
+  assert.deepEqual(keys.map(slots.slot), ["c0", "c1", "c2"]);
+  const calls = [];
+  const view = slots.restore({
+    columns: [{ id: "c0" }, { id: "c2" }, { id: "c1" }],
+    visible: ["c0", "c2"],
+    widths: { c0: 90, c2: 211, c1: 104 },
+    moveColumn: (...args) => calls.push(args),
+    onVisibility: (...args) => calls.push(args),
+    onWidth: (...args) => calls.push(args),
+  });
+  assert.deepEqual(view.visible, ["code", "パターンID"]);
+  assert.deepEqual(
+    view.columns.map((c) => c.id),
+    ["code", "パターンID", "担当者,備考"],
+  );
+  assert.equal(view.widths["パターンID"], 211);
+  view.moveColumn(keys[2], keys[1]);
+  view.onVisibility(keys[1], true);
+  view.onWidth(keys[2], 241);
+  assert.deepEqual(calls, [
+    ["c2", "c1"],
+    ["c1", true],
+    ["c2", 241],
+  ]);
+  const identity = [
+    "user",
+    "tenant",
+    "project",
+    "view",
+    "node",
+    "revision",
+    "items",
+  ];
+  const digest = await snapshotColumnKey(JSON.stringify(identity));
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  for (const value of identity) {
+    assert.notEqual(
+      digest,
+      await snapshotColumnKey(
+        JSON.stringify(identity.map((x) => (x === value ? x + "2" : x))),
+      ),
+    );
+  }
+});
+
 test("実行履歴はケースと同じ状態を使い、未知の過去の値も維持する", () => {
   const { TestCaseReadStatus } = load(
     "lib/api/generated/model/testCaseReadStatus.ts",

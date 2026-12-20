@@ -144,6 +144,12 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
     },
   );
   const saved = useProjectViewKey(3, "fields");
+  const fixed = { snapshot: "a".repeat(64) };
+  const fixedKey = useProjectViewKey(fixed, "columns");
+  assert.equal(fixedKey.previousKey, "");
+  assert.equal(fixedKey.sessionOnly, true);
+  assert.equal(useProjectViewKey({ snapshot: "無効" }, "columns").key, "");
+  assert.notEqual(useProjectViewKey(fixed, "columns:order").key, fixedKey.key);
   assert.equal(saved.key, "syncnesto:project-view:v2:normal:1:8:3:fields");
   assert.equal(saved.previousKey, "syncnesto:screen-view:v1:1:3:fields");
   assert.equal(
@@ -162,6 +168,8 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
   assert.notEqual(useProjectViewKey(3, "fields").key, first.key);
   tenant = null;
   assert.equal(useProjectViewKey(3, "fields").key, "");
+  user = null;
+  assert.equal(useProjectViewKey(fixed, "columns").key, "");
 });
 
 test("デモを終了するとそのデモの一時表示設定だけを破棄する", () => {

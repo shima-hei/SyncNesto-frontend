@@ -12,7 +12,8 @@ const ignoreSubscription = () => () => {};
 const emptySnapshot = () => undefined;
 const changed = "syncnesto-screen-view-preference";
 
-export type ViewScope = number | "organization" | "system" | "transient";
+export type ViewScope =
+  number | "organization" | "system" | "transient" | { snapshot: string };
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -33,7 +34,10 @@ export function useProjectViewKey(
   const scoped =
     tenantScoped || Boolean(demoId) || typeof projectId === "string";
   const withTenant =
-    scoped && projectId !== "system" && projectId !== "transient";
+    scoped &&
+    typeof projectId !== "object" &&
+    projectId !== "system" &&
+    projectId !== "transient";
   const tenantId = useSyncExternalStore(
     withTenant ? subscribeTenantSelection : ignoreSubscription,
     withTenant ? getTenantSelectionSnapshot : emptySnapshot,
@@ -46,6 +50,17 @@ export function useProjectViewKey(
   const prefix = demoId
     ? demoViewPrefix(demoId)
     : "syncnesto:project-view:v2:normal:";
+  if (typeof projectId === "object") {
+    // 固定版の識別子は本人・許可された表示に限定したダイジェスト。旧設定は引き継がない。
+    return {
+      key:
+        user?.id && /^[a-f0-9]{64}$/.test(projectId.snapshot)
+          ? `${prefix}snapshot:${projectId.snapshot}:${field}`
+          : "",
+      previousKey: "",
+      sessionOnly: true,
+    };
+  }
   // System administration lists belong to the signed-in operator, even
   // when they have no membership. Project lists need a selected tenant.
   const owner = projectId === "system" ? "global" : tenantId;

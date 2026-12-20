@@ -268,6 +268,7 @@ export function SharedRequirementApprovalWorkspace({
                 >
                   <h3 className="font-semibold">承認対象版の本文</h3>
                   <PublicationBody
+                    authorizationRevision={request.authorization_revision}
                     key={contentKey}
                     nodes={value.current.nodes}
                     publicationId={publicationId}

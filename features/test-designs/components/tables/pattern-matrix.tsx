@@ -10,6 +10,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DesignGrid } from "./design-grid";
+import type { SnapshotTable } from "../../lib/snapshot-columns";
 import {
   type Design,
   generatePatterns,
@@ -32,6 +33,7 @@ import {
 } from "../../lib/pattern-comments";
 
 export function PatternMatrix({
+  snapshot,
   viewOnly = false,
   tableId,
   design,
@@ -45,6 +47,7 @@ export function PatternMatrix({
   onOpenComments,
 }: {
   viewOnly?: boolean;
+  snapshot?: SnapshotTable;
   tableId?: string;
   design: Design;
   change: (mutate: (d: Design) => void) => void;
@@ -95,6 +98,7 @@ export function PatternMatrix({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <DesignGrid
+        snapshot={snapshot}
         viewOnly={viewOnly}
         viewScope={
           tableId
