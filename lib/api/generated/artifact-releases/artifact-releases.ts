@@ -37,6 +37,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -70,27 +100,6 @@ export const previewReleaseProjectsProjectIdArtifactReleasesPreviewPost =
     artifactPreviewRequest: ArtifactPreviewRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<ArtifactPreview> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<ArtifactPreview>(
       getPreviewReleaseProjectsProjectIdArtifactReleasesPreviewPostUrl(
         projectId,
@@ -98,10 +107,10 @@ export const previewReleaseProjectsProjectIdArtifactReleasesPreviewPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(artifactPreviewRequest),
       },
     );
@@ -179,6 +188,7 @@ export type PreviewReleaseProjectsProjectIdArtifactReleasesPreviewPostMutationVa
   { projectId: number; data: BodyType<ArtifactPreviewRequest> };
 
 /**
+ * 保存前に構成・元版・内容hashを確認する。
  * @summary Preview Release
  */
 export const usePreviewReleaseProjectsProjectIdArtifactReleasesPreviewPost = <
@@ -231,36 +241,15 @@ export const createReleaseProjectsProjectIdArtifactReleasesPost = async (
   artifactCreateRequest: ArtifactCreateRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ArtifactReleaseMetadata> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<ArtifactReleaseMetadata>(
     getCreateReleaseProjectsProjectIdArtifactReleasesPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(artifactCreateRequest),
     },
   );
@@ -330,6 +319,7 @@ export type CreateReleaseProjectsProjectIdArtifactReleasesPostMutationVariables 
   { projectId: number; data: BodyType<ArtifactCreateRequest> };
 
 /**
+ * 確認済みの対象を固定し、同じ操作の再送には元の結果を返す。
  * @summary Create Release
  */
 export const useCreateReleaseProjectsProjectIdArtifactReleasesPost = <
@@ -469,6 +459,10 @@ export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryResult =
 export type ListReleasesProjectsProjectIdArtifactReleasesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
 export function useListReleasesProjectsProjectIdArtifactReleasesGet<
   TData = Awaited<
     ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
@@ -505,6 +499,10 @@ export function useListReleasesProjectsProjectIdArtifactReleasesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
 export function useListReleasesProjectsProjectIdArtifactReleasesGet<
   TData = Awaited<
     ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
@@ -541,6 +539,10 @@ export function useListReleasesProjectsProjectIdArtifactReleasesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の許可範囲で固定版を一覧する。
+ * @summary List Releases
+ */
 export function useListReleasesProjectsProjectIdArtifactReleasesGet<
   TData = Awaited<
     ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
@@ -566,9 +568,9 @@ export function useListReleasesProjectsProjectIdArtifactReleasesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の許可範囲で固定版を一覧する。
  * @summary List Releases
  */
-
 export function useListReleasesProjectsProjectIdArtifactReleasesGet<
   TData = Awaited<
     ReturnType<typeof listReleasesProjectsProjectIdArtifactReleasesGet>
@@ -720,6 +722,10 @@ export type ReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryResult 
 export type ReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本文を再参照せず固定版のmetadataを取得する。
+ * @summary Read Release
+ */
 export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   TData = Awaited<
     ReturnType<typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet>
@@ -762,6 +768,10 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本文を再参照せず固定版のmetadataを取得する。
+ * @summary Read Release
+ */
 export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   TData = Awaited<
     ReturnType<typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet>
@@ -804,6 +814,10 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本文を再参照せず固定版のmetadataを取得する。
+ * @summary Read Release
+ */
 export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   TData = Awaited<
     ReturnType<typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet>
@@ -831,9 +845,9 @@ export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本文を再参照せず固定版のmetadataを取得する。
  * @summary Read Release
  */
-
 export function useReadReleaseProjectsProjectIdArtifactReleasesReleaseIdGet<
   TData = Awaited<
     ReturnType<typeof readReleaseProjectsProjectIdArtifactReleasesReleaseIdGet>
@@ -1014,6 +1028,10 @@ export type ReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetQu
 export type ReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 固定した本文をbyte上限と署名cursorで分割取得する。
+ * @summary Read Release Nodes
+ */
 export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -1061,6 +1079,10 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 固定した本文をbyte上限と署名cursorで分割取得する。
+ * @summary Read Release Nodes
+ */
 export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -1106,6 +1128,10 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 固定した本文をbyte上限と署名cursorで分割取得する。
+ * @summary Read Release Nodes
+ */
 export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet<
   TData = Awaited<
     ReturnType<
@@ -1136,9 +1162,9 @@ export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNod
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 固定した本文をbyte上限と署名cursorで分割取得する。
  * @summary Read Release Nodes
  */
-
 export function useReadReleaseNodesProjectsProjectIdArtifactReleasesReleaseIdNodesGet<
   TData = Awaited<
     ReturnType<

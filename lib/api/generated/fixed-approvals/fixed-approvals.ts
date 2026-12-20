@@ -48,6 +48,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -179,6 +209,10 @@ export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNext
 export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
+ */
 export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
@@ -223,6 +257,10 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
+ */
 export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
@@ -267,6 +305,10 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の権限で利用できる既存画面への次操作を返す。
+ * @summary Read Approval Next Actions
+ */
 export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
@@ -296,9 +338,9 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の権限で利用できる既存画面への次操作を返す。
  * @summary Read Approval Next Actions
  */
-
 export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet<
   TData = Awaited<
     ReturnType<
@@ -357,27 +399,6 @@ export const previewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPost =
     fixedApprovalScopeInput: FixedApprovalScopeInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FixedApprovalPreview> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FixedApprovalPreview>(
       getPreviewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPostUrl(
         projectId,
@@ -385,10 +406,10 @@ export const previewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fixedApprovalScopeInput),
       },
     );
@@ -467,6 +488,7 @@ export type PreviewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPostMutati
   { projectId: number; data: BodyType<FixedApprovalScopeInput> };
 
 /**
+ * 指定先・固定内容・例外理由を保存前に確認する。
  * @summary Preview Fixed Approval
  */
 export const usePreviewFixedApprovalProjectsProjectIdFixedApprovalsPreviewPost =
@@ -517,36 +539,15 @@ export const createFixedApprovalProjectsProjectIdFixedApprovalsPost = async (
   fixedApprovalCreate: FixedApprovalCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<FixedApprovalRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<FixedApprovalRead>(
     getCreateFixedApprovalProjectsProjectIdFixedApprovalsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(fixedApprovalCreate),
     },
   );
@@ -620,6 +621,7 @@ export type CreateFixedApprovalProjectsProjectIdFixedApprovalsPostMutationVariab
   { projectId: number; data: BodyType<FixedApprovalCreate> };
 
 /**
+ * 確認した内容への依頼だけを冪等に保存する。
  * @summary Create Fixed Approval
  */
 export const useCreateFixedApprovalProjectsProjectIdFixedApprovalsPost = <
@@ -771,6 +773,10 @@ export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryResult =
 export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
 export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
@@ -814,6 +820,10 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
 export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
@@ -856,6 +866,10 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
+ * @summary List Fixed Approvals
+ */
 export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
@@ -883,9 +897,9 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 新旧の依頼を、許可された集合と件数だけで一覧する。
  * @summary List Fixed Approvals
  */
-
 export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
@@ -1055,6 +1069,10 @@ export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryRe
 export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
 export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
   TData = Awaited<
     ReturnType<
@@ -1101,6 +1119,10 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
 export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
   TData = Awaited<
     ReturnType<
@@ -1145,6 +1167,10 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
+ * @summary Read Fixed Approval Basis
+ */
 export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
   TData = Awaited<
     ReturnType<
@@ -1174,9 +1200,9 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 個別合意の根拠と例外を、集合hash付きのページで取得する。
  * @summary Read Fixed Approval Basis
  */
-
 export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet<
   TData = Awaited<
     ReturnType<
@@ -1348,6 +1374,10 @@ export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCa
 export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
 export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1392,6 +1422,10 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
 export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1436,6 +1470,10 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
+ * @summary List Fixed Approval Candidates
+ */
 export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1465,9 +1503,9 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全対象を読めて判断できる、別の本人だけを候補にする。
  * @summary List Fixed Approval Candidates
  */
-
 export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1622,6 +1660,10 @@ export type ReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryRe
 export type ReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 固定した内容と、実actorを持つ業務履歴を取得する。
+ * @summary Read Fixed Approval
+ */
 export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet<
   TData = Awaited<
     ReturnType<
@@ -1666,6 +1708,10 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 固定した内容と、実actorを持つ業務履歴を取得する。
+ * @summary Read Fixed Approval
+ */
 export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet<
   TData = Awaited<
     ReturnType<
@@ -1710,6 +1756,10 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 固定した内容と、実actorを持つ業務履歴を取得する。
+ * @summary Read Fixed Approval
+ */
 export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet<
   TData = Awaited<
     ReturnType<
@@ -1739,9 +1789,9 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 固定した内容と、実actorを持つ業務履歴を取得する。
  * @summary Read Fixed Approval
  */
-
 export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet<
   TData = Awaited<
     ReturnType<
@@ -1886,6 +1936,7 @@ export type PreviewFixedApprovalDecisionProjectsProjectIdFixedApprovalsApprovalI
   { projectId: number; approvalId: string };
 
 /**
+ * 指定本人として、判断対象と現在内容との差を確認する。
  * @summary Preview Fixed Approval Decision
  */
 export const usePreviewFixedApprovalDecisionProjectsProjectIdFixedApprovalsApprovalIdDecisionPreviewPost =
@@ -1937,27 +1988,6 @@ export const decideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDecisio
     approvalDecisionInput: ApprovalDecisionInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FixedApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FixedApprovalRead>(
       getDecideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDecisionsPostUrl(
         projectId,
@@ -1966,10 +1996,10 @@ export const decideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDecisio
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(approvalDecisionInput),
       },
     );
@@ -2055,6 +2085,7 @@ export type DecideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDecision
   };
 
 /**
+ * 自己・代理を認めず、固定した内容への判断を保存する。
  * @summary Decide Fixed Approval
  */
 export const useDecideFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdDecisionsPost =
@@ -2106,27 +2137,6 @@ export const cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelP
     approvalCancelInput: ApprovalCancelInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FixedApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FixedApprovalRead>(
       getCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPostUrl(
         projectId,
@@ -2135,10 +2145,10 @@ export const cancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelP
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(approvalCancelInput),
       },
     );
@@ -2224,6 +2234,7 @@ export type CancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPo
   };
 
 /**
+ * 未判断の依頼を、理由付きで取消す。
  * @summary Cancel Fixed Approval
  */
 export const useCancelFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdCancelPost =
@@ -2274,27 +2285,6 @@ export const previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPr
     legacyApprovalPreviewInput: LegacyApprovalPreviewInput,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<LegacyApprovalPreview> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<LegacyApprovalPreview>(
       getPreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPostUrl(
         projectId,
@@ -2302,10 +2292,10 @@ export const previewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPr
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(legacyApprovalPreviewInput),
       },
     );
@@ -2386,6 +2376,7 @@ export type PreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPre
   { projectId: number; data: BodyType<LegacyApprovalPreviewInput> };
 
 /**
+ * 旧記録の実操作者と、対象本文が証明できるかを確認する。
  * @summary Preview Legacy Approval Migration
  */
 export const usePreviewLegacyApprovalMigrationProjectsProjectIdApprovalMigrationsPreviewPost =
@@ -2436,27 +2427,6 @@ export const migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost =
     legacyApprovalCreate: LegacyApprovalCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<LegacyApprovalImportRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<LegacyApprovalImportRead>(
       getMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostUrl(
         projectId,
@@ -2464,10 +2434,10 @@ export const migrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(legacyApprovalCreate),
       },
     );
@@ -2546,6 +2516,7 @@ export type MigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPostMutation
   { projectId: number; data: BodyType<LegacyApprovalCreate> };
 
 /**
+ * 選択した旧記録を取り込み、必要なら未判断依頼を一括切替する。
  * @summary Migrate Legacy Approval
  */
 export const useMigrateLegacyApprovalProjectsProjectIdApprovalMigrationsPost = <
@@ -2722,6 +2693,10 @@ export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdG
 export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
+ */
 export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
@@ -2769,6 +2744,10 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
+ */
 export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
@@ -2814,6 +2793,10 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
+ * @summary Read Legacy Approval Import
+ */
 export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<
@@ -2844,9 +2827,9 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 取り込んだ証拠を元対象の削除後もページ取得する。
  * @summary Read Legacy Approval Import
  */
-
 export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet<
   TData = Awaited<
     ReturnType<

@@ -11,4 +11,5 @@ export type RequirementFormalApprovalExceptionKind =
 export const RequirementFormalApprovalExceptionKind = {
   correction: "correction",
   open_issue: "open_issue",
+  qa_item: "qa_item",
 } as const;

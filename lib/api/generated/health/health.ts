@@ -95,6 +95,13 @@ export type ReadRootGetQueryResult = NonNullable<
 >;
 export type ReadRootGetQueryError = ErrorType<unknown>;
 
+/**
+ * ヘルスチェック結果を返す。
+ *
+ * Returns:
+ *     ヘルスチェック結果。
+ * @summary Read Root
+ */
 export function useReadRootGet<
   TData = Awaited<ReturnType<typeof readRootGet>>,
   TError = ErrorType<unknown>,
@@ -117,6 +124,13 @@ export function useReadRootGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ヘルスチェック結果を返す。
+ *
+ * Returns:
+ *     ヘルスチェック結果。
+ * @summary Read Root
+ */
 export function useReadRootGet<
   TData = Awaited<ReturnType<typeof readRootGet>>,
   TError = ErrorType<unknown>,
@@ -139,6 +153,13 @@ export function useReadRootGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ヘルスチェック結果を返す。
+ *
+ * Returns:
+ *     ヘルスチェック結果。
+ * @summary Read Root
+ */
 export function useReadRootGet<
   TData = Awaited<ReturnType<typeof readRootGet>>,
   TError = ErrorType<unknown>,
@@ -154,9 +175,12 @@ export function useReadRootGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ヘルスチェック結果を返す。
+ *
+ * Returns:
+ *     ヘルスチェック結果。
  * @summary Read Root
  */
-
 export function useReadRootGet<
   TData = Awaited<ReturnType<typeof readRootGet>>,
   TError = ErrorType<unknown>,

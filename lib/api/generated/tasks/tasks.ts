@@ -44,10 +44,15 @@ import type {
   PhaseRead,
   PhaseUpdate,
   ReadGanttProjectsProjectIdGanttGetParams,
+  ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
   RequirementTaskCreate,
   RequirementTaskProgressRead,
   RequirementTaskRelationCreate,
   RequirementTaskRelationRead,
+  TaskBoardPlacement,
+  TaskBoardPreviewResponse,
+  TaskBulkUpdate,
+  TaskBulkUpdateResponse,
   TaskChangeLogListResponse,
   TaskCommentCreate,
   TaskCommentRead,
@@ -74,6 +79,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -92,6 +127,149 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl =
+  (projectId: number, taskId: number) => {
+    return `/projects/${projectId}/tasks/${taskId}/board-placement`;
+  };
+
+/**
+ * 列と送り先のカードを指定して並べ替える。
+ * @summary Place Task On Board
+ */
+export const placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
+  async (
+    projectId: number,
+    taskId: number,
+    taskBoardPlacement: TaskBoardPlacement,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TaskRead> => {
+    return apiClient<TaskRead>(
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostUrl(
+        projectId,
+        taskId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(taskBoardPlacement),
+      },
+    );
+  };
+
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey =
+  () =>
+    ["placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost"] as const;
+
+export const getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+        >
+      >,
+      TError,
+      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >,
+    TError,
+    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+        >
+      >,
+      PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables
+    > = (props) => {
+      const { projectId, taskId, data } = props ?? {};
+
+      return placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost(
+        projectId,
+        taskId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >
+  >;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationBody =
+  BodyType<TaskBoardPlacement>;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables =
+  { projectId: number; taskId: number; data: BodyType<TaskBoardPlacement> };
+
+/**
+ * 列と送り先のカードを指定して並べ替える。
+ * @summary Place Task On Board
+ */
+export const usePlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+          >
+        >,
+        TError,
+        PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof placeTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPost
+      >
+    >,
+    TError,
+    PlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPlaceTaskOnBoardProjectsProjectIdTasksTaskIdBoardPlacementPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getListBoardsProjectsProjectIdBoardsGetUrl = (
   projectId: number,
 ) => {
@@ -169,6 +347,10 @@ export type ListBoardsProjectsProjectIdBoardsGetQueryResult = NonNullable<
 export type ListBoardsProjectsProjectIdBoardsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
+ */
 export function useListBoardsProjectsProjectIdBoardsGet<
   TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -196,6 +378,10 @@ export function useListBoardsProjectsProjectIdBoardsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
+ */
 export function useListBoardsProjectsProjectIdBoardsGet<
   TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -223,6 +409,10 @@ export function useListBoardsProjectsProjectIdBoardsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内ボード一覧を取得する。
+ * @summary List Boards
+ */
 export function useListBoardsProjectsProjectIdBoardsGet<
   TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -243,9 +433,9 @@ export function useListBoardsProjectsProjectIdBoardsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト内ボード一覧を取得する。
  * @summary List Boards
  */
-
 export function useListBoardsProjectsProjectIdBoardsGet<
   TData = Awaited<ReturnType<typeof listBoardsProjectsProjectIdBoardsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -293,36 +483,15 @@ export const createBoardProjectsProjectIdBoardsPost = async (
   boardCreate: BoardCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<BoardRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<BoardRead>(
     getCreateBoardProjectsProjectIdBoardsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(boardCreate),
     },
   );
@@ -386,6 +555,7 @@ export type CreateBoardProjectsProjectIdBoardsPostMutationVariables = {
 };
 
 /**
+ * プロジェクト内にボードを作成する。
  * @summary Create Board
  */
 export const useCreateBoardProjectsProjectIdBoardsPost = <
@@ -479,6 +649,10 @@ export type ReadBoardBoardsBoardIdGetQueryResult = NonNullable<
 export type ReadBoardBoardsBoardIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * ボード詳細を取得する。
+ * @summary Read Board
+ */
 export function useReadBoardBoardsBoardIdGet<
   TData = Awaited<ReturnType<typeof readBoardBoardsBoardIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -506,6 +680,10 @@ export function useReadBoardBoardsBoardIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ボード詳細を取得する。
+ * @summary Read Board
+ */
 export function useReadBoardBoardsBoardIdGet<
   TData = Awaited<ReturnType<typeof readBoardBoardsBoardIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -533,6 +711,10 @@ export function useReadBoardBoardsBoardIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ボード詳細を取得する。
+ * @summary Read Board
+ */
 export function useReadBoardBoardsBoardIdGet<
   TData = Awaited<ReturnType<typeof readBoardBoardsBoardIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -553,9 +735,9 @@ export function useReadBoardBoardsBoardIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ボード詳細を取得する。
  * @summary Read Board
  */
-
 export function useReadBoardBoardsBoardIdGet<
   TData = Awaited<ReturnType<typeof readBoardBoardsBoardIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -601,34 +783,13 @@ export const updateBoardBoardsBoardIdPatch = async (
   boardUpdate: BoardUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<BoardRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<BoardRead>(getUpdateBoardBoardsBoardIdPatchUrl(boardId), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(boardUpdate),
   });
 };
@@ -686,6 +847,7 @@ export type UpdateBoardBoardsBoardIdPatchMutationVariables = {
 };
 
 /**
+ * ボードを更新する。
  * @summary Update Board
  */
 export const useUpdateBoardBoardsBoardIdPatch = <
@@ -783,6 +945,7 @@ export type DeleteBoardBoardsBoardIdDeleteMutationVariables = {
 };
 
 /**
+ * ボードを論理削除する。
  * @summary Delete Board
  */
 export const useDeleteBoardBoardsBoardIdDelete = <
@@ -887,6 +1050,10 @@ export type ListBoardColumnsBoardsBoardIdColumnsGetQueryResult = NonNullable<
 export type ListBoardColumnsBoardsBoardIdColumnsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * ボード列一覧を取得する。
+ * @summary List Board Columns
+ */
 export function useListBoardColumnsBoardsBoardIdColumnsGet<
   TData = Awaited<ReturnType<typeof listBoardColumnsBoardsBoardIdColumnsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -914,6 +1081,10 @@ export function useListBoardColumnsBoardsBoardIdColumnsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ボード列一覧を取得する。
+ * @summary List Board Columns
+ */
 export function useListBoardColumnsBoardsBoardIdColumnsGet<
   TData = Awaited<ReturnType<typeof listBoardColumnsBoardsBoardIdColumnsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -941,6 +1112,10 @@ export function useListBoardColumnsBoardsBoardIdColumnsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ボード列一覧を取得する。
+ * @summary List Board Columns
+ */
 export function useListBoardColumnsBoardsBoardIdColumnsGet<
   TData = Awaited<ReturnType<typeof listBoardColumnsBoardsBoardIdColumnsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -961,9 +1136,9 @@ export function useListBoardColumnsBoardsBoardIdColumnsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ボード列一覧を取得する。
  * @summary List Board Columns
  */
-
 export function useListBoardColumnsBoardsBoardIdColumnsGet<
   TData = Awaited<ReturnType<typeof listBoardColumnsBoardsBoardIdColumnsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1011,36 +1186,15 @@ export const createBoardColumnBoardsBoardIdColumnsPost = async (
   boardColumnCreate: BoardColumnCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<BoardColumnRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<BoardColumnRead>(
     getCreateBoardColumnBoardsBoardIdColumnsPostUrl(boardId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(boardColumnCreate),
     },
   );
@@ -1105,6 +1259,7 @@ export type CreateBoardColumnBoardsBoardIdColumnsPostMutationVariables = {
 };
 
 /**
+ * ボード列を作成する。
  * @summary Create Board Column
  */
 export const useCreateBoardColumnBoardsBoardIdColumnsPost = <
@@ -1147,36 +1302,15 @@ export const updateBoardColumnBoardColumnsColumnIdPatch = async (
   boardColumnUpdate: BoardColumnUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<BoardColumnRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<BoardColumnRead>(
     getUpdateBoardColumnBoardColumnsColumnIdPatchUrl(columnId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(boardColumnUpdate),
     },
   );
@@ -1242,6 +1376,7 @@ export type UpdateBoardColumnBoardColumnsColumnIdPatchMutationVariables = {
 };
 
 /**
+ * ボード列を更新する。
  * @summary Update Board Column
  */
 export const useUpdateBoardColumnBoardColumnsColumnIdPatch = <
@@ -1349,6 +1484,7 @@ export type DeleteBoardColumnBoardColumnsColumnIdDeleteMutationVariables = {
 };
 
 /**
+ * ボード列を論理削除する。
  * @summary Delete Board Column
  */
 export const useDeleteBoardColumnBoardColumnsColumnIdDelete = <
@@ -1393,36 +1529,15 @@ export const moveTaskBoardsBoardIdTasksTaskIdMovePost = async (
   taskMoveRequest: TaskMoveRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskRead>(
     getMoveTaskBoardsBoardIdTasksTaskIdMovePostUrl(boardId, taskId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskMoveRequest),
     },
   );
@@ -1489,6 +1604,7 @@ export type MoveTaskBoardsBoardIdTasksTaskIdMovePostMutationVariables = {
 };
 
 /**
+ * ボード上でタスクを移動する。
  * @summary Move Task
  */
 export const useMoveTaskBoardsBoardIdTasksTaskIdMovePost = <
@@ -1611,6 +1727,10 @@ export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryResult = NonNullable<
 export type ListTaskChangeLogsTasksTaskIdChangeLogsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
 export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
@@ -1643,6 +1763,10 @@ export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
 export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
@@ -1675,6 +1799,10 @@ export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク変更履歴一覧を取得する。
+ * @summary List Task Change Logs
+ */
 export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
@@ -1698,9 +1826,9 @@ export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * タスク変更履歴一覧を取得する。
  * @summary List Task Change Logs
  */
-
 export function useListTaskChangeLogsTasksTaskIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listTaskChangeLogsTasksTaskIdChangeLogsGet>
@@ -1815,6 +1943,10 @@ export type ListTaskCommentsTasksTaskIdCommentsGetQueryResult = NonNullable<
 export type ListTaskCommentsTasksTaskIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
 export function useListTaskCommentsTasksTaskIdCommentsGet<
   TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1842,6 +1974,10 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
 export function useListTaskCommentsTasksTaskIdCommentsGet<
   TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1869,6 +2005,10 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスクコメント一覧を取得する。
+ * @summary List Task Comments
+ */
 export function useListTaskCommentsTasksTaskIdCommentsGet<
   TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1889,9 +2029,9 @@ export function useListTaskCommentsTasksTaskIdCommentsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * タスクコメント一覧を取得する。
  * @summary List Task Comments
  */
-
 export function useListTaskCommentsTasksTaskIdCommentsGet<
   TData = Awaited<ReturnType<typeof listTaskCommentsTasksTaskIdCommentsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1939,36 +2079,15 @@ export const createTaskCommentTasksTaskIdCommentsPost = async (
   taskCommentCreate: TaskCommentCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskCommentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskCommentRead>(
     getCreateTaskCommentTasksTaskIdCommentsPostUrl(taskId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskCommentCreate),
     },
   );
@@ -2033,6 +2152,7 @@ export type CreateTaskCommentTasksTaskIdCommentsPostMutationVariables = {
 };
 
 /**
+ * タスクコメントを作成する。
  * @summary Create Task Comment
  */
 export const useCreateTaskCommentTasksTaskIdCommentsPost = <
@@ -2075,36 +2195,15 @@ export const updateTaskCommentTaskCommentsCommentIdPatch = async (
   taskCommentUpdate: TaskCommentUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskCommentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskCommentRead>(
     getUpdateTaskCommentTaskCommentsCommentIdPatchUrl(commentId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskCommentUpdate),
     },
   );
@@ -2170,6 +2269,7 @@ export type UpdateTaskCommentTaskCommentsCommentIdPatchMutationVariables = {
 };
 
 /**
+ * タスクコメントを更新する。
  * @summary Update Task Comment
  */
 export const useUpdateTaskCommentTaskCommentsCommentIdPatch = <
@@ -2277,6 +2377,7 @@ export type DeleteTaskCommentTaskCommentsCommentIdDeleteMutationVariables = {
 };
 
 /**
+ * タスクコメントを論理削除する。
  * @summary Delete Task Comment
  */
 export const useDeleteTaskCommentTaskCommentsCommentIdDelete = <
@@ -2319,36 +2420,15 @@ export const resolveTaskCommentTaskCommentsCommentIdResolvePost = async (
   taskCommentStateUpdate: TaskCommentStateUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskCommentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskCommentRead>(
     getResolveTaskCommentTaskCommentsCommentIdResolvePostUrl(commentId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskCommentStateUpdate),
     },
   );
@@ -2418,6 +2498,7 @@ export type ResolveTaskCommentTaskCommentsCommentIdResolvePostMutationVariables 
   { commentId: number; data: BodyType<TaskCommentStateUpdate> };
 
 /**
+ * タスクコメントを解決済みにする。
  * @summary Resolve Task Comment
  */
 export const useResolveTaskCommentTaskCommentsCommentIdResolvePost = <
@@ -2466,36 +2547,15 @@ export const reopenTaskCommentTaskCommentsCommentIdReopenPost = async (
   taskCommentStateUpdate: TaskCommentStateUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskCommentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskCommentRead>(
     getReopenTaskCommentTaskCommentsCommentIdReopenPostUrl(commentId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskCommentStateUpdate),
     },
   );
@@ -2563,6 +2623,7 @@ export type ReopenTaskCommentTaskCommentsCommentIdReopenPostMutationVariables =
   { commentId: number; data: BodyType<TaskCommentStateUpdate> };
 
 /**
+ * タスクコメントを未解決に戻す。
  * @summary Reopen Task Comment
  */
 export const useReopenTaskCommentTaskCommentsCommentIdReopenPost = <
@@ -2674,6 +2735,10 @@ export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryResult =
 export type ListTaskDependenciesTasksTaskIdDependenciesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
 export function useListTaskDependenciesTasksTaskIdDependenciesGet<
   TData = Awaited<
     ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
@@ -2709,6 +2774,10 @@ export function useListTaskDependenciesTasksTaskIdDependenciesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
 export function useListTaskDependenciesTasksTaskIdDependenciesGet<
   TData = Awaited<
     ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
@@ -2744,6 +2813,10 @@ export function useListTaskDependenciesTasksTaskIdDependenciesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク依存関係一覧を取得する。
+ * @summary List Task Dependencies
+ */
 export function useListTaskDependenciesTasksTaskIdDependenciesGet<
   TData = Awaited<
     ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
@@ -2768,9 +2841,9 @@ export function useListTaskDependenciesTasksTaskIdDependenciesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * タスク依存関係一覧を取得する。
  * @summary List Task Dependencies
  */
-
 export function useListTaskDependenciesTasksTaskIdDependenciesGet<
   TData = Awaited<
     ReturnType<typeof listTaskDependenciesTasksTaskIdDependenciesGet>
@@ -2823,36 +2896,15 @@ export const createTaskDependencyTasksTaskIdDependenciesPost = async (
   taskDependencyCreate: TaskDependencyCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskDependencyRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskDependencyRead>(
     getCreateTaskDependencyTasksTaskIdDependenciesPostUrl(taskId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskDependencyCreate),
     },
   );
@@ -2920,6 +2972,7 @@ export type CreateTaskDependencyTasksTaskIdDependenciesPostMutationVariables = {
 };
 
 /**
+ * タスク依存関係を作成する。
  * @summary Create Task Dependency
  */
 export const useCreateTaskDependencyTasksTaskIdDependenciesPost = <
@@ -2964,36 +3017,15 @@ export const updateTaskDependencyTaskDependenciesDependencyIdPatch = async (
   taskDependencyUpdate: TaskDependencyUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskDependencyRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskDependencyRead>(
     getUpdateTaskDependencyTaskDependenciesDependencyIdPatchUrl(dependencyId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskDependencyUpdate),
     },
   );
@@ -3063,6 +3095,7 @@ export type UpdateTaskDependencyTaskDependenciesDependencyIdPatchMutationVariabl
   { dependencyId: number; data: BodyType<TaskDependencyUpdate> };
 
 /**
+ * タスク依存関係を更新する。
  * @summary Update Task Dependency
  */
 export const useUpdateTaskDependencyTaskDependenciesDependencyIdPatch = <
@@ -3185,6 +3218,7 @@ export type DeleteTaskDependencyTaskDependenciesDependencyIdDeleteMutationVariab
   { dependencyId: number };
 
 /**
+ * タスク依存関係を削除する。
  * @summary Delete Task Dependency
  */
 export const useDeleteTaskDependencyTaskDependenciesDependencyIdDelete = <
@@ -3322,6 +3356,10 @@ export type ListTasksProjectsProjectIdTasksGetQueryResult = NonNullable<
 export type ListTasksProjectsProjectIdTasksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
 export function useListTasksProjectsProjectIdTasksGet<
   TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3350,6 +3388,10 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
 export function useListTasksProjectsProjectIdTasksGet<
   TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3378,6 +3420,10 @@ export function useListTasksProjectsProjectIdTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内タスク一覧を取得する。
+ * @summary List Tasks
+ */
 export function useListTasksProjectsProjectIdTasksGet<
   TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3399,9 +3445,9 @@ export function useListTasksProjectsProjectIdTasksGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト内タスク一覧を取得する。
  * @summary List Tasks
  */
-
 export function useListTasksProjectsProjectIdTasksGet<
   TData = Awaited<ReturnType<typeof listTasksProjectsProjectIdTasksGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3451,36 +3497,15 @@ export const createTaskProjectsProjectIdTasksPost = async (
   taskCreate: TaskCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskRead>(
     getCreateTaskProjectsProjectIdTasksPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskCreate),
     },
   );
@@ -3544,6 +3569,7 @@ export type CreateTaskProjectsProjectIdTasksPostMutationVariables = {
 };
 
 /**
+ * プロジェクト内にタスクを作成する。
  * @summary Create Task
  */
 export const useCreateTaskProjectsProjectIdTasksPost = <
@@ -3571,6 +3597,309 @@ export const useCreateTaskProjectsProjectIdTasksPost = <
     queryClient,
   );
 };
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl = (
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["statuses", "exclude_statuses"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/tasks/board-preview?${stringifiedParams}`
+    : `/projects/${projectId}/tasks/board-preview`;
+};
+
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export const readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet = async (
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskBoardPreviewResponse> => {
+  return apiClient<TaskBoardPreviewResponse>(
+    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey =
+  (
+    projectId: number,
+    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/tasks/board-preview`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >
+    > = ({ signal }) =>
+      readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+      >
+    >
+  >;
+export type ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
+  TData = Awaited<
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params:
+    undefined | ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
+  TData = Awaited<
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
+  TData = Awaited<
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 既存の一覧条件に合う列の件数と表示カードを取得する。
+ * @summary Read Task Board Preview
+ */
+export function useReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet<
+  TData = Awaited<
+    ReturnType<typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params?: ReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getReadTaskBoardPreviewProjectsProjectIdTasksBoardPreviewGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListTaskTagsProjectsProjectIdTasksTagsGetUrl = (
   projectId: number,
 ) => {
@@ -3648,6 +3977,10 @@ export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryResult = NonNullable<
 export type ListTaskTagsProjectsProjectIdTasksTagsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
+ */
 export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3675,6 +4008,10 @@ export function useListTaskTagsProjectsProjectIdTasksTagsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
+ */
 export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3702,6 +4039,10 @@ export function useListTaskTagsProjectsProjectIdTasksTagsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
+ * @summary List Task Tags
+ */
 export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3722,9 +4063,9 @@ export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト内で利用済みのタスクタグ候補を取得する。
  * @summary List Task Tags
  */
-
 export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   TData = Awaited<ReturnType<typeof listTaskTagsProjectsProjectIdTasksTagsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3757,6 +4098,127 @@ export function useListTaskTagsProjectsProjectIdTasksTagsGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/tasks/bulk`;
+};
+
+/**
+ * 案件の更新権限でタスク一覧の一括編集を保存する。
+ * @summary Bulk Update Tasks
+ */
+export const bulkUpdateTasksProjectsProjectIdTasksBulkPatch = async (
+  projectId: number,
+  taskBulkUpdate: TaskBulkUpdate,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TaskBulkUpdateResponse> => {
+  return apiClient<TaskBulkUpdateResponse>(
+    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchUrl(projectId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(taskBulkUpdate),
+    },
+  );
+};
+
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey =
+  () => ["bulkUpdateTasksProjectsProjectIdTasksBulkPatch"] as const;
+
+export const getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
+      >,
+      TError,
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
+    TError,
+    BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
+      >,
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return bulkUpdateTasksProjectsProjectIdTasksBulkPatch(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>
+  >;
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationBody =
+  BodyType<TaskBulkUpdate>;
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables = {
+  projectId: number;
+  data: BodyType<TaskBulkUpdate>;
+};
+
+/**
+ * 案件の更新権限でタスク一覧の一括編集を保存する。
+ * @summary Bulk Update Tasks
+ */
+export const useBulkUpdateTasksProjectsProjectIdTasksBulkPatch = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>
+      >,
+      TError,
+      BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkUpdateTasksProjectsProjectIdTasksBulkPatch>>,
+  TError,
+  BulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getBulkUpdateTasksProjectsProjectIdTasksBulkPatchMutationOptions(options),
+    queryClient,
+  );
+};
 export const getReadTaskTasksTaskIdGetUrl = (taskId: number) => {
   return `/tasks/${taskId}`;
 };
@@ -3822,6 +4284,10 @@ export type ReadTaskTasksTaskIdGetQueryResult = NonNullable<
 >;
 export type ReadTaskTasksTaskIdGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
 export function useReadTaskTasksTaskIdGet<
   TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3849,6 +4315,10 @@ export function useReadTaskTasksTaskIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
 export function useReadTaskTasksTaskIdGet<
   TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3876,6 +4346,10 @@ export function useReadTaskTasksTaskIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タスク詳細を取得する。
+ * @summary Read Task
+ */
 export function useReadTaskTasksTaskIdGet<
   TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3896,9 +4370,9 @@ export function useReadTaskTasksTaskIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * タスク詳細を取得する。
  * @summary Read Task
  */
-
 export function useReadTaskTasksTaskIdGet<
   TData = Awaited<ReturnType<typeof readTaskTasksTaskIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -3941,34 +4415,13 @@ export const updateTaskTasksTaskIdPatch = async (
   taskUpdate: TaskUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskRead>(getUpdateTaskTasksTaskIdPatchUrl(taskId), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(taskUpdate),
   });
 };
@@ -4026,6 +4479,7 @@ export type UpdateTaskTasksTaskIdPatchMutationVariables = {
 };
 
 /**
+ * タスクを更新する。
  * @summary Update Task
  */
 export const useUpdateTaskTasksTaskIdPatch = <
@@ -4121,6 +4575,7 @@ export type DeleteTaskTasksTaskIdDeleteMutationError =
 export type DeleteTaskTasksTaskIdDeleteMutationVariables = { taskId: number };
 
 /**
+ * タスクを論理削除する。
  * @summary Delete Task
  */
 export const useDeleteTaskTasksTaskIdDelete = <
@@ -4163,36 +4618,15 @@ export const updateTaskPlanningTasksTaskIdPlanningPatch = async (
   taskPlanningUpdate: TaskPlanningUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskRead>(
     getUpdateTaskPlanningTasksTaskIdPlanningPatchUrl(taskId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskPlanningUpdate),
     },
   );
@@ -4258,6 +4692,7 @@ export type UpdateTaskPlanningTasksTaskIdPlanningPatchMutationVariables = {
 };
 
 /**
+ * Task行の計画だけを更新し、状態と実績を保持する。
  * @summary Update Task Planning
  */
 export const useUpdateTaskPlanningTasksTaskIdPlanningPatch = <
@@ -4377,6 +4812,10 @@ export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryResult =
 export type ListRequirementTasksRequirementsRequirementIdTasksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
 export function useListRequirementTasksRequirementsRequirementIdTasksGet<
   TData = Awaited<
     ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
@@ -4418,6 +4857,10 @@ export function useListRequirementTasksRequirementsRequirementIdTasksGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
 export function useListRequirementTasksRequirementsRequirementIdTasksGet<
   TData = Awaited<
     ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
@@ -4459,6 +4902,10 @@ export function useListRequirementTasksRequirementsRequirementIdTasksGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件に紐づくタスク一覧を取得する。
+ * @summary List Requirement Tasks
+ */
 export function useListRequirementTasksRequirementsRequirementIdTasksGet<
   TData = Awaited<
     ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
@@ -4485,9 +4932,9 @@ export function useListRequirementTasksRequirementsRequirementIdTasksGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件に紐づくタスク一覧を取得する。
  * @summary List Requirement Tasks
  */
-
 export function useListRequirementTasksRequirementsRequirementIdTasksGet<
   TData = Awaited<
     ReturnType<typeof listRequirementTasksRequirementsRequirementIdTasksGet>
@@ -4542,27 +4989,6 @@ export const createRequirementTaskRequirementsRequirementIdTasksPost = async (
   requirementTaskCreate: RequirementTaskCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskRead>(
     getCreateRequirementTaskRequirementsRequirementIdTasksPostUrl(
       requirementId,
@@ -4570,10 +4996,10 @@ export const createRequirementTaskRequirementsRequirementIdTasksPost = async (
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(requirementTaskCreate),
     },
   );
@@ -4647,6 +5073,7 @@ export type CreateRequirementTaskRequirementsRequirementIdTasksPostMutationVaria
   { requirementId: number; data: BodyType<RequirementTaskCreate> };
 
 /**
+ * 要件に紐づくタスクを作成する。
  * @summary Create Requirement Task
  */
 export const useCreateRequirementTaskRequirementsRequirementIdTasksPost = <
@@ -4784,6 +5211,10 @@ export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQ
 export type ReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
 export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
   TData = Awaited<
     ReturnType<
@@ -4827,6 +5258,10 @@ export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgr
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
 export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
   TData = Awaited<
     ReturnType<
@@ -4870,6 +5305,10 @@ export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgr
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件に紐づくタスク進捗を取得する。
+ * @summary Read Requirement Task Progress
+ */
 export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
   TData = Awaited<
     ReturnType<
@@ -4898,9 +5337,9 @@ export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgr
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件に紐づくタスク進捗を取得する。
  * @summary Read Requirement Task Progress
  */
-
 export function useReadRequirementTaskProgressRequirementsRequirementIdTaskProgressGet<
   TData = Awaited<
     ReturnType<
@@ -4957,27 +5396,6 @@ export const createRequirementTaskRelationRequirementsRequirementIdTaskRelations
     requirementTaskRelationCreate: RequirementTaskRelationCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementTaskRelationRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementTaskRelationRead>(
       getCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPostUrl(
         requirementId,
@@ -4985,10 +5403,10 @@ export const createRequirementTaskRelationRequirementsRequirementIdTaskRelations
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementTaskRelationCreate),
       },
     );
@@ -5069,6 +5487,7 @@ export type CreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsP
   { requirementId: number; data: BodyType<RequirementTaskRelationCreate> };
 
 /**
+ * 要件タスク関連を作成する。
  * @summary Create Requirement Task Relation
  */
 export const useCreateRequirementTaskRelationRequirementsRequirementIdTaskRelationsPost =
@@ -5205,6 +5624,7 @@ export type DeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsR
   { requirementId: number; relationId: number };
 
 /**
+ * 要件タスク関連を削除する。
  * @summary Delete Requirement Task Relation
  */
 export const useDeleteRequirementTaskRelationRequirementsRequirementIdTaskRelationsRelationIdDelete =
@@ -5333,6 +5753,10 @@ export type ReadGanttProjectsProjectIdGanttGetQueryResult = NonNullable<
 export type ReadGanttProjectsProjectIdGanttGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * ガントチャート用データを取得する。
+ * @summary Read Gantt
+ */
 export function useReadGanttProjectsProjectIdGanttGet<
   TData = Awaited<ReturnType<typeof readGanttProjectsProjectIdGanttGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5361,6 +5785,10 @@ export function useReadGanttProjectsProjectIdGanttGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ガントチャート用データを取得する。
+ * @summary Read Gantt
+ */
 export function useReadGanttProjectsProjectIdGanttGet<
   TData = Awaited<ReturnType<typeof readGanttProjectsProjectIdGanttGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5389,6 +5817,10 @@ export function useReadGanttProjectsProjectIdGanttGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ガントチャート用データを取得する。
+ * @summary Read Gantt
+ */
 export function useReadGanttProjectsProjectIdGanttGet<
   TData = Awaited<ReturnType<typeof readGanttProjectsProjectIdGanttGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5410,9 +5842,9 @@ export function useReadGanttProjectsProjectIdGanttGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ガントチャート用データを取得する。
  * @summary Read Gantt
  */
-
 export function useReadGanttProjectsProjectIdGanttGet<
   TData = Awaited<ReturnType<typeof readGanttProjectsProjectIdGanttGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5543,6 +5975,10 @@ export type ListPhasesProjectsProjectIdPhasesGetQueryResult = NonNullable<
 export type ListPhasesProjectsProjectIdPhasesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * アーカイブ候補を明示してページ取得する。
+ * @summary List Phases
+ */
 export function useListPhasesProjectsProjectIdPhasesGet<
   TData = Awaited<ReturnType<typeof listPhasesProjectsProjectIdPhasesGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5571,6 +6007,10 @@ export function useListPhasesProjectsProjectIdPhasesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * アーカイブ候補を明示してページ取得する。
+ * @summary List Phases
+ */
 export function useListPhasesProjectsProjectIdPhasesGet<
   TData = Awaited<ReturnType<typeof listPhasesProjectsProjectIdPhasesGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5599,6 +6039,10 @@ export function useListPhasesProjectsProjectIdPhasesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * アーカイブ候補を明示してページ取得する。
+ * @summary List Phases
+ */
 export function useListPhasesProjectsProjectIdPhasesGet<
   TData = Awaited<ReturnType<typeof listPhasesProjectsProjectIdPhasesGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5620,9 +6064,9 @@ export function useListPhasesProjectsProjectIdPhasesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * アーカイブ候補を明示してページ取得する。
  * @summary List Phases
  */
-
 export function useListPhasesProjectsProjectIdPhasesGet<
   TData = Awaited<ReturnType<typeof listPhasesProjectsProjectIdPhasesGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -5672,36 +6116,15 @@ export const createPhaseProjectsProjectIdPhasesPost = async (
   phaseCreate: PhaseCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<PhaseRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<PhaseRead>(
     getCreatePhaseProjectsProjectIdPhasesPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(phaseCreate),
     },
   );
@@ -5765,6 +6188,7 @@ export type CreatePhaseProjectsProjectIdPhasesPostMutationVariables = {
 };
 
 /**
+ * 工程を作成する。
  * @summary Create Phase
  */
 export const useCreatePhaseProjectsProjectIdPhasesPost = <
@@ -5809,36 +6233,15 @@ export const updatePhaseProjectsProjectIdPhasesPhaseIdPatch = async (
   phaseUpdate: PhaseUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<PhaseRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<PhaseRead>(
     getUpdatePhaseProjectsProjectIdPhasesPhaseIdPatchUrl(projectId, phaseId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(phaseUpdate),
     },
   );
@@ -5908,6 +6311,7 @@ export type UpdatePhaseProjectsProjectIdPhasesPhaseIdPatchMutationVariables = {
 };
 
 /**
+ * 改名・並び順・アーカイブをversion付きで保存する。
  * @summary Update Phase
  */
 export const useUpdatePhaseProjectsProjectIdPhasesPhaseIdPatch = <
@@ -6065,6 +6469,10 @@ export type PhaseEventsProjectsProjectIdPhasesPhaseIdEventsGetQueryResult =
 export type PhaseEventsProjectsProjectIdPhasesPhaseIdEventsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 改名時点の名前を保持した履歴をページ取得する。
+ * @summary Phase Events
+ */
 export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   TData = Awaited<
     ReturnType<typeof phaseEventsProjectsProjectIdPhasesPhaseIdEventsGet>
@@ -6106,6 +6514,10 @@ export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 改名時点の名前を保持した履歴をページ取得する。
+ * @summary Phase Events
+ */
 export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   TData = Awaited<
     ReturnType<typeof phaseEventsProjectsProjectIdPhasesPhaseIdEventsGet>
@@ -6147,6 +6559,10 @@ export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 改名時点の名前を保持した履歴をページ取得する。
+ * @summary Phase Events
+ */
 export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   TData = Awaited<
     ReturnType<typeof phaseEventsProjectsProjectIdPhasesPhaseIdEventsGet>
@@ -6173,9 +6589,9 @@ export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 改名時点の名前を保持した履歴をページ取得する。
  * @summary Phase Events
  */
-
 export function usePhaseEventsProjectsProjectIdPhasesPhaseIdEventsGet<
   TData = Awaited<
     ReturnType<typeof phaseEventsProjectsProjectIdPhasesPhaseIdEventsGet>
@@ -6333,6 +6749,10 @@ export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryResult =
 export type EffortSummaryProjectsProjectIdTasksEffortSummaryGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
 export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
   TData = Awaited<
     ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
@@ -6373,6 +6793,10 @@ export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
 export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
   TData = Awaited<
     ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
@@ -6413,6 +6837,10 @@ export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ページや折り畳みと独立した一意Task集計。
+ * @summary Effort Summary
+ */
 export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
   TData = Awaited<
     ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
@@ -6438,9 +6866,9 @@ export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ページや折り畳みと独立した一意Task集計。
  * @summary Effort Summary
  */
-
 export function useEffortSummaryProjectsProjectIdTasksEffortSummaryGet<
   TData = Awaited<
     ReturnType<typeof effortSummaryProjectsProjectIdTasksEffortSummaryGet>
@@ -6559,6 +6987,10 @@ export type ListTaskTypesProjectsProjectIdTaskTypesGetQueryResult = NonNullable<
 export type ListTaskTypesProjectsProjectIdTaskTypesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 過去の非表示/自由文字列も表示できるカタログを取得する。
+ * @summary List Task Types
+ */
 export function useListTaskTypesProjectsProjectIdTaskTypesGet<
   TData = Awaited<
     ReturnType<typeof listTaskTypesProjectsProjectIdTaskTypesGet>
@@ -6590,6 +7022,10 @@ export function useListTaskTypesProjectsProjectIdTaskTypesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 過去の非表示/自由文字列も表示できるカタログを取得する。
+ * @summary List Task Types
+ */
 export function useListTaskTypesProjectsProjectIdTaskTypesGet<
   TData = Awaited<
     ReturnType<typeof listTaskTypesProjectsProjectIdTaskTypesGet>
@@ -6621,6 +7057,10 @@ export function useListTaskTypesProjectsProjectIdTaskTypesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 過去の非表示/自由文字列も表示できるカタログを取得する。
+ * @summary List Task Types
+ */
 export function useListTaskTypesProjectsProjectIdTaskTypesGet<
   TData = Awaited<
     ReturnType<typeof listTaskTypesProjectsProjectIdTaskTypesGet>
@@ -6643,9 +7083,9 @@ export function useListTaskTypesProjectsProjectIdTaskTypesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 過去の非表示/自由文字列も表示できるカタログを取得する。
  * @summary List Task Types
  */
-
 export function useListTaskTypesProjectsProjectIdTaskTypesGet<
   TData = Awaited<
     ReturnType<typeof listTaskTypesProjectsProjectIdTaskTypesGet>
@@ -6696,36 +7136,15 @@ export const createTaskTypeProjectsProjectIdTaskTypesPost = async (
   taskTypeCreate: TaskTypeCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskTypeRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskTypeRead>(
     getCreateTaskTypeProjectsProjectIdTaskTypesPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskTypeCreate),
     },
   );
@@ -6791,6 +7210,7 @@ export type CreateTaskTypeProjectsProjectIdTaskTypesPostMutationVariables = {
 };
 
 /**
+ * 案件の独自種別を作成する。
  * @summary Create Task Type
  */
 export const useCreateTaskTypeProjectsProjectIdTaskTypesPost = <
@@ -6835,27 +7255,6 @@ export const updateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatch = async (
   taskTypeUpdate: TaskTypeUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TaskTypeRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TaskTypeRead>(
     getUpdateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatchUrl(
       projectId,
@@ -6864,10 +7263,10 @@ export const updateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatch = async (
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(taskTypeUpdate),
     },
   );
@@ -6938,6 +7337,7 @@ export type UpdateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatchMutationVariable
   { projectId: number; typeKey: string; data: BodyType<TaskTypeUpdate> };
 
 /**
+ * 名前と選択可否を保存し、使用済みのキーは削除しない。
  * @summary Update Task Type
  */
 export const useUpdateTaskTypeProjectsProjectIdTaskTypesTypeKeyPatch = <
@@ -7053,6 +7453,10 @@ export type ListMilestonesProjectsProjectIdMilestonesGetQueryResult =
 export type ListMilestonesProjectsProjectIdMilestonesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
 export function useListMilestonesProjectsProjectIdMilestonesGet<
   TData = Awaited<
     ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
@@ -7088,6 +7492,10 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
 export function useListMilestonesProjectsProjectIdMilestonesGet<
   TData = Awaited<
     ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
@@ -7123,6 +7531,10 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト内マイルストーン一覧を取得する。
+ * @summary List Milestones
+ */
 export function useListMilestonesProjectsProjectIdMilestonesGet<
   TData = Awaited<
     ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
@@ -7147,9 +7559,9 @@ export function useListMilestonesProjectsProjectIdMilestonesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト内マイルストーン一覧を取得する。
  * @summary List Milestones
  */
-
 export function useListMilestonesProjectsProjectIdMilestonesGet<
   TData = Awaited<
     ReturnType<typeof listMilestonesProjectsProjectIdMilestonesGet>
@@ -7202,36 +7614,15 @@ export const createMilestoneProjectsProjectIdMilestonesPost = async (
   milestoneCreate: MilestoneCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MilestoneRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MilestoneRead>(
     getCreateMilestoneProjectsProjectIdMilestonesPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(milestoneCreate),
     },
   );
@@ -7299,6 +7690,7 @@ export type CreateMilestoneProjectsProjectIdMilestonesPostMutationVariables = {
 };
 
 /**
+ * プロジェクト内にマイルストーンを作成する。
  * @summary Create Milestone
  */
 export const useCreateMilestoneProjectsProjectIdMilestonesPost = <
@@ -7405,6 +7797,10 @@ export type ReadMilestoneMilestonesMilestoneIdGetQueryResult = NonNullable<
 export type ReadMilestoneMilestonesMilestoneIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
+ */
 export function useReadMilestoneMilestonesMilestoneIdGet<
   TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -7432,6 +7828,10 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
+ */
 export function useReadMilestoneMilestonesMilestoneIdGet<
   TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -7459,6 +7859,10 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * マイルストーン詳細を取得する。
+ * @summary Read Milestone
+ */
 export function useReadMilestoneMilestonesMilestoneIdGet<
   TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -7479,9 +7883,9 @@ export function useReadMilestoneMilestonesMilestoneIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * マイルストーン詳細を取得する。
  * @summary Read Milestone
  */
-
 export function useReadMilestoneMilestonesMilestoneIdGet<
   TData = Awaited<ReturnType<typeof readMilestoneMilestonesMilestoneIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -7529,36 +7933,15 @@ export const updateMilestoneMilestonesMilestoneIdPatch = async (
   milestoneUpdate: MilestoneUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MilestoneRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MilestoneRead>(
     getUpdateMilestoneMilestonesMilestoneIdPatchUrl(milestoneId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(milestoneUpdate),
     },
   );
@@ -7623,6 +8006,7 @@ export type UpdateMilestoneMilestonesMilestoneIdPatchMutationVariables = {
 };
 
 /**
+ * マイルストーンを更新する。
  * @summary Update Milestone
  */
 export const useUpdateMilestoneMilestonesMilestoneIdPatch = <
@@ -7730,6 +8114,7 @@ export type DeleteMilestoneMilestonesMilestoneIdDeleteMutationVariables = {
 };
 
 /**
+ * マイルストーンを論理削除する。
  * @summary Delete Milestone
  */
 export const useDeleteMilestoneMilestonesMilestoneIdDelete = <

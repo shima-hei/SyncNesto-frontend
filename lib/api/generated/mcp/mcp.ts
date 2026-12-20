@@ -34,6 +34,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -148,6 +178,10 @@ export type ConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryResult =
 export type ConsentIntegrationsMcpAuthorizationRequestsRequestIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の現在の権限で接続候補を返す。
+ * @summary Consent
+ */
 export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
@@ -189,6 +223,10 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の現在の権限で接続候補を返す。
+ * @summary Consent
+ */
 export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
@@ -230,6 +268,10 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の現在の権限で接続候補を返す。
+ * @summary Consent
+ */
 export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
@@ -256,9 +298,9 @@ export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の現在の権限で接続候補を返す。
  * @summary Consent
  */
-
 export function useConsentIntegrationsMcpAuthorizationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<typeof consentIntegrationsMcpAuthorizationRequestsRequestIdGet>
@@ -313,27 +355,6 @@ export const approveIntegrationsMcpAuthorizationRequestsRequestIdApprovePost =
     mcpConsentCreate: McpConsentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<McpRedirectRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<McpRedirectRead>(
       getApproveIntegrationsMcpAuthorizationRequestsRequestIdApprovePostUrl(
         requestId,
@@ -341,10 +362,10 @@ export const approveIntegrationsMcpAuthorizationRequestsRequestIdApprovePost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(mcpConsentCreate),
       },
     );
@@ -425,6 +446,7 @@ export type ApproveIntegrationsMcpAuthorizationRequestsRequestIdApprovePostMutat
   { requestId: string; data: BodyType<McpConsentCreate> };
 
 /**
+ * Cookie/CSRFで保護された同意だけを受け付ける。
  * @summary Approve
  */
 export const useApproveIntegrationsMcpAuthorizationRequestsRequestIdApprovePost =
@@ -553,6 +575,7 @@ export type DenyIntegrationsMcpAuthorizationRequestsRequestIdDenyPostMutationVar
   { requestId: string };
 
 /**
+ * 本人が拒否した要求を閉じる。
  * @summary Deny
  */
 export const useDenyIntegrationsMcpAuthorizationRequestsRequestIdDenyPost = <
@@ -651,6 +674,10 @@ export type AvailabilityIntegrationsMcpAvailabilityGetQueryResult = NonNullable<
 export type AvailabilityIntegrationsMcpAvailabilityGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 連携開始前に本人の現在の利用資格だけを返す。
+ * @summary Availability
+ */
 export function useAvailabilityIntegrationsMcpAvailabilityGet<
   TData = Awaited<
     ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>
@@ -681,6 +708,10 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 連携開始前に本人の現在の利用資格だけを返す。
+ * @summary Availability
+ */
 export function useAvailabilityIntegrationsMcpAvailabilityGet<
   TData = Awaited<
     ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>
@@ -711,6 +742,10 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 連携開始前に本人の現在の利用資格だけを返す。
+ * @summary Availability
+ */
 export function useAvailabilityIntegrationsMcpAvailabilityGet<
   TData = Awaited<
     ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>
@@ -732,9 +767,9 @@ export function useAvailabilityIntegrationsMcpAvailabilityGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 連携開始前に本人の現在の利用資格だけを返す。
  * @summary Availability
  */
-
 export function useAvailabilityIntegrationsMcpAvailabilityGet<
   TData = Awaited<
     ReturnType<typeof availabilityIntegrationsMcpAvailabilityGet>
@@ -827,6 +862,10 @@ export type ConnectionsIntegrationsMcpConnectionsGetQueryResult = NonNullable<
 export type ConnectionsIntegrationsMcpConnectionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 秘密を含めず本人の接続だけを返す。
+ * @summary Connections
+ */
 export function useConnectionsIntegrationsMcpConnectionsGet<
   TData = Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -853,6 +892,10 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 秘密を含めず本人の接続だけを返す。
+ * @summary Connections
+ */
 export function useConnectionsIntegrationsMcpConnectionsGet<
   TData = Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -879,6 +922,10 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 秘密を含めず本人の接続だけを返す。
+ * @summary Connections
+ */
 export function useConnectionsIntegrationsMcpConnectionsGet<
   TData = Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -898,9 +945,9 @@ export function useConnectionsIntegrationsMcpConnectionsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 秘密を含めず本人の接続だけを返す。
  * @summary Connections
  */
-
 export function useConnectionsIntegrationsMcpConnectionsGet<
   TData = Awaited<ReturnType<typeof connectionsIntegrationsMcpConnectionsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1026,6 +1073,7 @@ export type RevokeConnectionIntegrationsMcpConnectionsConnectionIdDeleteMutation
   { connectionId: string };
 
 /**
+ * アカウント画面から本人が接続を取り消す。
  * @summary Revoke Connection
  */
 export const useRevokeConnectionIntegrationsMcpConnectionsConnectionIdDelete = <
