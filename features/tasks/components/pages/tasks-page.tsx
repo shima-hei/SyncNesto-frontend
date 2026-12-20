@@ -20,6 +20,7 @@ import { useCurrentRoute } from "@/hooks/use-current-route";
 import { getTaskCreateHref } from "../../lib/task-create-route";
 import {
   readTaskListColumns,
+  taskControlColumnWidth,
   taskGridColumnDefinitions,
 } from "../../lib/task-list-columns";
 import { immediateGridFilter } from "@/components/shared/grids/grid-filter-popover";
@@ -129,7 +130,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
     {
       titleFixedByDefault: true,
       fill: {
-        available: viewport.width - (canUpdate ? 80 : 40),
+        available:
+          viewport.width - (canUpdate ? 2 : 1) * taskControlColumnWidth,
         candidates: ["title"],
         visible: legacyColumns ? ["id", "title", ...legacyColumns] : undefined,
       },

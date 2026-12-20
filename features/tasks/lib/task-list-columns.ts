@@ -24,6 +24,7 @@ export function readTaskListColumns(value: string) {
 }
 
 export type TaskGridColumn = "id" | "title" | TaskListColumn;
+export const taskControlColumnWidth = 40;
 export const taskGridColumnDefinitions = {
   id: { label: "タスクID", width: 132, required: true },
   title: { label: "タスク名", width: 300, required: true },

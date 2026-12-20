@@ -38,6 +38,7 @@ import { getTaskTypeLabel } from "../../constants/task-options";
 import { taskGridValue } from "../../lib/task-grid-values";
 import type { TaskEditSection } from "../../lib/task-mappers";
 import {
+  taskControlColumnWidth,
   taskGridColumnDefinitions,
   type TaskListColumn,
   type TaskGridColumn,
@@ -245,13 +246,12 @@ export function TaskTreeTable({
     onPasteCells: canUpdate ? paste.prepare : undefined,
     value: gridValue,
   });
-  const selectionWidth = canUpdate ? 40 : 0;
+  const selectionWidth = canUpdate ? taskControlColumnWidth : 0;
   const titleOffset = selectionWidth + widths.id;
   const pinId = titleOffset <= viewportWidth - 120;
   const pinTitle =
     titleFixed && pinId && titleOffset + widths.title <= viewportWidth - 120;
-  const pinnedIdClass =
-    pinId && (canUpdate ? "sticky left-10" : "sticky left-0");
+  const pinnedIdClass = pinId && "sticky left-(--task-id-offset)";
 
   const pasteEditFor = (id: number, column: TaskGridColumn) => {
     const edit = paste.edit;
@@ -422,19 +422,20 @@ export function TaskTreeTable({
             style={
               {
                 width:
-                  40 +
-                  Number(canUpdate) * 40 +
+                  taskControlColumnWidth +
+                  selectionWidth +
                   gridColumns.reduce((sum, id) => sum + widths[id], 0),
+                "--task-id-offset": `${selectionWidth}px`,
                 "--task-title-offset": `${titleOffset}px`,
               } as CSSProperties
             }
           >
             <colgroup>
-              {canUpdate && <col style={{ width: 40 }} />}
+              {canUpdate && <col style={{ width: selectionWidth }} />}
               {gridColumns.map((id) => (
                 <col key={id} style={{ width: widths[id] }} />
               ))}
-              <col style={{ width: 40 }} />
+              <col style={{ width: taskControlColumnWidth }} />
             </colgroup>
             <TableCaption className="sr-only">
               タスク一覧。展開ボタンで子タスクを表示し、名称またはタスクIDで詳細を開きます。Shiftを押しながらチェックすると表示中の行を範囲選択できます。
@@ -444,9 +445,10 @@ export function TaskTreeTable({
                 {canUpdate ? (
                   <TableHead
                     scope="col"
-                    className="sticky left-0 z-20 w-10 bg-background"
+                    className="sticky left-0 z-20 bg-background px-0"
                   >
                     <Checkbox
+                      className="mx-auto after:inset-x-[calc((100%-var(--task-id-offset))/2)]"
                       aria-label="表示中の一致タスクをまとめて選択"
                       checked={
                         matches.length > 0 && checkedCount === matches.length
@@ -529,7 +531,7 @@ export function TaskTreeTable({
                     </TableHead>
                   );
                 })}
-                <TableHead scope="col" className="w-10">
+                <TableHead scope="col" className="px-0">
                   <span className="sr-only">操作</span>
                 </TableHead>
               </TableRow>
@@ -727,8 +729,9 @@ export function TaskTreeTable({
                       }}
                     >
                       {canUpdate ? (
-                        <TableCell className="sticky left-0 z-[2] w-10 max-w-10 bg-background">
+                        <TableCell className="sticky left-0 z-[2] bg-background px-0">
                           <Checkbox
+                            className="mx-auto after:inset-x-[calc((100%-var(--task-id-offset))/2)]"
                             aria-label={`${task.title}を複数選択`}
                             disabled={source !== "match"}
                             checked={selectedIds.includes(task.id)}
@@ -910,7 +913,7 @@ export function TaskTreeTable({
                             {...grid.cell(task.id, column)}
                             className={cn(
                               "tabular-nums whitespace-normal wrap-anywhere",
-                              "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal",
+                              "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:px-[min(0.5rem,6%)] [&_[data-slot=badge]]:text-center [&_[data-slot=badge]]:whitespace-normal",
                               column === "phase" && "[&>span]:max-w-full",
                             )}
                           >
@@ -918,11 +921,12 @@ export function TaskTreeTable({
                           </TableCell>
                         ),
                       )}
-                      <TableCell>
+                      <TableCell className="px-0 text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
                               size="icon-sm"
+                              className="max-w-full"
                               variant="ghost"
                               data-task-quick-trigger={task.id}
                               aria-label={`${task.title}の操作`}
