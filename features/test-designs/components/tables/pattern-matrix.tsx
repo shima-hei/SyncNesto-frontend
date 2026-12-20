@@ -19,7 +19,7 @@ import {
 import { addRow } from "../../lib/sheets";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import {
-  matrixRows,
+  matrixBodyRows,
   editMatrix,
   duplicatePattern,
   removeMatrixRows,
@@ -61,7 +61,7 @@ export function PatternMatrix({
     col: focus?.columnKey ?? "",
   });
   const { confirm, confirmDialogProps } = useConfirmAction();
-  const rows = useMemo(() => matrixRows(design).slice(4), [design]);
+  const rows = useMemo(() => matrixBodyRows(design), [design]);
   const factorId =
     design.levels.find((level) => level.id === selected.row)?.factor_id ??
     (selected.row.startsWith("factor:")

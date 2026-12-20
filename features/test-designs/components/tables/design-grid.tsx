@@ -342,7 +342,14 @@ function GridBody({
           row.id,
           Math.max(
             36,
-            ...Object.entries(row.values).map(([key, value]) =>
+            // Pattern cells only contain a single marker. Only the two labels can wrap.
+            ...(sheet === "matrix"
+              ? [
+                  ["factor", row.values.factor ?? ""],
+                  ["level", row.values.level ?? ""],
+                ]
+              : Object.entries(row.values)
+            ).map(([key, value]) =>
               textHeight(
                 value,
                 personalWidths?.[key] ??
@@ -800,8 +807,12 @@ function GridBody({
     rows[active.row] && columns[active.col]
       ? layout.cells?.[styleKey(rows[active.row].id, columns[active.col].key)]
       : undefined;
+  const showSize = hasSelection && selectionKind !== "cell";
+  const labelClass = showSize
+    ? "sr-only @min-[32rem]/tools:not-sr-only"
+    : undefined;
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="@container/tools flex min-w-0 flex-col gap-2">
       {pasted && (
         <GridPastePreview
           cellCount={pasted.length}
@@ -909,157 +920,193 @@ function GridBody({
       {!viewOnly ? (
         <GridToolbar
           label="セルの書式設定"
-          className="h-11 flex-nowrap overflow-x-auto border-y px-1 whitespace-nowrap [scrollbar-width:thin] [&>*]:shrink-0"
+          className="flex-col flex-nowrap items-stretch gap-0 border-y @min-[51rem]/tools:flex-row @min-[51rem]/tools:gap-2"
         >
-          {sheet !== "matrix" && (
-            <>
-              {onInsert && (
-                <>
+          <div className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-1 whitespace-nowrap [scrollbar-width:thin] @min-[24rem]/tools:gap-2 [&>*]:shrink-0">
+            {sheet !== "matrix" && (
+              <>
+                {onInsert && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={readOnly}
+                      onClick={() =>
+                        onInsert(rows[active.row]?.id ?? "", false)
+                      }
+                    >
+                      <PlusIcon data-icon="inline-start" />行
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={readOnly}
+                      onClick={() => onInsert(rows[active.row]?.id ?? "", true)}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      区切り
+                    </Button>
+                  </>
+                )}
+                {!appendRow && (
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={readOnly}
-                    onClick={() => onInsert(rows[active.row]?.id ?? "", false)}
+                    onClick={onAdd}
                   >
-                    <PlusIcon data-icon="inline-start" />行
+                    行を追加
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={readOnly}
-                    onClick={() => onInsert(rows[active.row]?.id ?? "", true)}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    区切り
-                  </Button>
-                </>
-              )}
-              {!appendRow && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={readOnly}
-                  onClick={onAdd}
-                >
-                  行を追加
-                </Button>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="行・列の操作"
-                  >
-                    <MoreHorizontalIcon />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuGroup>
-                    {onAddColumn && (
-                      <DropdownMenuItem
-                        disabled={readOnly}
-                        onSelect={onAddColumn}
-                      >
-                        {columnAddLabel}
-                      </DropdownMenuItem>
-                    )}
-                    {hasSelection && selectionKind === "row" && (
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={readOnly || active.row >= dataLength}
-                        onSelect={() =>
-                          onDelete(
-                            rows
-                              .slice(minRow, Math.min(maxRow + 1, dataLength))
-                              .map((r) => r.id),
-                          )
-                        }
-                      >
-                        選択行を削除
-                      </DropdownMenuItem>
-                    )}
-                    {hasSelection &&
-                      selectionKind === "column" &&
-                      onDeleteColumn &&
-                      canDeleteColumn(columns[active.col]?.key ?? "") && (
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="行・列の操作"
+                    >
+                      <MoreHorizontalIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuGroup>
+                      {onAddColumn && (
                         <DropdownMenuItem
-                          variant="destructive"
                           disabled={readOnly}
-                          onSelect={() =>
-                            onDeleteColumn(columns[active.col].key)
-                          }
+                          onSelect={onAddColumn}
                         >
-                          選択列を削除
+                          {columnAddLabel}
                         </DropdownMenuItem>
                       )}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          )}
-          {hasSelection && (
-            <>
-              <Separator orientation="vertical" className="h-5" />
-              <span className="sr-only">書式</span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={readOnly}
-                aria-label="太字"
-                title="太字"
-                aria-pressed={currentStyle?.bold ?? false}
-                className={cn(
-                  currentStyle?.bold && "border-primary bg-primary/10",
-                )}
-                onClick={() => format({ bold: !currentStyle?.bold })}
-              >
-                <BoldIcon />
-              </Button>
-              <label className="flex items-center gap-1 text-sm">
-                配置
-                <select
-                  aria-label="文字配置"
-                  disabled={readOnly}
-                  value={currentStyle?.align ?? "left"}
-                  onChange={(e) =>
-                    format({ align: e.target.value as CellStyle["align"] })
-                  }
+                      {hasSelection && selectionKind === "row" && (
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={readOnly || active.row >= dataLength}
+                          onSelect={() =>
+                            onDelete(
+                              rows
+                                .slice(minRow, Math.min(maxRow + 1, dataLength))
+                                .map((r) => r.id),
+                            )
+                          }
+                        >
+                          選択行を削除
+                        </DropdownMenuItem>
+                      )}
+                      {hasSelection &&
+                        selectionKind === "column" &&
+                        onDeleteColumn &&
+                        canDeleteColumn(columns[active.col]?.key ?? "") && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={readOnly}
+                            onSelect={() =>
+                              onDeleteColumn(columns[active.col].key)
+                            }
+                          >
+                            選択列を削除
+                          </DropdownMenuItem>
+                        )}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+            {view && (
+              <OrderedGridColumnSettings
+                {...view}
+                widthLimited={frozenColumns < requested}
+              />
+            )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="ml-auto @min-[51rem]/tools:ml-0"
+                  aria-label="キーボード操作・ヘルプ"
                 >
-                  <option value="left">左</option>
-                  <option value="center">中央</option>
-                  <option value="right">右</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-1 text-sm">
-                背景
-                <input
-                  aria-label="背景色"
-                  type="color"
-                  className="h-7 w-9"
-                  disabled={readOnly}
-                  value={currentStyle?.background ?? "#ffffff"}
-                  onChange={(e) => format({ background: e.target.value })}
-                />
-              </label>
-              <label className="flex items-center gap-1 text-sm">
-                文字
-                <input
-                  aria-label="文字色"
-                  type="color"
-                  className="h-7 w-9"
-                  disabled={readOnly}
-                  value={currentStyle?.color ?? "#000000"}
-                  onChange={(e) => format({ color: e.target.value })}
-                />
-              </label>
-            </>
-          )}
-          {hasSelection &&
-            (selectionKind === "column" || selectionKind === "row") && (
+                  <HelpCircleIcon />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 text-xs">
+                {" "}
+                <p className="pt-1">
+                  {view &&
+                    "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
+                  {dataLength}行{" "}
+                  {appendRow && "· 末尾の空行へ入力すると項目を作成"} · ドラッグ
+                  / Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
+                  Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 ·
+                  Ctrl/⌘＋C/X/V/Z · Escで編集取消
+                  {sheet === "matrix" &&
+                    " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
+                </p>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="flex h-10 min-w-0 items-center gap-1 overflow-x-auto px-1 whitespace-nowrap [scrollbar-width:thin] @min-[32rem]/tools:gap-2 [&>*]:shrink-0">
+            <span className="sr-only">書式</span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly || !hasSelection}
+              aria-label="太字"
+              title="太字"
+              aria-pressed={currentStyle?.bold ?? false}
+              className={cn(
+                currentStyle?.bold && "border-primary bg-primary/10",
+              )}
+              onClick={() => format({ bold: !currentStyle?.bold })}
+            >
+              <BoldIcon />
+            </Button>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>配置</span>
+              <select
+                aria-label="文字配置"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.align ?? "left"}
+                onChange={(e) =>
+                  format({ align: e.target.value as CellStyle["align"] })
+                }
+              >
+                <option value="left">左</option>
+                <option value="center">中央</option>
+                <option value="right">右</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>背景</span>
+              <input
+                aria-label="背景色"
+                title="背景色"
+                type="color"
+                className="h-7 w-7 @min-[32rem]/tools:w-9"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.background ?? "#ffffff"}
+                onChange={(e) => format({ background: e.target.value })}
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>文字</span>
+              <input
+                aria-label="文字色"
+                title="文字色"
+                type="color"
+                className="h-7 w-7 @min-[32rem]/tools:w-9"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.color ?? "#000000"}
+                onChange={(e) => format({ color: e.target.value })}
+              />
+            </label>
+
+            {showSize && (
               <>
                 <Separator orientation="vertical" className="h-5" />
-                <span className="text-xs text-muted-foreground">サイズ</span>
+                <span className="hidden text-xs text-muted-foreground @min-[32rem]/tools:inline">
+                  サイズ
+                </span>
                 {selectionKind === "column" && (
                   <label className="text-sm">
                     設計書の列幅
@@ -1126,38 +1173,7 @@ function GridBody({
                 )}
               </>
             )}
-          {view && (
-            <OrderedGridColumnSettings
-              {...view}
-              widthLimited={frozenColumns < requested}
-            />
-          )}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                className="ml-auto"
-                aria-label="キーボード操作・ヘルプ"
-              >
-                <HelpCircleIcon />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 text-xs">
-              {" "}
-              <p className="pt-1">
-                {view &&
-                  "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
-                {dataLength}行{" "}
-                {appendRow && "· 末尾の空行へ入力すると項目を作成"} · ドラッグ /
-                Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
-                Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 ·
-                Ctrl/⌘＋C/X/V/Z · Escで編集取消
-                {sheet === "matrix" &&
-                  " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
-              </p>
-            </PopoverContent>
-          </Popover>
+          </div>
         </GridToolbar>
       ) : (
         <div className="flex flex-wrap items-center gap-2">

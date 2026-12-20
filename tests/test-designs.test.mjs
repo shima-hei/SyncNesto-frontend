@@ -351,6 +351,7 @@ test("複数期待値の貼り付け・個別解除・複製を保持する", ()
   ]);
   assert.equal(d.expected_selections.length, 2);
   assert.equal(matrix.matrixRows(d)[5].values.p, "●");
+  assert.deepEqual(matrix.matrixBodyRows(d), matrix.matrixRows(d).slice(4));
   const copy = matrix.duplicatePattern(d, "p");
   assert.equal(d.patterns.find((p) => p.id === copy).code, "P002");
   assert.equal(

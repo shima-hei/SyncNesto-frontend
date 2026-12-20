@@ -26,7 +26,13 @@ export function matrixRows(d: DesignContent): GridRow[] {
         ),
       },
     })),
+    ...matrixBodyRows(d),
   ];
+  return rows;
+}
+
+export function matrixBodyRows(d: DesignContent): GridRow[] {
+  const rows: GridRow[] = [];
   const selected = new Map<string, Record<string, string>>();
   for (const v of d.values)
     if (v.level_id) {
