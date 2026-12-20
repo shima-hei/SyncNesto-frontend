@@ -37,6 +37,7 @@ export interface QaItemRead {
   requirement_document: QaRequirementDocumentRead | null;
   blocks_approval: boolean;
   impact_scope: string | null;
+  legacy_open_issue_id?: number | null;
   legacy_open_issue_code?: string | null;
   version: number;
   created_at: string;
