@@ -3,9 +3,11 @@ import type { GridConflict } from "@/lib/tables/grid-conflict";
 export function GridChangeComparison({
   comparison,
   inline = false,
+  showFieldLabels = false,
 }: {
   comparison: GridConflict;
   inline?: boolean;
+  showFieldLabels?: boolean;
 }) {
   const { beforeVersion, latestVersion, fields } = comparison;
   return (
@@ -14,20 +16,28 @@ export function GridChangeComparison({
       role="group"
       className="my-1 min-w-0 space-y-2 whitespace-normal"
     >
-      {fields.map(({ label, before, input, latest }) => (
+      {fields.map(({ label, before, input, latest }, index) => (
         <dl
-          key={label}
+          key={label + index}
+          aria-label={showFieldLabels ? label : undefined}
           className={
             inline
               ? "space-y-1 border-s-2 ps-2 text-xs"
               : "grid gap-2 border-s-2 ps-3 text-sm sm:grid-cols-3"
           }
         >
+          {showFieldLabels && (
+            <div className="min-w-0 sm:col-span-3">
+              <dt className="sr-only">比較項目</dt>
+              <dd className="font-medium wrap-anywhere">{label}</dd>
+            </div>
+          )}
           {[
             ["編集開始時 v" + beforeVersion, before],
             ["自分の入力", input],
             [
-              "最新の" + label + (latestVersion ? " v" + latestVersion : ""),
+              (showFieldLabels ? "最新版" : "最新の" + label) +
+                (latestVersion ? " v" + latestVersion : ""),
               latest,
             ],
           ].map(([title, value]) => (

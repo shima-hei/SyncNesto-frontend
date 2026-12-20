@@ -57,6 +57,8 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   );
   const [design, setDesign] = useState(openedDesign);
   const [saved, setSaved] = useState(initial);
+  const [baseAvailable, setBaseAvailable] = useState(true);
+  const savedToast = useRef<string | number | null>(null);
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [saving, setSaving] = useState(false);
@@ -86,6 +88,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         if (pending) {
           setPendingSave(pending);
           setDesign(pending.design);
+          setBaseAvailable(initial.version === pending.baseVersion);
           setSaved((current) => ({ ...current, version: pending.baseVersion }));
           if (draft && !hasSameDesignDraft(draft, pending)) setRecovery(draft);
           return;
@@ -211,11 +214,16 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     };
   }, [hasInput, saving, confirm, router]);
 
+  function clearSavedToast() {
+    if (savedToast.current !== null) toast.dismiss(savedToast.current);
+    savedToast.current = null;
+  }
   function change(mutate: (next: Design) => void) {
     if (savingRef.current || pendingSave) return;
     try {
       const next = structuredClone(design);
       mutate(next);
+      clearSavedToast();
       setPast((p) => [...p.slice(-29), design]);
       setFuture([]);
       setRecovery(null);
@@ -242,6 +250,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     setDesign(result);
     setOpenedDesign(result);
     setSaved(result);
+    setBaseAvailable(true);
     setPast([]);
     setFuture([]);
     setRecovery((draft) =>
@@ -271,6 +280,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     )
       return;
     savingRef.current = true;
+    clearSavedToast();
     setSaving(true);
     setSaveFailed(false);
     const attempt = {
@@ -296,7 +306,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
           return;
         }
       }
-      const patch = expectedSelectionPatch(saved, design);
+      const patch = baseAvailable
+        ? expectedSelectionPatch(saved, design)
+        : null;
       const result = patch
         ? mergeExpectedSelections(
             saved,
@@ -310,12 +322,17 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
           );
       await finishAttempt(attempt);
       adoptSaved(result, attempt);
-      toast.success("テスト設計を保存しました");
+      savedToast.current = toast.success("テスト設計を保存しました");
       return result;
     } catch (error) {
       const latest = getConflictCurrent<Design>(error);
       const failure = mutationFailure(error);
-      if (latest) {
+      if (
+        latest &&
+        latest.id === design.id &&
+        latest.project_id === design.project_id &&
+        latest.version > attempt.baseVersion
+      ) {
         await finishAttempt(attempt);
         setConflict(latest);
       } else if (failure === "error") {
@@ -353,6 +370,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         adoptSaved(latest, pendingSave);
       } else if (result === "unchanged" && saved.version === latest.version) {
         setSaved(latest);
+        setBaseAvailable(true);
       } else {
         setConflict(latest);
       }
@@ -380,6 +398,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     setDesign(opened);
     setOpenedDesign(opened);
     setSaved(conflict);
+    setBaseAvailable(true);
     setPast([]);
     setFuture([]);
     setConflict(null);
@@ -388,7 +407,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function restoreDraft() {
     if (!recovery) return;
+    clearSavedToast();
     setDesign(withOrderedItemCodes(recovery.design));
+    setBaseAvailable(initial.version === recovery.baseVersion);
     setSaved({ ...initial, version: recovery.baseVersion });
     setRecovery(null);
   }
@@ -400,6 +421,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     design,
     dirty,
     saved,
+    baseAvailable,
     numberingOnly,
     loadingDraft: Boolean(draftKey && !draftLoaded),
     confirmDialogProps,

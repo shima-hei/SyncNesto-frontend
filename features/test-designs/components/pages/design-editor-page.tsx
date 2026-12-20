@@ -74,6 +74,7 @@ import {
 } from "../../lib/sheets";
 import { DesignGrid } from "../tables/design-grid";
 import { CasesSection } from "../sections/cases-section";
+import { DesignSaveComparison } from "../sections/design-save-comparison";
 import {
   PatternTablesManager,
   type PatternTab,
@@ -1000,13 +1001,23 @@ function Editor({
           if (!open) state.dismissConflict();
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>ほかのユーザーが設計を更新しました</DialogTitle>
+            <DialogTitle className="pe-6">
+              ほかのユーザーが設計を更新しました
+            </DialogTitle>
             <DialogDescription>
-              編集内容は保持されています。退避ファイルを保存してから最新の設計を読み込み、変更を再適用してください。自動上書きは行いません。
+              編集内容は保持されています。最新版を読み込む前に、必要な入力をファイルに退避してください。
             </DialogDescription>
           </DialogHeader>
+          {permissions.edit && state.conflict && (
+            <DesignSaveComparison
+              saved={state.saved}
+              input={design}
+              latest={state.conflict}
+              baseAvailable={state.baseAvailable}
+            />
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={state.exportDraft}>
               自分の編集内容を退避

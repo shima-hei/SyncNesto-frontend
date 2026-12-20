@@ -36,6 +36,56 @@ const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
 const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { compareDesignEdits } = load(
+  "features/test-designs/lib/design-conflict.ts",
+);
+
+test("設計の競合を同じセルで比較し、下書きにない開始値を推定しない", () => {
+  const base = {
+    id: 8,
+    project_id: 2,
+    version: 5,
+    name: "登録",
+    description: "",
+    pattern_tables: [{ id: "t", name: "ログイン" }],
+    patterns: [{ id: "p", table_id: "t", code: "P001" }],
+    items: [{ id: "i", code: "T001", content: "旧手順" }],
+    columns: [],
+    links: [],
+    factors: [],
+    levels: [],
+    values: [],
+    expected_values: [{ id: "e", name: "閲覧可能", table_id: "t" }],
+    expected_selections: [{ id: "a", pattern_id: "p", expected_value_id: "e" }],
+    layout: {},
+  };
+  const input = { ...base, name: "編集", expected_selections: [] };
+  const latest = {
+    ...base,
+    version: 6,
+    description: "注記",
+    items: [{ ...base.items[0], content: "新手順" }],
+    expected_selections: [{ ...base.expected_selections[0], id: "b" }],
+  };
+  const result = compareDesignEdits(base, input, latest, true);
+  assert.equal(result.beforeVersion, 5);
+  assert.equal(result.latestVersion, 6);
+  assert.equal(result.fields.length, 4);
+  const selection = result.fields.find((r) => r.label.includes("閲覧可能"));
+  assert.match(selection.label, /ログイン.*P001/);
+  assert.deepEqual(
+    [selection.before, selection.input, selection.latest],
+    ["選択あり", "選択なし", "選択あり"],
+  );
+  const item = result.fields.find((r) => r.label.includes("T001"));
+  assert.match(item.latest, /新手順/);
+  assert.equal(item.input, item.before);
+  const missing = compareDesignEdits(base, input, latest, false);
+  assert(
+    missing.fields.length > 0 &&
+      missing.fields.every((r) => r.before === "記録なし"),
+  );
+});
 const { expectedSelectionPatch, mergeExpectedSelections, getDesignSaveResult } =
   load("features/test-designs/lib/save-result.ts");
 
