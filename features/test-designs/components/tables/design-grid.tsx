@@ -349,6 +349,8 @@ function GridBody({
     if (node.value !== value) {
       node.value = value;
       node.setSelectionRange(value.length, value.length);
+      // 既存値で編集を開始したときだけ、末尾の入力位置を表示する。
+      if (value && !editing?.select) node.scrollTop = node.scrollHeight;
     }
   }, [editing, active.row, active.col]);
   useEffect(() => {
