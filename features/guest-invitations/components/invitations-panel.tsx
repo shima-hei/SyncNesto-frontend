@@ -226,12 +226,15 @@ export function GuestInvitationForm({
 
 export function GuestInvitationsPanel({
   projectId,
+  page,
+  onPageChange,
   newInvitationId,
 }: {
   projectId: number;
+  page: number;
+  onPageChange: (page: number) => void;
   newInvitationId?: string;
 }) {
-  const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const cache = useQueryClient();
   const query = useQuery({
@@ -355,7 +358,7 @@ export function GuestInvitationsPanel({
             pageSize={20}
             total={query.data.total}
             currentCount={query.data.items.length}
-            onPageChange={setPage}
+            onPageChange={onPageChange}
           />
         </>
       )}

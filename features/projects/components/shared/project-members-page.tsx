@@ -65,6 +65,7 @@ export function ProjectMembersPage({
 }: ProjectMembersPageProps) {
   const { user: currentUser } = useAuth();
   const [tab, setView] = useUrlFilterState("membersTab", "members");
+  const [invitePage, setInvitePage] = useUrlFilterState("invitePage", 1);
   const view = tab === "guests" || tab === "invitations" ? tab : "members";
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteKind, setInviteKind] = useState<"member" | "guest">();
@@ -231,6 +232,7 @@ export function ProjectMembersPage({
                     onSending={setSendingGuest}
                     onCreated={(id) => {
                       setNewInvitationId(id);
+                      setInvitePage(1);
                       setView("invitations");
                       setInviteOpen(false);
                     }}
@@ -320,6 +322,8 @@ export function ProjectMembersPage({
             <GuestInvitationsPanel
               key={newInvitationId ?? "initial"}
               projectId={projectId}
+              page={invitePage}
+              onPageChange={setInvitePage}
               newInvitationId={newInvitationId}
             />
           </TabsContent>
