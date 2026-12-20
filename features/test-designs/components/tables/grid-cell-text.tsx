@@ -43,7 +43,7 @@ export function GridCellText({
           data-expand-cell=""
           size="xs"
           variant="outline"
-          className="absolute right-0.5 bottom-0.5 h-6 max-w-[calc(100%-4px)] bg-popover px-1.5 text-[12px] text-popover-foreground dark:bg-popover"
+          className="absolute right-0.5 bottom-0.5 max-h-[calc(100%-4px)] max-w-[calc(100%-4px)] bg-popover px-1.5 text-popover-foreground dark:bg-popover"
           aria-label={`${label}の全文を表示`}
           aria-keyshortcuts="Control+Enter Meta+Enter"
           title="全文を表示（Ctrl/⌘＋Enter）"

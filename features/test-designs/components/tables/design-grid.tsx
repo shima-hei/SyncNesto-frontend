@@ -537,7 +537,7 @@ function GridBody({
       visibleColumns.push({ column, c, left });
   }
 
-  function select(point: Point, extend = false) {
+  function select(point: Point, extend = false, reveal = true) {
     setHasSelection(true);
     setSelectionKind("cell");
     const next = {
@@ -548,6 +548,7 @@ function GridBody({
     if (rows[next.row] && columns[next.col])
       onSelection?.(rows[next.row].id, columns[next.col].key);
     if (!extend) setAnchor(next);
+    if (!reveal) return;
     const el = container.current;
     if (el) {
       const top = offsets[next.row] ?? 0;
@@ -1661,11 +1662,17 @@ function GridBody({
                           return;
                         }
                         if (isEditing) return;
-                        if (
-                          (e.target as HTMLElement).closest("select,button")
-                        ) {
+                        const control = (e.target as HTMLElement).closest(
+                          "select,button",
+                        );
+                        if (control) {
                           commit();
-                          select({ row: r, col: c });
+                          // 狭い表で押下中の全文ボタンが指の下から移動しないようにする。
+                          select(
+                            { row: r, col: c },
+                            false,
+                            !control.hasAttribute("data-expand-cell"),
+                          );
                           return;
                         }
                         e.preventDefault();
