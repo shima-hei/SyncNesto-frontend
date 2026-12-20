@@ -31,7 +31,7 @@ export function DataPagination({
     total === undefined ? null : Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       {showCount && (
         <span>
           {total === undefined ? "このページに" : total + "件中 "}
@@ -39,7 +39,7 @@ export function DataPagination({
           {isFetching && !isLoading ? "・更新中" : ""}
         </span>
       )}
-      <div className="flex items-center gap-2 sm:ml-auto">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto">
         <Button
           type="button"
           variant="outline"

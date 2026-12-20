@@ -115,7 +115,7 @@ function ShellFrame({
           canManageTenant={canManageTenant}
           compact={focused}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="@container/shell flex min-w-0 flex-1 flex-col">
           <SiteHeader
             scope={scope}
             canManageTenant={canManageTenant}

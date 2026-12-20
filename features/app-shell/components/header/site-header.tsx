@@ -28,9 +28,9 @@ export function SiteHeader({
     scope === "organization" ? getJoinedProjectId(pathname) : null;
 
   return (
-    <header className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b px-3 md:gap-2 md:px-6">
+    <header className="flex min-h-12 min-w-0 shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1 md:gap-2 md:px-6 @max-[24rem]/shell:gap-1 @max-[24rem]/shell:px-2">
       <MobileAppNavigation scope={scope} canManageTenant={canManageTenant} />
-      <div className="min-w-0 flex-1">
+      <div className="@container/location min-w-14 flex-1 @max-[16rem]/shell:basis-3/4">
         {projectId ? (
           <ProjectSwitcher key={projectId} projectId={projectId} />
         ) : (
@@ -52,7 +52,7 @@ export function SiteHeader({
           ) : (
             <Maximize2Icon aria-hidden />
           )}
-          集中作業
+          <span className="@max-[24rem]/shell:sr-only">集中作業</span>
         </Button>
       )}
       {scope === "organization" && <OrganizationActions />}
@@ -66,7 +66,7 @@ function OrganizationActions() {
   const { tenant } = useTenant();
   return (
     <>
-      <div className="hidden max-w-44 shrink-0 sm:block">
+      <div className="hidden max-w-[min(11rem,100%)] shrink-0 sm:block *:max-w-full!">
         <TenantSwitcher />
       </div>
       {tenant ? <NotificationCenter /> : null}
