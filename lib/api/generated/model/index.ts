@@ -231,6 +231,8 @@ export * from "./evidenceSelection";
 export * from "./evidenceSummary";
 export * from "./evidenceSummaryStatus";
 export * from "./evidenceVersion";
+export * from "./expectedSelectionPatch";
+export * from "./expectedSelectionResult";
 export * from "./expectedValueInput";
 export * from "./exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams";
 export * from "./exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetScope";

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { replaceEqualDeep } from "@tanstack/react-query";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,7 +21,9 @@ function load(file) {
   }).outputText;
   const loaded = { exports: {} };
   const requireLocal = (name) =>
-    load(path.resolve(path.dirname(file), name + ".ts"));
+    name === "@tanstack/react-query"
+      ? { replaceEqualDeep }
+      : load(path.resolve(path.dirname(file), name + ".ts"));
   new Function("require", "module", "exports", source)(
     requireLocal,
     loaded,
@@ -33,6 +36,70 @@ const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
 const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { expectedSelectionPatch, mergeExpectedSelections, getDesignSaveResult } =
+  load("features/test-designs/lib/save-result.ts");
+
+test("期待値の選択だけを差分保存し、複合変更・別版は全体保存に残す", () => {
+  const row = { id: "a", position: 0, pattern_id: "p", expected_value_id: "e" };
+  const saved = {
+    id: 1,
+    project_id: 2,
+    version: 4,
+    name: "テスト",
+    items: [{ id: "item", code: "T001" }],
+    layout: { widths: { code: 110 } },
+    values: [{ id: "v", level_id: "l" }],
+    expected_selections: [row],
+  };
+  const design = structuredClone(saved);
+  design.expected_selections = [
+    { id: "b", pattern_id: "p", expected_value_id: "f" },
+  ];
+  assert.deepEqual(expectedSelectionPatch(saved, design), {
+    version: 4,
+    add: design.expected_selections,
+    remove_ids: ["a"],
+  });
+  assert.equal(expectedSelectionPatch(saved, structuredClone(saved)), null);
+  for (const other of [
+    { name: "別" },
+    { project_id: 3 },
+    { id: 3 },
+    { version: 3 },
+    { items: [{ id: "item", code: "T002" }] },
+    { layout: { widths: { code: 111 } } },
+    { values: [{ id: "v", level_id: null }] },
+    { expected_selections: [{ ...row, position: 1 }] },
+  ])
+    assert.equal(expectedSelectionPatch(saved, { ...design, ...other }), null);
+  const result = {
+    id: 1,
+    project_id: 2,
+    version: 5,
+    updated_at: "2026-12-20T08:00:00Z",
+    expected_selections: [{ ...design.expected_selections[0], position: 0 }],
+  };
+  const actual = mergeExpectedSelections(saved, design, result);
+  assert.deepEqual(actual, { ...saved, ...result });
+  assert.equal(actual.values, saved.values);
+  assert.equal(saved.version, 4);
+  for (const mismatch of [
+    { id: 7 },
+    { project_id: 1 },
+    { version: 6 },
+    { expected_selections: [] },
+  ])
+    assert.throws(() =>
+      mergeExpectedSelections(saved, design, { ...result, ...mismatch }),
+    );
+  const attempt = { design, baseVersion: 4 };
+  assert.equal(getDesignSaveResult(attempt, actual), "saved");
+  assert.equal(getDesignSaveResult(attempt, saved), "unchanged");
+  assert.equal(
+    getDesignSaveResult(attempt, { ...actual, expected_selections: [] }),
+    "conflict",
+  );
+});
 const { executionStatus, caseStatusByKey } = load(
   "features/test-designs/lib/case-status.ts",
 );

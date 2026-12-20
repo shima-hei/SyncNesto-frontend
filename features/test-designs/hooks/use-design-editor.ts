@@ -8,6 +8,7 @@ import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { getConflictCurrent } from "@/lib/api/conflict";
 import { ApiError } from "@/lib/api/error";
 import {
+  patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch as patchSelections,
   readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
   updateTestDesignProjectsProjectIdTestDesignsDesignIdPut as updateDesign,
 } from "@/lib/api/generated/test-designs/test-designs";
@@ -28,7 +29,12 @@ import {
   type DesignDraft,
   type PendingDesignSave,
 } from "../lib/draft";
-import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
+import {
+  expectedSelectionPatch,
+  getDesignSaveResult,
+  hasSameDesignDraft,
+  mergeExpectedSelections,
+} from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
 import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
 import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
@@ -290,11 +296,18 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
           return;
         }
       }
-      const result = await updateDesign(
-        design.project_id,
-        design.id,
-        designSaveBody(design, attempt.baseVersion),
-      );
+      const patch = expectedSelectionPatch(saved, design);
+      const result = patch
+        ? mergeExpectedSelections(
+            saved,
+            design,
+            await patchSelections(design.project_id, design.id, patch),
+          )
+        : await updateDesign(
+            design.project_id,
+            design.id,
+            designSaveBody(design, attempt.baseVersion),
+          );
       await finishAttempt(attempt);
       adoptSaved(result, attempt);
       toast.success("テスト設計を保存しました");
