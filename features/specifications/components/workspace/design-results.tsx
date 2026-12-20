@@ -414,7 +414,10 @@ function DatabaseDictionaryTable({
     value: ({ id, column }) => values.get(id)?.[column],
   });
   return (
-    <section ref={section} className="min-w-0">
+    <section
+      ref={section}
+      className="min-w-0 [&_a[data-list-return]]:scroll-m-2"
+    >
       <header className="flex flex-wrap items-center gap-2 border-b p-2">
         <DesignResultLink
           node={node}
