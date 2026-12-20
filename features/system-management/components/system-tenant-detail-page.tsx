@@ -1,6 +1,8 @@
 "use client";
 
 import { useManagementNavigation } from "@/hooks/use-management-navigation";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { useRef } from "react";
 
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListSearchInput } from "@/hooks/use-list-search-input";
@@ -30,7 +32,10 @@ import { SystemStatusFilter } from "./system-status-filter";
 
 const PAGE_SIZE = 20;
 
-function tenantMemberColumns(userHref: (id: number) => string) {
+function tenantMemberColumns(
+  userHref: (id: number) => string,
+  returnLink: ReturnType<typeof useListReturnLinks>,
+) {
   return listColumns<
     SystemTenantMemberRead,
     "user" | "role" | "department" | "status" | "account" | "login"
@@ -43,6 +48,7 @@ function tenantMemberColumns(userHref: (id: number) => string) {
       render: (member) => (
         <TableDetailLink
           href={userHref(member.user_id)}
+          {...returnLink(`member-${member.user_id}`)}
           className="w-full max-w-full"
           label={member.display_name}
           secondary={member.email}
@@ -123,6 +129,14 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
         signal,
       }),
   );
+  const { returnTo } = useManagementNavigation("/system/tenants");
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `system-tenant-members:${tenantId}`,
+    query.isSuccess && members.isSuccess && !members.isFetching,
+    "member-",
+  );
   if (query.isPending) return <Skeleton className="h-40" />;
   if (query.isError)
     return (
@@ -135,13 +149,13 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
     );
   const tenant = query.data;
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
       <PageHeader
         title={tenant.name}
         description="組織の管理情報と所属ユーザーを確認します。"
         actions={
           <Button asChild variant="outline">
-            <Link href="/system/tenants">組織一覧へ戻る</Link>
+            <Link href={`${returnTo}#tenant-${tenantId}`}>組織一覧へ戻る</Link>
           </Button>
         }
       />
@@ -175,6 +189,7 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
                     <Link
                       className="text-primary underline underline-offset-4"
                       href={userHref(owner.user_id)}
+                      {...returnLink(`owner-${owner.user_id}`)}
                     >
                       {owner.display_name}
                     </Link>
@@ -259,7 +274,10 @@ export function SystemTenantDetailPage({ tenantId }: { tenantId: number }) {
               title="user"
               pinnable="role"
               rows={members.data.items}
-              {...tenantMemberColumns(userHref)}
+              {...tenantMemberColumns(userHref, returnLink)}
+              onNavigate={(member) =>
+                returnLink(`member-${member.user_id}`).onNavigate()
+              }
               getHref={(member) => userHref(member.user_id)}
               linkOnly
               emptyMessage="条件に一致する所属ユーザーがいません。"

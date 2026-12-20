@@ -1,6 +1,7 @@
 "use client";
 
 import { useManagementNavigation } from "@/hooks/use-management-navigation";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 
 import { useMemo, useRef } from "react";
 import {
@@ -76,6 +77,13 @@ export function UsersPage({
   };
 
   const searchField = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    "system-users",
+    !error && !isLoading && !isFetching,
+    "user-",
+  );
   const filters: AppliedFilter[] = [];
   if (q)
     filters.push({
@@ -102,7 +110,7 @@ export function UsersPage({
       },
     });
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={root} className="flex flex-col gap-4">
       <PageHeader
         title="全体のユーザー管理"
         description="システムに登録されているユーザーを管理します。"
@@ -172,6 +180,7 @@ export function UsersPage({
       ) : (
         <UsersTable
           to={to}
+          returnLink={returnLink}
           users={users}
           isLoading={isLoading}
           emptyMessage={

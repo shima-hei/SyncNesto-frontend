@@ -45,12 +45,14 @@ import { useGridColumnDrag } from "./use-grid-column-drag";
 import { useTableGrid, type GridValue } from "./use-table-grid";
 
 type EntityListRowProps = HTMLAttributes<HTMLTableRowElement> & {
+  onRowNavigate?: () => void;
   [key: `data-${string}`]: string | number | undefined;
 };
 
 function EntityRow({
   href,
   hasDetailLink,
+  onRowNavigate,
   expanded,
   colSpan,
   ...props
@@ -61,7 +63,12 @@ function EntityRow({
   colSpan: number;
 }) {
   const content = href ? (
-    <ClickableTableRow {...props} href={href} hasDetailLink={hasDetailLink} />
+    <ClickableTableRow
+      {...props}
+      href={href}
+      hasDetailLink={hasDetailLink}
+      onRowNavigate={onRowNavigate}
+    />
   ) : (
     <TableRow {...props} />
   );

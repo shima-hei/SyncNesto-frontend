@@ -9,8 +9,9 @@ export function useListReturnLinks(
   root: RefObject<HTMLElement | null>,
   scope: string,
   ready: boolean,
+  anchorPrefix?: string,
 ) {
-  const remember = useListReturnFocus(root, scope, ready);
+  const remember = useListReturnFocus(root, scope, ready, anchorPrefix);
   return (key: string) => ({
     "data-list-return": key,
     onNavigate: () => remember(key),

@@ -3,6 +3,7 @@
 import { UserAvatar } from "@/components/shared/display/user-avatar";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { TableDetailLink } from "@/components/shared/tables/table-detail-link";
+import type { useListReturnLinks } from "@/hooks/use-list-return-links";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
@@ -44,6 +45,7 @@ function userText(user: UserListItem, column: Column) {
 type UsersTableProps = {
   users: UserListItem[];
   to: (href: string) => string;
+  returnLink: ReturnType<typeof useListReturnLinks>;
   isLoading: boolean;
   emptyMessage: string;
 };
@@ -51,6 +53,7 @@ type UsersTableProps = {
 export function UsersTable({
   users,
   to,
+  returnLink,
   isLoading,
   emptyMessage,
 }: UsersTableProps) {
@@ -70,6 +73,10 @@ export function UsersTable({
       pinnable="type"
       rows={users}
       getHref={href}
+      getRowProps={(user) => ({
+        onRowNavigate: returnLink(`user-${user.id}`).onNavigate,
+      })}
+      onNavigate={(user) => returnLink(`user-${user.id}`).onNavigate()}
       localOrder={{
         scope: "page",
         fields: [
@@ -93,6 +100,7 @@ export function UsersTable({
             return (
               <TableDetailLink
                 href={href(user)}
+                {...returnLink(`user-${user.id}`)}
                 label={user.name}
                 secondary={user.email}
                 className="w-full max-w-full"

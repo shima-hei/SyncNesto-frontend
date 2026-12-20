@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRef } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
 import {
   AppliedFilters,
   type AppliedFilter,
@@ -33,7 +35,7 @@ const columns: GridColumns<Column> = {
   owners: { label: "Owner", width: 246 },
   members: { label: "所属ユーザー", width: 146 },
 };
-const href = (tenant: SystemTenantRead) => `/system/tenants/${tenant.id}`;
+
 const statusLabel = (status: string) =>
   status === "active" ? "有効" : "停止中";
 
@@ -53,12 +55,18 @@ function tenantText(tenant: SystemTenantRead, column: Column) {
   }
 }
 
-function tenantCell(tenant: SystemTenantRead, column: Column) {
+function tenantCell(
+  tenant: SystemTenantRead,
+  column: Column,
+  href: (tenant: SystemTenantRead) => string,
+  returnLink: ReturnType<typeof useListReturnLinks>,
+) {
   switch (column) {
     case "name":
       return (
         <TableDetailLink
           href={href(tenant)}
+          {...returnLink(`tenant-${tenant.id}`)}
           className="w-full max-w-full"
           label={tenant.name}
           secondary={tenant.slug}
@@ -78,6 +86,7 @@ function tenantCell(tenant: SystemTenantRead, column: Column) {
               href={`/system/users/${owner.user_id}?fromTenant=${tenant.id}`}
               className="block truncate underline underline-offset-4"
               title={owner.display_name}
+              {...returnLink(`owner-${tenant.id}-${owner.user_id}`)}
               data-grid-native-selection=""
             >
               {owner.display_name}
@@ -122,6 +131,15 @@ export function SystemTenantsList({
     listSystemTenantsSystemTenantsGet(params, { signal }),
   );
   const searchField = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const { to } = useManagementNavigation("/system/tenants");
+  const href = (tenant: SystemTenantRead) => to(`/system/tenants/${tenant.id}`);
+  const returnLink = useListReturnLinks(
+    list,
+    "system-tenants",
+    query.isSuccess && !query.isFetching,
+    "tenant-",
+  );
   const filters: AppliedFilter[] = [];
   if (q)
     filters.push({
@@ -142,7 +160,7 @@ export function SystemTenantsList({
       },
     });
   return (
-    <section className="flex flex-col gap-4" aria-label="組織一覧">
+    <section ref={list} className="flex flex-col gap-4" aria-label="組織一覧">
       <SearchFilterBar
         searchInputRef={searchField}
         searchLabel="組織を検索"
@@ -207,7 +225,12 @@ export function SystemTenantsList({
               ],
             }}
             clipboardValue={tenantText}
-            renderCell={tenantCell}
+            onNavigate={(tenant) =>
+              returnLink(`tenant-${tenant.id}`).onNavigate()
+            }
+            renderCell={(tenant, column) =>
+              tenantCell(tenant, column, href, returnLink)
+            }
             actionLabel="発行案内"
             actionWidth={136}
             rowActions={(tenant) => (

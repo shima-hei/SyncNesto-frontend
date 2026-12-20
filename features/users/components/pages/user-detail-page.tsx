@@ -61,7 +61,7 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
     <div className="flex flex-col gap-6">
       {error && loadError}
       <Button asChild variant="outline" className="self-start">
-        <Link href={returnTo}>
+        <Link href={`${returnTo}#${fromTenant ? "member" : "user"}-${userId}`}>
           {fromTenant ? "組織詳細へ戻る" : "ユーザー一覧へ戻る"}
         </Link>
       </Button>
