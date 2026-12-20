@@ -913,7 +913,7 @@ export function TaskTreeTable({
                             {...grid.cell(task.id, column)}
                             className={cn(
                               "tabular-nums whitespace-normal wrap-anywhere",
-                              "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:px-[min(0.5rem,6%)] [&_[data-slot=badge]]:text-center [&_[data-slot=badge]]:whitespace-normal",
+                              "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:px-[4px] [&_[data-slot=badge]]:text-center [&_[data-slot=badge]]:whitespace-normal",
                               column === "phase" && "[&>span]:max-w-full",
                             )}
                           >
