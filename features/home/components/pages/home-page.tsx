@@ -7,10 +7,15 @@ import { NotificationSummary } from "@/components/shared/notifications/notificat
 import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 
-import { useHomeProjects, useHomeTasks } from "../../hooks/use-home";
+import {
+  useHomeProjects,
+  useHomeQaTodo,
+  useHomeTasks,
+} from "../../hooks/use-home";
 import { formatCalendarDate } from "../../lib/home-display";
 import { HomeProjectsSection } from "../sections/home-projects-section";
 import { HomeRequirementWorkSection } from "../sections/home-requirement-work-section";
+import { TodayTodoQaSection } from "../sections/today-todo-qa-section";
 import { TodayWorkSection } from "../sections/today-work-section";
 
 export function HomePage() {
@@ -20,6 +25,7 @@ export function HomePage() {
   );
   const tasksQuery = useHomeTasks(timezone);
   const projectsQuery = useHomeProjects(timezone);
+  const qaTodoQuery = useHomeQaTodo(timezone);
   const today = tasksQuery.data?.today ?? projectsQuery.data?.today;
 
   return (
@@ -48,6 +54,7 @@ export function HomePage() {
         className="grid min-w-0 scroll-mt-4 gap-6"
       >
         <TodayWorkSection query={tasksQuery} />
+        <TodayTodoQaSection query={qaTodoQuery} />
         {user?.user_type === "internal" && !user.demo ? (
           <HomeRequirementWorkSection />
         ) : null}

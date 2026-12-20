@@ -98,6 +98,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   projects: "プロジェクト",
   planning: "計画",
   qa: "Q&A",
+  todos: "ToDo",
   requirements: "要件定義書",
   search: "横断検索",
   system: "システム管理",

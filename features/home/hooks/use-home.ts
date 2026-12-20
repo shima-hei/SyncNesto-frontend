@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import {
   readHomeProjectsHomeProjectsGet,
+  readHomeQaTodoHomeQaTodoGet,
   readHomeRequirementWorkHomeRequirementWorkGet,
   readHomeTasksHomeTasksGet,
 } from "@/lib/api/generated/home/home";
@@ -23,6 +24,18 @@ export function useHomeTasks(timezone: string) {
     queryKey: ["home", user?.id, "tasks", timezone],
     queryFn: ({ signal }) =>
       readHomeTasksHomeTasksGet({ timezone, limit: 8 }, { signal }),
+    enabled: Boolean(user),
+  });
+}
+
+// ToDo・Q&Aはタスクと別のAPIにし、取得失敗をセクションごとに分ける。
+export function useHomeQaTodo(timezone: string) {
+  const { user } = useAuth();
+  return useQuery({
+    ...queryOptions,
+    queryKey: ["home", user?.id, "qa-todo", timezone],
+    queryFn: ({ signal }) =>
+      readHomeQaTodoHomeQaTodoGet({ timezone, limit: 8 }, { signal }),
     enabled: Boolean(user),
   });
 }

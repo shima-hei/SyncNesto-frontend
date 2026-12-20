@@ -48,6 +48,7 @@ import {
 import { QaActivity } from "../sections/qa-activity";
 import { QaAnswerSection } from "../sections/qa-answer-section";
 import { QaAttributes } from "../sections/qa-attributes";
+import { QaRelatedWork } from "../sections/qa-related-work";
 
 export function QaDetailPage({
   projectId,
@@ -288,7 +289,15 @@ export function QaDetailPage({
               onSaved={refresh}
             />
           </div>
-          <div className="min-w-0">
+          <div className="grid min-w-0 content-start gap-6">
+            <QaRelatedWork
+              projectId={projectId}
+              item={item}
+              involved={
+                canWrite &&
+                (isAsker || item.answerer?.id === user?.id || canManage)
+              }
+            />
             <QaActivity
               projectId={projectId}
               item={item}

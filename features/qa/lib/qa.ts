@@ -93,6 +93,7 @@ export const QA_ACTION_LABELS: Record<string, string> = {
   deleted: "削除",
   task_created: "タスク化",
   todo_created: "ToDo化",
+  requirement_created: "要件へ反映",
   comment_added: "コメント",
   comment_deleted: "コメントを削除",
 };

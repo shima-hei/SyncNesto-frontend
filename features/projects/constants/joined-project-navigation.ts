@@ -34,7 +34,7 @@ export const projectNavigationSections = [
     key: "tasks",
     label: "作業管理",
     icon: ListChecksIcon,
-    paths: ["tasks", "qa"],
+    paths: ["tasks", "todos", "qa"],
   },
   {
     key: "planning",
@@ -78,6 +78,7 @@ export const projectSubviewLinks = {
   ],
   tasks: [
     { path: "tasks", label: "タスク" },
+    { path: "todos", label: "ToDo" },
     { path: "qa", label: "Q&A" },
   ],
 } as const;

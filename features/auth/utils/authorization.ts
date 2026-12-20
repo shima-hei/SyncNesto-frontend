@@ -154,6 +154,8 @@ export const canManageQa = (role: MaybeCurrentProjectRole) => {
 };
 // 要件定義書との紐付け・承認前解決は requirement:update を持つロール。
 export const canLinkQaRequirement = canUpdateRequirement;
+// ToDo：閲覧は全ロール、追加・編集・完了・削除・昇格はメンバー以上（閲覧者は閲覧のみ）。
+export const canEditTodo = canCreateTask;
 
 const toProjectRoleKey = (
   role: MaybeCurrentProjectRole,
