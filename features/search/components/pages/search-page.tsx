@@ -34,6 +34,7 @@ import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import {
+  SEARCH_MAX_PAGE,
   matchingParts,
   searchCategories,
   searchHref,
@@ -299,14 +300,15 @@ export function SearchPage({ state }: { state: SearchState }) {
           )}
           <DataPagination
             page={state.page}
+            maxPage={SEARCH_MAX_PAGE}
             pageSize={20}
             total={query.data?.total ?? 0}
             currentCount={items.length}
             isFetching={query.isFetching}
             isLoading={query.isPending}
-            onPageChange={(page) => navigate({ page: Math.min(page, 500) })}
+            onPageChange={(page) => navigate({ page })}
           />
-          {state.page >= 500 ? (
+          {state.page >= SEARCH_MAX_PAGE ? (
             <p className="text-xs text-muted-foreground">
               表示上限に達しました。キーワード・種類・プロジェクトで条件を絞ってください。
             </p>
