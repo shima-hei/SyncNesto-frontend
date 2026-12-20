@@ -64,7 +64,8 @@ const RESOURCE_SEGMENTS: Record<
       | "requirement"
       | "specification"
       | "test-design"
-      | "document";
+      | "document"
+      | "qa";
   }
 > = {
   tasks: { label: "タスク詳細", type: "task" },
@@ -73,6 +74,7 @@ const RESOURCE_SEGMENTS: Record<
   specifications: { label: "設計書詳細", type: "specification" },
   "test-designs": { label: "テスト設計書詳細", type: "test-design" },
   documents: { label: "ドキュメント詳細", type: "document" },
+  qa: { label: "Q&A詳細", type: "qa" },
 };
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -95,6 +97,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   tenants: "全体の組織管理",
   projects: "プロジェクト",
   planning: "計画",
+  qa: "Q&A",
   requirements: "要件定義書",
   search: "横断検索",
   system: "システム管理",

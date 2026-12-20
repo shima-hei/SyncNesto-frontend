@@ -101,7 +101,7 @@ function ProjectNavigation({
     const href = getProjectSectionHref(projectId, section, navigation);
     const active = activeSection === key;
     const children =
-      key === "requirements" || key === "tests"
+      key === "requirements" || key === "tests" || key === "tasks"
         ? projectSubviewLinks[key]
         : key === "design"
           ? designSubviewLinks.map(({ value, label }) => ({

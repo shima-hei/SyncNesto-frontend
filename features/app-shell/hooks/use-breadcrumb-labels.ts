@@ -16,6 +16,8 @@ import {
 } from "@/lib/api/generated/requirements/requirements";
 import { readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet as readSpecification } from "@/lib/api/generated/specifications/specifications";
 import { getReadTaskTasksTaskIdGetQueryOptions as taskQuery } from "@/lib/api/generated/tasks/tasks";
+import { readQaItemProjectsProjectIdQaItemsQaIdGet as readQaItem } from "@/lib/api/generated/qa/qa";
+import { qaKeys } from "@/features/qa/lib/qa-keys";
 import { readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readTestDesign } from "@/lib/api/generated/test-designs/test-designs";
 
 import {
@@ -102,6 +104,11 @@ function getNameQuery(
       return {
         queryKey: specificationKeys.detail(projectId, id),
         queryFn: ({ signal }) => readSpecification(projectId, id, { signal }),
+      };
+    case "qa":
+      return {
+        queryKey: qaKeys.detail(projectId, id),
+        queryFn: ({ signal }) => readQaItem(projectId, id, { signal }),
       };
     case "test-design":
       return {

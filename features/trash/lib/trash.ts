@@ -9,6 +9,8 @@ export const TRASH_LABELS = {
   document: "ドキュメント",
   specification: "設計書",
   document_attachment: "文書添付",
+  qa_item: "Q&A",
+  todo: "ToDo",
 } as const satisfies Record<TrashKind, string>;
 
 export const TRASH_MAX_PAGE = 500;
@@ -42,5 +44,9 @@ export const restoredHref = (projectId: number, item: TrashItem) => {
       return item.container_id
         ? `${base}/documents/${item.container_id}`
         : null;
+    case "qa_item":
+      return `${base}/qa/${item.id}`;
+    case "todo":
+      return `${base}/todos`;
   }
 };

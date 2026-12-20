@@ -4,7 +4,7 @@ export function notificationMessage(notification: NotificationRead) {
   const { actor_name, target_title } = notification.snapshot;
   switch (notification.type) {
     case "assigned":
-      return `${actor_name}さんがあなたを「${target_title}」の${notification.target_type === "requirement" ? "オーナー" : "担当者"}に設定しました`;
+      return `${actor_name}さんがあなたを「${target_title}」の${notification.target_type === "requirement" ? "オーナー" : notification.target_type === "qa_item" ? "回答者" : "担当者"}に設定しました`;
     case "mentioned":
       return `${actor_name}さんが「${target_title}」のコメントであなたをメンションしました`;
     case "shared_comment_replied":
@@ -35,6 +35,12 @@ export function notificationMessage(notification: NotificationRead) {
     }
     case "fixed_approval_cancelled":
       return `${actor_name}が「${target_title}」への依頼を取り消しました`;
+    case "qa_answered":
+      return `${actor_name}さんが「${target_title}」に回答しました`;
+    case "qa_returned":
+      return `${actor_name}さんが「${target_title}」の回答を差し戻しました`;
+    case "qa_resolved":
+      return `${actor_name}さんが「${target_title}」を解決済みにしました`;
   }
 }
 
@@ -81,6 +87,12 @@ export function notificationHref(
         : null;
     case "task_comment":
       return task_id ? `${base}/tasks/${task_id}` : null;
+    case "qa_item":
+      return `${base}/qa/${targetId}`;
+    case "qa_comment":
+      return notification.context.qa_item_id
+        ? `${base}/qa/${notification.context.qa_item_id}`
+        : null;
     case "requirement_comment":
       return document_id && requirement_id
         ? `${base}/requirements/${document_id}/items/${requirement_id}`

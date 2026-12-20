@@ -29,7 +29,13 @@ export const projectNavigationSections = [
     ],
   },
   { key: "design", label: "設計", icon: LayersIcon, paths: ["specifications"] },
-  { key: "tasks", label: "タスク", icon: ListChecksIcon, paths: ["tasks"] },
+  // キーは案件メニュー設定の保存値なので変えない（表示名だけ作業管理にする）。
+  {
+    key: "tasks",
+    label: "作業管理",
+    icon: ListChecksIcon,
+    paths: ["tasks", "qa"],
+  },
   {
     key: "planning",
     label: "計画",
@@ -69,6 +75,10 @@ export const projectSubviewLinks = {
   tests: [
     { path: "test-designs", label: "テスト設計書" },
     { path: "test-cases", label: "テストケース" },
+  ],
+  tasks: [
+    { path: "tasks", label: "タスク" },
+    { path: "qa", label: "Q&A" },
   ],
 } as const;
 
