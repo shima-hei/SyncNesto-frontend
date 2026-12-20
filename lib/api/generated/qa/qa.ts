@@ -37,6 +37,7 @@ import type {
   QaCommentList,
   QaCommentRead,
   QaCommentUpdate,
+  QaGuestAnswererList,
   QaItemCreate,
   QaItemList,
   QaItemRead,
@@ -110,6 +111,268 @@ const withQueryKey = <T extends object, K>(
   }
   return result;
 };
+
+export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-guest-answerers`;
+};
+
+/**
+ * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
+ * @summary List Qa Guest Answerers
+ */
+export const listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet = async (
+  projectId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaGuestAnswererList> => {
+  return apiClient<QaGuestAnswererList>(
+    getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetUrl(projectId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryKey =
+  (projectId: number) => {
+    return [`/projects/${projectId}/qa-guest-answerers`] as const;
+  };
+
+export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryKey(
+        projectId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+        >
+      >
+    > = ({ signal }) =>
+      listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet(projectId, {
+        signal,
+        ...requestOptions,
+      });
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >
+  >;
+export type ListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
+ * @summary List Qa Guest Answerers
+ */
+export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
+  TData = Awaited<
+    ReturnType<typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
+ * @summary List Qa Guest Answerers
+ */
+export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
+  TData = Awaited<
+    ReturnType<typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
+ * @summary List Qa Guest Answerers
+ */
+export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
+  TData = Awaited<
+    ReturnType<typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
+ * @summary List Qa Guest Answerers
+ */
+export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
+  TData = Awaited<
+    ReturnType<typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryOptions(
+      projectId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListQaItemsProjectsProjectIdQaItemsGetUrl = (
   projectId: number,

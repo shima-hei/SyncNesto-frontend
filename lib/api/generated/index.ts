@@ -44,6 +44,7 @@ export * from "./shared-fixed-approvals/shared-fixed-approvals";
 export * from "./shared-notifications/shared-notifications";
 export * from "./shared-projects/shared-projects";
 export * from "./shared-publications/shared-publications";
+export * from "./shared-qa/shared-qa";
 export * from "./shared-requirement-reviews/shared-requirement-reviews";
 export * from "./specifications/specifications";
 export * from "./system-management/system-management";
