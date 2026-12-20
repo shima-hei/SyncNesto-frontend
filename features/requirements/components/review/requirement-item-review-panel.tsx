@@ -12,9 +12,13 @@ import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { useRequirementReviewRequest } from "../../hooks/use-requirement-review-request";
 import { RequirementItemReviewBadge } from "./requirement-item-workflow";
 import { listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet as listThreads } from "@/lib/api/generated/requirement-workflow/requirement-workflow";
-import { listOpenIssuesProjectsProjectIdOpenIssuesGet as listIssues } from "@/lib/api/generated/requirements/requirements";
+import { useRelatedQa } from "@/features/qa/components/sections/related-qa-section";
+import {
+  QA_OPEN_STATUSES,
+  QA_STATUS_LABELS,
+  qaDetailHref,
+} from "@/features/qa/lib/qa";
 import { formatDateTime } from "@/lib/format/date";
-import { getRequirementOpenIssueStatusLabel } from "../../constants/requirement-options";
 import {
   correctionStatus,
   requirementWorkflowHref,
@@ -57,26 +61,15 @@ export function RequirementItemReviewPanel({
     enabled: Boolean(requestId && itemNodeId),
     retry: false,
   });
-  const issues = useQuery({
-    queryKey: [
-      "requirement-item-open-issues",
-      projectId,
-      documentId,
-      requirementId,
-    ],
-    queryFn: ({ signal }) =>
-      listIssues(
-        projectId,
-        {
-          document_id: documentId,
-          related_requirement_id: requirementId,
-          resolved: false,
-          page_size: 10,
-        },
-        { signal },
-      ),
-    retry: false,
+  // 未決事項はQ&Aで扱う（OI-003）。この要件に関連付いた未解決のQ&Aを出す。
+  const issues = useRelatedQa(projectId, {
+    kind: "requirement",
+    id: String(requirementId),
   });
+  const openQa = (issues.data?.items ?? []).filter((item) =>
+    QA_OPEN_STATUSES.includes(item.status),
+  );
+  const shownQa = openQa.slice(0, 10);
   const corrections =
     threads.data?.items.filter((thread) => thread.kind === "correction") ?? [];
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
@@ -191,8 +184,8 @@ export function RequirementItemReviewPanel({
           この要件を含むレビュー依頼はありません。
         </p>
       )}
-      <section aria-label="修正依頼・未決事項" className="grid gap-2">
-        <h3 className="text-sm font-semibold">修正依頼・未決事項</h3>
+      <section aria-label="修正依頼・未解決のQ&A" className="grid gap-2">
+        <h3 className="text-sm font-semibold">修正依頼・未解決のQ&A</h3>
         {threads.error ? (
           <DataLoadError
             error={threads.error}
@@ -205,11 +198,11 @@ export function RequirementItemReviewPanel({
           <DataLoadError
             error={issues.error}
             isRetrying={issues.isFetching}
-            resourceName="未決事項"
+            resourceName="関連するQ&A"
             onRetry={() => void issues.refetch()}
           />
         ) : null}
-        {corrections.length || issues.data?.items.length ? (
+        {corrections.length || shownQa.length ? (
           <ul className="divide-y border-y">
             {corrections.map((thread) => (
               <li
@@ -237,30 +230,28 @@ export function RequirementItemReviewPanel({
                 </Badge>
               </li>
             ))}
-            {issues.data?.items.map((issue) => (
+            {shownQa.map((item) => (
               <li
-                key={issue.id}
+                key={item.id}
                 className="flex min-w-0 items-start justify-between gap-2 py-2 text-sm"
               >
                 <Link
                   className="min-w-0 break-words hover:underline"
-                  href={documentHref}
+                  href={qaDetailHref(projectId, item.id)}
                 >
-                  {issue.title}
+                  {item.title}
                   <span className="block text-xs text-muted-foreground">
-                    未決事項
+                    Q&A {item.qa_code}
                   </span>
                 </Link>
-                <Badge variant="outline">
-                  {getRequirementOpenIssueStatusLabel(issue.status)}
-                </Badge>
+                <Badge variant="outline">{QA_STATUS_LABELS[item.status]}</Badge>
               </li>
             ))}
           </ul>
         ) : !issues.isPending &&
           !(threads.isFetching || threads.error || issues.error) ? (
           <p className="text-sm text-muted-foreground">
-            対応中の修正依頼・未決事項はありません。
+            対応中の修正依頼・未解決のQ&Aはありません。
           </p>
         ) : null}
         {threads.data && threads.data.total > threads.data.items.length ? (
@@ -271,12 +262,12 @@ export function RequirementItemReviewPanel({
             レビュー依頼で残りの指摘を確認
           </Link>
         ) : null}
-        {issues.data && issues.data.total > issues.data.items.length ? (
+        {openQa.length > shownQa.length ? (
           <Link
             className="w-fit text-xs underline underline-offset-4"
             href={documentHref}
           >
-            定義書で残りの未決事項を確認
+            定義書で残りのQ&Aを確認
           </Link>
         ) : null}
       </section>

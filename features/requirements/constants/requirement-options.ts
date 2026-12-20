@@ -60,7 +60,6 @@ export const REQUIREMENT_LINK_STATUS_OPTIONS = [
 export const REQUIREMENT_RELATION_TARGET_TYPE_OPTIONS = [
   { value: "requirement_item", label: "要件" },
   { value: "section", label: "セクション" },
-  { value: "open_issue", label: "未決事項" },
   { value: "document", label: "要件定義書" },
 ] as const;
 
@@ -92,6 +91,7 @@ export const REQUIREMENT_SECTION_TYPE_OPTIONS = [
   { value: "acceptance", label: "受け入れ条件" },
 ] as const;
 
+// 廃止した未決事項（OI-003）の過去の変更履歴を表示するために残す。
 export const REQUIREMENT_OPEN_ISSUE_STATUS_OPTIONS = [
   { value: "open", label: "未着手" },
   { value: "in_review", label: "検討中" },
@@ -192,16 +192,6 @@ export const getRequirementSectionTypeLabel = (type?: string | null) => {
     REQUIREMENT_SECTION_TYPE_OPTIONS.find((option) => option.value === type)
       ?.label ??
     type ??
-    "-"
-  );
-};
-
-export const getRequirementOpenIssueStatusLabel = (status?: string | null) => {
-  return (
-    REQUIREMENT_OPEN_ISSUE_STATUS_OPTIONS.find(
-      (option) => option.value === status,
-    )?.label ??
-    status ??
     "-"
   );
 };

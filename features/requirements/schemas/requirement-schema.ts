@@ -101,25 +101,6 @@ export const requirementSectionSchema = z.object({
   status: z.string().min(1, VALIDATION_MESSAGES.selectRequired("ステータス")),
 });
 
-export const requirementOpenIssueSchema = z.object({
-  issueCode: z.string(),
-  title: z.string().min(1, VALIDATION_MESSAGES.required("論点")),
-  description: z.string(),
-  impactScope: z.string(),
-  relatedRequirementId: z
-    .string()
-    .refine(
-      (value) => !value || Number.isInteger(Number(value)),
-      VALIDATION_MESSAGES.number("関連要件ID"),
-    ),
-  assigneeId: z.string(),
-  dueDate: z.string(),
-  status: z.string().min(1, VALIDATION_MESSAGES.selectRequired("ステータス")),
-  resolution: z.string(),
-  blocksApproval: z.boolean(),
-  reason: z.string(),
-});
-
 export const requirementApprovalRequestSchema = z.object({
   approverId: z
     .string()

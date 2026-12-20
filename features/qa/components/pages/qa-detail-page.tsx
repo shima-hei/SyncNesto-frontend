@@ -20,7 +20,9 @@ import {
   canCreateQa,
   canLinkQaRequirement,
   canManageQa,
+  canViewRequirement,
 } from "@/features/auth/utils/authorization";
+import { RequirementTargetCommentsSection } from "@/features/requirements/components/sections/requirement-target-comments-section";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import { isVersionConflictError } from "@/lib/api/conflict";
@@ -303,6 +305,17 @@ export function QaDetailPage({
               item={item}
               canComment={canWrite}
             />
+            {/* 廃止した未決事項（OI-003）へのレビューコメントを、移行先で閲覧だけできる。 */}
+            {item.legacy_open_issue_id &&
+            canViewRequirement(currentProjectRole) ? (
+              <RequirementTargetCommentsSection
+                projectId={projectId}
+                targetType="open_issue"
+                targetId={item.legacy_open_issue_id}
+                title={`移行元の未決事項（${item.legacy_open_issue_code ?? ""}）へのコメント`}
+                canComment={false}
+              />
+            ) : null}
           </div>
         </div>
       </div>
