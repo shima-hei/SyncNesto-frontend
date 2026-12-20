@@ -39,7 +39,6 @@ export function DesignResults({
   columnIds,
   sortedColumn,
   widths,
-  stretchColumn,
   resize,
   canMoveColumn,
   onMoveColumn,
@@ -57,7 +56,6 @@ export function DesignResults({
   columnIds?: readonly string[];
   sortedColumn?: { index: number; order: "ascending" | "descending" | "other" };
   widths?: number[];
-  stretchColumn?: number;
   resize?: (index: number) =>
     | {
         label: string;
@@ -117,8 +115,7 @@ export function DesignResults({
           ),
           style: widths
             ? ({
-                minWidth: tableWidth,
-                width: stretchColumn === undefined ? tableWidth : undefined,
+                width: tableWidth,
                 "--design-selection-width": `${selectionWidth}px`,
                 "--design-title-offset": `${titleOffset}px`,
               } as CSSProperties)
@@ -128,10 +125,7 @@ export function DesignResults({
         {widths && (
           <colgroup>
             {widths.map((width, index) => (
-              <col
-                key={index}
-                style={index === stretchColumn ? undefined : { width }}
-              />
+              <col key={index} style={{ width }} />
             ))}
           </colgroup>
         )}

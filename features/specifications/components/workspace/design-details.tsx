@@ -196,6 +196,7 @@ export function detailsTab(kind: Content["type"], path: string): string {
 }
 
 type DesignDetailsProps = {
+  inline?: boolean;
   id?: number;
   version?: number;
   values: Values;
@@ -223,9 +224,11 @@ type DesignDetailsProps = {
 );
 export function DesignDetails(props: DesignDetailsProps) {
   const { projectId, id, version, revision, focusPath } = props;
+  const mode = revision != null ? "history" : props.readOnly ? "read" : "edit";
+  const variant = props.inline ? `inline-${mode}` : mode;
   return (
     <DesignGridScope.Provider
-      value={{ projectId, id, version, revision, focusPath }}
+      value={{ projectId, id, version, revision, focusPath, variant }}
     >
       <DesignDetailsBody {...props} />
     </DesignGridScope.Provider>

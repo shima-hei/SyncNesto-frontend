@@ -978,6 +978,7 @@ function DesignEditor({
     editingLayout = false,
   ) => (
     <DesignDetails
+      inline={inline}
       key={
         section === "events" || section === "content"
           ? `${section}:${editingLayout ? (layoutFocus ?? "") : (focused ?? "")}`

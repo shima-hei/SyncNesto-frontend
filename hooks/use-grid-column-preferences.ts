@@ -69,6 +69,7 @@ export function useGridColumnPreferences<Id extends string>(
   }));
   return {
     columns,
+    hasWidth: (id: Id) => typeof values[id] === "number",
     widths: Object.fromEntries(
       columns.map((column) => [column.id, column.width]),
     ) as Record<Id, number>,

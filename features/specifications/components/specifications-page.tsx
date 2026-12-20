@@ -601,16 +601,26 @@ function DesignBrowser({
       : "ascending";
   const setOrder = (next: string) =>
     setBrowser({ designSort: next === "ascending" ? "" : next }, true);
+  const {
+    width: listViewportWidth,
+    elementRef: listScrollRegion,
+    measureRef: measureListViewport,
+  } = useGridViewportWidth();
+  const listSelectionWidth = 40;
+  const available = listViewportWidth - listSelectionWidth;
   const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
     projectId,
     "db-table-columns",
     databaseListColumns,
     "id",
     "title",
+    { fill: { available, candidates: ["title"] } },
   );
   const apiListLayout = useOrderedGridColumns<
     keyof typeof apiListColumnDefinitions
-  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title");
+  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
+    fill: { available, candidates: ["path", "title"] },
+  });
   const dictionaryLayout = useOrderedGridColumns<
     keyof typeof dictionaryColumnDefinitions
   >(
@@ -1514,11 +1524,6 @@ function DesignBrowser({
     label: (id) => specificationCode({ id, kind }),
     titleLabel: kind === "api" ? "API名" : "論理名",
   });
-  const {
-    width: listViewportWidth,
-    elementRef: listScrollRegion,
-    measureRef: measureListViewport,
-  } = useGridViewportWidth();
   const listGrid = useTableGrid({
     regionRef: listScrollRegion,
     rows: listIds,
@@ -1531,7 +1536,6 @@ function DesignBrowser({
     },
   });
   const listLayout = kind === "api" ? apiListLayout : dbListLayout;
-  const listSelectionWidth = 40;
   const listTitleOffset = listSelectionWidth + listLayout.widths.id;
   const listPinId = listTitleOffset <= listViewportWidth - 120;
   const listPinTitle =
@@ -3928,16 +3932,6 @@ function DesignBrowser({
                           ...listGrid.viewport,
                           ref: measureListViewport,
                         }}
-                        stretchColumn={
-                          kind === "api"
-                            ? 1 +
-                              apiListLayout.visible.indexOf(
-                                apiListLayout.visible.includes("path")
-                                  ? "path"
-                                  : "title",
-                              )
-                            : 1 + dbListLayout.visible.indexOf("title")
-                        }
                         pinSelection
                         pinId={listPinId}
                         pinTitle={listPinTitle}

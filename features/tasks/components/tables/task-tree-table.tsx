@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import type { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import type { OrderedGridColumnOption } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -72,6 +72,7 @@ import {
 } from "../shared/task-badges";
 
 export type TaskColumnLayout = {
+  viewport: ReturnType<typeof useGridViewportWidth>;
   columns: (OrderedGridColumnOption<TaskGridColumn> & { canMove: boolean })[];
   widths: Record<TaskGridColumn, number>;
   titleFixed: boolean;
@@ -235,7 +236,7 @@ export function TaskTreeTable({
     width: viewportWidth,
     elementRef: scrollRegion,
     measureRef: measureViewport,
-  } = useGridViewportWidth();
+  } = columnLayout.viewport;
   const grid = useTableGrid<TaskListColumn | "id" | "title">({
     regionRef: scrollRegion,
     rows: rowIds,
@@ -417,7 +418,7 @@ export function TaskTreeTable({
             )}
             style={
               {
-                minWidth:
+                width:
                   40 +
                   Number(canUpdate) * 40 +
                   gridColumns.reduce((sum, id) => sum + widths[id], 0),

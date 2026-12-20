@@ -13,7 +13,12 @@ const emptySnapshot = () => undefined;
 const changed = "syncnesto-screen-view-preference";
 
 export type ViewScope =
-  number | "organization" | "system" | "transient" | { snapshot: string };
+  | number
+  | "organization"
+  | "system"
+  | "transient"
+  | { snapshot: string }
+  | { projectId: number; variant: string };
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -25,14 +30,21 @@ function subscribe(listener: () => void) {
 }
 
 export function useProjectViewKey(
-  projectId: ViewScope,
+  scope: ViewScope,
   field: string,
   tenantScoped = true,
 ) {
+  const variant =
+    typeof scope === "object" && "variant" in scope ? scope.variant : null;
+  const projectId =
+    typeof scope === "object" && "projectId" in scope ? scope.projectId : scope;
   const { user } = useAuth();
   const demoId = user?.demo?.id;
   const scoped =
-    tenantScoped || Boolean(demoId) || typeof projectId === "string";
+    tenantScoped ||
+    variant !== null ||
+    Boolean(demoId) ||
+    typeof projectId === "string";
   const withTenant =
     scoped &&
     typeof projectId !== "object" &&
@@ -69,6 +81,14 @@ export function useProjectViewKey(
     : user?.id && projectId && projectId !== "transient" && owner != null
       ? `${prefix}${user.id}:${owner}:${projectId}:${field}`
       : "";
+  // 分割前の設定は初期値としてのみ参照し、変更・リセットは選択中のビューに保存する。
+  if (variant !== null) {
+    return {
+      key: key && variant ? `${key}:view:${variant}` : "",
+      previousKey: key,
+      sessionOnly: Boolean(demoId),
+    };
+  }
   return {
     key,
     previousKey: scoped ? legacyKey : "",

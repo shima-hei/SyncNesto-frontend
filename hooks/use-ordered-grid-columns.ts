@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { orderedGridColumnIds } from "@/lib/tables/grid-column-order";
+import { fitGridColumnWidths } from "@/lib/tables/grid-column-width";
 import {
   useGridColumnPreferences,
   type GridColumns,
@@ -21,6 +22,7 @@ export function useOrderedGridColumns<Id extends string>(
     titleFixedByDefault?: boolean;
     primaryFixed?: boolean;
     keepTitleSecond?: boolean;
+    fill?: { available: number; candidates: Id[]; visible?: Id[] };
   },
 ) {
   const layout = useGridColumnPreferences(
@@ -97,17 +99,31 @@ export function useOrderedGridColumns<Id extends string>(
     storeOrder(next.join(","));
   }
 
+  const visible = columns
+    .filter((column) => column.visible)
+    .map((column) => column.id);
+  const requested = preview
+    ? { ...layout.widths, [preview.id]: preview.width }
+    : layout.widths;
+  const fill = options?.fill;
+  const widths = fill
+    ? fitGridColumnWidths(
+        requested,
+        fill.visible ?? visible,
+        fill.candidates,
+        fill.available,
+        (id) => layout.hasWidth(id) || preview?.id === id,
+      )
+    : requested;
   return {
     ...layout,
-    columns,
-    widths: preview
-      ? { ...layout.widths, [preview.id]: preview.width }
-      : layout.widths,
+    columns: fill
+      ? columns.map((col) => ({ ...col, width: widths[col.id] }))
+      : columns,
+    widths,
     previewWidth: (id: Id, width?: number) =>
       setPreview(width === undefined ? undefined : { id, width }),
-    visible: columns
-      .filter((column) => column.visible)
-      .map((column) => column.id),
+    visible,
     titleFixed,
     onVisibility: (id: Id, visible: boolean) => {
       if (!definitions[id].required) {

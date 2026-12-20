@@ -144,6 +144,14 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
     },
   );
   const saved = useProjectViewKey(3, "fields");
+  const variants = ["inline-read", "read", "edit", "history"].map((variant) =>
+    useProjectViewKey({ projectId: 3, variant }, "fields"),
+  );
+  assert.equal(new Set(variants.map((v) => v.key)).size, variants.length);
+  for (const view of variants) {
+    assert.equal(view.previousKey, saved.key);
+    assert.notEqual(view.key, saved.key);
+  }
   const fixed = { snapshot: "a".repeat(64) };
   const fixedKey = useProjectViewKey(fixed, "columns");
   assert.equal(fixedKey.previousKey, "");
@@ -159,6 +167,12 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
   tenant = 9;
   const otherTenant = useProjectViewKey(3, "fields");
   assert.notEqual(otherTenant.key, saved.key);
+  const otherEdit = useProjectViewKey(
+    { projectId: 3, variant: "edit" },
+    "fields",
+  );
+  assert.equal(otherEdit.previousKey, otherTenant.key);
+  assert.notEqual(otherEdit.key, variants[2].key);
   user = { id: 1, demo: { id: "A" } };
   const first = useProjectViewKey(3, "fields");
   assert.equal(first.previousKey, "");
@@ -168,6 +182,10 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
   assert.notEqual(useProjectViewKey(3, "fields").key, first.key);
   tenant = null;
   assert.equal(useProjectViewKey(3, "fields").key, "");
+  assert.equal(
+    useProjectViewKey({ projectId: 3, variant: "edit" }, "fields").key,
+    "",
+  );
   user = null;
   assert.equal(useProjectViewKey(fixed, "columns").key, "");
 });

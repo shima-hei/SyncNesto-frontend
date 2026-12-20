@@ -29,6 +29,7 @@ import {
   useGridDensity,
 } from "@/components/shared/grids/grid-density";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { TaskBatchCreate } from "../forms/task-batch-create";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -116,13 +117,23 @@ export function TasksPage({ projectId }: TasksPageProps) {
   const legacyColumns = columnSetting
     ? readTaskListColumns(columnSetting)
     : null;
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canUpdate = canUpdateTask(currentProjectRole);
+  const viewport = useGridViewportWidth();
   const layout = useOrderedGridColumns<keyof typeof taskGridColumnDefinitions>(
     projectId,
     "task-list-widths",
     taskGridColumnDefinitions,
     "id",
     "title",
-    { titleFixedByDefault: true },
+    {
+      titleFixedByDefault: true,
+      fill: {
+        available: viewport.width - (canUpdate ? 80 : 40),
+        candidates: ["title"],
+        visible: legacyColumns ? ["id", "title", ...legacyColumns] : undefined,
+      },
+    },
   );
   const [standardDensity, setDensity] = useGridDensity(projectId, "task-list");
   const columns = layout.columns.flatMap(({ id, visible }) =>
@@ -134,6 +145,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
   );
   const columnSettings = {
     ...layout,
+    viewport,
     columns: layout.columns.map((column) => ({
       ...column,
       visible:
@@ -204,9 +216,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
     "collapsed",
   );
   const isBoardCompletedCollapsed = boardCompleted !== "expanded";
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateTask(currentProjectRole);
-  const canUpdate = canUpdateTask(currentProjectRole);
   const taskListScope = useTaskListScope(projectId, true);
   const { usersById } = useTaskUserMap(projectId);
   const selectedRequirementId = Number(requirementId);

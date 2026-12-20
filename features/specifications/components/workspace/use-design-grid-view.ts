@@ -6,6 +6,7 @@ import type { Column } from "../../lib/design-grid-paste";
 
 type Scope = {
   projectId?: number;
+  variant?: string;
   id?: number;
   version?: number;
   revision?: number;
@@ -18,10 +19,10 @@ export function useDesignGridView<T>(
   columns: Column<T>[],
   initiallyHidden: string[],
 ) {
-  const { projectId, id, version, revision, focusPath } =
+  const { projectId, id, version, revision, focusPath, variant } =
     useContext(DesignGridScope);
   const preference = "specification:" + path + ":columns";
-  const scope = projectId ?? "transient";
+  const scope = projectId && variant ? { projectId, variant } : "transient";
   const focusKey = focusPath?.startsWith(path + "/")
     ? focusPath.slice(path.length + 1).split("/")[1]
     : undefined;
