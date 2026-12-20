@@ -292,7 +292,7 @@ function display(field: string | null, value: unknown) {
 }
 
 // 状態は前→後を一行で、回答など長い値は開いて前後を確認できる。
-function QaHistoryItem({ log }: { log: QaChangeLogRead }) {
+export function QaHistoryItem({ log }: { log: QaChangeLogRead }) {
   const field = log.field_name;
   const fieldLabel = field ? (QA_CHANGE_FIELD_LABELS[field] ?? field) : null;
   const action = QA_ACTION_LABELS[log.action] ?? log.action;

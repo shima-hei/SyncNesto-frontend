@@ -156,6 +156,7 @@ export function QaItemFields({
         <Field>
           <FieldLabel htmlFor={`${id}-answerer`}>回答者</FieldLabel>
           <QaAnswererField
+            customer={values.visibility === "customer"}
             projectId={projectId}
             id={`${id}-answerer`}
             value={values.answerer?.id ?? null}

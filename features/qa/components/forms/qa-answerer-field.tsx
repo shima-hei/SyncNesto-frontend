@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
@@ -8,7 +9,10 @@ import {
 } from "@/components/shared/forms/user-select";
 import { Button } from "@/components/ui/button";
 import { useProjectMemberUsers } from "@/features/projects";
+import { listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet as listGuestAnswerers } from "@/lib/api/generated/qa/qa";
 import type { QaUserRead } from "@/lib/api/generated/model";
+
+import { qaKeys } from "../../lib/qa-keys";
 
 type MemberUserFieldProps = {
   projectId: number;
@@ -21,8 +25,14 @@ type MemberUserFieldProps = {
 };
 
 // 回答者はQ&Aを閲覧できる案件メンバーから選ぶ。社内限定の質問のゲスト種別はAPIが拒否する。
-export function QaAnswererField(props: MemberUserFieldProps) {
-  return <MemberUserField {...props} permission="qa:read" />;
+// 顧客公開の質問では、参加中の招待ゲストも候補に加える（QA-007、Q-02）。
+export function QaAnswererField({
+  customer = false,
+  ...props
+}: MemberUserFieldProps & { customer?: boolean }) {
+  return (
+    <MemberUserField {...props} permission="qa:read" withGuests={customer} />
+  );
 }
 
 // ToDoはゲストへ公開しないため、担当はToDoを閲覧できる社内メンバーから選ぶ。
@@ -40,9 +50,11 @@ function MemberUserField({
   onChange,
   permission,
   internalOnly = false,
+  withGuests = false,
 }: MemberUserFieldProps & {
   permission: "qa:read" | "todo:read";
   internalOnly?: boolean;
+  withGuests?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -57,9 +69,35 @@ function MemberUserField({
     open,
   );
   const { isLoading } = members;
-  const users = internalOnly
+  const guests = useQuery({
+    queryKey: [...qaKeys.all(projectId), "guest-answerers"],
+    queryFn: ({ signal }) => listGuestAnswerers(projectId, { signal }),
+    enabled: withGuests && open,
+    staleTime: 30_000,
+  });
+  const keyword = search.trim().toLowerCase();
+  const memberUsers = internalOnly
     ? members.users.filter((user) => user.user_type === "internal")
     : members.users;
+  const guestUsers: SelectableUser[] = withGuests
+    ? (guests.data?.items ?? [])
+        .filter(
+          (guest) =>
+            !memberUsers.some((user) => user.id === guest.id) &&
+            (!keyword ||
+              `${guest.name} ${guest.display_label}`
+                .toLowerCase()
+                .includes(keyword)),
+        )
+        .map((guest) => ({
+          id: guest.id,
+          name: `${guest.name}（招待ゲスト：${guest.display_label}）`,
+          email: "",
+          user_type: "guest",
+          is_active: true,
+        }))
+    : [];
+  const users = [...memberUsers, ...guestUsers];
   const selected =
     value === null
       ? null

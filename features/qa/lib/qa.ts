@@ -97,3 +97,9 @@ export const QA_ACTION_LABELS: Record<string, string> = {
   comment_added: "コメント",
   comment_deleted: "コメントを削除",
 };
+
+// 招待ゲストの共有ワークスペース側の入口（QA-007）。
+export const guestQaListHref = (participationId: string) =>
+  `/shared/projects/${encodeURIComponent(participationId)}/qa`;
+export const guestQaDetailHref = (participationId: string, qaId: number) =>
+  `${guestQaListHref(participationId)}/${qaId}`;
