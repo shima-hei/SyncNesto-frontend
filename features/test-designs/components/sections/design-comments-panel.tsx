@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -23,21 +23,30 @@ import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { ActivityPanel } from "@/components/shared/detail/activity-panel";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import type { TestDesignCommentRead } from "@/lib/api/generated/model";
+import type {
+  TestDesignCommentActivityRead,
+  TestDesignCommentRead,
+} from "@/lib/api/generated/model";
 import {
   createTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsPost as createComment,
   deleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdDelete as deleteComment,
+  listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet as listActivity,
   listTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGet as listChanges,
   updateTestDesignCommentProjectsProjectIdTestDesignsDesignIdCommentsCommentIdPatch as updateComment,
 } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import { formatDateTime } from "@/lib/format/date";
 
 import { useConfirmAction } from "../../hooks/use-confirm-action";
+import {
+  activityTargets,
+  readCommentActivity,
+} from "../../lib/comment-activity";
 import { itemColumns } from "../../lib/design";
 import {
   commentScopeKey,
@@ -178,6 +187,57 @@ const changeLabels: Record<string, string> = {
   deleted: "削除",
 };
 
+function CommentChange({
+  change,
+  onOpen,
+}: {
+  change: TestDesignCommentActivityRead;
+  onOpen: () => void;
+}) {
+  const action = changeLabels[change.action] ?? change.action;
+  const status =
+    change.previous_resolved !== null &&
+    change.next_resolved !== null &&
+    change.previous_resolved !== change.next_resolved
+      ? change.next_resolved
+        ? "未解決 → 解決"
+        : "解決 → 未解決"
+      : null;
+  return (
+    <ActivityTimelineItem
+      actorLabel={change.actor_name || "操作者不明"}
+      occurredAt={change.created_at}
+      timeLabel={formatDateTime(change.created_at)}
+      actionLabel={<span data-comment-change={change.id}>{action}</span>}
+      description={
+        <>
+          <button
+            type="button"
+            className="text-xs text-primary underline underline-offset-2"
+            aria-label={`コメント #${change.comment_id} の変更履歴を表示`}
+            onClick={onOpen}
+          >
+            コメント #{change.comment_id} の履歴
+          </button>
+          {status && <p className="w-full text-xs">{status}</p>}
+          {change.previous_body !== null && change.next_body !== null && (
+            <div className="grid min-w-0 w-full gap-1 whitespace-pre-wrap text-xs">
+              <p>
+                <span className="text-muted-foreground">変更前 </span>
+                {change.previous_body}
+              </p>
+              <p>
+                <span className="text-muted-foreground">変更後 </span>
+                {change.next_body}
+              </p>
+            </div>
+          )}
+        </>
+      }
+    />
+  );
+}
+
 type CommentHistoryProps = {
   projectId: number;
   designId: number;
@@ -296,6 +356,7 @@ export function DesignCommentsPanel({
   const [activity, setActivity] = useState("all");
   const [historyComment, setHistoryComment] = useState<number>();
   const historySelect = useId();
+  const focusHistory = useRef(false);
   const query = useDesignComments(projectId, designId);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const currentTarget: DesignCommentTarget = target ?? {
@@ -324,6 +385,19 @@ export function DesignCommentsPanel({
   const selectedHistory =
     visible.find((comment) => comment.id === historyComment)?.id ??
     visible[0]?.id;
+  const targets = activityTargets(visible);
+  const showActivity =
+    activity === "all" && query.isSuccess && targets.length > 0;
+  const changes = useQuery({
+    queryKey: ["test-design-comment-activity", projectId, designId, targets],
+    queryFn: ({ signal }) =>
+      readCommentActivity(targets, (comment_ids) =>
+        listActivity(projectId, designId, { comment_ids }, { signal }),
+      ),
+    enabled: showActivity,
+    retry: false,
+    staleTime: 30_000,
+  });
   const unresolved = visible.filter(
     (comment) => !comment.is_resolved && !comment.deleted_at,
   ).length;
@@ -382,9 +456,62 @@ export function DesignCommentsPanel({
           />
         </div>
       )}
+      {showActivity && changes.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          コメントの変更履歴を読み込み中…
+        </p>
+      )}
+      {showActivity && changes.isError && (
+        <DataLoadError
+          error={changes.error}
+          isRetrying={changes.isFetching}
+          resourceName="コメントの変更履歴"
+          onRetry={() => void changes.refetch()}
+        />
+      )}
+      {showActivity && changes.isSuccess && changes.data === null && (
+        <p role="status" className="text-sm">
+          コメントが更新されました。
+          <Button
+            size="sm"
+            variant="link"
+            type="button"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            一覧を更新
+          </Button>
+        </p>
+      )}
       <CommentThreadList
         key={selectedKey}
         comments={visible}
+        separateReplies
+        timeline={
+          activity === "all"
+            ? {
+                dateOfComment: (comment) => comment.created_at,
+                entries: (showActivity && changes.isSuccess
+                  ? (changes.data ?? [])
+                  : []
+                ).map((change) => ({
+                  key: `change-${change.id}`,
+                  date: change.created_at,
+                  node: (
+                    <CommentChange
+                      key={`change-${change.id}`}
+                      change={change}
+                      onOpen={() => {
+                        focusHistory.current = true;
+                        setHistoryComment(change.comment_id);
+                        setActivity("history");
+                      }}
+                    />
+                  ),
+                })),
+              }
+            : undefined
+        }
         isLoading={query.isLoading}
         canComment={canComment && !disabled}
         emptyMessage="コメントはありません。"
@@ -450,12 +577,21 @@ export function DesignCommentsPanel({
             <p className="whitespace-pre-wrap break-words">
               <CommentContent body={comment.body} mentions={comment.mentions} />
             </p>
-            <div hidden={activity === "comments"}>
-              <CommentHistory
-                projectId={projectId}
-                designId={designId}
-                commentId={comment.id}
-              />
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              <span data-design-comment={comment.id}>
+                コメント #{comment.id}
+                {comment.parent_comment_id != null &&
+                  ` · #${comment.parent_comment_id} への返信`}
+              </span>
+              {!comment.deleted_at && (
+                <div hidden={activity === "comments"}>
+                  <CommentHistory
+                    projectId={projectId}
+                    designId={designId}
+                    commentId={comment.id}
+                  />
+                </div>
+              )}
             </div>
             {canComment && !disabled && !comment.deleted_at && (
               <CommentThreadActions
@@ -582,6 +718,12 @@ export function DesignCommentsPanel({
                 </label>
                 <select
                   id={historySelect}
+                  ref={(select) => {
+                    if (select && focusHistory.current) {
+                      focusHistory.current = false;
+                      select.focus();
+                    }
+                  }}
                   className="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-sm"
                   value={selectedHistory}
                   onChange={(event) =>

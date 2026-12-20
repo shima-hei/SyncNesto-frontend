@@ -411,6 +411,7 @@ export * from "./listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetP
 export * from "./listTasksProjectsProjectIdTasksGetHierarchy";
 export * from "./listTasksProjectsProjectIdTasksGetParams";
 export * from "./listTasksProjectsProjectIdTasksGetPhaseScope";
+export * from "./listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams";
 export * from "./listTrashProjectsProjectIdTrashGetParams";
 export * from "./listUsersUsersGetParams";
 export * from "./listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams";
@@ -1007,6 +1008,7 @@ export * from "./testCaseUpdateStatus";
 export * from "./testDesignBulkRename";
 export * from "./testDesignBulkRenameResult";
 export * from "./testDesignColumnInput";
+export * from "./testDesignCommentActivityRead";
 export * from "./testDesignCommentChangeRead";
 export * from "./testDesignCommentChangeReadNewValue";
 export * from "./testDesignCommentChangeReadOldValue";

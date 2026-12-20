@@ -27,10 +27,12 @@ import type {
   FileUploadPlan,
   FileUploadRequest,
   HTTPValidationError,
+  ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
   RequirementCoverageRead,
   RequirementTestCoverageProjectsProjectIdRequirementTestCoverageGetParams,
   RequirementTestItemCreate,
   RequirementTestItemRead,
+  TestDesignCommentActivityRead,
   TestDesignCommentChangeRead,
   TestDesignCommentCreate,
   TestDesignCommentRead,
@@ -1998,6 +2000,330 @@ export const useDeleteTestDesignCommentProjectsProjectIdTestDesignsDesignIdComme
       queryClient,
     );
   };
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl =
+  (
+    projectId: number,
+    designId: number,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      const explodeParameters = ["comment_ids"];
+
+      if (Array.isArray(value) && explodeParameters.includes(key)) {
+        value.forEach((v) => {
+          normalizedParams.append(key, v === null ? "null" : String(v));
+        });
+        return;
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/test-designs/${designId}/comment-activity?${stringifiedParams}`
+      : `/projects/${projectId}/test-designs/${designId}/comment-activity`;
+  };
+
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export const listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet =
+  async (
+    projectId: number,
+    designId: number,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignCommentActivityRead[]> => {
+    return apiClient<TestDesignCommentActivityRead[]>(
+      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetUrl(
+        projectId,
+        designId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey =
+  (
+    projectId: number,
+    designId: number,
+    params?: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/test-designs/${designId}/comment-activity`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    designId: number,
+    params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryKey(
+        projectId,
+        designId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >
+    > = ({ signal }) =>
+      listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet(
+        projectId,
+        designId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        designId !== null &&
+        designId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+      >
+    >
+  >;
+export type ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 表示対象の設計コメントの編集・解決・再開・削除を新しい順に返す。
+ * @summary List Test Design Comment Activity
+ */
+export function useListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet<
+  TData = Awaited<
+    ReturnType<
+      typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  designId: number,
+  params: ListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof listTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getListTestDesignCommentActivityProjectsProjectIdTestDesignsDesignIdCommentActivityGetQueryOptions(
+      projectId,
+      designId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListTestDesignCommentChangesProjectsProjectIdTestDesignsDesignIdCommentsCommentIdChangesGetUrl =
   (projectId: number, designId: number, commentId: number) => {
     return `/projects/${projectId}/test-designs/${designId}/comments/${commentId}/changes`;

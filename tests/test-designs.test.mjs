@@ -36,6 +36,53 @@ const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
 const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { activityTargets, readCommentActivity } = load(
+  "features/test-designs/lib/comment-activity.ts",
+);
+
+test("投稿だけのコメントを除き、履歴は50件ずつ要求し、変更がなければ通信しない", async () => {
+  const calls = [];
+  const read = async (ids) => {
+    calls.push(ids);
+    return ids.map((comment_id) => ({
+      comment_id,
+      current_comment_version: 2,
+    }));
+  };
+  assert.deepEqual(
+    await readCommentActivity(activityTargets([{ id: 1, version: 1 }]), read),
+    [],
+  );
+  const comments = Array.from({ length: 52 }, (_, i) => ({
+    id: i + 1,
+    version: i === 0 ? 1 : 2,
+  }));
+  const rows = await readCommentActivity(activityTargets(comments), read);
+  assert.deepEqual(
+    calls.map((batch) => batch.length),
+    [50, 1],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.comment_id),
+    comments.slice(1).map((row) => row.id),
+  );
+});
+
+test("コメントの版や対象が違う履歴を表示中の投稿と混ぜない", async () => {
+  const targets = [{ id: 2, version: 4 }];
+  for (const [comment_id, current_comment_version] of [
+    [2, 5],
+    [3, 4],
+  ]) {
+    assert.equal(
+      await readCommentActivity(targets, async () => [
+        { comment_id, current_comment_version },
+      ]),
+      null,
+    );
+  }
+});
+
 const { compareDesignEdits } = load(
   "features/test-designs/lib/design-conflict.ts",
 );

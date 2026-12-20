@@ -21,6 +21,7 @@ type CommentThreadListProps<TComment> = {
   canEditComment?: (comment: TComment) => boolean;
   canReplyComment?: (comment: TComment) => boolean;
   loadingFallback?: ReactNode;
+  separateReplies?: boolean;
   timeline?: {
     dateOfComment: (comment: TComment) => string;
     entries: TimelineEntry[];
@@ -51,6 +52,7 @@ export function CommentThreadList<TComment>({
   canEditComment,
   canReplyComment,
   loadingFallback,
+  separateReplies = false,
   timeline,
 }: CommentThreadListProps<TComment>) {
   const [editingTarget, setEditingTarget] = useState<TComment | null>(null);
@@ -73,7 +75,14 @@ export function CommentThreadList<TComment>({
   const renderItem = (comment: TComment, replies?: ReactNode): ReactNode => {
     const id = getCommentId(comment);
     return (
-      <li key={id} className="flex min-w-0 flex-col gap-2 py-2.5">
+      <li
+        key={id}
+        className={
+          separateReplies && !timeline && getParentCommentId(comment) != null
+            ? "ms-4 flex min-w-0 flex-col gap-2 border-s ps-2 py-2.5"
+            : "flex min-w-0 flex-col gap-2 py-2.5"
+        }
+      >
         {renderCommentBody({
           comment,
           onEdit: setEditingTarget,
@@ -100,11 +109,16 @@ export function CommentThreadList<TComment>({
     );
   };
 
-  function renderThread(root: TComment) {
+  function getReplies(root: TComment) {
     const replies = [...(byParent.get(getCommentId(root)) ?? [])];
     for (let index = 0; index < replies.length; index++) {
       replies.push(...(byParent.get(getCommentId(replies[index])) ?? []));
     }
+    return replies;
+  }
+
+  function renderThread(root: TComment) {
+    const replies = getReplies(root);
     return renderItem(
       root,
       replies.length ? (
@@ -126,10 +140,10 @@ export function CommentThreadList<TComment>({
           date,
           node,
         })),
-        ...roots.map((root) => ({
+        ...(separateReplies ? comments : roots).map((root) => ({
           key: `comment-${getCommentId(root)}`,
           date: timeline.dateOfComment(root),
-          node: renderThread(root),
+          node: separateReplies ? renderItem(root) : renderThread(root),
         })),
       ].sort(
         (left, right) =>
@@ -144,7 +158,13 @@ export function CommentThreadList<TComment>({
       aria-label={timeline ? "アクティビティのタイムライン" : undefined}
       className="min-w-0 divide-y divide-border/60"
     >
-      {entries ? entries.map(({ node }) => node) : roots.map(renderThread)}
+      {entries
+        ? entries.map(({ node }) => node)
+        : separateReplies
+          ? roots
+              .flatMap((root) => [root, ...getReplies(root)])
+              .map((comment) => renderItem(comment))
+          : roots.map(renderThread)}
     </ul>
   );
 }
