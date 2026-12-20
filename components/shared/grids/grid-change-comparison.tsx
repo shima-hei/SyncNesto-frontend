@@ -5,7 +5,7 @@ export function GridChangeComparison({
   inline = false,
   showFieldLabels = false,
 }: {
-  comparison: GridConflict;
+  comparison: Omit<GridConflict, "id">;
   inline?: boolean;
   showFieldLabels?: boolean;
 }) {

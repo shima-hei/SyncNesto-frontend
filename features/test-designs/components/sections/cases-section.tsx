@@ -44,6 +44,7 @@ import {
 } from "@/components/shared/grids/grid-density";
 import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
 import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
+import { GridChangeComparison } from "@/components/shared/grids/grid-change-comparison";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
@@ -76,6 +77,12 @@ import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { CaseExecutionHistory } from "./case-execution-history";
 import { itemColumns } from "../../lib/design";
 import { caseStatusByKey, caseStatusItems } from "../../lib/case-status";
+import {
+  compareCaseResults,
+  isNewerCase,
+  type CaseAttempt,
+  type CaseConflict,
+} from "../../lib/case-conflict";
 import {
   getCaseDesignDiff,
   getCaseDesignSummary,
@@ -456,16 +463,14 @@ export function CasesSection({
   const [runIds, setRunIds] = useState<string[]>([]);
   const [evidencePending, setEvidencePending] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [uncertain, setUncertain] = useState<{
-    id: string;
-    data: TestCaseUpdate;
-    inlineLabel?: string;
-  } | null>(null);
+  const [uncertain, setUncertain] = useState<CaseAttempt | null>(null);
   const [refreshPending, setRefreshPending] = useState<SavedCase | null>(null);
   const running = useRef(false);
   const [reviewCase, setReviewCase] = useState<TestCaseRead | null>(null);
   const [caseDirty, setCaseDirty] = useState(false);
-  const [conflict, setConflict] = useState<TestCaseRead | null>(null);
+  const [conflict, setConflict] = useState<CaseConflict | null>(null);
+  const comparison = conflict && compareCaseResults(conflict);
+  const conflictTarget = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const queryFromUrl = params.get("caseQuery") ?? "";
   const [filter, setFilter] = useListSearchInput(queryFromUrl);
@@ -711,8 +716,12 @@ export function CasesSection({
   useEffect(() => {
     const id = checkedStatus.current;
     if (!id || busy) return;
-    checkedStatus.current = null;
     if (uncertain || refreshPending || conflict) return;
+    checkedStatus.current = null;
+    focusCase(id);
+  }, [busy, uncertain, refreshPending, conflict]);
+
+  function focusCase(id: string) {
     const status = detailList.current?.querySelector<HTMLSelectElement>(
       '[data-grid-row="' +
         CSS.escape(id) +
@@ -722,7 +731,7 @@ export function CasesSection({
       runHeading.current ?? status ?? detailList.current ?? searchField.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [busy, uncertain, refreshPending, conflict]);
+  }
 
   const runCases = new Map(selected ? cases.map((row) => [row.id, row]) : []);
   // The confirmed response can be newer than the cached list during a failed read.
@@ -866,12 +875,7 @@ export function CasesSection({
 
   async function run(
     action: () => Promise<TestCaseRead>,
-    execution?: {
-      id: string;
-      data: TestCaseUpdate;
-      nextId?: string;
-      inlineLabel?: string;
-    },
+    execution?: CaseAttempt,
   ) {
     if (running.current || blocked) return;
     running.current = true;
@@ -889,17 +893,25 @@ export function CasesSection({
         const current =
           error instanceof ApiError && error.code === "VERSION_CONFLICT"
             ? (error.data as { current?: TestCaseRead }).current
-            : null;
-        if (current && typeof current.id === "string" && current.status) {
+            : undefined;
+        const before = execution?.before ?? selected;
+        if (before && current && isNewerCase(before, current)) {
           setReviewCase(null);
-          if (selected) setConflict(current);
-          else {
-            toast.info(
-              "このケースは更新されています。最新の一覧を確認してください。",
-            );
-            await query.refetch();
-            await invalidateProgress();
+          setConflict({
+            before,
+            latest: current,
+            input: execution?.data,
+            inline: !selected,
+          });
+          if (!selected) {
+            await Promise.all([query.refetch(), invalidateProgress()]);
           }
+        } else if (current && !execution && !selected) {
+          setReviewCase(null);
+          toast.info(
+            "このケースは更新されています。最新の一覧を確認してください。",
+          );
+          await Promise.all([query.refetch(), invalidateProgress()]);
         } else {
           if (selected && execution) setSaveFailed(true);
           toast.error(
@@ -932,7 +944,7 @@ export function CasesSection({
   ) {
     const source = sourceOf(value);
     return run(() => updateCase(projectId, designId, value.id, data), {
-      id: value.id,
+      before: value,
       data,
       nextId: advance ? following?.id : undefined,
       inlineLabel: selected
@@ -943,32 +955,42 @@ export function CasesSection({
 
   async function reconcileResult() {
     if (running.current || evidencePending || accessLost) return;
-    checkedStatus.current = refreshPending?.id ?? uncertain?.id ?? null;
+    checkedStatus.current = refreshPending?.id ?? uncertain?.before.id ?? null;
     running.current = true;
     setBusy(true);
     try {
       if (refreshPending) return await readAfterSave(refreshPending);
       if (!uncertain) return;
       const result = await query.refetch({ throwOnError: true });
-      const latest = result.data?.find(({ id }) => id === uncertain.id);
-      if (!latest || latest.version < uncertain.data.version) {
+      const latest = result.data?.find(({ id }) => id === uncertain.before.id);
+      if (
+        !latest ||
+        latest.design_id !== uncertain.before.design_id ||
+        (latest.version !== uncertain.data.version &&
+          !isNewerCase(uncertain.before, latest))
+      ) {
         toast.error("ケースを取得できませんでした。再確認してください。");
         return;
       }
       setUncertain(null);
-      if (latest.version !== uncertain.data.version) await invalidateProgress();
-      if (uncertain.inlineLabel !== undefined) {
+      if (isNewerCase(uncertain.before, latest)) {
+        setConflict({
+          before: uncertain.before,
+          input: uncertain.data,
+          latest,
+          inline: uncertain.inlineLabel !== undefined,
+          reconciled: true,
+        });
+        await invalidateProgress();
+      } else if (uncertain.inlineLabel !== undefined) {
         toast.info(
           uncertain.inlineLabel +
             " の現在の状態は「" +
             caseStatusByKey[latest.status].label +
             "」です。",
         );
-      } else if (latest.version === uncertain.data.version) {
-        toast.info("保存は確認できませんでした。入力を保持しました。");
       } else {
-        // 更新された場合は以前の入力を保持し、最新値との比較を求める。
-        setConflict(latest);
+        toast.info("保存は確認できませんでした。入力を保持しました。");
       }
     } catch {
       toast.error("保存結果を取得できませんでした。再確認してください。");
@@ -976,6 +998,38 @@ export function CasesSection({
       running.current = false;
       setBusy(false);
     }
+  }
+
+  function closeConflict() {
+    conflictTarget.current = conflict?.before.id ?? null;
+    checkedStatus.current = null;
+    setConflict(null);
+  }
+
+  async function loadComparedCase() {
+    if (!conflict || selected?.id !== conflict.before.id || accessLost) return;
+    const result = await query.refetch();
+    const latest =
+      result.isSuccess && result.data.find((row) => row.id === selected.id);
+    if (
+      !latest ||
+      !isNewerCase(conflict.before, latest) ||
+      latest.version < conflict.latest.version
+    ) {
+      throw new Error(
+        "最新のケースを取得できませんでした。入力を保持しています。",
+      );
+    }
+    // 確認ダイアログを開いている間に別の実行があれば、破棄する前にもう一度比較する。
+    if (latest.version !== conflict.latest.version) {
+      setConflict({ ...conflict, latest, updated: true });
+      return;
+    }
+    setSelected(latest);
+    setCaseDirty(false);
+    setSaveFailed(false);
+    closeConflict();
+    void invalidateProgress();
   }
 
   function acknowledge(caseToAcknowledge: TestCaseRead) {
@@ -1789,43 +1843,81 @@ export function CasesSection({
         </DialogContent>
       </Dialog>
       <Dialog
-        open={!!conflict}
+        open={!!conflict && !accessLost}
         onOpenChange={(open) => {
-          if (!open) setConflict(null);
+          if (!open) closeConflict();
         }}
       >
-        <DialogContent>
+        <DialogContent
+          className="max-h-[calc(100dvh-2rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-y-auto sm:max-w-3xl"
+          onCloseAutoFocus={(event) => {
+            const id = conflictTarget.current;
+            if (!id) return;
+            event.preventDefault();
+            conflictTarget.current = null;
+            focusCase(id);
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>テストケースが更新されています</DialogTitle>
-            <DialogDescription>
-              自分の入力は保持されています。最新の結果を読み込む場合は、先に必要な入力をコピーしてください。
+            <DialogTitle className="pe-6">
+              テストケースが更新されています
+            </DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {conflict &&
+                [
+                  sourceOf(conflict.before).item.code,
+                  sourceOf(conflict.before).pattern?.code,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}{" "}
+              ・
+              {conflict?.reconciled
+                ? "保存の応答が届きませんでした。再送せず、現在の記録と照合してください。"
+                : conflict?.inline
+                  ? "選択した状態は保存されていません。最新の記録と比較してください。"
+                  : "自分の入力は保持されています。最新版を読み込む前に、必要な入力をコピーしてください。"}
             </DialogDescription>
+            {conflict?.updated && (
+              <p role="status" className="text-sm font-medium">
+                比較中に再度更新されました。入力を保持しています。新しい版を確認してください。
+              </p>
+            )}
           </DialogHeader>
-          <p className="whitespace-pre-wrap text-sm">
-            最新の結果：{conflict?.actual_result || "記録なし"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setConflict(null)}>
-              入力に戻る
+          <div
+            role="region"
+            aria-label="実行結果の比較"
+            tabIndex={0}
+            key={conflict?.latest.version}
+            className="min-w-0 overflow-y-auto overscroll-contain rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {comparison ? (
+              <GridChangeComparison comparison={comparison} showFieldLabels />
+            ) : (
+              <p className="whitespace-pre-wrap text-sm wrap-anywhere">
+                最新の結果：{conflict?.latest.actual_result || "記録なし"}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={closeConflict}>
+              {conflict?.inline ? "一覧に戻る" : "入力に戻る"}
             </Button>
-            <Button
-              onClick={() =>
-                confirm({
-                  title: "未保存の結果を破棄しますか？",
-                  description:
-                    "最新のケースを読み込みます。自分の入力内容は失われます。",
-                  confirmLabel: "破棄して読み込む",
-                  destructive: true,
-                  onConfirm: () => {
-                    setSelected(conflict);
-                    setConflict(null);
-                    setCaseDirty(false);
-                  },
-                })
-              }
-            >
-              最新のケースを読み込む
-            </Button>
+            {!conflict?.inline && (
+              <Button
+                onClick={() =>
+                  confirm({
+                    title: "未保存の結果を破棄しますか？",
+                    description:
+                      "最新のケースを読み込みます。自分の入力内容は失われます。",
+                    confirmLabel: "破棄して読み込む",
+                    destructive: true,
+                    onConfirm: loadComparedCase,
+                  })
+                }
+              >
+                最新のケースを読み込む
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>
