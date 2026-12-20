@@ -74,17 +74,11 @@ export function PublicTestDesign({
         {design.patterns.length}件。実行結果・コメントは含みません。
       </p>
       <Tabs defaultValue="items" className="min-w-0">
-        <TabsList className="h-auto min-h-8 max-w-full flex-wrap">
-          <TabsTrigger
-            value="items"
-            className="h-auto flex-auto whitespace-normal"
-          >
+        <TabsList wrap>
+          <TabsTrigger value="items" className="flex-auto">
             テスト項目
           </TabsTrigger>
-          <TabsTrigger
-            value="matrix"
-            className="h-auto flex-auto whitespace-normal"
-          >
+          <TabsTrigger value="matrix" className="flex-auto">
             因子・水準とマトリクス
           </TabsTrigger>
         </TabsList>

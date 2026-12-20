@@ -726,7 +726,8 @@ function Editor({
       >
         <TabsList
           variant="line"
-          className="flex h-auto w-full flex-wrap justify-start border-b"
+          wrap
+          className="flex w-full justify-start border-b"
         >
           {(["items", "cases"] as const).map((s) => (
             <TabsTrigger

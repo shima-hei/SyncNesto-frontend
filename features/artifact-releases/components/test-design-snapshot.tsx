@@ -123,9 +123,13 @@ function FrozenDesign({
         {design.patterns.length}件。実行結果・コメントは含みません。
       </p>
       <Tabs defaultValue="items" className="min-w-0">
-        <TabsList>
-          <TabsTrigger value="items">テスト項目</TabsTrigger>
-          <TabsTrigger value="matrix">因子・水準と組み合わせ</TabsTrigger>
+        <TabsList wrap>
+          <TabsTrigger value="items" className="flex-auto">
+            テスト項目
+          </TabsTrigger>
+          <TabsTrigger value="matrix" className="flex-auto">
+            因子・水準と組み合わせ
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="flex min-w-0 flex-col gap-3">
           <Input

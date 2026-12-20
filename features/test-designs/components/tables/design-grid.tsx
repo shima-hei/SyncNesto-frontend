@@ -1608,6 +1608,9 @@ function GridBody({
                       key={col.key}
                       className={cn(
                         "group/cell relative shrink-0 overflow-hidden whitespace-pre-wrap border-b border-r px-2 py-1 text-sm",
+                        sheet === "items" &&
+                          col.key === "code" &&
+                          "px-[min(0.5rem,8px)]",
                         row.sectionStart && "border-t-2 border-t-foreground/50",
                         row.groupStart &&
                           !row.sectionStart &&
