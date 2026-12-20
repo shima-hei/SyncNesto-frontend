@@ -33,7 +33,12 @@ export const taskGridColumnDefinitions = {
       {
         label,
         defaultVisible: initial,
-        width: key === "requirements" || key === "tags" ? 180 : 124,
+        width:
+          key === "requirements" || key === "tags"
+            ? 180
+            : key === "due"
+              ? 164
+              : 124,
       },
     ]),
   ),

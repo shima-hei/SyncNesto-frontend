@@ -272,6 +272,9 @@ export function TaskTreeTable({
     );
     return Math.max(
       column === "title" ? 160 : 72,
+      column === "due" && rowIds.some((id) => tasksById.get(id)?.is_overdue)
+        ? taskGridColumnDefinitions.due.width
+        : 0,
       Math.max(label.length * 12, ...lengths.map((length) => length * 9)) +
         (column === "title" ? 64 : 30),
     );
@@ -463,7 +466,7 @@ export function TaskTreeTable({
                   data-grid-column-header="id"
                   aria-sort={codeSort}
                   className={cn(
-                    "bg-background",
+                    "bg-background whitespace-normal wrap-anywhere",
                     pinnedIdClass && `${pinnedIdClass} z-10`,
                   )}
                 >
@@ -494,7 +497,7 @@ export function TaskTreeTable({
                       data-grid-column-header={id}
                       aria-sort={direction}
                       className={cn(
-                        "relative",
+                        "relative whitespace-normal wrap-anywhere",
                         id === "title" &&
                           pinTitle &&
                           "sticky z-10 bg-background left-(--task-title-offset)",
@@ -635,7 +638,7 @@ export function TaskTreeTable({
                       />,
                     ),
                     due: (
-                      <>
+                      <div className="flex flex-wrap items-center gap-x-1">
                         {edit(
                           "due",
                           "dueDate",
@@ -643,11 +646,9 @@ export function TaskTreeTable({
                           formatDate(task.due_date),
                         )}
                         {task.is_overdue && (
-                          <span className="ml-1 text-xs text-warning">
-                            期限超過
-                          </span>
+                          <span className="text-xs text-warning">期限超過</span>
                         )}
-                      </>
+                      </div>
                     ),
                     phase: pasteEditFor(task.id, "phase") ? (
                       edit(
@@ -908,7 +909,8 @@ export function TaskTreeTable({
                             key={column}
                             {...grid.cell(task.id, column)}
                             className={cn(
-                              "tabular-nums",
+                              "tabular-nums whitespace-normal wrap-anywhere",
+                              "[&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal",
                               column === "phase" && "[&>span]:max-w-full",
                             )}
                           >
