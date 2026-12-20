@@ -236,9 +236,15 @@ export function PublicationAccessPanel({
   fullContentReady: boolean;
 }) {
   const cache = useQueryClient();
-  const [page, setPage] = useState(1);
+  const [recipientPage, setRecipientPage] = useUrlFilterState(
+    "recipientPage",
+    1,
+  );
+  const [filteredPage, setFilteredPage] = useState(1);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
+  // A recipient name and the page of its search results stay inside this panel.
+  const page = search ? filteredPage : recipientPage;
   const [selected, setSelected] = useState<Record<string, SelectedRecipient>>(
     {},
   );
@@ -250,8 +256,8 @@ export function PublicationAccessPanel({
   );
   const identity = publication.content.id;
   const state = publication.state ?? "prepared";
-  const [grantPage, setGrantPage] = useState(1);
-  const [eventPage, setEventPage] = useState(1);
+  const [grantPage, setGrantPage] = useUrlFilterState("grantPage", 1);
+  const [eventPage, setEventPage] = useUrlFilterState("eventPage", 1);
   const recipients = useQuery({
     queryKey: [
       "publication-access",
@@ -393,7 +399,8 @@ export function PublicationAccessPanel({
                 onSubmit={(event) => {
                   event.preventDefault();
                   setSearch(q);
-                  setPage(1);
+                  setFilteredPage(1);
+                  setRecipientPage(1);
                 }}
               >
                 <Field className="min-w-48 flex-1">
@@ -490,7 +497,7 @@ export function PublicationAccessPanel({
                     pageSize={20}
                     total={recipients.data.total}
                     currentCount={recipients.data.items.length}
-                    onPageChange={setPage}
+                    onPageChange={search ? setFilteredPage : setRecipientPage}
                   />
                 </>
               )}

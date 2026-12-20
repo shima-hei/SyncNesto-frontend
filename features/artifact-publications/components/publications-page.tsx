@@ -56,6 +56,7 @@ import {
   displayDate,
 } from "@/features/artifact-releases/lib/display";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { publicationSearch } from "../lib/requirement-publication-navigation";
 import type {
   ArtifactSource,
   PublicationSummary,
@@ -251,8 +252,7 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
             projectId={projectId}
             source={source}
             onPrepared={(id) => {
-              const query = new URLSearchParams(params.toString());
-              query.set("publication", id);
+              const query = publicationSearch(params.toString(), id);
               router.replace(
                 `/projects/joined/${projectId}/artifact-publications?${query}`,
               );
@@ -269,7 +269,12 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
 function Workspace({ projectId }: { projectId: number }) {
   const cache = useQueryClient();
   const [release, setRelease] = useUrlFilterState("release", "");
-  const [publication, setPublication] = useUrlFilterState("publication", "");
+  const [publication] = useUrlFilterState("publication", "");
+  function setPublication(id: string) {
+    const url = new URL(window.location.href);
+    url.search = publicationSearch(url.search, id).toString();
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   const [page, setPage] = useUrlFilterState("page", 1);
   const [sourcePage, setSourcePage] = useState(1);
   const [preservationPage, setPreservationPage] = useState(1);
