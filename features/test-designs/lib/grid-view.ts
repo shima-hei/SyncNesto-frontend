@@ -4,8 +4,9 @@ export function frozenColumnCount(
   widths: number[],
   requested: number,
   focus?: { index: number; width: number },
+  rowHeaderWidth = 48,
 ) {
-  let occupied = 48;
+  let occupied = rowHeaderWidth;
   let count = 0;
   for (const width of widths.slice(0, requested)) {
     // 指摘先の列が固定領域の後ろに隠れないよう、表示中だけ必要幅を残す。

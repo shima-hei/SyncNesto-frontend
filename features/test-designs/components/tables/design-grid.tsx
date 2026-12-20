@@ -356,6 +356,12 @@ function GridBody({
   }, [editing]);
   const [scrollTop, setScrollTop] = useState(0);
   const [horizontal, setHorizontal] = useState({ left: 0, width: 1600 });
+  const corner = useRef<HTMLDivElement>(null);
+  const [{ gutter, header }, setGridBounds] = useState({
+    gutter: 48,
+    header: 36,
+  });
+  const textScale = Math.max(1, header / 36);
   const matrixFocus =
     sheet === "matrix" && focusColumnKey && view
       ? {
@@ -376,15 +382,26 @@ function GridBody({
         columns.slice(0, requested).map((c) => view.widths[c.key]),
         requested,
         matrixFocus,
+        gutter,
       )
     : requested;
   useEffect(() => {
     const node = container.current;
-    if (!node) return;
-    const observer = new ResizeObserver(() =>
-      setHorizontal({ left: node.scrollLeft, width: node.clientWidth }),
-    );
+    const cell = corner.current;
+    if (!node || !cell) return;
+    // 行番号と見出しは rem 単位。文字倍率が変わったら固定位置と編集欄も合わせる。
+    const observer = new ResizeObserver(() => {
+      const { width, height } = cell.getBoundingClientRect();
+      if (width && height)
+        setGridBounds((current) =>
+          current.gutter === width && current.header === height
+            ? current
+            : { gutter: width, header: height },
+        );
+      setHorizontal({ left: node.scrollLeft, width: node.clientWidth });
+    });
     observer.observe(node);
+    observer.observe(cell);
     return () => observer.disconnect();
   }, []);
   const [dragSize, setDragSize] = useState<{
@@ -404,7 +421,7 @@ function GridBody({
         rows.map((row) => [
           row.id,
           Math.max(
-            36,
+            Math.ceil(36 * textScale),
             // Pattern cells only contain a single marker. Only the two labels can wrap.
             ...(sheet === "matrix"
               ? [
@@ -419,12 +436,13 @@ function GridBody({
                 personalWidths?.[key] ??
                   layout.widths?.[`${sheet}:${key}`] ??
                   defaultColumnWidth(sheet, key),
+                textScale,
               ),
             ),
           ),
         ]),
       ),
-    [rows, layout.widths, sheet, personalWidths],
+    [rows, layout.widths, sheet, personalWidths, textScale],
   );
   const height = (row: GridRow) =>
     Math.max(
@@ -436,6 +454,7 @@ function GridBody({
             personalWidths?.[columns[editing.point.col].key] ??
               layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
               defaultColumnWidth(sheet, columns[editing.point.col].key),
+            textScale,
           )
         : 36,
       dragSize?.row && dragSize.key === row.id
@@ -468,7 +487,7 @@ function GridBody({
             (personalWidths?.[column.key] ??
               layout.widths?.[`${sheet}:${column.key}`] ??
               defaultColumnWidth(sheet, column.key)),
-          48,
+          gutter,
         );
       const frozenWidth =
         initialPoint.col >= frozenColumns
@@ -480,7 +499,7 @@ function GridBody({
                   (personalWidths?.[column.key] ??
                     layout.widths?.[`${sheet}:${column.key}`] ??
                     defaultColumnWidth(sheet, column.key)),
-                48,
+                gutter,
               )
           : 0;
       node.scrollLeft =
@@ -500,6 +519,7 @@ function GridBody({
   }, [
     columns,
     focusColumnKey,
+    gutter,
     horizontal.width,
     initialPoint,
     layout.widths,
@@ -521,8 +541,8 @@ function GridBody({
       : (personalWidths?.[key] ??
         layout.widths?.[`${sheet}:${key}`] ??
         defaultColumnWidth(sheet, key));
-  const totalWidth = columns.reduce((n, c) => n + width(c.key), 48);
-  let columnLeft = 48;
+  const totalWidth = columns.reduce((n, c) => n + width(c.key), gutter);
+  let columnLeft = gutter;
   const visibleColumns: { column: GridColumn; c: number; left: number }[] = [];
   for (let c = 0; c < columns.length; c++) {
     const column = columns[c];
@@ -552,17 +572,21 @@ function GridBody({
     const el = container.current;
     if (el) {
       const top = offsets[next.row] ?? 0;
+      const bottom = Math.min(
+        top + el.clientHeight,
+        header + (offsets[next.row + 1] ?? top) + 8,
+      );
       if (top < el.scrollTop) el.scrollTop = top;
-      else if (top + 80 > el.scrollTop + el.clientHeight)
-        el.scrollTop = top + 80 - el.clientHeight;
+      else if (bottom > el.scrollTop + el.clientHeight)
+        el.scrollTop = bottom - el.clientHeight;
       const left = columns
         .slice(0, next.col)
-        .reduce((n, c) => n + width(c.key), 48);
+        .reduce((n, c) => n + width(c.key), gutter);
       const frozenWidth =
         next.col >= frozenColumns
           ? columns
               .slice(0, frozenColumns)
-              .reduce((n, c) => n + width(c.key), 48)
+              .reduce((n, c) => n + width(c.key), gutter)
           : 0;
       if (next.col < frozenColumns) return;
       if (left < el.scrollLeft + frozenWidth)
@@ -1298,12 +1322,12 @@ function GridBody({
         style={{
           height:
             sheet === "matrix"
-              ? Math.min(560, Math.max(200, (offsets.at(-1) ?? 0) + 40))
+              ? Math.min(560, Math.max(200, (offsets.at(-1) ?? 0) + header + 4))
               : undefined,
           scrollPaddingInlineStart: view
             ? columns
                 .slice(0, frozenColumns)
-                .reduce((n, c) => n + width(c.key), 48)
+                .reduce((n, c) => n + width(c.key), gutter)
             : undefined,
         }}
         onScroll={(e) => {
@@ -1344,9 +1368,9 @@ function GridBody({
             left:
               columns
                 .slice(0, active.col)
-                .reduce((n, c) => n + width(c.key), 48) +
+                .reduce((n, c) => n + width(c.key), gutter) +
               (active.col < frozenColumns ? horizontal.left : 0),
-            top: 36 + (offsets[active.row] ?? 0),
+            top: header + (offsets[active.row] ?? 0),
             width: width(columns[active.col]?.key ?? ""),
             height: rows[active.row] ? height(rows[active.row]) : 36,
           }}
@@ -1412,6 +1436,7 @@ function GridBody({
           style={{ width: totalWidth }}
         >
           <div
+            ref={corner}
             role="columnheader"
             className="sticky left-0 z-20 w-12 shrink-0 border-r bg-muted"
           />

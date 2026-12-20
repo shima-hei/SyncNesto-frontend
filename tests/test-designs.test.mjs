@@ -227,6 +227,7 @@ test("実行履歴はケースと同じ状態を使い、未知の過去の値�
 test("テスト表は行番号と操作できる領域を残して固定し、幅が戻ると復帰する", () => {
   assert.equal(frozenColumnCount(464, [140, 180], 2), 2);
   assert.equal(frozenColumnCount(463, [140, 180], 2), 1);
+  assert.equal(frozenColumnCount(464, [140, 180], 2, undefined, 96), 1);
   assert.equal(frozenColumnCount(390, [640, 180], 2), 0);
   assert.equal(frozenColumnCount(900, [640, 180], 1), 1);
 });
@@ -409,6 +410,9 @@ test("項目の表示と編集は3行以上も折り返し、長大な値では�
   assert.equal(gridTextHeight("items", "短文", 280), 36);
   assert.equal(gridTextHeight("items", "確認\n変更\n保存\n再取得", 280), 92);
   assert.equal(gridTextHeight("items", long, 280), 300);
+  assert.equal(gridTextHeight("items", "短文", 280, 2), 72);
+  assert.equal(gridTextHeight("items", "入力画面", 180, 2), 72);
+  assert.equal(gridTextHeight("items", long, 280, 2), 300);
   assert.equal(gridTextHeight("matrix", long, 280), textHeight(long, 280));
 });
 

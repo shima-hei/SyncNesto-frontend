@@ -14,7 +14,12 @@ export function textHeight(value: string, width: number) {
   return Math.max(36, lines * 20 + 12);
 }
 
-export function gridTextHeight(sheet: string, value: string, width: number) {
-  const height = textHeight(value, width);
+export function gridTextHeight(
+  sheet: string,
+  value: string,
+  width: number,
+  scale = 1,
+) {
+  const height = Math.ceil(textHeight(value, width / scale) * scale);
   return sheet === "items" ? Math.min(height, maxItemHeight) : height;
 }

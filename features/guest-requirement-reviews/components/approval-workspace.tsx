@@ -173,7 +173,7 @@ export function SharedRequirementApprovalWorkspace({
         ) : !request ? (
           <Skeleton className="h-40" />
         ) : (
-          <section className="grid min-w-0 gap-5 rounded-lg border p-4 sm:p-6">
+          <section className="grid min-w-0 grid-cols-1 gap-5 rounded-lg border p-4 sm:p-6">
             <header
               id="formal-request"
               tabIndex={-1}
@@ -213,6 +213,7 @@ export function SharedRequirementApprovalWorkspace({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
+                className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
                 aria-pressed={view === "document"}
                 onClick={() =>
                   setView(view === "document" ? "summary" : "document")
@@ -224,6 +225,7 @@ export function SharedRequirementApprovalWorkspace({
               {request.previous_publication_id ? (
                 <Button
                   variant="outline"
+                  className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
                   aria-pressed={view === "comparison"}
                   onClick={() =>
                     setView(view === "comparison" ? "summary" : "comparison")

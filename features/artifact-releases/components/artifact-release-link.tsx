@@ -27,7 +27,11 @@ export function ArtifactReleaseLink({
   const query = useSearchParams();
   if (!visible) return null;
   return (
-    <Button asChild variant="outline">
+    <Button
+      asChild
+      variant="outline"
+      className="h-auto min-h-8 max-w-full py-1 whitespace-normal [overflow-wrap:anywhere]"
+    >
       <Link
         href={artifactReleasesHref(
           projectId,
