@@ -38,6 +38,10 @@ import type {
   QaCommentRead,
   QaCommentUpdate,
   QaGuestAnswererList,
+  QaImportCommit,
+  QaImportPreview,
+  QaImportRequest,
+  QaImportResult,
   QaItemCreate,
   QaItemList,
   QaItemRead,
@@ -993,6 +997,276 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-items/import/preview`;
+};
+
+/**
+ * CSVの各行を検証して返す。何も登録しない。
+ * @summary Preview Qa Import
+ */
+export const previewQaImportProjectsProjectIdQaItemsImportPreviewPost = async (
+  projectId: number,
+  qaImportRequest: QaImportRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaImportPreview> => {
+  return apiClient<QaImportPreview>(
+    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaImportRequest),
+    },
+  );
+};
+
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey =
+  () => ["previewQaImportProjectsProjectIdQaItemsImportPreviewPost"] as const;
+
+export const getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      TError,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+      >
+    >,
+    TError,
+    PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return previewQaImportProjectsProjectIdQaItemsImportPreviewPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+      >
+    >
+  >;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationBody =
+  BodyType<QaImportRequest>;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables =
+  { projectId: number; data: BodyType<QaImportRequest> };
+
+/**
+ * CSVの各行を検証して返す。何も登録しない。
+ * @summary Preview Qa Import
+ */
+export const usePreviewQaImportProjectsProjectIdQaItemsImportPreviewPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost
+        >
+      >,
+      TError,
+      PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof previewQaImportProjectsProjectIdQaItemsImportPreviewPost>
+  >,
+  TError,
+  PreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPreviewQaImportProjectsProjectIdQaItemsImportPreviewPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl = (
+  projectId: number,
+) => {
+  return `/projects/${projectId}/qa-items/import/commit`;
+};
+
+/**
+ * CSVを検証し直し、選んだ方法で新規の質問を登録する。
+ * @summary Commit Qa Import
+ */
+export const commitQaImportProjectsProjectIdQaItemsImportCommitPost = async (
+  projectId: number,
+  qaImportCommit: QaImportCommit,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<QaImportResult> => {
+  return apiClient<QaImportResult>(
+    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostUrl(projectId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(qaImportCommit),
+    },
+  );
+};
+
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey =
+  () => ["commitQaImportProjectsProjectIdQaItemsImportCommitPost"] as const;
+
+export const getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      TError,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+    >,
+    TError,
+    CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return commitQaImportProjectsProjectIdQaItemsImportCommitPost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+    >
+  >;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationBody =
+  BodyType<QaImportCommit>;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables =
+  { projectId: number; data: BodyType<QaImportCommit> };
+
+/**
+ * CSVを検証し直し、選んだ方法で新規の質問を登録する。
+ * @summary Commit Qa Import
+ */
+export const useCommitQaImportProjectsProjectIdQaItemsImportCommitPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost
+        >
+      >,
+      TError,
+      CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof commitQaImportProjectsProjectIdQaItemsImportCommitPost>
+  >,
+  TError,
+  CommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCommitQaImportProjectsProjectIdQaItemsImportCommitPostMutationOptions(
+      options,
+    ),
+    queryClient,
+  );
+};
 export const getReadQaItemProjectsProjectIdQaItemsQaIdGetUrl = (
   projectId: number,
   qaId: number,
