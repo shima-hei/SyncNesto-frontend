@@ -9,10 +9,19 @@ export function fitGridColumnWidths<Id extends string>(
   candidates: readonly Id[],
   available: number,
   specified: (id: Id) => boolean,
+  defaultWidth: (id: Id) => number,
 ) {
-  const free = available - visible.reduce((sum, id) => sum + widths[id], 0);
-  if (free <= 0) return widths;
   const id = candidates.find((id) => visible.includes(id));
   if (id === undefined || specified(id)) return widths;
+  // 右側の列を広げても左側の境界が動かないよう、後続列は既定幅を基準にする。
+  const position = visible.indexOf(id);
+  const free =
+    available -
+    visible.reduce(
+      (sum, key, index) =>
+        sum + (index > position ? defaultWidth(key) : widths[key]),
+      0,
+    );
+  if (free <= 0) return widths;
   return { ...widths, [id]: clampGridColumnWidth(widths[id] + free) };
 }

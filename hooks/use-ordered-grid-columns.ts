@@ -109,10 +109,13 @@ export function useOrderedGridColumns<Id extends string>(
   const widths = fill
     ? fitGridColumnWidths(
         requested,
-        fill.visible ?? visible,
+        fill.visible
+          ? order.filter((id) => fill.visible?.includes(id))
+          : visible,
         fill.candidates,
         fill.available,
         (id) => layout.hasWidth(id) || preview?.id === id,
+        (id) => definitions[id].width,
       )
     : requested;
   return {

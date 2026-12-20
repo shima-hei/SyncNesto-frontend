@@ -13,23 +13,38 @@ test("余白は表示中のパス列に加え、非表示時のみ名称列に�
   const widths = { id: 112, title: 245, path: 260 };
   const fields = ["id", "title", "path"];
   const fill = ["path", "title"];
+  const initial = (id) => widths[id];
   assert.deepEqual(
-    fit(widths, fields, fill, 858, () => false),
+    fit(widths, fields, fill, 858, () => false, initial),
     { ...widths, path: 501 },
   );
   assert.deepEqual(
-    fit(widths, ["id", "title"], fill, 600, () => false),
+    fit(widths, ["id", "title"], fill, 600, () => false, initial),
     { ...widths, title: 488 },
   );
   assert.equal(
-    fit(widths, fields, fill, 858, (id) => id === "path"),
+    fit(widths, fields, fill, 858, (id) => id === "path", initial),
     widths,
   );
   assert.equal(
-    fit(widths, fields, fill, 320, () => false),
+    fit(widths, fields, fill, 320, () => false, initial),
     widths,
   );
-  assert.equal(fit(widths, fields, fill, 2500, () => false).path, 640);
+  assert.equal(fit(widths, fields, fill, 2500, () => false, initial).path, 640);
+  const moved = ["id", "path", "title"];
+  for (const title of [176, 360]) {
+    assert.equal(
+      fit(
+        { ...widths, title },
+        moved,
+        fill,
+        858,
+        (id) => id === "title",
+        initial,
+      ).path,
+      501,
+    );
+  }
 });
 
 test("データ辞書の既定順は維持し、固定を外すと保存済みの列順へ戻る", () => {

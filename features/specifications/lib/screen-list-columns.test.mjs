@@ -39,6 +39,22 @@ test("画面名とURLに余剰幅を配分する", () => {
   assert.equal(layout.widths.get("route"), 271);
 });
 
+test("列幅変更では表示中の左側の列を伸縮させない", () => {
+  for (const viewport of [1260, 1550, 2100]) {
+    const base = layoutScreenColumns(visible, {}, viewport);
+    for (const id of visible) {
+      const next = layoutScreenColumns(
+        visible,
+        { [id]: base.widths.get(id) + 24 },
+        viewport,
+      );
+      for (const left of visible.slice(0, visible.indexOf(id))) {
+        assert.equal(next.widths.get(left), base.widths.get(left));
+      }
+    }
+  }
+});
+
 test("幅が不足しても画面名と画面種別の幅を保つ", () => {
   const compact = layoutScreenColumns(visible, {}, 1070);
   const narrow = layoutScreenColumns(visible, {}, 620);
