@@ -31,7 +31,7 @@ export function DataPagination({
     total === undefined ? null : Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="@container/pages flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       {showCount && (
         <span>
           {total === undefined ? "このページに" : total + "件中 "}
@@ -39,7 +39,7 @@ export function DataPagination({
           {isFetching && !isLoading ? "・更新中" : ""}
         </span>
       )}
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto @max-[14rem]/pages:grid @max-[14rem]/pages:w-full @max-[14rem]/pages:grid-cols-2">
         <Button
           type="button"
           variant="outline"
@@ -47,10 +47,13 @@ export function DataPagination({
           disabled={page <= 1}
           onClick={() => onPageChange(Math.max(1, page - 1))}
         >
-          <ChevronLeftIcon data-icon="inline-start" />
+          <ChevronLeftIcon
+            data-icon="inline-start"
+            className="@max-[8rem]/pages:hidden"
+          />
           前へ
         </Button>
-        <span>
+        <span className="@max-[14rem]/pages:col-span-2 @max-[14rem]/pages:row-start-1 @max-[14rem]/pages:text-center">
           {totalPages === null ? page + "ページ" : page + " / " + totalPages}
         </span>
         <Button
@@ -64,7 +67,10 @@ export function DataPagination({
           onClick={() => onPageChange(page + 1)}
         >
           次へ
-          <ChevronRightIcon data-icon="inline-end" />
+          <ChevronRightIcon
+            data-icon="inline-end"
+            className="@max-[8rem]/pages:hidden"
+          />
         </Button>
       </div>
     </div>
