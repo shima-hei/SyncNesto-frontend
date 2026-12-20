@@ -44,6 +44,8 @@ import type {
   QaLinkCreate,
   QaLinkList,
   QaReopen,
+  QaRequirementCreate,
+  QaRequirementCreated,
   QaReturn,
   QaReverseLinkList,
   QaSummary,
@@ -3658,6 +3660,151 @@ export const useCreateTaskFromQaProjectsProjectIdQaItemsQaIdTasksPost = <
     queryClient,
   );
 };
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl =
+  (projectId: number, qaId: number) => {
+    return `/projects/${projectId}/qa-items/${qaId}/promote-to-requirement`;
+  };
+
+/**
+ * 要件への反映。requirement:createも必要。
+ * @summary Create Requirement From Qa
+ */
+export const createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
+  async (
+    projectId: number,
+    qaId: number,
+    qaRequirementCreate: QaRequirementCreate,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<QaRequirementCreated> => {
+    return apiClient<QaRequirementCreated>(
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostUrl(
+        projectId,
+        qaId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(qaRequirementCreate),
+      },
+    );
+  };
+
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey =
+  () =>
+    [
+      "createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost",
+    ] as const;
+
+export const getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+        >
+      >,
+      TError,
+      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >,
+    TError,
+    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+        >
+      >,
+      CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables
+    > = (props) => {
+      const { projectId, qaId, data } = props ?? {};
+
+      return createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost(
+        projectId,
+        qaId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >
+  >;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationBody =
+  BodyType<QaRequirementCreate>;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables =
+  { projectId: number; qaId: number; data: BodyType<QaRequirementCreate> };
+
+/**
+ * 要件への反映。requirement:createも必要。
+ * @summary Create Requirement From Qa
+ */
+export const useCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+          >
+        >,
+        TError,
+        CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof createRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPost
+      >
+    >,
+    TError,
+    CreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getCreateRequirementFromQaProjectsProjectIdQaItemsQaIdPromoteToRequirementPostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getCreateTodoFromQaProjectsProjectIdQaItemsQaIdTodosPostUrl = (
   projectId: number,
   qaId: number,

@@ -20,9 +20,11 @@ import type {
 import type {
   HTTPValidationError,
   HomeProjectsRead,
+  HomeQaTodoRead,
   HomeRequirementWorkRead,
   HomeTasksRead,
   ReadHomeProjectsHomeProjectsGetParams,
+  ReadHomeQaTodoHomeQaTodoGetParams,
   ReadHomeRequirementWorkHomeRequirementWorkGetParams,
   ReadHomeTasksHomeTasksGetParams,
 } from "../model";
@@ -673,6 +675,204 @@ export function useReadHomeProjectsHomeProjectsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getReadHomeProjectsHomeProjectsGetQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadHomeQaTodoHomeQaTodoGetUrl = (
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/home/qa-todo?${stringifiedParams}`
+    : `/home/qa-todo`;
+};
+
+/**
+ * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * @summary Read Home Qa Todo
+ */
+export const readHomeQaTodoHomeQaTodoGet = async (
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<HomeQaTodoRead> => {
+  return apiClient<HomeQaTodoRead>(getReadHomeQaTodoHomeQaTodoGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadHomeQaTodoHomeQaTodoGetQueryKey = (
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+) => {
+  return [`/home/qa-todo`, ...(params ? [params] : [])] as const;
+};
+
+export const getReadHomeQaTodoHomeQaTodoGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadHomeQaTodoHomeQaTodoGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>
+  > = ({ signal }) =>
+    readHomeQaTodoHomeQaTodoGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ReadHomeQaTodoHomeQaTodoGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>
+>;
+export type ReadHomeQaTodoHomeQaTodoGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * @summary Read Home Qa Todo
+ */
+export function useReadHomeQaTodoHomeQaTodoGet<
+  TData = Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ReadHomeQaTodoHomeQaTodoGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+          TError,
+          Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * @summary Read Home Qa Todo
+ */
+export function useReadHomeQaTodoHomeQaTodoGet<
+  TData = Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+          TError,
+          Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * @summary Read Home Qa Todo
+ */
+export function useReadHomeQaTodoHomeQaTodoGet<
+  TData = Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * @summary Read Home Qa Todo
+ */
+export function useReadHomeQaTodoHomeQaTodoGet<
+  TData = Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadHomeQaTodoHomeQaTodoGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getReadHomeQaTodoHomeQaTodoGetQueryOptions(
     params,
     options,
   );

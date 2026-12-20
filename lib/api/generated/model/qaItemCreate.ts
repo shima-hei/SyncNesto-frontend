@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { QaItemCreateVisibility } from "./qaItemCreateVisibility";
+import type { QaLinkCreate } from "./qaLinkCreate";
 
 /**
  * 詳細登録とクイック登録の入力。件名以外は省略できる。
@@ -24,4 +25,5 @@ export interface QaItemCreate {
   requirement_document_id?: number | null;
   blocks_approval?: boolean;
   impact_scope?: string | null;
+  link?: QaLinkCreate | null;
 }

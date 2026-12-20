@@ -338,6 +338,10 @@ export * from "./guestRequirementReviewOptionsProjectsProjectIdGuestRequirementR
 export * from "./homeProjectRead";
 export * from "./homeProjectsRead";
 export * from "./homeProjectTaskSummary";
+export * from "./homeQaTodoItem";
+export * from "./homeQaTodoItemKind";
+export * from "./homeQaTodoRead";
+export * from "./homeQaTodoSummary";
 export * from "./homeRequirementWorkItem";
 export * from "./homeRequirementWorkItemKind";
 export * from "./homeRequirementWorkItemStatus";
@@ -637,6 +641,8 @@ export * from "./qaLinkList";
 export * from "./qaLinkRead";
 export * from "./qaLinkReadRelationType";
 export * from "./qaReopen";
+export * from "./qaRequirementCreate";
+export * from "./qaRequirementCreated";
 export * from "./qaRequirementDocumentRead";
 export * from "./qaReturn";
 export * from "./qaReverseLinkList";
@@ -651,6 +657,7 @@ export * from "./readDesignWireframePartProjectsProjectIdDesignWorkspaceWirefram
 export * from "./readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams";
 export * from "./readGanttProjectsProjectIdGanttGetParams";
 export * from "./readHomeProjectsHomeProjectsGetParams";
+export * from "./readHomeQaTodoHomeQaTodoGetParams";
 export * from "./readHomeRequirementWorkHomeRequirementWorkGetParams";
 export * from "./readHomeTasksHomeTasksGetParams";
 export * from "./readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams";

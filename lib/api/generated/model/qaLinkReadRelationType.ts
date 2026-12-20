@@ -11,4 +11,5 @@ export type QaLinkReadRelationType =
 export const QaLinkReadRelationType = {
   related: "related",
   task_created: "task_created",
+  requirement_created: "requirement_created",
 } as const;
