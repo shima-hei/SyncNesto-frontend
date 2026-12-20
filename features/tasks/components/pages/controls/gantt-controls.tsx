@@ -136,7 +136,7 @@ export function GanttControls({
       >
         今日
       </Button>
-      <div className="relative min-w-16 flex-1">
+      <div className="relative min-w-16 flex-1 sm:@max-[15rem]/main:basis-full">
         <SearchIcon
           aria-hidden
           className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground"
@@ -210,7 +210,7 @@ export function GanttControls({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:whitespace-normal">
+          <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:max-w-full [&>button]:whitespace-normal">
             <Button
               type="button"
               size="sm"

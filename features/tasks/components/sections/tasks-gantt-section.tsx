@@ -1825,6 +1825,7 @@ export function TasksGanttSection({
               size="sm"
               variant="outline"
               aria-label="ガントの表示と操作"
+              className="@max-[15rem]/main:w-full"
             >
               <EllipsisIcon />
               <span className="hidden sm:@min-[38rem]/main:inline @max-[15rem]/main:inline">
