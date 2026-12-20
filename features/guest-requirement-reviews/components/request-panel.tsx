@@ -129,6 +129,7 @@ export function GuestRequirementReviewRequest({
       <Button
         type="button"
         variant="outline"
+        className="transition-colors"
         disabled={!ready || !targets.length}
         onClick={() => {
           setOpen(true);

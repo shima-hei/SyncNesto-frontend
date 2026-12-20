@@ -232,6 +232,7 @@ export function CaseIssues({
               ref={searchButton}
               size="sm"
               variant="outline"
+              className="transition-colors"
               disabled={!canLink || busy}
               onClick={() => setSearchOpen(true)}
             >
@@ -241,6 +242,7 @@ export function CaseIssues({
               <Button
                 ref={createButton}
                 size="sm"
+                className="transition-colors"
                 disabled={!canLink || busy}
                 onClick={() => setCreateOpen(true)}
               >

@@ -268,6 +268,7 @@ export function RequirementFormalApprovalDialog({
       <Button
         type="button"
         variant="outline"
+        className="transition-colors"
         disabled={disabled}
         onClick={() => {
           setOpen(true);

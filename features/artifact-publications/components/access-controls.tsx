@@ -569,7 +569,10 @@ export function PublicationAccessPanel({
                   onCheckedChange={(value) => setAck(value === true)}
                   disabled={!fullContentReady}
                 />
-                <FieldLabel htmlFor="publication-full-ack">
+                <FieldLabel
+                  htmlFor="publication-full-ack"
+                  className="peer-disabled:opacity-70"
+                >
                   本文全体・設計・テストデータ・全添付構成を確認し、この相手への公開に問題がないことを確認しました
                 </FieldLabel>
               </Field>
