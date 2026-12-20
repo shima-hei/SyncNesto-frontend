@@ -458,6 +458,7 @@ export function CasesSection({
     return () => resize.disconnect();
   }, [inWorkspace, query.isPending, query.isError]);
   const runHeading = useRef<HTMLHeadingElement>(null);
+  const accessNotice = useRef<HTMLElement>(null);
   const checkedStatus = useRef<string | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const [runIds, setRunIds] = useState<string[]>([]);
@@ -471,6 +472,7 @@ export function CasesSection({
   const [conflict, setConflict] = useState<CaseConflict | null>(null);
   const comparison = conflict && compareCaseResults(conflict);
   const conflictTarget = useRef<string | null>(null);
+  const conflictTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const queryFromUrl = params.get("caseQuery") ?? "";
   const [filter, setFilter] = useListSearchInput(queryFromUrl);
@@ -716,10 +718,16 @@ export function CasesSection({
   useEffect(() => {
     const id = checkedStatus.current;
     if (!id || busy) return;
+    if (accessNotice.current) {
+      checkedStatus.current = null;
+      accessNotice.current.focus();
+      return;
+    }
     if (uncertain || refreshPending || conflict) return;
     checkedStatus.current = null;
-    focusCase(id);
-  }, [busy, uncertain, refreshPending, conflict]);
+    // Preserve a deliberate move to another control while the request was pending.
+    if (document.activeElement === document.body) focusCase(id);
+  }, [busy, uncertain, refreshPending, conflict, accessLost]);
 
   function focusCase(id: string) {
     const status = detailList.current?.querySelector<HTMLSelectElement>(
@@ -878,6 +886,7 @@ export function CasesSection({
     execution?: CaseAttempt,
   ) {
     if (running.current || blocked) return;
+    checkedStatus.current = execution?.before.id ?? null;
     running.current = true;
     setBusy(true);
     setSaveFailed(false);
@@ -1224,7 +1233,12 @@ export function CasesSection({
   ) : null;
   if (accessLost && !caseDirty && !evidencePending) {
     return (
-      <section className="flex min-w-0 flex-col items-start gap-3">
+      <section
+        ref={accessNotice}
+        tabIndex={-1}
+        aria-label="テストケースの閲覧エラー"
+        className="flex min-w-0 flex-col items-start gap-3 focus-visible:outline-2 focus-visible:outline-ring"
+      >
         {selected && (
           <Button
             type="button"
@@ -1849,7 +1863,13 @@ export function CasesSection({
         }}
       >
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-y-auto sm:max-w-3xl"
+          className="max-h-[calc(100dvh-2rem)] grid-cols-1 grid-rows-[auto_minmax(8rem,1fr)_auto] overflow-y-auto overscroll-contain sm:max-w-3xl"
+          onOpenAutoFocus={(event) => {
+            if (conflictTitle.current) {
+              event.preventDefault();
+              conflictTitle.current.focus({ preventScroll: true });
+            }
+          }}
           onCloseAutoFocus={(event) => {
             const id = conflictTarget.current;
             if (!id) return;
@@ -1859,7 +1879,7 @@ export function CasesSection({
           }}
         >
           <DialogHeader>
-            <DialogTitle className="pe-6">
+            <DialogTitle className="pe-6" tabIndex={-1} ref={conflictTitle}>
               テストケースが更新されています
             </DialogTitle>
             <DialogDescription className="wrap-anywhere">
@@ -1888,7 +1908,7 @@ export function CasesSection({
             aria-label="実行結果の比較"
             tabIndex={0}
             key={conflict?.latest.version}
-            className="min-w-0 overflow-y-auto overscroll-contain rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 overflow-y-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
           >
             {comparison ? (
               <GridChangeComparison comparison={comparison} showFieldLabels />
@@ -1899,11 +1919,16 @@ export function CasesSection({
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={closeConflict}>
+            <Button
+              variant="outline"
+              className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
+              onClick={closeConflict}
+            >
               {conflict?.inline ? "一覧に戻る" : "入力に戻る"}
             </Button>
             {!conflict?.inline && (
               <Button
+                className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
                 onClick={() =>
                   confirm({
                     title: "未保存の結果を破棄しますか？",
