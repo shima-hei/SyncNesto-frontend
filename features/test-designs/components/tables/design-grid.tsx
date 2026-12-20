@@ -352,6 +352,12 @@ function GridBody({
       // 既存値で編集を開始したときだけ、末尾の入力位置を表示する。
       if (value && !editing?.select) node.scrollTop = node.scrollHeight;
     }
+    if (editing && !editing.select && !editingRef.current) {
+      // 表内の選択が見えていても、ページ下端で編集欄が途切れることがある。
+      const bounds = node.getBoundingClientRect();
+      if (bounds.bottom > window.innerHeight || bounds.top < 0)
+        node.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }, [editing, active.row, active.col]);
   useEffect(() => {
     editingRef.current = editing;
