@@ -48,6 +48,15 @@ test("監査の適用済み条件とページを主体別に保持し、不正�
   }
 });
 
+test("監査ログでケースの生成・実行結果の保存・設計内容の更新を区別する", () => {
+  assert.equal(eventLabel("test_design.cases_generated"), "テストケース生成");
+  assert.equal(eventLabel("test_design.case_updated"), "テスト実行結果の保存");
+  assert.equal(
+    eventLabel("test_design.case_refreshed"),
+    "テストケースの設計内容更新",
+  );
+});
+
 test("監査検索の終了日は、夏時間の切り替わる日でも翌日の現地午前0時になる", () => {
   const before = process.env.TZ;
   process.env.TZ = "America/New_York";
