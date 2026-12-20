@@ -260,7 +260,9 @@ const sheets = load("features/test-designs/lib/sheets.ts");
 const matrix = load("features/test-designs/lib/matrix.ts");
 const tables = load("features/test-designs/lib/pattern-tables.ts");
 const caseDiff = load("features/test-designs/lib/case-diff.ts");
-const { textHeight } = load("features/test-designs/lib/row-height.ts");
+const { textHeight, gridTextHeight } = load(
+  "features/test-designs/lib/row-height.ts",
+);
 
 test("一覧と専用編集で利用者・組織・案件・設計書・デモの下書きを分離する", () => {
   const row = { project_id: 7, id: 23 };
@@ -400,6 +402,14 @@ test("実施順の列を保持しケース数列を表示しない。改行と�
   );
   assert.equal(textHeight("a\nb\nc", 180), 72);
   assert.ok(textHeight("長い日本語の操作手順を記入します", 80) > 36);
+});
+
+test("項目の表示と編集は3行以上も折り返し、長大な値では行高だけを制限する", () => {
+  const long = "操作手順と結果".repeat(1000);
+  assert.equal(gridTextHeight("items", "短文", 280), 36);
+  assert.equal(gridTextHeight("items", "確認\n変更\n保存\n再取得", 280), 92);
+  assert.equal(gridTextHeight("items", long, 280), 300);
+  assert.equal(gridTextHeight("matrix", long, 280), textHeight(long, 280));
 });
 
 test("明示的な区切り行を保存対象として挿入し、ケース数から除外する", () => {

@@ -53,7 +53,8 @@ import {
 import { Separator } from "@/components/ui/separator";
 import type { CellStyle, DesignLayout } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
-import { textHeight } from "../../lib/row-height";
+import { gridTextHeight, maxItemHeight } from "../../lib/row-height";
+import { GridCellText, GridCellTextDialog } from "./grid-cell-text";
 import { getCellColors, getContrastingHexColor } from "../../lib/cell-colors";
 import {
   readClipboard,
@@ -287,6 +288,10 @@ function GridBody({
     [dataRows, appendRow, readOnly],
   );
   const container = useRef<HTMLDivElement>(null);
+  const [reading, setReading] = useState<{ rowId: string; key: string }>();
+  const readingRow = reading && rows.find((row) => row.id === reading.rowId);
+  const readingColumn =
+    reading && columns.find((column) => column.key === reading.key);
   const dragging = useRef(false);
   const [initialPoint] = useState(() => ({
     row: Math.max(
@@ -408,7 +413,8 @@ function GridBody({
                 ]
               : Object.entries(row.values)
             ).map(([key, value]) =>
-              textHeight(
+              gridTextHeight(
+                sheet,
                 value,
                 personalWidths?.[key] ??
                   layout.widths?.[`${sheet}:${key}`] ??
@@ -422,11 +428,10 @@ function GridBody({
   );
   const height = (row: GridRow) =>
     Math.max(
-      sheet === "items"
-        ? Math.min(autoHeights.get(row.id) ?? 36, 60)
-        : (autoHeights.get(row.id) ?? 36),
+      autoHeights.get(row.id) ?? 36,
       editing && rows[editing.point.row]?.id === row.id
-        ? textHeight(
+        ? gridTextHeight(
+            sheet,
             editing.value,
             personalWidths?.[columns[editing.point.col].key] ??
               layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
@@ -624,6 +629,16 @@ function GridBody({
       return;
     }
     if (editing) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      const expand = container.current?.querySelector<HTMLButtonElement>(
+        `#${sheet}-${active.row}-${active.col} [data-expand-cell]`,
+      );
+      if (expand) {
+        e.preventDefault();
+        expand.click();
+        return;
+      }
+    }
     if (e.key === " " && onToggle && !readOnly) {
       e.preventDefault();
       onToggle(active.row, columns[active.col].key);
@@ -840,7 +855,7 @@ function GridBody({
         Math.max(
           isRow ? 28 : 60,
           Math.min(
-            isRow ? 300 : 1200,
+            isRow ? maxItemHeight : 1200,
             initial + (isRow ? event.clientY : event.clientX) - start,
           ),
         ),
@@ -871,6 +886,14 @@ function GridBody({
     : undefined;
   return (
     <div className="@container/tools flex min-w-0 flex-col gap-2">
+      {readingRow && readingColumn && (
+        <GridCellTextDialog
+          label={`${rows.indexOf(readingRow) + 1}行目 · ${readingColumn.label}`}
+          value={readingRow.values[readingColumn.key] ?? ""}
+          onClose={() => setReading(undefined)}
+          restoreFocus={() => container.current?.focus({ preventScroll: true })}
+        />
+      )}
       {pasted && (
         <GridPastePreview
           cellCount={pasted.length}
@@ -1097,6 +1120,8 @@ function GridBody({
                   / Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
                   Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 ·
                   Ctrl/⌘＋C/X/V/Z · Escで編集取消
+                  {sheet === "items" &&
+                    " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
                   {sheet === "matrix" &&
                     " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
                 </p>
@@ -1211,13 +1236,13 @@ function GridBody({
                       aria-label="行高"
                       type="number"
                       min={28}
-                      max={300}
+                      max={maxItemHeight}
                       className="w-16"
                       disabled={readOnly || !rows[active.row]}
                       value={rows[active.row] ? height(rows[active.row]) : 36}
                       onChange={(e) => {
                         const n = Number(e.target.value);
-                        if (n >= 28 && n <= 300 && rows[active.row])
+                        if (n >= 28 && n <= maxItemHeight && rows[active.row])
                           onLayout({
                             ...layout,
                             heights: {
@@ -1243,6 +1268,8 @@ function GridBody({
           )}
           <p className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
             読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
+            {sheet === "items" &&
+              " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
             {view && (
               <span className="block">
                 {snapshotKey
@@ -1723,9 +1750,21 @@ function GridBody({
                         </>
                       ) : (
                         (renderCell?.(row, col) ??
-                        (sheet === "matrix" && c === 0 && r === contextRow
-                          ? (row.groupLabel ?? row.values[col.key])
-                          : row.values[col.key]))
+                        (sheet === "items" && row.values[col.key] ? (
+                          <GridCellText
+                            value={row.values[col.key]}
+                            label={`${r + 1}行目 ${col.label}`}
+                            onExpand={() =>
+                              setReading({ rowId: row.id, key: col.key })
+                            }
+                          />
+                        ) : sheet === "matrix" &&
+                          c === 0 &&
+                          r === contextRow ? (
+                          (row.groupLabel ?? row.values[col.key])
+                        ) : (
+                          row.values[col.key]
+                        )))
                       )}
                       {comments > 0 && !isEditing && (
                         <button
