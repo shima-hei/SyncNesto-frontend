@@ -10,6 +10,9 @@ import {
 } from "react";
 import { ContextMenu } from "radix-ui";
 
+// Keep nested grid actions inside a pane that handles outside clicks.
+export const GridMenuContainer = createContext<HTMLElement | null>(null);
+
 const DeferredMenuAction = createContext<((action: () => void) => void) | null>(
   null,
 );
@@ -36,6 +39,7 @@ export function GridContextMenu<T>({
   actions: (target: T) => ReactNode;
 }) {
   const [target, setTarget] = useState<T>();
+  const pane = useContext(GridMenuContainer);
   const focusOrigin = useRef<HTMLElement | SVGElement | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
   const onDismiss = useRef<(() => void) | null>(null);
@@ -90,7 +94,9 @@ export function GridContextMenu<T>({
         {wrapGrid ? wrapGrid(children) : children}
       </div>
       <ContextMenu.Trigger ref={trigger} className="hidden" aria-hidden />
-      <ContextMenu.Portal container={portalContainer}>
+      <ContextMenu.Portal
+        container={portalContainer === undefined ? pane : portalContainer}
+      >
         <ContextMenu.Content
           aria-label={name}
           collisionPadding={8}

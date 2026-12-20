@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useInspectorContent } from "@/components/shared/detail/use-inspector-content";
+import { GridMenuContainer } from "@/components/shared/grids/grid-context-menu";
 import { Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -261,7 +262,9 @@ export function DesignInspector({
       )}
       {contentNode &&
         createPortal(
-          <div onKeyDown={onInlineEscape}>{children}</div>,
+          <GridMenuContainer.Provider value={overlay ? contentNode : null}>
+            <div onKeyDown={onInlineEscape}>{children}</div>
+          </GridMenuContainer.Provider>,
           contentNode,
         )}
     </>
