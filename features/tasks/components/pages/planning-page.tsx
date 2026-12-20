@@ -372,7 +372,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
       onOpenMilestoneCreate={() => setMilestoneCreateDialogOpen(true)}
       filterFields={
-        <FieldGroup className="grid gap-2 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
           <div className="sm:col-span-2">
             <GanttStatusFilters
               filter={statusFilter}
@@ -396,7 +396,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             工程
             <select
               aria-label="工程で絞り込む"
-              className="h-8 rounded-md border bg-background px-2"
+              className="h-8 min-w-0 rounded-md border bg-background px-2"
               value={phaseFilter}
               onChange={(event) => setPhaseFilter(event.target.value)}
             >
@@ -415,7 +415,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             日程
             <select
               aria-label="日程で絞り込む"
-              className="h-8 rounded-md border bg-background px-2"
+              className="h-8 min-w-0 rounded-md border bg-background px-2"
               value={scheduleFilter}
               onChange={(event) => setScheduleFilter(event.target.value)}
             >
@@ -439,7 +439,9 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             onClick={() => setQuickOpen(!quickOpen)}
           >
             <PlusIcon data-icon="inline-start" />{" "}
-            <span className="hidden min-[600px]:inline">タスクを追加</span>
+            <span className="hidden min-[600px]:@min-[38rem]/main:inline">
+              タスクを追加
+            </span>
           </Button>
         ) : null
       }

@@ -121,9 +121,9 @@ export function GanttControls({
   return (
     <section
       aria-label="ガントの表示設定"
-      className="flex min-w-0 flex-1 items-center gap-1.5"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 @max-[15rem]/main:basis-full"
     >
-      <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+      <div className="hidden max-w-full shrink-0 flex-wrap items-center gap-1.5 sm:flex">
         {periodNavigation}
         {zoom}
       </div>
@@ -162,7 +162,9 @@ export function GanttControls({
             }
           >
             <ListFilterIcon data-icon="inline-start" />
-            <span className="hidden sm:inline">フィルター</span>
+            <span className="hidden sm:@min-[38rem]/main:inline">
+              フィルター
+            </span>
             {filterCount ? (
               <span className="text-xs tabular-nums">{filterCount}</span>
             ) : null}
@@ -178,7 +180,7 @@ export function GanttControls({
             {zoom}
           </div>
           {filterFields}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="gantt-start-date">表示開始日</Label>
               <Input
@@ -208,7 +210,7 @@ export function GanttControls({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:whitespace-normal">
             <Button
               type="button"
               size="sm"

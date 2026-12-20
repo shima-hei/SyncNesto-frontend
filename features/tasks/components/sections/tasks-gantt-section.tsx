@@ -1814,7 +1814,7 @@ export function TasksGanttSection({
         }
       />
       <div
-        className="flex min-w-0 items-center gap-1.5"
+        className="flex min-w-0 flex-wrap items-center gap-1.5"
         aria-label="ガントの操作"
       >
         {controls}
@@ -1827,13 +1827,15 @@ export function TasksGanttSection({
               aria-label="ガントの表示と操作"
             >
               <EllipsisIcon />
-              <span className="hidden sm:inline">表示・操作</span>
+              <span className="hidden sm:@min-[38rem]/main:inline @max-[15rem]/main:inline">
+                表示・操作
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
             aria-label="ガントの表示と操作"
-            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto"
+            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto [&_select]:max-w-full"
           >
             <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
               <legend className="mb-2 text-xs font-semibold">表示</legend>
@@ -1887,7 +1889,7 @@ export function TasksGanttSection({
             <fieldset className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-2">
               <legend className="mb-1 text-xs font-semibold">操作</legend>
               {canUpdate && (
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   <Button
                     type="button"
                     size="sm"
