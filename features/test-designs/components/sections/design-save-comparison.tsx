@@ -31,6 +31,12 @@ export function DesignSaveComparison({
   );
   return (
     <div className="min-w-0 space-y-2">
+      {comparison.fields.length > pageSize && (
+        <span role="status" className="sr-only">
+          変更箇所 {comparison.fields.length}件中 {(page - 1) * pageSize + 1}〜
+          {(page - 1) * pageSize + fields.length}件目
+        </span>
+      )}
       {!baseAvailable && (
         <p className="text-muted-foreground">
           編集開始時の版が手元にないため、復元した入力と最新版を比較しています。
@@ -59,7 +65,10 @@ export function DesignSaveComparison({
           total={comparison.fields.length}
           currentCount={fields.length}
           onPageChange={(next) => {
-            if (scroll.current) scroll.current.scrollTop = 0;
+            if (scroll.current) {
+              scroll.current.scrollTop = 0;
+              scroll.current.focus();
+            }
             setPage(next);
           }}
         />

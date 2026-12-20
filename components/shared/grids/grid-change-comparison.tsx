@@ -18,7 +18,7 @@ export function GridChangeComparison({
     >
       {fields.map(({ label, before, input, latest }, index) => (
         <dl
-          key={label + index}
+          key={showFieldLabels ? `${index}:${label}` : label}
           aria-label={showFieldLabels ? label : undefined}
           className={
             inline

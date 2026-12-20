@@ -76,20 +76,21 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   // Keep the existing explicit save and publication rules, but only protect real input.
   const numberingOnly = dirty && design === openedDesign;
   const hasInput = dirty && !numberingOnly;
-  const loadPending = useEffectEvent((key: string) =>
-    readPendingDesignSave(key, initial),
-  );
+  const loadPending = useEffectEvent(async (key: string) => ({
+    pending: await readPendingDesignSave(key, initial),
+    base: initial,
+  }));
   useEffect(() => {
     if (!draftKey) return;
     let active = true;
     Promise.all([readDraft(draftKey), loadPending(draftKey)])
-      .then(async ([draft, pending]) => {
+      .then(async ([draft, { pending, base }]) => {
         if (!active) return;
         if (pending) {
           setPendingSave(pending);
           setDesign(pending.design);
-          setBaseAvailable(initial.version === pending.baseVersion);
-          setSaved((current) => ({ ...current, version: pending.baseVersion }));
+          setBaseAvailable(base.version === pending.baseVersion);
+          setSaved({ ...base, version: pending.baseVersion });
           if (draft && !hasSameDesignDraft(draft, pending)) setRecovery(draft);
           return;
         }
