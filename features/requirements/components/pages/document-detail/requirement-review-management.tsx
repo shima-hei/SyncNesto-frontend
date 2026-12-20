@@ -26,6 +26,8 @@ import {
 import type { RequirementWorkflowRead } from "@/lib/api/generated/model";
 import { formatDate } from "@/lib/format/date";
 
+import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
+
 import { RequirementOpenIssuesSection } from "../../sections/requirement-open-issues-section";
 import { RequirementReviewRequests } from "./requirement-review-requests";
 
@@ -77,13 +79,17 @@ export function RequirementReviewManagement(
   const answered = participants.filter(
     (person) => person.status !== "pending",
   ).length;
+  // Q&Aを閲覧できる場合、未決事項欄は紐付いたQ&Aから作る（OI-002）。
+  const qaReadable = typeof data?.open_qa_count === "number";
   const openQa = data?.open_qa_count ?? 0;
   const blockingQa = data?.blocking_qa_count ?? 0;
   const open = data
     ? data.open_correction_count + data.open_issue_count + openQa
     : null;
   const done = data
-    ? data.resolved_correction_count + data.resolved_issue_count
+    ? data.resolved_correction_count +
+      data.resolved_issue_count +
+      (data.resolved_qa_count ?? 0)
     : null;
   const blocking = data
     ? data.open_correction_count + data.blocking_issue_count + blockingQa
@@ -305,29 +311,23 @@ export function RequirementReviewManagement(
             />
           ) : null}
         </div>
+        {qaReadable ? (
+          <RequirementDocumentQaSection
+            projectId={projectId}
+            documentId={documentId}
+            resolved={state.resolved}
+            onChanged={() => void query.refetch()}
+          />
+        ) : null}
         <RequirementOpenIssuesSection
           {...props}
           resolved={state.resolved}
+          legacyOnly={qaReadable}
           onCreated={() => {
             setResolution(states[0].value);
             setPage(1);
           }}
         />
-        {openQa ? (
-          <p className="flex flex-wrap items-center gap-x-2 border-t pt-3 text-sm">
-            <span>
-              この要件定義書に紐付いた未解決のQ&A {openQa} 件
-              {blockingQa ? `（承認前に解決が必要 ${blockingQa} 件）` : ""}
-            </span>
-            <Link
-              className="inline-flex items-center gap-0.5 rounded-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-              href={`/projects/joined/${projectId}/qa?requirementDocument=${documentId}&status=open`}
-            >
-              Q&Aを開く
-              <ChevronRightIcon className="size-4" aria-hidden />
-            </Link>
-          </p>
-        ) : null}
         {blocking ? (
           <p className="flex items-start gap-2 border-t pt-3 text-sm text-[var(--status-warning-fg)]">
             <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />

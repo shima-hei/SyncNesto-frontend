@@ -67,6 +67,9 @@ export function QaAttributes({
     ]);
   }
   if (item.impact_scope) rows.push(["影響範囲", item.impact_scope]);
+  // 未決事項から移行したQ&Aは、元の未決事項コードを残す（OI-002）。
+  if (item.legacy_open_issue_code)
+    rows.push(["移行元の未決事項", item.legacy_open_issue_code]);
   rows.push(["更新日時", formatDateTime(item.updated_at)]);
   return (
     <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2 text-sm">
