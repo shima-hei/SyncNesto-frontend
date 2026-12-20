@@ -3,10 +3,8 @@
 import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import {
-  useListReturnFocus,
-  useListReturnKey,
-} from "@/hooks/use-list-return-focus";
+import { useListReturnKey } from "@/hooks/use-list-return-focus";
+import { useGuestHistoryReturn } from "../hooks/use-guest-history-return";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   guestHistoryKey,
@@ -961,7 +959,7 @@ export function GuestParticipationsPanel({
   const [history, setHistory] = useState<{
     id: string;
     tab: HistoryTab;
-    page: number;
+    pages: Record<HistoryTab, number>;
     restore?: boolean;
   }>();
   const cache = useQueryClient();
@@ -1003,7 +1001,12 @@ export function GuestParticipationsPanel({
       return;
     }
     dialogFocus.remember(trigger);
-    setHistory({ ...target, restore: true });
+    setHistory({
+      id: target.id,
+      tab: target.tab,
+      pages: { grants: 1, decisions: 1, [target.tab]: target.page },
+      restore: true,
+    });
   });
   useEffect(() => {
     if (
@@ -1095,7 +1098,11 @@ export function GuestParticipationsPanel({
                   data-guest-history={part.id}
                   onClick={(event) => {
                     dialogFocus.remember(event.currentTarget);
-                    setHistory({ id: part.id, tab: "grants", page: 1 });
+                    setHistory({
+                      id: part.id,
+                      tab: "grants",
+                      pages: { grants: 1, decisions: 1 },
+                    });
                   }}
                 >
                   共有資料・判断履歴
@@ -1191,14 +1198,26 @@ export function GuestParticipationsPanel({
                 <ParticipationGrants
                   projectId={projectId}
                   participationId={selected.id}
-                  initialPage={history.tab === "grants" ? history.page : 1}
+                  page={history.pages.grants}
+                  onPageChange={(grants) =>
+                    setHistory({
+                      ...history,
+                      pages: { ...history.pages, grants },
+                    })
+                  }
                 />
               </TabsContent>
               <TabsContent value="decisions">
                 <ParticipationDecisions
                   projectId={projectId}
                   participationId={selected.id}
-                  initialPage={history.tab === "decisions" ? history.page : 1}
+                  page={history.pages.decisions}
+                  onPageChange={(decisions) =>
+                    setHistory({
+                      ...history,
+                      pages: { ...history.pages, decisions },
+                    })
+                  }
                 />
               </TabsContent>
             </Tabs>
@@ -1212,13 +1231,14 @@ export function GuestParticipationsPanel({
 function ParticipationGrants({
   projectId,
   participationId,
-  initialPage,
+  page,
+  onPageChange,
 }: {
   projectId: number;
   participationId: string;
-  initialPage: number;
+  page: number;
+  onPageChange: (page: number) => void;
 }) {
-  const [page, setPage] = useState(initialPage);
   const root = useRef<HTMLDivElement>(null);
   const query = useQuery({
     queryKey: ["guest-participation-grants", projectId, participationId, page],
@@ -1231,9 +1251,12 @@ function ParticipationGrants({
       ),
     retry: false,
   });
-  const remember = useListReturnFocus(
+  const remember = useGuestHistoryReturn(
     root,
-    guestHistoryScope(projectId),
+    projectId,
+    participationId,
+    "grants",
+    page,
     query.isSuccess && !query.isFetching,
   );
   const keyFor = (grant: GuestPublicationGrantRead) =>
@@ -1324,7 +1347,7 @@ function ParticipationGrants({
           total={query.data.total}
           currentCount={query.data.items.length}
           pageSize={20}
-          onPageChange={setPage}
+          onPageChange={onPageChange}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
-import { useListReturnFocus } from "@/hooks/use-list-return-focus";
-import { guestHistoryKey, guestHistoryScope } from "../lib/guest-history";
+import { useRef } from "react";
+import { useGuestHistoryReturn } from "../hooks/use-guest-history-return";
+import { guestHistoryKey } from "../lib/guest-history";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -42,13 +42,14 @@ function requestLabel(item: GuestParticipationDecisionRead) {
 export function ParticipationDecisions({
   projectId,
   participationId,
-  initialPage,
+  page,
+  onPageChange,
 }: {
   projectId: number;
   participationId: string;
-  initialPage: number;
+  page: number;
+  onPageChange: (page: number) => void;
 }) {
-  const [page, setPage] = useState(initialPage);
   const root = useRef<HTMLDivElement>(null);
   const query = useQuery({
     queryKey: [
@@ -67,9 +68,12 @@ export function ParticipationDecisions({
     retry: false,
     gcTime: 0,
   });
-  const remember = useListReturnFocus(
+  const remember = useGuestHistoryReturn(
     root,
-    guestHistoryScope(projectId),
+    projectId,
+    participationId,
+    "decisions",
+    page,
     query.isSuccess && !query.isFetching,
   );
   const keyFor = (item: GuestParticipationDecisionRead) =>
@@ -216,7 +220,7 @@ export function ParticipationDecisions({
           pageSize={pageSize}
           total={query.data.total}
           currentCount={query.data.items.length}
-          onPageChange={setPage}
+          onPageChange={onPageChange}
         />
       )}
     </div>
