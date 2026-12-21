@@ -96,12 +96,12 @@ export function RequirementTargetCommentsSection({
   const {
     createTargetComment,
     isPending: isCreatePending,
-    error: createError,
+    getCreateError,
   } = useCreateTargetComment(projectId, targetType, targetId);
   const {
     updateTargetComment,
     isPending: isUpdatePending,
-    error: updateError,
+    getUpdateError,
   } = useUpdateTargetComment(projectId, targetType, targetId);
   const { deleteTargetComment, isPending: isDeletePending } =
     useDeleteTargetComment(projectId, targetType, targetId);
@@ -142,6 +142,7 @@ export function RequirementTargetCommentsSection({
       comments={visibleComments}
       isLoading={isLoading}
       canComment={canComment}
+      editPending={isUpdatePending}
       emptyMessage={
         filter === "all" || !actionableRoots.length
           ? "コメントはありません。"
@@ -170,7 +171,7 @@ export function RequirementTargetCommentsSection({
           onReanchor={onReanchor}
         />
       )}
-      renderEditForm={({ comment, onClose }) => (
+      renderEditForm={({ comment, editVersion, conflict, onClose }) => (
         <>
           <CommentInlineHeader label="コメント編集" onClose={onClose} />
           <RequirementTargetCommentForm
@@ -188,9 +189,10 @@ export function RequirementTargetCommentsSection({
             resetOnSuccess={false}
             showReason
             isPending={isUpdatePending}
-            error={updateError}
+            conflict={conflict}
+            error={conflict ? null : getUpdateError(comment.id, editVersion)}
             onSubmit={(values) =>
-              updateTargetComment(comment.id, comment.version, values)
+              updateTargetComment(comment.id, editVersion, values)
             }
             onSuccess={onClose}
           />
@@ -206,7 +208,7 @@ export function RequirementTargetCommentsSection({
             submitLabel="返信追加"
             showTargetAnchorInput={false}
             isPending={isCreatePending}
-            error={createError}
+            error={getCreateError(comment.id)}
             onSubmit={(values) => createTargetComment(values, comment.id)}
             onSuccess={onClose}
           />
@@ -229,7 +231,7 @@ export function RequirementTargetCommentsSection({
       showTargetAnchorInput={showTargetAnchorInput}
       targetAnchorLabel={getRequirementCommentAnchorLabel(selectedTargetAnchor)}
       isPending={isCreatePending}
-      error={createError}
+      error={getCreateError()}
       onSubmit={(values) => createTargetComment(values)}
     />
   ) : null;

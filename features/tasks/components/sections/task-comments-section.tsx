@@ -67,12 +67,12 @@ export function TaskCommentsSection({
   const {
     createTaskComment,
     isPending: isCreatePending,
-    error: createError,
+    getCreateError,
   } = useCreateTaskComment(taskId);
   const {
     updateTaskComment,
     isPending: isUpdatePending,
-    error: updateError,
+    getUpdateError,
   } = useUpdateTaskComment(taskId);
   const { deleteTaskComment, isPending: isDeletePending } =
     useDeleteTaskComment(taskId);
@@ -148,6 +148,7 @@ export function TaskCommentsSection({
               : undefined
           }
           canComment={canComment}
+          editPending={isUpdatePending}
           emptyMessage={
             activity ? "アクティビティはありません。" : "コメントはありません。"
           }
@@ -171,7 +172,7 @@ export function TaskCommentsSection({
               onReopen={reopenTaskComment}
             />
           )}
-          renderEditForm={({ comment, onClose }) => (
+          renderEditForm={({ comment, editVersion, conflict, onClose }) => (
             <>
               <CommentInlineHeader label="コメント編集" onClose={onClose} />
               <TaskCommentForm
@@ -184,9 +185,12 @@ export function TaskCommentsSection({
                 submitLabel="コメント更新"
                 resetOnSuccess={false}
                 isPending={isUpdatePending}
-                error={updateError}
+                conflict={conflict}
+                error={
+                  conflict ? null : getUpdateError(comment.id, editVersion)
+                }
                 onSubmit={(values) =>
-                  updateTaskComment(comment.id, comment.version, values)
+                  updateTaskComment(comment.id, editVersion, values)
                 }
                 onSuccess={onClose}
               />
@@ -199,7 +203,7 @@ export function TaskCommentsSection({
                 projectId={projectId}
                 submitLabel="返信追加"
                 isPending={isCreatePending}
-                error={createError}
+                error={getCreateError(comment.id)}
                 onSubmit={(values) => createTaskComment(values, comment.id)}
                 onSuccess={onClose}
               />
@@ -241,7 +245,7 @@ export function TaskCommentsSection({
             }}
             enableStatusChange={canUpdateStatus}
             isPending={isCreatePending || isStatusPending}
-            error={createError}
+            error={getCreateError()}
             onSubmit={handleCreateCommentWithStatus}
           />
         ) : null}

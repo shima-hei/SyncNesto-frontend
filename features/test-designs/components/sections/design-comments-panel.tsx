@@ -89,6 +89,7 @@ function targetDisplayLabel(
 
 function CommentComposer({
   projectId,
+  conflict = false,
   initialMentions = [],
   initial = "",
   allowImages = true,
@@ -98,6 +99,7 @@ function CommentComposer({
 }: {
   projectId: number;
   initialMentions?: Mention[];
+  conflict?: boolean;
   initial?: string;
   allowImages?: boolean;
   label: string;
@@ -125,7 +127,7 @@ function CommentComposer({
       {...media.formEvents}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!body.trim()) return;
+        if (conflict || !body.trim()) return;
         if (await media.send((ids) => onSubmit(body, mentions, ids))) {
           setBody("");
           setMentions([]);
@@ -166,6 +168,7 @@ function CommentComposer({
             }}
           >
             <CommentSubmit
+              disabled={conflict}
               pending={media.sending}
               body={body}
               onCancel={onClose}
@@ -514,6 +517,7 @@ export function DesignCommentsPanel({
         }
         isLoading={query.isLoading}
         canComment={canComment && !disabled}
+        editPending={busy}
         emptyMessage="コメントはありません。"
         getCommentId={(comment) => comment.id}
         getParentCommentId={(comment) => comment.parent_comment_id}
@@ -620,9 +624,10 @@ export function DesignCommentsPanel({
             )}
           </CommentMessage>
         )}
-        renderEditForm={({ comment, onClose }) => (
+        renderEditForm={({ comment, editVersion, conflict, onClose }) => (
           <CommentComposer
             projectId={projectId}
+            conflict={conflict}
             allowImages={false}
             initial={comment.body}
             initialMentions={comment.mentions}
@@ -631,7 +636,7 @@ export function DesignCommentsPanel({
             onSubmit={(body, mentions) =>
               mutate(() =>
                 updateComment(projectId, designId, comment.id, {
-                  version: comment.version,
+                  version: editVersion,
                   body,
                   mentions,
                 }),
