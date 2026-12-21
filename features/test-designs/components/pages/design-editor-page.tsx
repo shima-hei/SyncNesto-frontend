@@ -296,7 +296,7 @@ function Editor({
     if (
       !item ||
       sheet !== "items" ||
-      state.dirty ||
+      (state.dirty && !state.numberingOnly) ||
       state.recovery ||
       state.pendingSave ||
       notice ||

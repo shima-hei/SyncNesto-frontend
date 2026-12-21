@@ -190,6 +190,7 @@ export function GuestApprovalRequestPanel({
   const busy = preview.isPending || save.isPending;
   const historyLink = useReturnLink(
     `publication-requests:${projectId}:${publicationId}`,
+    ready,
   );
   const missing = bases.data?.filter((row) => row.state !== "agreed") ?? [];
   return (

@@ -657,7 +657,7 @@ function Detail({
   const originId = query.data?.internal_origin.release_id ?? "";
   const releaseLink = useReturnLink(
     `publication-origin:${projectId}:${identity}`,
-    query.isSuccess && !query.isFetching,
+    query.isSuccess && !query.isFetching && fullContentReady,
   );
   const originRelease = useQuery({
     queryKey: ["publication-source", projectId, originId],
