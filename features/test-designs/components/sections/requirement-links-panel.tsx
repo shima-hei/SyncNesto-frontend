@@ -71,6 +71,11 @@ export function RequirementLinksPanel({
   });
   const related = (links.data ?? []).filter((link) => link.item_id === itemId);
   const root = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function focusHeading() {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }
   const returnLink = useListReturnLinks(
     root,
     requirementLinksScope(projectId, designId),
@@ -89,6 +94,8 @@ export function RequirementLinksPanel({
     success: string,
   ) {
     if (locked || !links.isSuccess) return;
+    // The action disappears when the refreshed list replaces its row.
+    focusHeading();
     const target = {
       itemId,
       requirementId,
@@ -124,7 +131,13 @@ export function RequirementLinksPanel({
 
   return (
     <section ref={root} className="flex min-w-0 flex-col gap-2">
-      <h3 className="font-semibold">{itemCode} の関連要件</h3>
+      <h3
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-my-2 rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {itemCode} の関連要件
+      </h3>
       {disabledMessage && (
         <p className="text-xs text-muted-foreground">{disabledMessage}</p>
       )}
@@ -159,7 +172,10 @@ export function RequirementLinksPanel({
           resourceName="関連要件"
           error={links.error}
           isRetrying={links.isFetching}
-          onRetry={() => void links.refetch()}
+          onRetry={() => {
+            focusHeading();
+            void links.refetch();
+          }}
         />
       ) : links.isPending ? (
         <p role="status">関連要件を読み込み中…</p>
@@ -231,7 +247,10 @@ export function RequirementLinksPanel({
                 resourceName="要件の候補"
                 error={candidates.error}
                 isRetrying={candidates.isFetching}
-                onRetry={() => void candidates.refetch()}
+                onRetry={() => {
+                  input.current?.focus();
+                  void candidates.refetch();
+                }}
               />
             ) : candidates.isPending ? (
               <p role="status" className="text-sm text-muted-foreground">
