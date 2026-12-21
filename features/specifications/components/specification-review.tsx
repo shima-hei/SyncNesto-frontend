@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { CheckIcon, ReplyIcon, RotateCcwIcon } from "lucide-react";
 import { CommentContent } from "@/components/shared/comments/comment-content";
 import {
@@ -32,7 +32,11 @@ import {
   CommentSubmit,
 } from "@/components/shared/comments/comment-composer";
 import { formatDateTime } from "@/lib/format/date";
-import { getApiErrorMessage } from "@/lib/messages/api-error-message";
+import { reviewActivity } from "../lib/review-activity";
+import {
+  dataLoadFailure,
+  getApiErrorMessage,
+} from "@/lib/messages/api-error-message";
 import { createComment, resolveComment } from "../lib/api";
 import {
   specificationComments,
@@ -92,7 +96,14 @@ export function SpecificationReview({
     setBody(value);
   };
   const media = useCommentComposeMedia(projectId, "specification");
-  const [showResolved, setShowResolved] = useState(false);
+  const [showResolvedThreads, setShowResolvedThreads] = useState(false);
+  const [showResolvedEvents, setShowResolvedEvents] = useState(true);
+  const showResolved = showRevisions ? showResolvedEvents : showResolvedThreads;
+  const toggleResolved = showRevisions
+    ? setShowResolvedEvents
+    : setShowResolvedThreads;
+  const [visibleCount, setVisibleCount] = useState(50);
+  const threadId = (id: number) => inputId + "-thread-" + id;
   const commentOptions = specificationComments(projectId, row.id);
   const key = commentOptions.queryKey;
   const refreshComments = () =>
@@ -159,29 +170,46 @@ export function SpecificationReview({
     onDirty?.(dirty);
     return () => onDirty?.(false);
   }, [dirty, onDirty]);
-  const comments = (query.data?.pages.flatMap((page) => page) ?? []).filter(
-    (comment) =>
-      !scope ||
-      comment.field_path === scope.path ||
-      scope.includePaths?.includes(comment.field_path),
-  );
-  const roots = comments.filter((item) => !item.parent_id);
-  const unresolved = roots.filter((item) => !item.is_resolved);
-  const commentEntries = (showResolved ? roots : unresolved).map((comment) => ({
-    type: "comment" as const,
-    date: comment.created_at,
-    comment,
-  }));
-  const entries = showRevisions
-    ? [
-        ...commentEntries,
-        ...(revisions.data ?? []).map((revision) => ({
-          type: "revision" as const,
-          date: revision.created_at,
-          revision,
-        })),
-      ].sort((left, right) => Date.parse(right.date) - Date.parse(left.date))
-    : commentEntries;
+  const { hasNextPage, isFetching, fetchNextPage, error } = query;
+  // The endpoint returns the oldest page first. Only the combined timeline
+  // needs all pages to determine the most recent event.
+  useEffect(() => {
+    if (active && showRevisions && hasNextPage && !isFetching && !error)
+      void fetchNextPage({ cancelRefetch: false });
+  }, [active, showRevisions, hasNextPage, isFetching, error, fetchNextPage]);
+
+  const partial =
+    query.isFetchNextPageError &&
+    dataLoadFailure("レビュー指摘", error).canRetry;
+  const pages = error && !partial ? undefined : query.data?.pages;
+  const versions = revisions.error ? undefined : revisions.data;
+  const { entries, resolved, unresolved } = useMemo(() => {
+    const comments = (pages?.flat() ?? []).filter(
+      (comment) =>
+        !scope ||
+        comment.field_path === scope.path ||
+        scope.includePaths?.includes(comment.field_path),
+    );
+    return reviewActivity(
+      comments,
+      showRevisions ? (versions ?? []) : undefined,
+      showResolved,
+    );
+  }, [pages, scope, showRevisions, versions, showResolved]);
+  const shown = showRevisions ? entries.slice(0, visibleCount) : entries;
+  const more = entries.length - shown.length;
+  function revealParent(id: number) {
+    const position = entries.findIndex(
+      (item) => item.type === "comment" && item.comment.id === id,
+    );
+    if (position < 0) return;
+    setVisibleCount((count) => Math.max(count, position + 1));
+    requestAnimationFrame(() => {
+      const parent = document.getElementById(threadId(id));
+      parent?.focus({ preventScroll: true });
+      parent?.scrollIntoView({ block: "center" });
+    });
+  }
   const values = initialValues(row.kind, row);
   return (
     <section
@@ -191,9 +219,9 @@ export function SpecificationReview({
       <div>
         <h2 className="font-semibold">レビュー指摘</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {query.isPending
-            ? "指摘の状況を読み込み中。"
-            : `${query.hasNextPage ? "読み込み済みの" : ""}未解決 ${unresolved.length}件。`}
+          {pages
+            ? `${hasNextPage ? "読み込み済みの" : ""}未解決 ${unresolved}件。`
+            : null}
           {!scope &&
             showTargetHint &&
             "内容の「指摘」から対象を選び、1件ずつ投稿します。"}
@@ -293,28 +321,52 @@ export function SpecificationReview({
           </CommentComposer>
         </form>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="self-start"
-        aria-pressed={showResolved}
-        onClick={() => setShowResolved(!showResolved)}
-      >
-        {showResolved
-          ? "未解決だけ表示"
-          : `解決済みも表示（${roots.length - unresolved.length}件）`}
-      </Button>
+      {pages && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={showResolved}
+            onClick={() => toggleResolved(!showResolved)}
+          >
+            {showResolved
+              ? "未解決だけ表示"
+              : `解決済みも表示（${resolved}件）`}
+          </Button>
+          {showRevisions && (
+            <span className="text-muted-foreground">
+              {showResolved ? "解決済みを含む" : "未解決のみ"} · 新しい順
+            </span>
+          )}
+        </div>
+      )}
+      {showRevisions && versions && versions.length >= 100 && (
+        <p className="text-sm text-muted-foreground">
+          版履歴は最新100版まで表示します。
+        </p>
+      )}
       {query.error ? (
         <DataLoadError
           error={query.error}
-          resourceName="レビュー指摘"
+          resourceName={partial ? "残りのレビュー指摘" : "レビュー指摘"}
           isRetrying={query.isFetching}
-          onRetry={() => void query.refetch()}
+          onRetry={() =>
+            partial
+              ? void fetchNextPage({ cancelRefetch: false })
+              : void query.refetch()
+          }
         />
       ) : query.isPending ? (
         <p role="status">指摘を読み込み中…</p>
-      ) : !entries.length && (!showRevisions || !revisions.isPending) ? (
+      ) : hasNextPage ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {showRevisions || query.isFetchingNextPage
+            ? "残りの指摘と返信を読み込み中…"
+            : "未読込の指摘や返信がある可能性があります。"}
+        </p>
+      ) : !entries.length &&
+        (!showRevisions || (!revisions.isPending && !revisions.error)) ? (
         <p className="text-sm text-muted-foreground">
           {showResolved
             ? "指摘はまだありません。"
@@ -332,7 +384,7 @@ export function SpecificationReview({
       {showRevisions && revisions.isPending && (
         <p role="status">版履歴を読み込み中…</p>
       )}
-      {entries.map((entry) => {
+      {shown.map((entry) => {
         if (entry.type === "revision") {
           const revision = entry.revision;
           return (
@@ -359,8 +411,62 @@ export function SpecificationReview({
           );
         }
         const { comment } = entry;
+        if (entry.type === "reply") {
+          const { parent } = entry;
+          return (
+            <div key={`reply-${comment.id}`} className="min-w-0 border-b py-3">
+              <CommentMessage
+                author={comment.author_name}
+                avatarUrl={comment.author_avatar_url}
+                images={comment.images}
+                createdAt={comment.created_at}
+                reply
+              >
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto whitespace-normal p-0 text-left wrap-anywhere"
+                    onClick={() => revealParent(parent.id)}
+                  >
+                    {parent.author_name || "投稿者不明"}さんへの返信 · 元の指摘
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0"
+                    onClick={() =>
+                      onHistory(
+                        comment.specification_version,
+                        comment.field_path,
+                        comment.quote_start == null
+                          ? undefined
+                          : {
+                              quote: comment.field_snapshot,
+                              quote_start: comment.quote_start,
+                            },
+                      )
+                    }
+                  >
+                    返信時の版 {comment.specification_version}
+                  </Button>
+                </div>
+                <p className="whitespace-pre-wrap text-sm wrap-anywhere">
+                  <CommentContent body={comment.body} />
+                </p>
+              </CommentMessage>
+            </div>
+          );
+        }
         return (
-          <div key={`comment-${comment.id}`} className="min-w-0 border-b py-3">
+          <div
+            id={threadId(comment.id)}
+            tabIndex={-1}
+            key={`comment-${comment.id}`}
+            className="min-w-0 border-b py-3 focus-visible:outline-2 focus-visible:outline-ring"
+          >
             <CommentMessage
               author={comment.author_name}
               avatarUrl={comment.author_avatar_url}
@@ -495,30 +601,35 @@ export function SpecificationReview({
                 </div>
               )}
             </CommentMessage>
-            {comments
-              .filter((item) => item.parent_id === comment.id)
-              .slice()
-              .reverse()
-              .map((item) => (
-                <div key={item.id} className="ms-3 mt-2 border-s ps-2">
-                  <CommentMessage
-                    author={item.author_name}
-                    avatarUrl={item.author_avatar_url}
-                    images={item.images}
-                    createdAt={item.created_at}
-                    reply
-                  >
-                    <p className="whitespace-pre-wrap text-sm wrap-anywhere">
-                      <CommentContent body={item.body} />
-                    </p>
-                  </CommentMessage>
-                </div>
-              ))}
+            {entry.replies.map((item) => (
+              <div key={item.id} className="ms-3 mt-2 border-s ps-2">
+                <CommentMessage
+                  author={item.author_name}
+                  avatarUrl={item.author_avatar_url}
+                  images={item.images}
+                  createdAt={item.created_at}
+                  reply
+                >
+                  <p className="whitespace-pre-wrap text-sm wrap-anywhere">
+                    <CommentContent body={item.body} />
+                  </p>
+                </CommentMessage>
+              </div>
+            ))}
           </div>
         );
       })}
       <span id={reviewElementId("review")} className="sr-only" />
-      {query.hasNextPage && (
+      {more > 0 && (
+        <Button
+          variant="outline"
+          type="button"
+          onClick={() => setVisibleCount((value) => value + 50)}
+        >
+          さらに表示（残り{more}件）
+        </Button>
+      )}
+      {query.hasNextPage && !showRevisions && !query.error && (
         <Button
           type="button"
           variant="outline"

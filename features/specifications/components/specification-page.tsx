@@ -2242,6 +2242,11 @@ function DesignHistory({
     <section ref={history} className="space-y-3">
       {revisions.isPending && <p role="status">版履歴を読み込み中…</p>}
       <FormApiError error={revisions.error ?? fixed.error} />
+      {revisions.data && revisions.data.length >= 100 && (
+        <p className="text-sm text-muted-foreground">
+          版履歴は最新100版まで表示します。
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {revisions.data?.map((entry) => (
           <Button
