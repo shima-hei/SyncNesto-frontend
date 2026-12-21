@@ -8,8 +8,14 @@ import { toast } from "sonner";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
+import {
+  MutationFeedback,
+  mutationFailure,
+  type MutationState,
+} from "@/components/shared/forms/mutation-feedback";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import {
   createDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksPost as createLink,
   deleteDesignRequirementLinkProjectsProjectIdTestDesignsDesignIdRequirementLinksLinkIdDelete as deleteLink,
@@ -42,7 +48,14 @@ export function RequirementLinksPanel({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [change, setChange] = useState<{
+    itemId: string;
+    requirementId: number;
+    label: string;
+    state: MutationState;
+    checking?: boolean;
+    message?: string;
+  } | null>(null);
   const links = useQuery({
     queryKey: key,
     queryFn: () => listLinks(projectId, designId),
@@ -66,28 +79,47 @@ export function RequirementLinksPanel({
   const existing = new Set(related.map((link) => link.requirement_id));
   const available =
     candidates.data?.items.filter((row) => !existing.has(row.id)) ?? [];
+  const busy = change?.state === "pending";
   const locked = disabled || busy || links.isFetching;
 
-  async function mutate(action: () => Promise<unknown>, success: string) {
+  async function mutate(
+    requirementId: number,
+    requirement: { document_id: number; requirement_code: string },
+    action: () => Promise<unknown>,
+    success: string,
+  ) {
     if (locked || !links.isSuccess) return;
-    setBusy(true);
+    const target = {
+      itemId,
+      requirementId,
+      label: `定義書 #${requirement.document_id} の ${requirement.requirement_code}`,
+    };
+    setChange({ ...target, state: "pending" });
+    let failure: typeof change = null;
     try {
       await action();
       toast.success(success);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "更新できませんでした",
-      );
-    } finally {
-      // A lost response can mean the server has already changed the link.
-      await Promise.all([
-        client.invalidateQueries({ queryKey: key }),
-        client.invalidateQueries({
-          queryKey: ["requirement-test-coverage", projectId],
-        }),
-      ]);
-      setBusy(false);
+      const state = mutationFailure(error);
+      failure = {
+        ...target,
+        state,
+        message:
+          state === "error"
+            ? (getApiErrorMessage(error) ?? undefined)
+            : undefined,
+      };
     }
+    // A lost response can mean the server has already changed the link.
+    // Read back the pair without attributing the current state to this request.
+    setChange({ ...target, state: "pending", checking: true });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: key, refetchType: "all" }),
+      client.invalidateQueries({
+        queryKey: ["requirement-test-coverage", projectId],
+      }),
+    ]);
+    setChange(failure);
   }
 
   return (
@@ -96,6 +128,32 @@ export function RequirementLinksPanel({
       {disabledMessage && (
         <p className="text-xs text-muted-foreground">{disabledMessage}</p>
       )}
+      {busy ? (
+        <MutationFeedback
+          state="pending"
+          label={change.checking ? "紐付けを確認中…" : "紐付けを更新中…"}
+        />
+      ) : change?.itemId === itemId ? (
+        <div className="space-y-1 text-sm wrap-anywhere" role="alert">
+          <MutationFeedback
+            announce={false}
+            state={change.state}
+            label={
+              change.state === "conflict" ? "紐付けが競合しました" : undefined
+            }
+          />
+          {change.message ? (
+            <p>{change.message}</p>
+          ) : links.isSuccess && !links.isFetching ? (
+            <p>
+              {change.label} は現在
+              {existing.has(change.requirementId)
+                ? "紐付け済みです。"
+                : "紐付けられていません。"}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {links.isError ? (
         <DataLoadError
           resourceName="関連要件"
@@ -117,7 +175,8 @@ export function RequirementLinksPanel({
                 className="rounded-sm underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
                 href={`/projects/joined/${projectId}/requirements/${link.document_id}/items/${link.requirement_id}`}
               >
-                {link.requirement_code} {link.requirement_title}
+                定義書 #{link.document_id} · {link.requirement_code}{" "}
+                {link.requirement_title}
               </Link>
               <Button
                 type="button"
@@ -127,6 +186,8 @@ export function RequirementLinksPanel({
                 aria-label={`定義書 #${link.document_id} の ${link.requirement_code} の紐付けを解除`}
                 onClick={() =>
                   void mutate(
+                    link.requirement_id,
+                    link,
                     () => deleteLink(projectId, designId, link.id),
                     "紐付けを解除しました",
                   )
@@ -212,6 +273,8 @@ export function RequirementLinksPanel({
                           aria-label={`定義書 #${row.document_id} の ${row.requirement_code} を紐付ける`}
                           onClick={() =>
                             void mutate(
+                              row.id,
+                              row,
                               () =>
                                 createLink(projectId, designId, {
                                   requirement_id: row.id,
