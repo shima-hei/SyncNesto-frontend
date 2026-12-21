@@ -248,7 +248,7 @@ export function SpecificationPage({
             />
           )
         ) : (
-          <SpecificationForm projectId={projectId} kind={kind} />
+          <SpecificationForm key={kind} projectId={projectId} kind={kind} />
         )}
       </div>
     ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
-import { useId, useState, useMemo, useRef } from "react";
+import { useEffect, useId, useState, useMemo, useRef } from "react";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useFormDraft } from "@/hooks/use-form-draft";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
 import {
   createDocumentProjectsProjectIdDocumentsPost as createDocument,
   updateDocumentProjectsProjectIdDocumentsDocumentIdPatch as updateDocument,
@@ -72,6 +73,7 @@ export function DocumentForm({
   );
   const restoredOlder = Boolean(document && draftSource !== versionAtOpen);
   const submitting = useRef(false);
+  const resumeInput = useRef(false);
   const [initial] = useState<DocumentValues>({
     title: document?.title ?? "",
     body: document?.body ?? "",
@@ -87,15 +89,20 @@ export function DocumentForm({
     () => ({ ...values, sourceVersion: draftSource }),
     [values, draftSource],
   );
+  const draftScope = createDraftScope(
+    "documents",
+    "documents",
+    document ? "update" : "create",
+    projectId,
+    document?.id,
+  );
+  const unverified = useUnverifiedCreation(
+    user?.id,
+    document ? undefined : draftScope,
+  );
   const draft = useFormDraft<DocumentDraft>({
     userId: saved || discarded ? null : user?.id,
-    scope: createDraftScope(
-      "documents",
-      "documents",
-      document ? "update" : "create",
-      projectId,
-      document?.id,
-    ),
+    scope: draftScope,
     values: draftValues,
     initialValues: { ...initial, sourceVersion: versionAtOpen },
     onRestore: (restored) => {
@@ -129,9 +136,12 @@ export function DocumentForm({
       toast.success("ドキュメントを保存しました。");
       router.push(detailHref(saved.id));
     },
-    onError: (error) => {
+    onError: (error, { data }) => {
       submitting.current = false;
       setConflict(getConflictCurrent<DocumentRead>(error));
+      if (!document && mutationFailure(error) === "unknown") {
+        unverified.record(data.title.trim());
+      }
     },
     retry: false,
   });
@@ -142,7 +152,13 @@ export function DocumentForm({
     save.isPending,
   );
   const unknown =
-    save.error !== null && mutationFailure(save.error) === "unknown";
+    !!unverified.title ||
+    (save.error !== null && mutationFailure(save.error) === "unknown");
+  useEffect(() => {
+    if (unknown || !resumeInput.current) return;
+    resumeInput.current = false;
+    window.document.getElementById(titleId)?.focus();
+  }, [unknown, titleId]);
   const handleSubmit = (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
@@ -218,19 +234,32 @@ export function DocumentForm({
             </FieldDescription>
             {errors.body ? <FieldError>{errors.body}</FieldError> : null}
           </Field>
-          {unknown && save.variables ? (
+          {unverified.storageError && (
+            <p role="alert" className="text-sm text-destructive">
+              確認状態をこの端末に保存できません。移動前に資料一覧で登録結果を確認してください。
+            </p>
+          )}
+          {unknown && !draft.pendingDraft ? (
             <DocumentSaveCheck
               projectId={projectId}
               documentId={document?.id}
-              submitted={save.variables.data}
-              version={save.variables.version}
-              onResume={() => save.reset()}
+              submitted={
+                unverified.title
+                  ? { title: unverified.title, body: "" }
+                  : (save.variables?.data ?? values)
+              }
+              version={save.variables?.version}
+              onResume={() => {
+                resumeInput.current = true;
+                unverified.record(null);
+                save.reset();
+              }}
             />
           ) : (
             <FormApiError error={save.error} />
           )}
           <StickyFormActions className="flex flex-wrap items-center justify-end gap-3 border-t py-3">
-            {document || dirty || save.isPending || save.error ? (
+            {document || dirty || unknown || save.isPending || save.error ? (
               <SaveStatus
                 saving={save.isPending}
                 conflict={

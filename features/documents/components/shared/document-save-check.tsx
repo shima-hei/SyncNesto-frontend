@@ -40,6 +40,7 @@ export function DocumentSaveCheck({
       "save-check",
       id,
       documentId,
+      submitted.title,
       version,
     ],
     queryFn: async ({ signal }) => {

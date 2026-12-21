@@ -17,6 +17,7 @@ import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-r
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { useFormDraft } from "@/hooks/use-form-draft";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
 import { useDesignFormGuard } from "./workspace/use-design-form-guard";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
@@ -75,15 +76,20 @@ export function SpecificationForm({
     requestAnimationFrame(() =>
       document.getElementById("specification-field-title-input")?.focus(),
     );
+  const draftScope = createDraftScope(
+    "specifications",
+    kind,
+    row ? "update" : "create",
+    projectId,
+    row?.id,
+  );
+  const unverified = useUnverifiedCreation(
+    user?.id,
+    row ? undefined : draftScope,
+  );
   const draft = useFormDraft({
     userId: saved ? null : user?.id,
-    scope: createDraftScope(
-      "specifications",
-      kind,
-      row ? "update" : "create",
-      projectId,
-      row?.id,
-    ),
+    scope: draftScope,
     values,
     initialValues: initial,
     onRestore: setValues,
@@ -197,13 +203,19 @@ export function SpecificationForm({
       }
       router.push(`${specificationHref(projectId, result.id)}?${next}`);
     },
-    onError: (error) =>
-      setConflict(getConflictCurrent<SpecificationRead>(error)),
+    onError: (error, { data }) => {
+      setConflict(getConflictCurrent<SpecificationRead>(error));
+      if (!row && mutationFailure(error) === "unknown") {
+        unverified.record(data.title.trim());
+      }
+    },
     onSettled: () => {
       submitting.current = false;
     },
   });
-  const unknown = save.isError && mutationFailure(save.error) === "unknown";
+  const unknown =
+    !!unverified.title ||
+    (save.isError && mutationFailure(save.error) === "unknown");
   const locked = save.isPending || saved || unknown;
   useEffect(() => {
     if (locked) return;
@@ -284,18 +296,24 @@ export function SpecificationForm({
             imageProjectId={projectId}
           />
         </fieldset>
-        {unknown ? (
+        {unverified.storageError && (
+          <p role="alert" className="text-sm text-destructive">
+            確認状態をこの端末に保存できません。移動前に設計一覧で登録結果を確認してください。
+          </p>
+        )}
+        {unknown && !draft.pendingDraft ? (
           <SpecificationSaveCheck
             projectId={projectId}
             rowId={row?.id}
             kind={kind}
-            title={values.title.trim()}
+            title={unverified.title ?? values.title.trim()}
             onResume={() => {
               resumeInput.current = true;
+              unverified.record(null);
               save.reset();
             }}
           />
-        ) : save.isError && !conflict ? (
+        ) : save.isError && !unknown && !conflict ? (
           <div
             id="specification-save-error"
             className="scroll-mb-28"
