@@ -288,6 +288,7 @@ export function RequirementLinksPanel({
                           type="button"
                           size="sm"
                           variant="outline"
+                          className="transition-none"
                           disabled={locked || candidates.isFetching}
                           aria-label={`定義書 #${row.document_id} の ${row.requirement_code} を紐付ける`}
                           onClick={() =>
