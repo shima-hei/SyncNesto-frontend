@@ -178,9 +178,20 @@ export function SpecificationReview({
       void fetchNextPage({ cancelRefetch: false });
   }, [active, showRevisions, hasNextPage, isFetching, error, fetchNextPage]);
 
-  const partial =
-    query.isFetchNextPageError &&
-    dataLoadFailure("レビュー指摘", error).canRetry;
+  function cancelDraft() {
+    if (sending) return;
+    if (dirty && !window.confirm("入力中の指摘を取り消しますか？")) return;
+    setBody("");
+    setDraftVersion(undefined);
+    setReply(undefined);
+    post.reset();
+    media.images.forEach(media.remove);
+    onTarget(null);
+  }
+
+  const unavailable =
+    !!error && !dataLoadFailure("レビュー指摘", error).canRetry;
+  const partial = query.isFetchNextPageError && !unavailable;
   const pages = error && !partial ? undefined : query.data?.pages;
   const versions = revisions.error ? undefined : revisions.data;
   const { entries, resolved, unresolved } = useMemo(() => {
@@ -210,6 +221,20 @@ export function SpecificationReview({
       parent?.scrollIntoView({ block: "center" });
     });
   }
+  function showMore() {
+    const next = entries[visibleCount];
+    if (!next) return;
+    const id =
+      next.type === "revision"
+        ? inputId + "-revision-" + next.revision.number
+        : threadId(next.comment.id);
+    setVisibleCount((value) => value + 50);
+    requestAnimationFrame(() => {
+      const item = document.getElementById(id);
+      item?.focus({ preventScroll: true });
+      item?.scrollIntoView({ block: "center" });
+    });
+  }
   const values = initialValues(row.kind, row);
   return (
     <section
@@ -222,12 +247,30 @@ export function SpecificationReview({
           {pages
             ? `${hasNextPage ? "読み込み済みの" : ""}未解決 ${unresolved}件。`
             : null}
-          {!scope &&
+          {!unavailable &&
+            canEdit &&
+            !scope &&
             showTargetHint &&
             "内容の「指摘」から対象を選び、1件ずつ投稿します。"}
         </p>
       </div>
-      {canEdit && target && (
+      {unavailable && dirty && (
+        <div className="min-w-0 space-y-2 border-b pb-4 text-sm">
+          <p>指摘を投稿できません。未送信の入力を保持しています。</p>
+          {body && <p className="whitespace-pre-wrap wrap-anywhere">{body}</p>}
+          {media.images.length > 0 && <p>添付画像 {media.images.length}件</p>}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={sending}
+            onClick={cancelDraft}
+          >
+            キャンセル
+          </Button>
+        </div>
+      )}
+      {!unavailable && canEdit && target && (
         <form
           className="flex flex-col gap-3 border-b pb-4"
           {...media.formEvents}
@@ -299,20 +342,7 @@ export function SpecificationReview({
                 <CommentSubmit
                   body={body}
                   pending={post.isPending || media.sending}
-                  onCancel={() => {
-                    if (sending) return;
-                    if (
-                      dirty &&
-                      !window.confirm("入力中の指摘を取り消しますか？")
-                    )
-                      return;
-                    setBody("");
-                    setDraftVersion(undefined);
-                    setReply(undefined);
-                    post.reset();
-                    media.images.forEach(media.remove);
-                    onTarget(null);
-                  }}
+                  onCancel={cancelDraft}
                 >
                   {reply ? "返信を投稿" : "指摘を投稿"}
                 </CommentSubmit>
@@ -390,7 +420,9 @@ export function SpecificationReview({
           return (
             <div
               key={`version-${revision.number}`}
-              className="flex flex-wrap items-center gap-x-3 border-b py-2 text-sm"
+              id={inputId + "-revision-" + revision.number}
+              tabIndex={-1}
+              className="flex flex-wrap items-center gap-x-3 border-b py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Button
                 type="button"
@@ -414,7 +446,12 @@ export function SpecificationReview({
         if (entry.type === "reply") {
           const { parent } = entry;
           return (
-            <div key={`reply-${comment.id}`} className="min-w-0 border-b py-3">
+            <div
+              key={`reply-${comment.id}`}
+              id={threadId(comment.id)}
+              tabIndex={-1}
+              className="min-w-0 border-b py-3 focus-visible:outline-2 focus-visible:outline-ring"
+            >
               <CommentMessage
                 author={comment.author_name}
                 avatarUrl={comment.author_avatar_url}
@@ -621,11 +658,7 @@ export function SpecificationReview({
       })}
       <span id={reviewElementId("review")} className="sr-only" />
       {more > 0 && (
-        <Button
-          variant="outline"
-          type="button"
-          onClick={() => setVisibleCount((value) => value + 50)}
-        >
+        <Button variant="outline" type="button" onClick={showMore}>
           さらに表示（残り{more}件）
         </Button>
       )}
