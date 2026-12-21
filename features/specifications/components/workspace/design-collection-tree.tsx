@@ -38,6 +38,7 @@ type ExplorerProps = {
   term: string;
   sort: Classification;
   selected: Set<number>;
+  detailHref?: (id: number) => string;
   onSelect: (id: number) => void;
   onScope: (id: string) => void;
   onEdit?: (group: CollectionRead) => void;
@@ -178,6 +179,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
         classification={sort}
         branches={branches}
         selected={props.selected}
+        detailHref={props.detailHref}
         onSelect={props.onSelect}
       />
     ) : (
@@ -271,6 +273,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
               <DesignNodeList
                 nodes={direct}
                 selected={props.selected}
+                detailHref={props.detailHref}
                 onSelect={props.onSelect}
                 sort="none"
                 groups={groups}
@@ -304,6 +307,7 @@ function CollectionNodes({
   set,
   schema,
   selected,
+  detailHref,
   onSelect,
   query,
   group,
@@ -369,6 +373,7 @@ function CollectionNodes({
         <DesignNodeList
           nodes={nodes}
           selected={selected}
+          detailHref={detailHref}
           onSelect={onSelect}
           sort="none"
           groups={groups}

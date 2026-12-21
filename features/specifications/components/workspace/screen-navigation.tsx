@@ -46,6 +46,7 @@ export function ScreenNavigation({
   return (
     <aside className="max-h-[62dvh] min-w-0 overflow-auto rounded-md border bg-muted/25 p-2">
       <DiagramTree
+        detailHref={(id) => specificationHref(projectId, id)}
         projectId={projectId}
         groups={groups}
         groupStatus={

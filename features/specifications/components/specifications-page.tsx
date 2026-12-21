@@ -1783,6 +1783,17 @@ function DesignBrowser({
     const screenListParams = new URLSearchParams(browserParams);
     screenListParams.set("q", screenSearchInput);
     screenListParams.set("page", String(listPage));
+    const screenDetailHref = (id: number) =>
+      screenView === "list"
+        ? screenListDetailHref(
+            projectId,
+            id,
+            listGroup,
+            listUnclassified,
+            undefined,
+            screenListParams,
+          )
+        : designDetailHref(projectId, id, "diagram", browserParams);
     const newScreen = () => {
       screenAddingTrigger.current =
         document.activeElement as HTMLElement | null;
@@ -1918,20 +1929,8 @@ function DesignBrowser({
         graphError={graph.error}
         onRetry={() => void graph.refetch()}
         onNavigate={onNavigate}
-        onOpen={(id) =>
-          router.push(
-            screenView === "list"
-              ? screenListDetailHref(
-                  projectId,
-                  id,
-                  listGroup,
-                  listUnclassified,
-                  undefined,
-                  screenListParams,
-                )
-              : designDetailHref(projectId, id, "diagram", browserParams),
-          )
-        }
+        detailHref={screenDetailHref}
+        onOpen={(id) => router.push(screenDetailHref(id))}
         onAddScreen={newScreen}
         createdId={
           create.data?.createdKind === "screen" ? create.data.row.id : undefined
@@ -2180,7 +2179,10 @@ function DesignBrowser({
               requestAnimationFrame(() =>
                 (
                   detailOutlineTarget?.querySelector("input") ??
-                  explorerInput.current
+                  explorerInput.current ??
+                  explorerScrollArea.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-pressed="true"]',
+                  )
                 )?.focus({ preventScroll: true }),
               );
           }}
@@ -2360,19 +2362,21 @@ function DesignBrowser({
             </>
           }
           search={
-            <Input
-              ref={explorerInput}
-              aria-label={kind === "api" ? "API構成を検索" : "DB構成を検索"}
-              placeholder={
-                kind === "api"
-                  ? "API名・ID・パスを探す"
-                  : "DB名・物理名・IDを探す"
-              }
-              maxLength={200}
-              value={explorerQuery}
-              className="h-8"
-              onChange={(event) => setExplorerQuery(event.target.value)}
-            />
+            view !== "output" && (
+              <Input
+                ref={explorerInput}
+                aria-label={kind === "api" ? "API構成を検索" : "DB構成を検索"}
+                placeholder={
+                  kind === "api"
+                    ? "API名・ID・パスを探す"
+                    : "DB名・物理名・IDを探す"
+                }
+                maxLength={200}
+                value={explorerQuery}
+                className="h-8"
+                onChange={(event) => setExplorerQuery(event.target.value)}
+              />
+            )
           }
           views={viewNavigation}
         >
@@ -2520,12 +2524,13 @@ function DesignBrowser({
                         ? new Set([dictionaryNode.id])
                         : selected
                   }
+                  detailHref={
+                    detailId || view === "list" ? detailHref : undefined
+                  }
                   onSelect={(value) => {
                     if (detailId || view === "list") {
                       if (!allowWorkspaceDeparture()) return;
-                      router.push(
-                        designDetailHref(projectId, value, view, browserParams),
-                      );
+                      router.push(detailHref(value));
                       return;
                     }
                     selectFromExplorer(value);

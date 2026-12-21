@@ -153,6 +153,7 @@ export function ScreenDiagramEditor({
   graphError,
   onRetry,
   onNavigate,
+  detailHref,
   onOpen,
   onAddScreen,
   createdId,
@@ -186,6 +187,7 @@ export function ScreenDiagramEditor({
   graphError?: Error | null;
   onRetry: () => void;
   onNavigate: (updates: Record<string, string>) => void;
+  detailHref: (id: number) => string;
   onOpen: (id: number) => void;
   onAddScreen: () => void;
   createdId?: number;
@@ -1230,6 +1232,7 @@ export function ScreenDiagramEditor({
                 }}
               >
                 <DiagramTree
+                  detailHref={view === "diagram" ? undefined : detailHref}
                   searchRef={treeSearch}
                   projectId={projectId}
                   groups={groups}

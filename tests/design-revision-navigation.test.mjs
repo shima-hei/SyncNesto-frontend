@@ -2,12 +2,44 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
-const { designListHref, designRevisionSearch } = loadTypeScript(
-  new URL(
-    "../features/specifications/lib/design-navigation.ts",
-    import.meta.url,
-  ),
+const { designDetailHref, designListHref, designRevisionSearch } =
+  loadTypeScript(
+    new URL(
+      "../features/specifications/lib/design-navigation.ts",
+      import.meta.url,
+    ),
+  );
+
+const { screenListDetailHref } = loadTypeScript(
+  new URL("../features/specifications/lib/specification.ts", import.meta.url),
 );
+
+test("構成ツリーから別の設計を開くときは元一覧の条件を保持し、版や指摘先を引き継がない", () => {
+  for (const kind of ["screen", "api", "database"]) {
+    const current = new URLSearchParams({
+      kind,
+      page: "3",
+      group: "9",
+      q: "名前 + 状態",
+      version: "4",
+      tab: "history",
+      focus: "content/title",
+    });
+    const href =
+      kind === "screen"
+        ? screenListDetailHref(2, 15, "9", false, undefined, current)
+        : designDetailHref(2, 15, "list", current);
+    const [path, search] = href.split("?");
+    assert.equal(path, "/projects/joined/2/specifications/15");
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(search)), {
+      kind,
+      from: "list",
+      page: "3",
+      group: "9",
+      q: "名前 + 状態",
+    });
+  }
+});
 
 test("履歴で版を切り替えてもレビューの指摘先と元一覧の条件を保持する", () => {
   const old = new URLSearchParams({

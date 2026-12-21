@@ -43,6 +43,7 @@ export function DesignClassifiedTree({
   kind,
   classification,
   branches,
+  detailHref,
   onSelect,
   selected,
 }: {
@@ -50,6 +51,7 @@ export function DesignClassifiedTree({
   kind: "api" | "database";
   classification: string;
   branches: Map<string, ClassificationBranch>;
+  detailHref?: (id: number) => string;
   onSelect: (id: number) => void;
   selected: Set<number>;
 }) {
@@ -98,6 +100,7 @@ export function DesignClassifiedTree({
                     <DesignNodeList
                       nodes={nodes}
                       selected={selected}
+                      detailHref={detailHref}
                       onSelect={onSelect}
                       sort="none"
                       groups={[]}

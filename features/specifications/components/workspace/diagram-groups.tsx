@@ -64,6 +64,7 @@ import {
 } from "./design-tree-feedback";
 import { DesignExplorer } from "./design-workspace-shell";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
+import { DesignTreeItem } from "./design-tree-item";
 import { DiagramAction } from "./diagram-action";
 
 export type GroupChange =
@@ -100,6 +101,7 @@ export function DiagramTree({
   onChange,
   onGroup,
   onView,
+  detailHref,
   onSelect,
   onOpen,
   onSave,
@@ -121,6 +123,7 @@ export function DiagramTree({
   onChange: (value: GroupChange | null) => void;
   onGroup: (id: string) => void;
   onView: (value: string) => void;
+  detailHref?: (id: number) => string;
   onSelect: (node: TreeScreen, treeGroup: string, multiple: boolean) => void;
   onOpen: (node: TreeScreen) => void;
   onSave: () => Promise<void>;
@@ -337,6 +340,7 @@ export function DiagramTree({
                   projectId={projectId}
                   group={item.id}
                   selected={selected}
+                  detailHref={detailHref}
                   onSelect={onSelect}
                   onOpen={onOpen}
                   onDrag={canEdit ? setDraggedScreen : undefined}
@@ -434,6 +438,7 @@ export function DiagramTree({
               query={term}
               group=""
               selected={selected}
+              detailHref={detailHref}
               onSelect={onSelect}
               onOpen={onOpen}
               onDrag={canEdit ? setDraggedScreen : undefined}
@@ -479,6 +484,7 @@ export function DiagramTree({
                     projectId={projectId}
                     group=""
                     selected={selected}
+                    detailHref={detailHref}
                     onSelect={onSelect}
                     onOpen={onOpen}
                     onDrag={canEdit ? setDraggedScreen : undefined}
@@ -518,12 +524,14 @@ function isWithin(groups: CollectionRead[], id: string, ancestor: string) {
 }
 
 function ScreenRow({
+  href,
   node,
   active,
   onSelect,
   onOpen,
   onDrag,
 }: {
+  href?: string;
   node: TreeScreen;
   active: boolean;
   onSelect: (multiple: boolean) => void;
@@ -532,14 +540,14 @@ function ScreenRow({
 }) {
   return (
     <li className="group/screen flex min-w-0 items-center">
-      <button
-        type="button"
+      <DesignTreeItem
+        href={href}
         className={cn(
           rowButton,
           "block min-h-7 min-w-0 truncate py-1",
           active && "bg-primary/12 font-semibold text-foreground",
         )}
-        aria-pressed={active}
+        active={active}
         title={node.title}
         draggable={Boolean(onDrag)}
         onDragStart={(event) => {
@@ -548,14 +556,14 @@ function ScreenRow({
           onDrag?.(node);
         }}
         onDragEnd={() => onDrag?.()}
-        onClick={(event) => onSelect(event.shiftKey)}
-        onDoubleClick={onOpen}
+        onSelectItem={onSelect}
+        onOpen={onOpen}
       >
         <span className="mr-1 font-mono text-[10px] text-muted-foreground">
           {specificationCode(node)}
         </span>
         {node.title}
-      </button>
+      </DesignTreeItem>
       <DiagramAction
         label={`${node.title}の詳細を開く`}
         className="size-6 shrink-0 opacity-0 group-hover/screen:opacity-100 focus-visible:opacity-100"
@@ -572,6 +580,7 @@ function TreeScreens({
   group,
   query = "",
   selected,
+  detailHref,
   onSelect,
   onOpen,
   onDrag,
@@ -580,6 +589,7 @@ function TreeScreens({
   group: string;
   query?: string;
   selected: Set<number>;
+  detailHref?: (id: number) => string;
   onSelect: (node: TreeScreen, group: string, multiple: boolean) => void;
   onOpen: (node: TreeScreen) => void;
   onDrag?: (node?: TreeScreen) => void;
@@ -623,6 +633,7 @@ function TreeScreens({
       </li>
       {rows.map((node) => (
         <ScreenRow
+          href={detailHref?.(node.id)}
           key={node.id}
           node={node}
           active={selected.has(node.id)}
