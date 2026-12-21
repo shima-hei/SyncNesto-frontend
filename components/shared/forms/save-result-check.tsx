@@ -29,16 +29,30 @@ export function SaveResultCheck({
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
-    const el = panel.current;
-    el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ block: "center" });
+    panel.current?.focus({ preventScroll: true });
   }, []);
+  useEffect(() => {
+    // Results can make the panel taller after the first scroll. Respect
+    // keyboard users who have already moved to a different control.
+    const el = panel.current;
+    if (!el || document.activeElement !== el) return;
+    const style = getComputedStyle(el);
+    const height =
+      el.offsetHeight +
+      parseFloat(style.scrollMarginTop) +
+      parseFloat(style.scrollMarginBottom);
+    el.scrollIntoView({
+      block: height > window.innerHeight ? "start" : "center",
+      inline: "nearest",
+      behavior: "instant",
+    });
+  }, [fetching, failed]);
   return (
     <Alert
       ref={panel}
       tabIndex={-1}
       aria-labelledby={id}
-      className="min-w-0 scroll-mb-24 wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
+      className="min-w-0 scroll-mt-20 scroll-mb-24 wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
     >
       <AlertTitle id={id}>{title}</AlertTitle>
       <AlertDescription className="flex min-w-0 flex-col gap-2 [&_p:not(:last-child)]:mb-0">
