@@ -47,16 +47,27 @@ export function useListReturnFocus(
     if (!key) return;
     // The user may already be typing in a filter while the list refetches.
     const active = document.activeElement;
+    const panel = root.current.closest('aside,[role="dialog"]');
+    const onInitialControl =
+      active?.hasAttribute("data-return-focus-default") &&
+      panel?.contains(active);
     if (
       active &&
       active !== document.body &&
       active !== document.documentElement &&
+      !onInitialControl &&
       active !== root.current.closest('[role="dialog"]')
     )
       return;
-    const link = Array.from(
-      root.current.querySelectorAll<HTMLAnchorElement>("a[data-list-return]"),
-    ).find((item) => item.dataset.listReturn === key);
+    const links =
+      root.current instanceof HTMLAnchorElement
+        ? [root.current]
+        : Array.from(
+            root.current.querySelectorAll<HTMLAnchorElement>(
+              "a[data-list-return]",
+            ),
+          );
+    const link = links.find((item) => item.dataset.listReturn === key);
     if (!link) return;
     const details = link.closest("details");
     if (details && !details.open) details.open = true;

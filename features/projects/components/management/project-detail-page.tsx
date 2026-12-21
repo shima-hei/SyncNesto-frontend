@@ -5,7 +5,8 @@ import { transientManagementError } from "@/lib/management-form";
 
 import { useManagementNavigation } from "@/hooks/use-management-navigation";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { SettingsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 
@@ -38,6 +39,12 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
   } = useUpdateProject(projectId);
   const { deleteProject, isPending: isDeletePending } =
     useDeleteProject(projectId);
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `project-management:${projectId}`,
+    !!project && !isLoading && !isFetching,
+  );
 
   if (isLoading) {
     return <ProjectDetailSkeleton />;
@@ -54,7 +61,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
   if (!project || (error && !transientManagementError(error))) return loadError;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
       {error && loadError}
       <PageHeader
         title={project.name}
@@ -65,13 +72,19 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
               <Link href={returnTo}>プロジェクト一覧へ戻る</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/projects/joined/${project.id}/navigation`}>
+              <Link
+                {...returnLink("navigation")}
+                href={`/projects/joined/${project.id}/navigation`}
+              >
                 <SettingsIcon data-icon="inline-start" />
                 案件メニュー設定
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/projects/management/${project.id}/members`}>
+              <Link
+                {...returnLink("members")}
+                href={`/projects/management/${project.id}/members`}
+              >
                 <UsersIcon data-icon="inline-start" />
                 メンバー管理
               </Link>

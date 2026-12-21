@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useListReturnKey } from "@/hooks/use-list-return-focus";
 import { useDesignTargets } from "../../hooks/use-design-targets";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -91,7 +92,10 @@ import {
   DesignCommentsPanel,
   type DesignCommentTarget,
 } from "../sections/design-comments-panel";
-import { RequirementLinksPanel } from "../sections/requirement-links-panel";
+import {
+  RequirementLinksPanel,
+  requirementLinksScope,
+} from "../sections/requirement-links-panel";
 import {
   caseCounts,
   createPatternTable,
@@ -279,6 +283,39 @@ function Editor({
   }
 
   const notice = params.get("patternComment");
+  const readReturnItem = useListReturnKey(
+    requirementLinksScope(design.project_id, design.id),
+  );
+  const restoreRequirements = useEffectEvent(() => {
+    const key = readReturnItem();
+    if (!key) return;
+    const [itemId] = key.split(":");
+    const item = design.items.find(
+      (row) => !row.is_spacer && row.id === itemId,
+    );
+    if (
+      !item ||
+      sheet !== "items" ||
+      state.dirty ||
+      state.recovery ||
+      state.pendingSave ||
+      notice ||
+      inspector ||
+      document.activeElement !== document.body
+    ) {
+      readReturnItem(true);
+      return;
+    }
+    setSelectedItem(item.id);
+    setActiveItemId(item.id);
+    setInspector("requirements");
+  });
+  useEffect(() => {
+    if (permissions.isLoading || state.loadingDraft || !readReturnItem())
+      return;
+    const frame = requestAnimationFrame(() => restoreRequirements());
+    return () => cancelAnimationFrame(frame);
+  }, [permissions.isLoading, state.loadingDraft, readReturnItem]);
   const openedNotice = useRef<string | null>(null);
   const openNotification = useEffectEvent((id: string) => {
     if (commentsQuery.isError) {

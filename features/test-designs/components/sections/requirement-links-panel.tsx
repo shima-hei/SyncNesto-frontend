@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -13,6 +14,10 @@ import {
   listDesignRequirementLinksProjectsProjectIdTestDesignsDesignIdRequirementLinksGet as listLinks,
 } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import { listRequirementsProjectsProjectIdRequirementsGet as searchRequirements } from "@/lib/api/generated/requirements/requirements";
+
+export function requirementLinksScope(projectId: number, designId: number) {
+  return `design-requirements:${projectId}:${designId}`;
+}
 
 export function RequirementLinksPanel({
   projectId,
@@ -44,6 +49,12 @@ export function RequirementLinksPanel({
     enabled: Boolean(search),
   });
   const related = (links.data ?? []).filter((link) => link.item_id === itemId);
+  const root = useRef<HTMLElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    requirementLinksScope(projectId, designId),
+    !links.isPending && !links.isFetching,
+  );
   const existing = new Set(related.map((link) => link.requirement_id));
 
   async function mutate(action: () => Promise<unknown>, success: string) {
@@ -65,7 +76,7 @@ export function RequirementLinksPanel({
   }
 
   return (
-    <section className="flex flex-col gap-2">
+    <section ref={root} className="flex flex-col gap-2">
       <h3 className="font-semibold">{itemCode} の関連要件</h3>
       {disabledMessage && (
         <p className="text-xs text-muted-foreground">{disabledMessage}</p>
@@ -80,7 +91,8 @@ export function RequirementLinksPanel({
               className="flex flex-wrap items-center justify-between gap-2 text-sm"
             >
               <Link
-                className="underline"
+                {...returnLink(`${itemId}:${link.id}`)}
+                className="rounded-sm underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
                 href={`/projects/joined/${projectId}/requirements/${link.document_id}/items/${link.requirement_id}`}
               >
                 {link.requirement_code} {link.requirement_title}

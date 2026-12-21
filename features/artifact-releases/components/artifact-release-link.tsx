@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import { ArchiveIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useArtifactActionVisibility } from "@/features/projects/hooks/use-artifact-action-visibility";
@@ -25,6 +26,10 @@ export function ArtifactReleaseLink({
   const visible = useArtifactActionVisibility(projectId, projectRoleKey);
   const pathname = usePathname();
   const query = useSearchParams();
+  const returnLink = useReturnLink(
+    `release-link:${projectId}:${kind}:${sourceId}:${pathname}`,
+    Boolean(visible),
+  );
   if (!visible) return null;
   return (
     <Button
@@ -33,6 +38,7 @@ export function ArtifactReleaseLink({
       className="h-auto min-h-8 max-w-full py-1 whitespace-normal [overflow-wrap:anywhere]"
     >
       <Link
+        {...returnLink}
         href={artifactReleasesHref(
           projectId,
           kind,

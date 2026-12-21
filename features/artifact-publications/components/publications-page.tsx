@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -654,6 +655,10 @@ function Detail({
     gcTime: 0,
   });
   const originId = query.data?.internal_origin.release_id ?? "";
+  const releaseLink = useReturnLink(
+    `publication-origin:${projectId}:${identity}`,
+    query.isSuccess && !query.isFetching,
+  );
   const originRelease = useQuery({
     queryKey: ["publication-source", projectId, originId],
     queryFn: () => readRelease(projectId, originId),
@@ -825,6 +830,7 @@ function Detail({
       ) : null}
       <Button asChild variant="outline">
         <Link
+          {...releaseLink}
           href={`/projects/joined/${projectId}/artifact-releases?release=${origin.release_id}`}
         >
           対応する内部固定版へ戻る

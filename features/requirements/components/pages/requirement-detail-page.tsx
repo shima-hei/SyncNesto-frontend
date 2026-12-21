@@ -12,6 +12,7 @@ import {
   useRelatedSpecifications,
 } from "@/features/specifications/components/related-specifications";
 import { useListNavigation } from "@/hooks/use-list-navigation";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import Link from "next/link";
@@ -202,6 +203,10 @@ export function RequirementDetailPage({
   );
   const { deleteRequirement, isPending: isDeletePending } =
     useDeleteRequirement(projectId, documentId, requirementId);
+  const listLink = useReturnLink(
+    `requirement-list:${projectId}:${documentId}:${requirementId}`,
+    Boolean(summary && !isLoading && !error),
+  );
 
   if (isLoading) {
     return <RequirementDetailSkeleton />;
@@ -299,7 +304,7 @@ export function RequirementDetailPage({
     <div className="@container/requirement-detail flex min-w-0 flex-col gap-6">
       <OverviewReturn projectId={projectId} />
       <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link href={returnTo}>
+        <Link {...listLink} href={returnTo}>
           <ArrowLeftIcon data-icon="inline-start" />
           要件一覧へ戻る
         </Link>

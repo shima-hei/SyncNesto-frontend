@@ -179,6 +179,7 @@ export function DesignInspector({
                 size="icon-sm"
                 variant="ghost"
                 aria-label="補助ペインを閉じる"
+                data-return-focus-default=""
                 className="absolute top-3 right-3"
               >
                 <XIcon aria-hidden />
@@ -243,6 +244,7 @@ export function DesignInspector({
               variant="ghost"
               size="icon-sm"
               aria-label="補助ペインを閉じる"
+              data-return-focus-default=""
               onClick={close}
             >
               <XIcon />

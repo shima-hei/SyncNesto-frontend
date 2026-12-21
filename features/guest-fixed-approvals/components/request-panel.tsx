@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -187,6 +188,9 @@ export function GuestApprovalRequestPanel({
     onSuccess: (result) => router.push(approvalPath(projectId, result.id)),
   });
   const busy = preview.isPending || save.isPending;
+  const historyLink = useReturnLink(
+    `publication-requests:${projectId}:${publicationId}`,
+  );
   const missing = bases.data?.filter((row) => row.state !== "agreed") ?? [];
   return (
     <Card>
@@ -199,6 +203,7 @@ export function GuestApprovalRequestPanel({
       <CardContent className="flex flex-col gap-3">
         <Button asChild variant="outline">
           <Link
+            {...historyLink}
             href={`/projects/joined/${projectId}/fixed-approvals?audience=guest&publication_id=${publicationId}`}
           >
             この公開版の依頼・判断履歴へ
