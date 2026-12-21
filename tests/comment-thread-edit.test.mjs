@@ -3,6 +3,30 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
+import { loadTypeScript } from "./load-typescript.mjs";
+
+const { ApiError } = loadTypeScript(
+  new URL("../lib/api/error.ts", import.meta.url),
+);
+const { commentReadState } = loadTypeScript(
+  new URL("../lib/comments/read-state.ts", import.meta.url),
+);
+
+test("再取得が拒否されたらキャッシュ済みのコメントを除外し、通信障害時は入力元を維持する", () => {
+  const data = [{ id: 1, body: "取得済み本文" }];
+  const failure = (status) => new ApiError({ status, message: "取得失敗" });
+  for (const status of [401, 403, 404]) {
+    assert.deepEqual(commentReadState({ data, error: failure(status) }), {
+      unavailable: true,
+      comments: [],
+    });
+  }
+  assert.deepEqual(commentReadState({ data, error: failure(503) }), {
+    unavailable: false,
+    comments: data,
+  });
+  assert.equal(commentReadState({ error: failure(503) }).unavailable, true);
+});
 
 const nodeRequire = createRequire(import.meta.url);
 const { outputText } = ts.transpileModule(

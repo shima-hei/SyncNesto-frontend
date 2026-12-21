@@ -1,6 +1,7 @@
 "use client";
 
 import { useListTargetCommentsProjectsProjectIdCommentsGet } from "@/lib/api/generated/requirements/requirements";
+import { commentReadState } from "@/lib/comments/read-state";
 
 export function useTargetComments(
   projectId: number,
@@ -20,7 +21,7 @@ export function useTargetComments(
   );
 
   return {
-    comments: commentsQuery.data ?? [],
+    ...commentReadState(commentsQuery),
     isLoading: commentsQuery.isLoading,
     isFetching: commentsQuery.isFetching,
     error: commentsQuery.error,

@@ -63,7 +63,8 @@ export function TaskCommentsSection({
   );
   const history = useTaskChangeLogs(taskId, 1, activity);
   const { name: typeName } = useTaskTypes();
-  const { comments, isLoading } = useTaskComments(taskId);
+  const { comments, isLoading, unavailable, error, isFetching, refetch } =
+    useTaskComments(taskId);
   const {
     createTaskComment,
     isPending: isCreatePending,
@@ -102,6 +103,15 @@ export function TaskCommentsSection({
 
   const Container = embedded ? "div" : Card;
   const Content = embedded ? "div" : CardContent;
+  const loadError = error && (
+    <DataLoadError
+      resourceName="コメント"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (unavailable) return loadError;
   return (
     <Container className={className}>
       {!embedded && (
@@ -124,6 +134,7 @@ export function TaskCommentsSection({
             onRetry={() => void history.refetch()}
           />
         )}
+        {loadError}
         <CommentThreadList
           comments={comments}
           isLoading={isLoading || (activity && history.isLoading)}
@@ -185,7 +196,7 @@ export function TaskCommentsSection({
                 submitLabel="コメント更新"
                 resetOnSuccess={false}
                 isPending={isUpdatePending}
-                conflict={conflict}
+                conflict={conflict || !!error}
                 error={
                   conflict ? null : getUpdateError(comment.id, editVersion)
                 }

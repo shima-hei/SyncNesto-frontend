@@ -10,6 +10,7 @@ import {
   CommentThreadActions,
 } from "@/components/shared/comments/comment-thread-actions";
 import { CommentMessage } from "@/components/shared/comments/comment-message";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { MessageSquareIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -75,11 +76,8 @@ export function RequirementTargetCommentsSection({
     canComment && (canModerateComments || comment.author_id === user?.id);
   const [deleteTarget, setDeleteTarget] =
     useState<RequirementTargetCommentRead | null>(null);
-  const { comments, isLoading } = useTargetComments(
-    projectId,
-    targetType,
-    targetId,
-  );
+  const { comments, isLoading, unavailable, error, isFetching, refetch } =
+    useTargetComments(projectId, targetType, targetId);
   const [filter, setFilter] = useState("all");
   const actionableRoots = comments.filter(
     (comment) => !comment.parent_comment_id && isActionableComment(comment),
@@ -111,8 +109,18 @@ export function RequirementTargetCommentsSection({
     isPending: isStatePending,
   } = useToggleTargetCommentState(projectId, targetType, targetId);
 
+  const loadError = error && (
+    <DataLoadError
+      resourceName="コメント"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (unavailable) return loadError;
   const filters = (
     <>
+      {loadError}
       {targetLabel ? (
         <div className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
           現在の対象: {targetLabel}
@@ -189,7 +197,7 @@ export function RequirementTargetCommentsSection({
             resetOnSuccess={false}
             showReason
             isPending={isUpdatePending}
-            conflict={conflict}
+            conflict={conflict || !!error}
             error={conflict ? null : getUpdateError(comment.id, editVersion)}
             onSubmit={(values) =>
               updateTargetComment(comment.id, editVersion, values)

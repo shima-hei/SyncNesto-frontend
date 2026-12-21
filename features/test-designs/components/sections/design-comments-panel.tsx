@@ -11,6 +11,7 @@ import {
 import { CommentContent } from "@/components/shared/comments/comment-content";
 import { MentionTextarea } from "@/components/shared/comments/mention-textarea";
 import { reconcileMentions, type Mention } from "@/lib/comments/mentions";
+import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import {
   CommentMessageMenu,
   CommentThreadActions,
@@ -94,6 +95,7 @@ function CommentComposer({
   initial = "",
   allowImages = true,
   label,
+  submitLabel = label,
   onSubmit,
   onClose,
 }: {
@@ -103,6 +105,7 @@ function CommentComposer({
   initial?: string;
   allowImages?: boolean;
   label: string;
+  submitLabel?: string;
   onSubmit: (
     body: string,
     mentions: Mention[],
@@ -173,7 +176,7 @@ function CommentComposer({
               body={body}
               onCancel={onClose}
             >
-              {label}
+              {submitLabel}
             </CommentSubmit>
           </CommentComposeTools>
         </div>
@@ -415,11 +418,7 @@ export function DesignCommentsPanel({
       });
       return true;
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "コメントを更新できませんでした",
-      );
+      toast.error(getApiErrorMessage(error, "コメントを更新できませんでした"));
       await client.invalidateQueries({ queryKey: key });
       return false;
     } finally {
@@ -433,6 +432,15 @@ export function DesignCommentsPanel({
     (currentProjectRole?.role?.key === "project_admin" ||
       comment.author_id === user?.id);
 
+  const loadError = query.isError && (
+    <DataLoadError
+      resourceName="コメント"
+      error={query.error}
+      isRetrying={query.isFetching}
+      onRetry={() => void query.refetch()}
+    />
+  );
+  if (query.unavailable) return loadError;
   const commentsContent = (
     <div className="grid min-w-0 gap-3">
       {disabled ? (
@@ -627,7 +635,7 @@ export function DesignCommentsPanel({
         renderEditForm={({ comment, editVersion, conflict, onClose }) => (
           <CommentComposer
             projectId={projectId}
-            conflict={conflict}
+            conflict={conflict || query.isError}
             allowImages={false}
             initial={comment.body}
             initialMentions={comment.mentions}
@@ -648,6 +656,7 @@ export function DesignCommentsPanel({
           <CommentComposer
             projectId={projectId}
             label="返信"
+            submitLabel="返信を送信"
             onClose={onClose}
             onSubmit={(body, mentions, imageIds) =>
               mutate(() =>
@@ -691,14 +700,7 @@ export function DesignCommentsPanel({
         </select>
       </div>
       <p className="text-xs text-muted-foreground">対象: {targetLabel}</p>
-      {query.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          コメントを取得できませんでした。
-          <Button variant="link" size="sm" onClick={() => void query.refetch()}>
-            再試行
-          </Button>
-        </p>
-      )}
+      {loadError}
       <ActivityPanel
         activationMode="manual"
         supportsCombined
