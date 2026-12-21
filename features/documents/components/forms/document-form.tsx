@@ -140,6 +140,7 @@ export function DocumentForm({
       submitting.current = false;
       setConflict(getConflictCurrent<DocumentRead>(error));
       if (!document && mutationFailure(error) === "unknown") {
+        draft.flushLocalDraft();
         unverified.record(data.title.trim());
       }
     },
@@ -234,6 +235,11 @@ export function DocumentForm({
             </FieldDescription>
             {errors.body ? <FieldError>{errors.body}</FieldError> : null}
           </Field>
+          {dirty && draft.draftState === "error" && (
+            <p role="alert" className="text-sm text-destructive">
+              下書きを保存できませんでした。
+            </p>
+          )}
           {unverified.storageError && (
             <p role="alert" className="text-sm text-destructive">
               確認状態をこの端末に保存できません。移動前に資料一覧で登録結果を確認してください。

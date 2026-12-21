@@ -84,31 +84,54 @@ export const useFormDraft = <TValues>({
     userId,
   ]);
 
-  const baseDraft = useEffectEvent(() => currentServerDraft);
-  useEffect(() => {
+  const hasChanges = serializedValues !== serializedInitialValues;
+  const writeLocal = useCallback(() => {
     if (
       !userId ||
       !scope ||
       pendingDraft ||
       server.pending ||
-      serializedValues === serializedInitialValues
+      !hasChanges ||
+      tenant !== getApiTenant() ||
+      !isCurrentDraftSession(userId, draftSession)
     )
       return;
+    const snapshot = JSON.parse(serializedValues) as TValues;
+    try {
+      writeStoredDraft(userId, scope, snapshot, schemaVersion, draftSession);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+    setHandledDraftKey(draftKey);
+    return snapshot;
+  }, [
+    draftKey,
+    draftSession,
+    hasChanges,
+    pendingDraft,
+    schemaVersion,
+    scope,
+    serializedValues,
+    server.pending,
+    tenant,
+    userId,
+  ]);
+
+  // Preserve the input immediately if a save fails before the debounce ends.
+  // The normal timer still owns server draft synchronisation.
+  const flushLocalDraft = useCallback(() => {
+    if (writeLocal() !== undefined && !sync)
+      window.clearTimeout(timeout.current);
+  }, [writeLocal, sync]);
+
+  const baseDraft = useEffectEvent(() => currentServerDraft);
+  useEffect(() => {
+    if (!userId || !scope || pendingDraft || server.pending || !hasChanges)
+      return;
     timeout.current = window.setTimeout(() => {
-      if (
-        tenant !== getApiTenant() ||
-        !isCurrentDraftSession(userId, draftSession)
-      )
-        return;
-      const snapshot = JSON.parse(serializedValues) as TValues;
-      try {
-        writeStoredDraft(userId, scope, snapshot, schemaVersion, draftSession);
-        setStorageError(false);
-      } catch {
-        setStorageError(true);
-      }
-      setHandledDraftKey(draftKey);
-      if (sync && resourceType) {
+      const snapshot = writeLocal();
+      if (snapshot !== undefined && sync && resourceType) {
         void sync.enqueue(baseDraft(), {
           resource_type: resourceType,
           resource_id: resourceId ?? null,
@@ -121,13 +144,10 @@ export const useFormDraft = <TValues>({
     return () => window.clearTimeout(timeout.current);
   }, [
     debounceMs,
-    draftKey,
-    draftSession,
-    tenant,
+    writeLocal,
+    hasChanges,
     schemaVersion,
     scope,
-    serializedInitialValues,
-    serializedValues,
     resourceType,
     resourceId,
     projectId,
@@ -167,6 +187,7 @@ export const useFormDraft = <TValues>({
   return {
     pendingDraft,
     restoreDraft,
+    flushLocalDraft,
     discardDraft: clearDraft,
     clearDraft,
     draftState: storageError ? ("error" as const) : server.state,

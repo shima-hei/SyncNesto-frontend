@@ -206,6 +206,7 @@ export function SpecificationForm({
     onError: (error, { data }) => {
       setConflict(getConflictCurrent<SpecificationRead>(error));
       if (!row && mutationFailure(error) === "unknown") {
+        draft.flushLocalDraft();
         unverified.record(data.title.trim());
       }
     },
