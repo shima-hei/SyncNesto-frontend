@@ -1419,7 +1419,7 @@ function DesignEditor({
               </div>
             ) : tab === "spec" && current.content.type === "screen" ? (
               <div className="flex min-w-0 flex-col gap-4 xl:flex-row">
-                <aside className="self-start xl:sticky xl:top-3 xl:w-40 xl:shrink-0">
+                <aside className="w-full min-w-0 self-start xl:sticky xl:top-3 xl:w-40 xl:shrink-0">
                   <div className="flex flex-wrap items-center gap-1">
                     <Button
                       size="sm"

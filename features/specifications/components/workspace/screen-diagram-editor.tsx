@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type MutableRefObject,
   type ReactNode,
@@ -131,6 +132,13 @@ const emptyEdges: DesignEdge[] = [];
 const emptyNodes: DesignNode[] = [];
 const emptyReferences = new Set<number>();
 
+const compactTreeQuery = "(width < 64rem)";
+function subscribeCompactTree(listener: () => void) {
+  const query = window.matchMedia(compactTreeQuery);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+
 export function ScreenDiagramEditor({
   projectId,
   view,
@@ -238,9 +246,25 @@ export function ScreenDiagramEditor({
     "diagram-trackpad",
     false,
   );
-  const [treeChoice, setTreeChoice] = useScreenViewPreference<
+  const [desktopTree, setDesktopTree] = useScreenViewPreference<
     "default" | "open" | "closed"
   >(projectId, "workspace-tree", "default");
+  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
+  const compactTree = useSyncExternalStore(
+    subscribeCompactTree,
+    () => window.matchMedia(compactTreeQuery).matches,
+    () => false,
+  );
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const treeChoice = compactTree
+    ? overlayOpen
+      ? "open"
+      : "closed"
+    : desktopTree;
+  function setTreeChoice(choice: "open" | "closed") {
+    if (compactTree) setOverlayOpen(choice === "open");
+    else setDesktopTree(choice);
+  }
   const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
   const inspectorSize = useScreenPaneWidth(
     projectId,
@@ -708,11 +732,8 @@ export function ScreenDiagramEditor({
   }
 
   function toggleTree() {
-    const compact = window.innerWidth < 1024;
-    const open =
-      treeChoice === "open" || (treeChoice === "default" && !compact);
-    setTreeChoice(open ? "closed" : "open");
-    if (compact && !open)
+    setTreeChoice(showTree ? "closed" : "open");
+    if (compactTree && !showTree)
       requestAnimationFrame(() =>
         treeSearch.current?.focus({ preventScroll: true }),
       );
@@ -996,6 +1017,7 @@ export function ScreenDiagramEditor({
         // Navigation remains available without session storage.
       }
     }
+    if (compactTree) setOverlayOpen(false);
     onOpen(id);
   };
   const launchAdd = () => {
@@ -1152,7 +1174,7 @@ export function ScreenDiagramEditor({
       aria-label="画面構成ツリー"
       title="画面構成ツリー"
       aria-controls={treePaneId}
-      aria-pressed={treeChoice === "open"}
+      aria-pressed={showTree}
       onClick={toggleTree}
     >
       <PanelLeftIcon />
@@ -1218,7 +1240,7 @@ export function ScreenDiagramEditor({
                     event.nativeEvent.isComposing ||
                     !(event.target instanceof Node) ||
                     !event.currentTarget.contains(event.target) ||
-                    window.innerWidth >= 1024
+                    !compactTree
                   )
                     return;
                   event.preventDefault();
@@ -1256,10 +1278,9 @@ export function ScreenDiagramEditor({
                   onGroup={openGroup}
                   onView={openView}
                   onSelect={(node, group, multiple) => {
-                    if (view === "diagram")
-                      focusFromTree(node, group, multiple);
-                    else openDetail(node.id);
-                    if (window.innerWidth < 1024) setTreeChoice("closed");
+                    if (view !== "diagram") return openDetail(node.id);
+                    focusFromTree(node, group, multiple);
+                    if (compactTree) setOverlayOpen(false);
                   }}
                   onOpen={(node) => openDetail(node.id)}
                   onSave={async () => {
