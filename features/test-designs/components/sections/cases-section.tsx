@@ -475,10 +475,12 @@ export function CasesSection({
   const issueLinks = useQuery({
     queryKey: ["design-issues", projectId, designId],
     queryFn: () => listDesignIssues(projectId, designId),
+    retry: false,
   });
   const currentDesign = useQuery({
     queryKey: ["test-design-current", projectId, designId],
     queryFn: () => readDesign(projectId, designId),
+    retry: false,
   });
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<string | null>(null);
@@ -486,15 +488,6 @@ export function CasesSection({
   const searchField = useRef<HTMLInputElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const inWorkspace = selected !== null;
-  useEffect(() => {
-    const table = detailList.current;
-    if (inWorkspace || !table) return;
-    const measure = () => setViewportWidth(table.clientWidth);
-    const resize = new ResizeObserver(measure);
-    measure();
-    resize.observe(table);
-    return () => resize.disconnect();
-  }, [inWorkspace, query.isPending, query.isError]);
   const runHeading = useRef<HTMLHeadingElement>(null);
   const accessNotice = useRef<HTMLElement>(null);
   const checkedStatus = useRef<string | null>(null);
@@ -521,9 +514,10 @@ export function CasesSection({
   const sort = order ? requestedSort : "";
   const [filter, setFilter] = useListSearchInput(queryFromUrl);
   const targetItem = params.get("caseItem") ?? "";
-  const targetFilter =
-    currentDesign.data?.items.find((item) => item.id === targetItem)
-      ?.target_feature ?? "";
+  const targetFilter = currentDesign.isSuccess
+    ? (currentDesign.data.items.find((item) => item.id === targetItem)
+        ?.target_feature ?? "")
+    : "";
   const statusFilter =
     caseStatusItems.find(({ key }) => key === params.get("caseStatus"))?.key ??
     "";
@@ -531,6 +525,25 @@ export function CasesSection({
   const unlinkedNg = params.get("unlinkedNg") === "1";
   const activeOnly = params.get("activeOnly") === "1";
   const issueTaskId = positiveCaseParameter(params.get("issueTask"));
+  // A missing dependency is not an empty result. Do not freeze a partial run
+  // queue or expose a stale selection while resolving the active filters.
+  const needsIssues = Boolean(issueTaskId || unlinkedNg);
+  const checkingFilters =
+    (!!targetItem && currentDesign.isPending) ||
+    (needsIssues && issueLinks.isPending);
+  const ready =
+    query.isSuccess &&
+    (!targetItem || currentDesign.isSuccess) &&
+    (!needsIssues || issueLinks.isSuccess);
+  useEffect(() => {
+    const table = detailList.current;
+    if (!ready || inWorkspace || !table) return;
+    const measure = () => setViewportWidth(table.clientWidth);
+    const resize = new ResizeObserver(measure);
+    measure();
+    resize.observe(table);
+    return () => resize.disconnect();
+  }, [inWorkspace, ready]);
   const page =
     filter !== queryFromUrl
       ? 0
@@ -597,7 +610,9 @@ export function CasesSection({
         ? "対象 " + targetFilter
         : currentDesign.isPending
           ? "対象を確認中"
-          : "対象が見つかりません",
+          : currentDesign.isError
+            ? "対象を確認できません"
+            : "対象が見つかりません",
       onRemove: () => changeFilters({ targetItem: "" }),
     });
   if (statusFilter)
@@ -638,14 +653,14 @@ export function CasesSection({
     query.error instanceof ApiError && [403, 404].includes(query.error.status);
   const cases = accessLost ? [] : (query.data ?? []);
   const issueCountByCase = new Map<string, number>();
-  for (const link of issueLinks.data ?? []) {
+  for (const link of issueLinks.isSuccess ? issueLinks.data : []) {
     issueCountByCase.set(
       link.case_id,
       (issueCountByCase.get(link.case_id) ?? 0) + 1,
     );
   }
   const targetByItem = new Map(
-    (currentDesign.data?.items ?? []).map((item) => [
+    (currentDesign.isSuccess ? currentDesign.data.items : []).map((item) => [
       item.id,
       item.target_feature,
     ]),
@@ -825,11 +840,6 @@ export function CasesSection({
     });
   }
 
-  // Wait for filters that depend on another request before fixing the run order.
-  const ready =
-    query.isSuccess &&
-    (!targetItem || !currentDesign.isPending) &&
-    (!(issueTaskId || unlinkedNg) || !issueLinks.isPending);
   const [appliedId, setAppliedId] = useState<string | null>(null);
   if (ready && !pending && requestedId !== appliedId) {
     setAppliedId(requestedId);
@@ -1256,7 +1266,7 @@ export function CasesSection({
                   Issue {issueCountByCase.get(c.id)}件
                 </span>
               )}
-              {issueLinks.data !== undefined &&
+              {issueLinks.isSuccess &&
                 c.status === "failed" &&
                 !issueCountByCase.has(c.id) && (
                   <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
@@ -1350,21 +1360,20 @@ export function CasesSection({
         <>
           {recovery}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">
-              現在の生成対象 {cases.filter((c) => c.active).length}件 /
-              過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
-              設計変更の影響あり {cases.filter((c) => c.stale).length}件
-            </span>
+            {query.isSuccess && (
+              <span className="text-sm">
+                現在の生成対象 {cases.filter((c) => c.active).length}件 /
+                過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
+                設計変更の影響あり {cases.filter((c) => c.stale).length}件
+              </span>
+            )}
             {permissions.execute && (
               <Button
                 type="button"
                 size="sm"
                 ref={startButton}
                 disabled={
-                  blocked ||
-                  query.isPending ||
-                  !!query.error ||
-                  !filtered.some((row) => row.active)
+                  blocked || !ready || !filtered.some((row) => row.active)
                 }
                 onClick={() => {
                   detailTrigger.current = null;
@@ -1469,7 +1478,7 @@ export function CasesSection({
                 />
               </>
             )}
-            {!query.isPending && !query.error && (
+            {ready && (
               <TableCopyButton
                 count={visibleCases.length}
                 label="表示中のケースをコピー"
@@ -1508,14 +1517,28 @@ export function CasesSection({
                 指定したケースはこの設計書で確認できません。ケース一覧から選び直してください。
               </p>
             )}
-          {query.isPending && <p>テストケースを読み込み中…</p>}
+          {query.isPending && <p role="status">テストケースを読み込み中…</p>}
           {!recovery && loadError}
-          {issueLinks.error && (
-            <p role="alert">
-              関連Issueを読み込めませんでした。Issue未登録の判定はできません。
-            </p>
+          {query.isSuccess && checkingFilters && (
+            <p role="status">絞り込み条件を確認中…</p>
           )}
-          {!query.isPending && !query.error && (
+          {currentDesign.isError && (
+            <DataLoadError
+              resourceName="対象画面・機能"
+              error={currentDesign.error}
+              isRetrying={currentDesign.isFetching}
+              onRetry={() => void currentDesign.refetch()}
+            />
+          )}
+          {issueLinks.isError && (
+            <DataLoadError
+              resourceName="関連Issue"
+              error={issueLinks.error}
+              isRetrying={issueLinks.isFetching}
+              onRetry={() => void issueLinks.refetch()}
+            />
+          )}
+          {ready && (
             <CaseListGrid
               order={order}
               scope={JSON.stringify([
@@ -1545,14 +1568,14 @@ export function CasesSection({
               renderListCell={renderListCell}
             />
           )}
-          {!query.isPending && !query.error && !filtered.length && (
+          {ready && !filtered.length && (
             <p className="text-sm text-muted-foreground">
               {cases.length
                 ? "条件に一致するテストケースはありません。絞り込み条件を確認してください。"
                 : "テストケースはまだありません。テスト項目を保存すると自動で生成されます。パターン表の紐付けは任意です。"}
             </p>
           )}
-          {!query.isPending && !query.error && filtered.length > 0 && (
+          {ready && filtered.length > 0 && (
             <DataPagination
               page={currentPage + 1}
               pageSize={casePageSize}
