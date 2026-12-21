@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
-const { createFormDraftSync } = loadTypeScript(
+const { createFormDraftSync, sameDraftContent } = loadTypeScript(
   new URL("../lib/draft/form-draft-sync.ts", import.meta.url),
 );
 
@@ -35,6 +35,25 @@ const fixture = (extra = {}) => {
   queue.start(original);
   return { state, save: (body) => queue.enqueue(original, body) };
 };
+
+test("端末とサーバーの下書きは項目の並びを無視し、本文と配列順の違いを区別する", () => {
+  const local = { title: "端末", content: { ids: [1, 2], text: "内容" } };
+  assert.equal(
+    sameDraftContent(local, {
+      content: { text: "内容", ids: [1, 2] },
+      title: "端末",
+    }),
+    true,
+  );
+  assert.equal(sameDraftContent(local, { ...local, title: "別の入力" }), false);
+  assert.equal(
+    sameDraftContent(local, {
+      ...local,
+      content: { ...local.content, ids: [2, 1] },
+    }),
+    false,
+  );
+});
 
 test("下書きの復元で再送せず、保存中は最後の変更だけを確定した版に続ける", async () => {
   const { state, save } = fixture();

@@ -14,6 +14,7 @@ import {
 type DraftRestoreDialogProps = {
   open: boolean;
   updatedAt?: string;
+  localOnly?: boolean;
   onRestore: () => void;
   onDiscard: () => void;
 };
@@ -21,6 +22,7 @@ type DraftRestoreDialogProps = {
 export function DraftRestoreDialog({
   open,
   updatedAt,
+  localOnly,
   onRestore,
   onDiscard,
 }: DraftRestoreDialogProps) {
@@ -40,6 +42,8 @@ export function DraftRestoreDialog({
           <DialogTitle>保存済みの下書き</DialogTitle>
         </DialogHeader>
         <DialogDescription>
+          {localOnly &&
+            "サーバーに内容の異なる下書きがあります。復元・破棄するのはこの端末の下書きだけです。"}
           {updatedAt
             ? `${new Date(updatedAt).toLocaleString()} に保存された下書きがあります。`
             : "保存された下書きがあります。"}

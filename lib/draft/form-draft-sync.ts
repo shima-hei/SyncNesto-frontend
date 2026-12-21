@@ -25,6 +25,9 @@ const comparable = (content: unknown) =>
       : value,
   );
 
+export const sameDraftContent = (left: unknown, right: unknown) =>
+  left === right || comparable(left) === comparable(right);
+
 export function createFormDraftSync(port: DraftPort) {
   let tail = Promise.resolve();
   let version: DraftRead | undefined;
@@ -52,11 +55,7 @@ export function createFormDraftSync(port: DraftPort) {
     const run = async () => {
       if (!current() || blocked) return;
       const before = version;
-      if (
-        body &&
-        before &&
-        comparable(before.content) === comparable(body.content)
-      ) {
+      if (body && before && sameDraftContent(before.content, body.content)) {
         port.notify("success");
         return;
       }
@@ -94,7 +93,7 @@ export function createFormDraftSync(port: DraftPort) {
             ? !latest ||
               (before && latest.id !== before.id) ||
               latest.version !== (before?.version ?? 0) + 1 ||
-              comparable(latest.content) !== comparable(body.content)
+              !sameDraftContent(latest.content, body.content)
             : !!latest
         ) {
           return fail("unknown");

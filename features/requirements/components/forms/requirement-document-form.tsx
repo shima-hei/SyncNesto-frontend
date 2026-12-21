@@ -576,6 +576,7 @@ export function RequirementDocumentForm({
       <DraftRestoreDialog
         open={Boolean(!creationAttempt && draftScope && draft.pendingDraft)}
         updatedAt={draft.pendingDraft?.updatedAt}
+        localOnly={draft.localOnly}
         onRestore={draft.restoreDraft}
         onDiscard={draft.discardDraft}
       />

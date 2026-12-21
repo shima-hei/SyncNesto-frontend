@@ -14,7 +14,11 @@ export function RequirementDraftStatus({
 }: {
   dirty: boolean;
   saving: boolean;
-  draft: { draftState: DraftSyncState; loadingDraft: boolean };
+  draft: {
+    draftState: DraftSyncState;
+    loadingDraft: boolean;
+    localOnly: boolean;
+  };
 }) {
   const state = draft.draftState;
   if (saving) return <MutationFeedback state="pending" />;
@@ -29,5 +33,13 @@ export function RequirementDraftStatus({
   }
   if (state === "pending")
     return <MutationFeedback state="pending" label="下書きを同期中…" />;
+  if (draft.localOnly)
+    return (
+      <p role="status" className="w-full text-sm text-muted-foreground">
+        {dirty
+          ? "未保存。下書きはこの端末のみに記録します。"
+          : "サーバーの下書きは再読み込みで確認できます。"}
+      </p>
+    );
   return dirty ? <MutationFeedback state="dirty" label="未保存" /> : null;
 }
