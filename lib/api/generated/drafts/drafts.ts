@@ -21,6 +21,8 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ConditionalDraftWrite,
+  DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteParams,
   DraftListResponse,
   DraftRead,
   DraftUpsert,
@@ -32,6 +34,44 @@ import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === "object" ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(
   query: T,
@@ -127,6 +167,10 @@ export type ListDraftsDraftsGetQueryResult = NonNullable<
 >;
 export type ListDraftsDraftsGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 現在のユーザーの下書き一覧を取得する。
+ * @summary List Drafts
+ */
 export function useListDraftsDraftsGet<
   TData = Awaited<ReturnType<typeof listDraftsDraftsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -154,6 +198,10 @@ export function useListDraftsDraftsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のユーザーの下書き一覧を取得する。
+ * @summary List Drafts
+ */
 export function useListDraftsDraftsGet<
   TData = Awaited<ReturnType<typeof listDraftsDraftsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -181,6 +229,10 @@ export function useListDraftsDraftsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のユーザーの下書き一覧を取得する。
+ * @summary List Drafts
+ */
 export function useListDraftsDraftsGet<
   TData = Awaited<ReturnType<typeof listDraftsDraftsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -201,9 +253,9 @@ export function useListDraftsDraftsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在のユーザーの下書き一覧を取得する。
  * @summary List Drafts
  */
-
 export function useListDraftsDraftsGet<
   TData = Awaited<ReturnType<typeof listDraftsDraftsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -299,6 +351,10 @@ export type ReadDraftDraftsDraftIdGetQueryResult = NonNullable<
 export type ReadDraftDraftsDraftIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
 export function useReadDraftDraftsDraftIdGet<
   TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -326,6 +382,10 @@ export function useReadDraftDraftsDraftIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
 export function useReadDraftDraftsDraftIdGet<
   TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -353,6 +413,10 @@ export function useReadDraftDraftsDraftIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のユーザーの下書きを取得する。
+ * @summary Read Draft
+ */
 export function useReadDraftDraftsDraftIdGet<
   TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -373,9 +437,9 @@ export function useReadDraftDraftsDraftIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在のユーザーの下書きを取得する。
  * @summary Read Draft
  */
-
 export function useReadDraftDraftsDraftIdGet<
   TData = Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -478,6 +542,7 @@ export type DeleteDraftDraftsDraftIdDeleteMutationVariables = {
 };
 
 /**
+ * 現在のユーザーの下書きを削除する。
  * @summary Delete Draft
  */
 export const useDeleteDraftDraftsDraftIdDelete = <
@@ -518,34 +583,13 @@ export const upsertDraftDraftsScopeKeyPut = async (
   draftUpsert: DraftUpsert,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<DraftRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<DraftRead>(getUpsertDraftDraftsScopeKeyPutUrl(scopeKey), {
     ...options,
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(draftUpsert),
   });
 };
@@ -603,6 +647,7 @@ export type UpsertDraftDraftsScopeKeyPutMutationVariables = {
 };
 
 /**
+ * scope_key単位で下書きを作成または更新する。
  * @summary Upsert Draft
  */
 export const useUpsertDraftDraftsScopeKeyPut = <
@@ -627,6 +672,273 @@ export const useUpsertDraftDraftsScopeKeyPut = <
 > => {
   return useMutation(
     getUpsertDraftDraftsScopeKeyPutMutationOptions(options),
+    queryClient,
+  );
+};
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl = (
+  scopeKey: string,
+) => {
+  return `/drafts/conditional/${scopeKey}`;
+};
+
+/**
+ * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
+ * @summary Save Draft If Current
+ */
+export const saveDraftIfCurrentDraftsConditionalScopeKeyPut = async (
+  scopeKey: string,
+  conditionalDraftWrite: ConditionalDraftWrite,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DraftRead> => {
+  return apiClient<DraftRead>(
+    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutUrl(scopeKey),
+    {
+      ...options,
+      method: "PUT",
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
+      body: JSON.stringify(conditionalDraftWrite),
+    },
+  );
+};
+
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey =
+  () => ["saveDraftIfCurrentDraftsConditionalScopeKeyPut"] as const;
+
+export const getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      TError,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
+    TError,
+    SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables
+    > = (props) => {
+      const { scopeKey, data } = props ?? {};
+
+      return saveDraftIfCurrentDraftsConditionalScopeKeyPut(
+        scopeKey,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>
+  >;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationBody =
+  BodyType<ConditionalDraftWrite>;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationError =
+  ErrorType<HTTPValidationError>;
+export type SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables = {
+  scopeKey: string;
+  data: BodyType<ConditionalDraftWrite>;
+};
+
+/**
+ * 未作成の場合に作成し、既存の場合は下書きIDと版が一致するときだけ更新する。
+ * @summary Save Draft If Current
+ */
+export const useSaveDraftIfCurrentDraftsConditionalScopeKeyPut = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>
+      >,
+      TError,
+      SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveDraftIfCurrentDraftsConditionalScopeKeyPut>>,
+  TError,
+  SaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSaveDraftIfCurrentDraftsConditionalScopeKeyPutMutationOptions(options),
+    queryClient,
+  );
+};
+export const getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteUrl = (
+  draftId: number,
+  params: DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/drafts/conditional/by-id/${draftId}?${stringifiedParams}`
+    : `/drafts/conditional/by-id/${draftId}`;
+};
+
+/**
+ * 指定した版の下書きだけを削除する。
+ * @summary Delete Draft If Current
+ */
+export const deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete = async (
+  draftId: number,
+  params: DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<void> => {
+  return apiClient<void>(
+    getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteUrl(
+      draftId,
+      params,
+    ),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationKey =
+  () => ["deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete"] as const;
+
+export const getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete
+        >
+      >,
+      TError,
+      DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete>
+    >,
+    TError,
+    DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete
+        >
+      >,
+      DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables
+    > = (props) => {
+      const { draftId, params } = props ?? {};
+
+      return deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete(
+        draftId,
+        params,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete>
+    >
+  >;
+
+export type DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationError =
+  ErrorType<HTTPValidationError>;
+export type DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables =
+  {
+    draftId: number;
+    params: DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteParams;
+  };
+
+/**
+ * 指定した版の下書きだけを削除する。
+ * @summary Delete Draft If Current
+ */
+export const useDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete
+        >
+      >,
+      TError,
+      DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete>
+  >,
+  TError,
+  DeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteDraftIfCurrentDraftsConditionalByIdDraftIdDeleteMutationOptions(
+      options,
+    ),
     queryClient,
   );
 };

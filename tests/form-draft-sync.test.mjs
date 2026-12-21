@@ -20,12 +20,17 @@ const fixture = (extra = {}) => {
     notify: (value) => state.status.push(value),
     read: async () => state.row,
     put: async (body) => {
-      state.calls.push(["put", body.version, body.content.title]);
+      state.calls.push([
+        "put",
+        body.draft_id,
+        body.version,
+        body.content.title,
+      ]);
       state.row = { ...state.row, ...body, version: state.row.version + 1 };
       return state.row;
     },
-    remove: async (id) => {
-      state.calls.push(["delete", id]);
+    remove: async (id, version) => {
+      state.calls.push(["delete", id, version]);
       state.row = undefined;
     },
     accept: (x) => state.accepted.push(x?.version),
@@ -62,8 +67,8 @@ test("下書きの復元で再送せず、保存中は最後の変更だけを�
   await Promise.resolve();
   await Promise.all([pending, save(payload("途中")), save(payload("最後"))]);
   assert.deepEqual(state.calls, [
-    ["put", 3, "更新"],
-    ["put", 4, "最後"],
+    ["put", 7, 3, "更新"],
+    ["put", 7, 4, "最後"],
   ]);
   assert.deepEqual(state.accepted, [4, 5]);
 });
@@ -74,14 +79,38 @@ test("下書きの保存を待ってから削除し、他の画面で更新さ�
   await Promise.resolve();
   await Promise.all([pending, save(null)]);
   assert.deepEqual(state.calls, [
-    ["put", 3, "更新"],
-    ["delete", 7],
+    ["put", 7, 3, "更新"],
+    ["delete", 7, 4],
   ]);
   const second = fixture();
   second.state.row = { ...original, version: 4 };
   await second.save(null);
   assert.deepEqual(second.state.calls, []);
   assert.equal(second.state.status.at(-1), "conflict");
+});
+
+test("作成直前の競合では未作成条件を送信し、他の版で続行しない", async () => {
+  const calls = [];
+  const queue = createFormDraftSync({
+    active: () => true,
+    read: async () => undefined,
+    put: async (body) => {
+      calls.push(body);
+      throw new Error("conflict");
+    },
+    remove: assert.fail,
+    accept: assert.fail,
+    notify: (state) => calls.push(state),
+    failure: (error) => error.message,
+  });
+  await queue.enqueue(undefined, payload("作成"));
+  await queue.enqueue(original, payload("再入力"));
+  await queue.enqueue(original, null);
+  assert.deepEqual(calls, [
+    "pending",
+    { ...payload("作成"), draft_id: null, version: null },
+    "conflict",
+  ]);
 });
 
 test("保存結果が不明なら内容と版を読戻し、一致時だけ次の編集を許す", async () => {

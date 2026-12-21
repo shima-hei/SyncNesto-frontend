@@ -1,4 +1,9 @@
-import type { DraftRead, DraftUpsert } from "@/lib/api/generated/model";
+import type {
+  ConditionalDraftWrite,
+  DraftRead,
+} from "@/lib/api/generated/model";
+
+type DraftInput = Omit<ConditionalDraftWrite, "draft_id" | "version">;
 
 type Failure = "conflict" | "unknown" | "error";
 export type DraftSyncState = "idle" | "pending" | "success" | Failure;
@@ -7,8 +12,8 @@ export type LocalDraftReason = "different" | "unverified";
 type DraftPort = {
   active: () => boolean;
   read: () => Promise<DraftRead | undefined>;
-  put: (body: DraftUpsert) => Promise<DraftRead>;
-  remove: (id: number) => Promise<void>;
+  put: (body: ConditionalDraftWrite) => Promise<DraftRead>;
+  remove: (id: number, version: number) => Promise<void>;
   accept: (draft: DraftRead | undefined) => void;
   failure: (error: unknown) => Failure;
   notify: (state: DraftSyncState) => void;
@@ -43,7 +48,7 @@ export function createFormDraftSync(port: DraftPort) {
     }
   };
 
-  const enqueue = (base: DraftRead | undefined, body: DraftUpsert | null) => {
+  const enqueue = (base: DraftRead | undefined, body: DraftInput | null) => {
     if (blocked || !port.active()) return tail;
     start(base);
     const order = ++sequence;
@@ -65,8 +70,7 @@ export function createFormDraftSync(port: DraftPort) {
         return;
       }
       port.notify("pending");
-      // DELETE has no version parameter. Recheck the displayed record first.
-      // The same guard prevents overwriting a draft created in another tab.
+      // Fail early on known conflicts. The server checks again at write time.
       if (!body || !before) {
         const latest = await port.read();
         if (!current()) return;
@@ -77,9 +81,13 @@ export function createFormDraftSync(port: DraftPort) {
       }
       try {
         if (body)
-          version = await port.put({ ...body, version: before?.version });
+          version = await port.put({
+            ...body,
+            draft_id: before?.id ?? null,
+            version: before?.version ?? null,
+          });
         else if (before) {
-          await port.remove(before.id);
+          await port.remove(before.id, before.version);
           version = undefined;
         }
       } catch (error) {
