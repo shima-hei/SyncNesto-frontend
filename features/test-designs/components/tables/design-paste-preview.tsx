@@ -97,7 +97,7 @@ export function DesignPastePreview({
             )}
           </div>
           {cells.length > pastePageSize && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[max-content_minmax(0,1fr)]">
               <span
                 ref={range}
                 tabIndex={-1}
