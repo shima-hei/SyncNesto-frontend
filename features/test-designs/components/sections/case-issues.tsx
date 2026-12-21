@@ -7,7 +7,10 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,6 +54,7 @@ import type {
   TestExecutionRead,
 } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import { cn } from "@/lib/utils";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import type { CaseSource } from "../../lib/case-diff";
@@ -79,6 +83,13 @@ export function CaseIssues({
   const [searchOpen, setSearchOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const unlinkButton = useRef<HTMLButtonElement>(null);
+  const [uncertain, setUncertain] = useState<{
+    caseId: string;
+    taskId: number;
+    taskCode: string;
+  } | null>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -195,6 +206,7 @@ export function CaseIssues({
   async function attach(taskId: number) {
     if (!canLink || busy) return;
     setBusy(true);
+    setUncertain(null);
     try {
       await linkTask(taskId, origin?.id ?? null);
       setSearchOpen(false);
@@ -202,7 +214,9 @@ export function CaseIssues({
       toast.success("Issueを紐付けました");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "紐付けられませんでした",
+        mutationFailure(error) === "unknown"
+          ? "紐付け結果を確認できません。関連Issueを確認してください。"
+          : getApiErrorMessage(error, "紐付けられませんでした。"),
       );
       throw error;
     } finally {
@@ -233,7 +247,11 @@ export function CaseIssues({
   return (
     <section className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">
+        <h3
+          ref={heading}
+          tabIndex={-1}
+          className="scroll-my-2 rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+        >
           関連Issue{issues.isSuccess && ` ${issues.data.length}件`}
         </h3>
         {editable && (
@@ -263,6 +281,23 @@ export function CaseIssues({
         )}
       </div>
       {issues.isLoading && <p className="text-sm">読み込み中…</p>}
+      {uncertain?.caseId === testCase.id && (
+        <div role="alert" className="text-sm wrap-anywhere">
+          <MutationFeedback
+            announce={false}
+            state="unknown"
+            label="解除の結果を確認してください"
+          />
+          {issues.isSuccess && !issues.isFetching && !busy && (
+            <p>
+              {uncertain.taskCode} は現在
+              {issues.data.some((issue) => issue.task_id === uncertain.taskId)
+                ? "紐付け済みです。"
+                : "紐付けられていません。"}
+            </p>
+          )}
+        </div>
+      )}
       {!searchOpen && !createOpen && issueLoadError}
       {editable && origin === undefined && (
         <p className="text-sm text-muted-foreground">
@@ -304,13 +339,15 @@ export function CaseIssues({
                 size="sm"
                 variant="ghost"
                 disabled={busy}
-                onClick={() =>
+                onClick={(event) => {
+                  unlinkButton.current = event.currentTarget;
                   confirm({
                     title: "Issueの紐付けを解除しますか？",
                     description: `${issue.task_code} のタスク本体は削除されません。`,
                     confirmLabel: "紐付けを解除",
                     onConfirm: async () => {
                       setBusy(true);
+                      setUncertain(null);
                       try {
                         await unlinkIssue(
                           projectId,
@@ -318,13 +355,28 @@ export function CaseIssues({
                           testCase.id,
                           issue.id,
                         );
-                        await refresh();
+                      } catch (error) {
+                        if (mutationFailure(error) === "unknown") {
+                          setUncertain({
+                            caseId: testCase.id,
+                            taskId: issue.task_id,
+                            taskCode: issue.task_code,
+                          });
+                        } else {
+                          toast.error(
+                            getApiErrorMessage(
+                              error,
+                              "紐付けを解除できませんでした。",
+                            ),
+                          );
+                        }
                       } finally {
+                        await refresh();
                         setBusy(false);
                       }
                     },
-                  })
-                }
+                  });
+                }}
               >
                 解除
               </Button>
@@ -569,7 +621,14 @@ export function CaseIssues({
           )}
         </DialogContent>
       </Dialog>
-      <ConfirmDialog {...confirmDialogProps} />
+      <ConfirmDialog
+        {...confirmDialogProps}
+        returnFocus={() =>
+          unlinkButton.current?.isConnected && !unlinkButton.current.disabled
+            ? unlinkButton.current
+            : heading.current
+        }
+      />
     </section>
   );
 }
