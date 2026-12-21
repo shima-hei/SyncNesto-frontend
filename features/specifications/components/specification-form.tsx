@@ -70,6 +70,7 @@ export function SpecificationForm({
   const [conflict, setConflict] = useState<SpecificationRead | null>(null);
   const [validateTitle, setValidateTitle] = useState(false);
   const submitting = useRef(false);
+  const resumeInput = useRef(false);
   const focusTitle = () =>
     requestAnimationFrame(() =>
       document.getElementById("specification-field-title-input")?.focus(),
@@ -196,21 +197,23 @@ export function SpecificationForm({
       }
       router.push(`${specificationHref(projectId, result.id)}?${next}`);
     },
-    onError: (error) => {
-      const current = getConflictCurrent<SpecificationRead>(error);
-      setConflict(current);
-      if (!current && mutationFailure(error) !== "unknown") {
-        requestAnimationFrame(() =>
-          document.getElementById("specification-save-error")?.focus(),
-        );
-      }
-    },
+    onError: (error) =>
+      setConflict(getConflictCurrent<SpecificationRead>(error)),
     onSettled: () => {
       submitting.current = false;
     },
   });
   const unknown = save.isError && mutationFailure(save.error) === "unknown";
   const locked = save.isPending || saved || unknown;
+  useEffect(() => {
+    if (locked) return;
+    if (resumeInput.current) {
+      resumeInput.current = false;
+      document.getElementById("specification-field-title-input")?.focus();
+    } else if (save.isError && !conflict) {
+      document.getElementById("specification-save-error")?.focus();
+    }
+  }, [locked, save.isError, conflict]);
   useDesignFormGuard({
     dirty,
     busy: submitting,
@@ -288,8 +291,8 @@ export function SpecificationForm({
             kind={kind}
             title={values.title.trim()}
             onResume={() => {
+              resumeInput.current = true;
               save.reset();
-              focusTitle();
             }}
           />
         ) : save.isError && !conflict ? (

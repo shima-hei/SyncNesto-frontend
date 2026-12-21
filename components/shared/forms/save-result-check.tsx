@@ -54,7 +54,11 @@ export function SaveResultCheck({
             variant="outline"
             size="sm"
             disabled={fetching}
-            onClick={onRead}
+            onClick={() => {
+              // Disabling the retry button while fetching would drop focus.
+              panel.current?.focus({ preventScroll: true });
+              onRead();
+            }}
           >
             {readLabel}
           </Button>
