@@ -5,6 +5,7 @@ import { statusToneClasses } from "@/components/shared/display/status-badge";
 import { CaseStatusBadge } from "../shared/case-status-badge";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -36,6 +37,13 @@ import {
   type AppliedFilter,
 } from "@/components/shared/filters/applied-filters";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { ListOrderControl } from "@/components/shared/grids/list-order-control";
+import {
+  orderList,
+  parseListOrder,
+  type ListOrder,
+} from "@/lib/tables/list-order";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import {
@@ -181,8 +189,25 @@ function caseCellValue(row: TestCaseRead, key: CaseListColumn) {
   }
 }
 
+const caseOrderFields = (Object.keys(caseColumns) as CaseListColumn[])
+  .filter((key) => key !== "actions")
+  .map((key) => ({
+    key,
+    label: caseColumns[key].label,
+    read(row: TestCaseRead) {
+      if (key === "status")
+        return caseStatusItems.findIndex((status) => status.key === row.status);
+      if (key === "pattern") {
+        const { pattern_table, pattern } = sourceOf(row);
+        return pattern ? `${pattern_table?.name ?? ""} ${pattern.code}` : "";
+      }
+      return caseCellValue(row, key) ?? "";
+    },
+  }));
+
 function CaseListGrid({
   scope,
+  order,
   detailList,
   visibleCases,
   columns,
@@ -193,6 +218,7 @@ function CaseListGrid({
   openDetail,
 }: {
   scope: string;
+  order?: ListOrder;
   detailList: RefObject<HTMLDivElement | null>;
   visibleCases: TestCaseRead[];
   columns: ReturnType<typeof useOrderedGridColumns<CaseListColumn>>;
@@ -288,6 +314,13 @@ function CaseListGrid({
                     key={column.id}
                     scope="col"
                     data-grid-column-header={column.id}
+                    aria-sort={
+                      order?.key === column.id
+                        ? order.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
                     aria-label={column.label}
                     style={{ left: fixedOffsets.get(column.id) }}
                     className={cn(
@@ -297,12 +330,17 @@ function CaseListGrid({
                     {...dragColumn.target(column.id)}
                   >
                     <span
-                      className="block truncate"
+                      className="flex min-w-0 items-center gap-1"
                       {...(column.canMove
                         ? dragColumn.handle(column.id, column.label)
                         : {})}
                     >
-                      {column.label}
+                      <span className="truncate">{column.label}</span>
+                      {order?.key === column.id && (
+                        <span aria-hidden="true">
+                          {order.direction === "asc" ? "↑" : "↓"}
+                        </span>
+                      )}
                     </span>
                     <GridColumnResizeHandle
                       label={column.label}
@@ -475,6 +513,12 @@ export function CasesSection({
   const conflictTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const queryFromUrl = params.get("caseQuery") ?? "";
+  const requestedSort = params.get("caseSort") ?? "";
+  const order = useMemo(
+    () => parseListOrder(requestedSort, caseOrderFields),
+    [requestedSort],
+  );
+  const sort = order ? requestedSort : "";
   const [filter, setFilter] = useListSearchInput(queryFromUrl);
   const targetItem = params.get("caseItem") ?? "";
   const targetFilter =
@@ -493,6 +537,7 @@ export function CasesSection({
       : (positiveCaseParameter(params.get("casePage")) ?? 1) - 1;
   const filters: CaseFilters = {
     query: filter,
+    sort,
     targetItem,
     status: statusFilter,
     activeOnly,
@@ -615,7 +660,14 @@ export function CasesSection({
         .filter(Boolean),
     ),
   ].sort();
-  const filtered = cases.filter(
+  // Keep API order by default. Sort the full result before paging. The run
+  // queue captures IDs at entry and must not reorder when a status changes.
+  const orderedCases = useMemo(
+    () =>
+      orderList(accessLost ? [] : (query.data ?? []), caseOrderFields, order),
+    [accessLost, query.data, order],
+  );
+  const filtered = orderedCases.filter(
     (c) =>
       (!activeOnly || c.active) &&
       (!onlyStale || c.stale) &&
@@ -1329,7 +1381,7 @@ export function CasesSection({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <GridToolbar label="テストケースの検索と表示設定">
             <Input
               ref={searchField}
               aria-label="ケース検索"
@@ -1341,7 +1393,7 @@ export function CasesSection({
             {targets.length > 0 && (
               <select
                 aria-label="対象画面・機能で絞り込み"
-                className="rounded-md border bg-background p-2 text-sm"
+                className="min-w-0 max-w-full rounded-md border bg-background p-2 text-sm"
                 value={targetFilter}
                 onChange={(e) => {
                   const target = e.target.value;
@@ -1401,6 +1453,12 @@ export function CasesSection({
             </label>
             {!query.isPending && !query.error && (
               <>
+                <ListOrderControl
+                  fields={caseOrderFields}
+                  order={order}
+                  onChange={(value) => changeFilters({ sort: value })}
+                  allowDefault
+                />
                 <OrderedGridColumnSettings
                   {...columns}
                   widthLimited={fixedOffsets.size !== pinnedColumns.length}
@@ -1435,13 +1493,13 @@ export function CasesSection({
                 ]}
               />
             )}
-          </div>
+          </GridToolbar>
           <AppliedFilters
             filters={selectedFilters}
             returnFocus={() =>
               searchField.current?.focus({ preventScroll: true })
             }
-            onReset={() => replaceFilters({})}
+            onReset={() => replaceFilters({ sort })}
           />
           {ready &&
             requestedId &&
@@ -1459,11 +1517,13 @@ export function CasesSection({
           )}
           {!query.isPending && !query.error && (
             <CaseListGrid
+              order={order}
               scope={JSON.stringify([
                 projectId,
                 designId,
                 preference,
                 currentPage,
+                sort,
                 filter,
                 targetFilter,
                 statusFilter,

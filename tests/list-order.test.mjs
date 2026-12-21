@@ -53,6 +53,15 @@ test("一覧の並び順は表示中の行だけを並べ替え、同値の順�
     [8, 12, 9],
   );
 });
+test("列IDに含まれる下線と方向の区切りを区別し、登録済みの列だけを使う", () => {
+  const columns = [{ key: "target_feature" }, { key: "target" }];
+  assert.deepEqual(parseListOrder("target_feature_desc", columns), {
+    key: "target_feature",
+    direction: "desc",
+  });
+  assert.equal(parseListOrder("target_feature_asc_desc", columns), undefined);
+  assert.equal(parseListOrder("target_feature_asc", [columns[1]]), undefined);
+});
 test("未指定と不正なURLの並び順は既定の取得順を保つ", () => {
   for (const value of [
     "",

@@ -98,12 +98,23 @@ test("生成一覧は設計書のタブ・検索・ページを保って対象�
   const q = "条件 & +/#";
   const path = caseListHref(
     "/projects/joined/5/test-designs/7?tab=cases&execution=old&case=A",
-    { query: q, page: 1, onlyStale: true },
+    { query: q, page: 1, onlyStale: true, sort: "target_feature_desc" },
     "B",
   );
   assert.deepEqual(
     Object.fromEntries(new URL(path, "https://example.invalid").searchParams),
-    { tab: "cases", case: "B", caseQuery: q, casePage: "2", stale: "1" },
+    {
+      tab: "cases",
+      case: "B",
+      caseQuery: q,
+      casePage: "2",
+      stale: "1",
+      caseSort: "target_feature_desc",
+    },
+  );
+  assert.equal(
+    caseListHref(path, {}),
+    "/projects/joined/5/test-designs/7?tab=cases",
   );
   for (const v of ["-1", "2.5", "1e3", null, "0", "999999999999999999999"])
     assert.equal(positiveCaseParameter(v), undefined);
