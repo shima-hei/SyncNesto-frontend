@@ -111,6 +111,13 @@ export function addExpectedValue(d: Design) {
   });
 }
 
+export function matrixSelection(value: string) {
+  const mark = value.trim();
+  if (mark === "" || mark === "-") return false;
+  if (["○", "〇", "◯", "●", "⚫", "⚫︎", "1"].includes(mark)) return true;
+  return undefined;
+}
+
 export function editMatrix(d: Design, edits: CellEdit[]) {
   const rows = matrixRows(d);
   for (const e of edits) {
@@ -146,13 +153,9 @@ export function editMatrix(d: Design, edits: CellEdit[]) {
             position: d.levels.length,
           });
       } else {
-        if (
-          !["", "-", "○", "〇", "◯", "●", "⚫", "⚫︎", "1"].includes(
-            e.value.trim(),
-          )
-        )
+        const checked = matrixSelection(e.value);
+        if (checked === undefined)
           throw new Error("選択は○または●、解除は空欄を入力してください");
-        const checked = !["", "-"].includes(e.value.trim());
         if (expected) {
           d.expected_selections ??= [];
           d.expected_selections = d.expected_selections.filter(

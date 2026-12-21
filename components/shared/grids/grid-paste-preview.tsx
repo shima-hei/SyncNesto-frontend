@@ -25,6 +25,7 @@ export function GridPastePreview({
   title = "貼り付け内容を確認",
   description,
   rows,
+  pageKey,
   cellCount,
   applyLabel = "変更を反映",
   pending,
@@ -40,6 +41,7 @@ export function GridPastePreview({
   title?: string;
   description: string;
   rows?: GridPastePreviewRow[];
+  pageKey?: string;
   cellCount?: number;
   applyLabel?: string;
   pending?: boolean;
@@ -98,6 +100,7 @@ export function GridPastePreview({
           </label>
         )}
         <div
+          key={pageKey}
           className="max-h-[48dvh] overflow-auto [@media(max-height:30rem)]:min-h-16"
           tabIndex={0}
           role="region"

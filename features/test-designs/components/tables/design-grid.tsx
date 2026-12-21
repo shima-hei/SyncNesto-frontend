@@ -13,7 +13,8 @@ import {
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { DesignPastePreview } from "./design-paste-preview";
+import { matrixPasteError, type DraftPasteCell } from "../../lib/design-paste";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
 import {
@@ -93,14 +94,6 @@ export type CellEdit = {
   key: string;
   value: string;
   style?: CellStyle;
-};
-type DraftPasteCell = {
-  edit: CellEdit;
-  rowId: string | undefined;
-  before: string;
-  beforeStyle: CellStyle | undefined;
-  label: string;
-  error?: string;
 };
 type Point = { row: number; col: number };
 function defaultColumnWidth(sheet: string, key: string) {
@@ -288,7 +281,6 @@ function GridBody({
   // 別タブでの表示変更が IME 入力や編集の確定先を変えないよう、編集中は列を維持。
   const columns = editing ? previous : currentColumns;
   const [pasted, setPasted] = useState<DraftPasteCell[]>();
-  const [clearBlanks, setClearBlanks] = useState(false);
   const dataLength = dataRows.length;
   const rows = useMemo(
     () =>
@@ -849,7 +841,9 @@ function GridBody({
                   column.options &&
                   !column.options.includes(cell.value)
                 ? "選択肢にありません"
-                : undefined;
+                : sheet === "matrix" && target
+                  ? matrixPasteError(target, column.key, cell.value)
+                  : undefined;
         return {
           edit: { row, key: column.key, ...cell },
           rowId: target?.id,
@@ -866,37 +860,7 @@ function GridBody({
       onEdit([cells[0].edit], Math.max(dataLength, minRow + 1));
       return;
     }
-    setClearBlanks(false);
     setPasted(cells);
-  }
-
-  const pasteTargets = pasted?.filter(
-    ({ edit }) => clearBlanks || edit.value !== "",
-  );
-  const pasteErrors = pasteTargets?.filter(({ error }) => error).length ?? 0;
-  const pasteChanged = !!pasteTargets?.some(
-    ({ edit, rowId, before, beforeStyle }) => {
-      const row = dataRows[edit.row];
-      const column = columns.find(({ key }) => key === edit.key);
-      return (
-        row?.id !== rowId ||
-        (row?.values[edit.key] ?? "") !== before ||
-        (row && layout.cells?.[styleKey(row.id, edit.key)] !== beforeStyle) ||
-        !column ||
-        column.readOnly ||
-        (edit.value && column.options && !column.options.includes(edit.value))
-      );
-    },
-  );
-
-  function applyPaste() {
-    if (!pasteTargets?.length || readOnly || pasteErrors || pasteChanged)
-      return;
-    onEdit(
-      pasteTargets.map(({ edit }) => edit),
-      Math.max(dataLength, pasteTargets.at(-1)!.edit.row + 1),
-    );
-    setPasted(undefined);
   }
 
   function format(style: CellStyle) {
@@ -966,49 +930,17 @@ function GridBody({
         />
       )}
       {pasted && (
-        <GridPastePreview
-          cellCount={pasted.length}
-          description={`反映先は編集中の設計書です${pasted.length > 100 ? "（先頭100セルを表示）" : ""}`}
-          rows={pasted
-            .slice(0, 100)
-            .map(({ label, before, edit, error }, index) => ({
-              key: String(index),
-              label,
-              before,
-              after:
-                !clearBlanks && !edit.value
-                  ? "変更なし"
-                  : (error ?? (edit.value || "消去")),
-            }))}
-          applyLabel="下書きに反映"
-          approveDisabled={
-            readOnly || !pasteTargets?.length || pasteErrors > 0 || pasteChanged
-          }
-          onApply={applyPaste}
+        <DesignPastePreview
+          cells={pasted}
+          sheet={sheet}
+          rows={dataRows}
+          columns={columns}
+          layout={layout}
+          readOnly={readOnly}
+          appendRow={appendRow}
+          onEdit={onEdit}
           onClose={() => setPasted(undefined)}
           restoreFocus={() => container.current?.focus({ preventScroll: true })}
-          feedback={
-            <div className="mr-auto flex flex-col gap-1 text-sm">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={clearBlanks}
-                  onChange={(event) => setClearBlanks(event.target.checked)}
-                />
-                空欄の貼り付けで値を消去
-              </label>
-              {pasteErrors > 0 && (
-                <p role="alert">
-                  貼り付けできないセルが {pasteErrors} 件あります。
-                </p>
-              )}
-              {pasteChanged && (
-                <p role="alert">
-                  貼り付け先が変わりました。取り消して選び直してください。
-                </p>
-              )}
-            </div>
-          }
         />
       )}
 
