@@ -657,7 +657,7 @@ function Detail({
   const originId = query.data?.internal_origin.release_id ?? "";
   const releaseLink = useReturnLink(
     `publication-origin:${projectId}:${identity}`,
-    query.isSuccess && !query.isFetching && fullContentReady,
+    query.isSuccess && !query.isFetching,
   );
   const originRelease = useQuery({
     queryKey: ["publication-source", projectId, originId],
@@ -682,6 +682,7 @@ function Detail({
     sourceKind === "specification" || sourceKind === "test_design";
   return (
     <section
+      data-return-focus-region=""
       className="flex min-w-0 flex-col gap-5"
       aria-label="選択した公開準備版"
     >
@@ -831,6 +832,7 @@ function Detail({
       <Button asChild variant="outline">
         <Link
           {...releaseLink}
+          className="scroll-my-2"
           href={`/projects/joined/${projectId}/artifact-releases?release=${origin.release_id}`}
         >
           対応する内部固定版へ戻る

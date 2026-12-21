@@ -190,7 +190,6 @@ export function GuestApprovalRequestPanel({
   const busy = preview.isPending || save.isPending;
   const historyLink = useReturnLink(
     `publication-requests:${projectId}:${publicationId}`,
-    ready,
   );
   const missing = bases.data?.filter((row) => row.state !== "agreed") ?? [];
   return (
@@ -205,6 +204,7 @@ export function GuestApprovalRequestPanel({
         <Button asChild variant="outline">
           <Link
             {...historyLink}
+            className="scroll-my-2"
             href={`/projects/joined/${projectId}/fixed-approvals?audience=guest&publication_id=${publicationId}`}
           >
             この公開版の依頼・判断履歴へ

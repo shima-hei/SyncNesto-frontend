@@ -4,6 +4,31 @@ import { useCallback, useEffect, type RefObject } from "react";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getApiTenant } from "@/lib/api/tenant-context";
 
+// A returned link can move as the preceding tables finish loading.
+// Stop following layout changes as soon as the user takes over.
+function keepReturnLinkVisible(link: HTMLAnchorElement) {
+  const region = link.closest("[data-return-focus-region]");
+  if (!region || document.activeElement !== link) return;
+  const controller = new AbortController();
+  const observer = new ResizeObserver(() => {
+    if (document.activeElement !== link) return;
+    const bounds = link.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      link.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
+  const stop = () => {
+    observer.disconnect();
+    controller.abort();
+  };
+  const options = { capture: true, passive: true, signal: controller.signal };
+  link.addEventListener("blur", stop, options);
+  for (const type of ["wheel", "pointerdown", "touchstart", "keydown"])
+    document.addEventListener(type, stop, options);
+  observer.observe(region);
+  return stop;
+}
+
 // A nested list may need to open its parent dialog before focusing the row.
 export function useListReturnKey(scope: string) {
   const { user } = useAuth();
@@ -73,6 +98,7 @@ export function useListReturnFocus(
     if (details && !details.open) details.open = true;
     link.focus({ preventScroll: true });
     link.scrollIntoView({ block: "nearest", inline: "nearest" });
+    return keepReturnLinkVisible(link);
   }, [ready, root, readKey, userId, anchorPrefix]);
 
   return (key: string) => {
