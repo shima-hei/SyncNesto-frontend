@@ -20,7 +20,9 @@ import { Input } from "@/components/ui/input";
 import { canCreateTask } from "@/features/auth/utils/authorization";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
+import { TaskStatusBadge } from "@/features/tasks/components/shared/task-badges";
+import { AppliedFilters } from "@/components/shared/filters/applied-filters";
+import { LinkCandidateResults } from "../shared/link-candidate-results";
 import { TaskForm } from "@/features/tasks/components/forms/task-form";
 import { TaskDuplicateCheck } from "@/features/tasks/components/shared/task-duplicate-check";
 import {
@@ -79,6 +81,13 @@ export function CaseIssues({
   const searchButton = useRef<HTMLButtonElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const [page, setPage] = useState(1);
+  const query = search.trim();
+  function changeSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
   const [busy, setBusy] = useState(false);
   const draftScope = [
     "task",
@@ -105,15 +114,16 @@ export function CaseIssues({
     queryFn: () => listIssues(projectId, designId, testCase.id),
   });
   const candidates = useQuery({
-    queryKey: ["bug-task-candidates", projectId, search],
+    queryKey: ["bug-task-candidates", projectId, query, page],
     queryFn: () =>
       listTasks(projectId, {
-        page: 1,
+        page,
         page_size: 100,
         task_type: "bug",
-        q: search.trim() || undefined,
+        q: query || undefined,
       }),
-    enabled: searchOpen,
+    enabled: searchOpen && issues.isSuccess,
+    retry: false,
   });
   const canLink =
     editable && origin !== undefined && issues.isSuccess && !issues.isFetching;
@@ -276,7 +286,7 @@ export function CaseIssues({
             >
               {issue.task_code} {issue.title}
             </Link>
-            <span>{getTaskStatusLabel(issue.status)}</span>
+            <TaskStatusBadge status={issue.status} />
             {issue.origin_execution_id && (
               <button
                 type="button"
@@ -341,41 +351,58 @@ export function CaseIssues({
             </DialogDescription>
           </DialogHeader>
           {issueLoadError}
-          <Input
-            aria-label="Issueを検索"
-            placeholder="ID・タイトルで検索"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {candidates.isLoading && <p>検索中…</p>}
-          {candidates.error && (
-            <p role="alert">Issueを検索できませんでした。</p>
-          )}
-          <div className="max-h-80 space-y-2 overflow-auto">
-            {candidates.data?.items
-              .filter(
-                (task) =>
-                  !issues.data?.some((issue) => issue.task_id === task.id),
-              )
-              .map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-center justify-between gap-3 rounded border p-2 text-sm"
-                >
-                  <span>
-                    {task.task_code} {task.title} ·{" "}
-                    {getTaskStatusLabel(task.status)}
-                  </span>
-                  <Button
-                    size="sm"
-                    disabled={busy || !canLink}
-                    onClick={() => void attach(task.id).catch(() => undefined)}
-                  >
-                    紐付け
-                  </Button>
-                </div>
-              ))}
+          <div className="min-w-0 space-y-2">
+            <Input
+              ref={input}
+              aria-label="Issueを検索"
+              placeholder="ID・タイトル・説明で検索"
+              value={search}
+              onChange={(event) => changeSearch(event.target.value)}
+            />
+            <AppliedFilters
+              filters={
+                query
+                  ? [
+                      {
+                        key: "q",
+                        label: "検索 · " + query,
+                        onRemove: () => changeSearch(""),
+                      },
+                    ]
+                  : []
+              }
+              onReset={() => changeSearch("")}
+              returnFocus={() => input.current?.focus()}
+            />
           </div>
+          {issues.isSuccess && (
+            <LinkCandidateResults
+              key={`${query}:${page}`}
+              name="Issue"
+              result={candidates}
+              existing={new Set(issues.data.map((issue) => issue.task_id))}
+              disabled={busy || !canLink}
+              onRetry={() => {
+                input.current?.focus();
+                void candidates.refetch();
+              }}
+              onPageChange={(next) => {
+                setPage(next);
+                input.current?.focus();
+              }}
+              renderCandidate={(task) => (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {task.task_code}
+                    <TaskStatusBadge status={task.status} />
+                  </div>
+                  {task.title}
+                </>
+              )}
+              actionLabel="紐付け"
+              onLink={(task) => void attach(task.id).catch(() => undefined)}
+            />
+          )}
         </DialogContent>
       </Dialog>
       <Dialog

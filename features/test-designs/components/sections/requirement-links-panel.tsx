@@ -13,7 +13,7 @@ import {
   mutationFailure,
   type MutationState,
 } from "@/components/shared/forms/mutation-feedback";
-import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { LinkCandidateResults } from "../shared/link-candidate-results";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import {
@@ -82,8 +82,6 @@ export function RequirementLinksPanel({
     !links.isPending && !links.isFetching,
   );
   const existing = new Set(related.map((link) => link.requirement_id));
-  const available =
-    candidates.data?.items.filter((row) => !existing.has(row.id)) ?? [];
   const busy = change?.state === "pending";
   const locked = disabled || busy || links.isFetching;
 
@@ -241,91 +239,47 @@ export function RequirementLinksPanel({
               },
             }}
           />
-          {search &&
-            (candidates.isError ? (
-              <DataLoadError
-                resourceName="要件の候補"
-                error={candidates.error}
-                isRetrying={candidates.isFetching}
-                onRetry={() => {
-                  input.current?.focus();
-                  void candidates.refetch();
-                }}
-              />
-            ) : candidates.isPending ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                要件を検索中…
-              </p>
-            ) : (
-              <>
-                <p role="status" className="text-sm text-muted-foreground">
-                  {candidates.data.total === 0
-                    ? "該当する要件はありません。"
-                    : !candidates.data.items.length
-                      ? "このページには要件がありません。"
-                      : !available.length
-                        ? "このページの要件はすべて紐付け済みです。"
-                        : `検索結果 ${candidates.data.total}件のうち、このページで紐付け可能な要件は${available.length}件です。`}
-                </p>
-                {available.length > 0 && (
-                  <ul
-                    key={`${search}:${page}`}
-                    aria-label="紐付け可能な要件"
-                    className="max-h-64 divide-y overflow-y-auto"
-                  >
-                    {available.map((row) => (
-                      <li
-                        key={row.id}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-                      >
-                        <div className="min-w-0 flex-[1_1_9rem] wrap-anywhere">
-                          <p className="text-xs text-muted-foreground">
-                            定義書 #{row.document_id} · {row.requirement_code}
-                          </p>
-                          {row.title}
-                        </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="transition-none"
-                          disabled={locked || candidates.isFetching}
-                          aria-label={`定義書 #${row.document_id} の ${row.requirement_code} を紐付ける`}
-                          onClick={() =>
-                            void mutate(
-                              row.id,
-                              row,
-                              () =>
-                                createLink(projectId, designId, {
-                                  requirement_id: row.id,
-                                  item_id: itemId,
-                                }),
-                              "要件を紐付けました",
-                            )
-                          }
-                        >
-                          紐付ける
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {(page > 1 ||
-                  candidates.data.total > candidates.data.page_size) && (
-                  <DataPagination
-                    page={page}
-                    pageSize={candidates.data.page_size}
-                    currentCount={candidates.data.items.length}
-                    total={candidates.data.total}
-                    showCount={false}
-                    onPageChange={(next) => {
-                      setPage(next);
-                      input.current?.focus();
-                    }}
-                  />
-                )}
-              </>
-            ))}
+          {search && (
+            <LinkCandidateResults
+              key={`${search}:${page}`}
+              name="要件"
+              result={candidates}
+              existing={existing}
+              disabled={locked}
+              onRetry={() => {
+                input.current?.focus();
+                void candidates.refetch();
+              }}
+              onPageChange={(next) => {
+                setPage(next);
+                input.current?.focus();
+              }}
+              renderCandidate={(row) => (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    定義書 #{row.document_id} · {row.requirement_code}
+                  </p>
+                  {row.title}
+                </>
+              )}
+              actionLabel="紐付ける"
+              describeAction={(row) =>
+                `定義書 #${row.document_id} の ${row.requirement_code} を紐付ける`
+              }
+              onLink={(row) =>
+                void mutate(
+                  row.id,
+                  row,
+                  () =>
+                    createLink(projectId, designId, {
+                      requirement_id: row.id,
+                      item_id: itemId,
+                    }),
+                  "要件を紐付けました",
+                )
+              }
+            />
+          )}
         </div>
       )}
     </section>
