@@ -369,7 +369,7 @@ function Workspace({ projectId }: { projectId: number }) {
   };
   return (
     <>
-      <Alert>
+      <Alert role="note">
         <AlertTitle>固定した内容の公開を管理します</AlertTitle>
         <AlertDescription>
           保存しても相手の閲覧許可は発行されず、承認にもなりません。全文・設計例・テストデータ・添付を確認し、機密があれば元データを直して新しい固定版を作ってください。
@@ -739,7 +739,7 @@ function Detail({
       </section>
       {!discussion && (
         <>
-          <Alert>
+          <Alert role="note">
             <AlertTitle>次に確認すること</AlertTitle>
             <AlertDescription>
               目的と受け入れ条件、設計・テストとの対応、機密情報の有無を確認してください。修正が必要なら元の内容から新しい固定版を作ります。確認後に相手と期限を指定します。

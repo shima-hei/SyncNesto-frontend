@@ -256,7 +256,7 @@ function ReleaseWorkspace({
   const row = releases.data?.items.find((item) => item.id === selected);
   return (
     <>
-      <Alert>
+      <Alert role="note">
         <AlertTitle>プロジェクト内で参照できる版</AlertTitle>
         <AlertDescription>
           作成しただけでは顧客に公開されず、正式な承認にもなりません。添付は本文の固定後に選びます。

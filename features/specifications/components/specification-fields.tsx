@@ -19,6 +19,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
@@ -132,6 +133,7 @@ export function DefinitionTextarea(props: ComponentProps<typeof Textarea>) {
 export function TextField({
   path,
   label,
+  error,
   value,
   onChange,
   placeholder,
@@ -148,6 +150,7 @@ export function TextField({
 }: {
   path: string;
   label: string;
+  error?: string;
   value?: string | null;
   onChange?: (value: string) => void;
   placeholder?: string;
@@ -226,11 +229,17 @@ export function TextField({
         <Input
           id={`${id}-input`}
           name={path}
+          aria-required={path === "title" || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           value={value ?? ""}
           onChange={(e) => onChange?.(e.target.value)}
           placeholder={placeholder}
           maxLength={maxLength}
         />
+      )}
+      {error && !readOnly && (
+        <FieldError id={`${id}-error`}>{error}</FieldError>
       )}
       {help && !readOnly && <FieldDescription>{help}</FieldDescription>}
     </Field>
@@ -742,6 +751,7 @@ export function ApiOperationMetadata({
 
 export function SpecificationFields({
   values,
+  titleError,
   onChange,
   readOnly = false,
   onReview,
@@ -750,6 +760,7 @@ export function SpecificationFields({
   renderReadOnlyText,
 }: {
   values: Values;
+  titleError?: string;
   onChange: (values: Values) => void;
   readOnly?: boolean;
   onReview?: Review;
@@ -766,13 +777,18 @@ export function SpecificationFields({
         <TextField
           path="title"
           label="設計書名（必須）"
+          error={titleError}
           value={values.title}
           onChange={(title) => onChange({ ...values, title })}
           readOnly={readOnly}
           onReview={onReview}
           maxLength={200}
           placeholder={
-            content.type === "api" ? "例: ログインAPI…" : "例: ログイン画面…"
+            content.type === "api"
+              ? "例: ログインAPI…"
+              : content.type === "database"
+                ? "例: ユーザー…"
+                : "例: ログイン画面…"
           }
         />
         <TextField
