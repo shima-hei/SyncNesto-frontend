@@ -50,6 +50,8 @@ export function QaActivity({
   canComment: boolean;
 }) {
   const [tab, setTab] = useState("all");
+  // 保存中は共通部品が競合の確認を出さない。
+  const [editPending, setEditPending] = useState(false);
   const [deleting, setDeleting] = useState<QaCommentRead | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const { user } = useAuth();
@@ -80,6 +82,7 @@ export function QaActivity({
       comments={comments.data?.items ?? []}
       isLoading={comments.isPending || (withHistory && history.isPending)}
       canComment={canComment}
+      editPending={editPending}
       emptyMessage={
         withHistory ? "アクティビティはありません。" : "コメントはありません。"
       }
@@ -139,7 +142,7 @@ export function QaActivity({
           </CommentMessage>
         );
       }}
-      renderEditForm={({ comment, onClose }) => (
+      renderEditForm={({ comment, editVersion, onClose }) => (
         <>
           <CommentInlineHeader label="コメント編集" onClose={onClose} />
           <QaCommentForm
@@ -153,12 +156,18 @@ export function QaActivity({
             }}
             submitLabel="コメント更新"
             onSubmit={async (values) => {
-              await updateComment(projectId, item.id, comment.id, {
-                version: comment.version,
-                body: values.body,
-                mentions: values.mentions,
-              });
-              await refresh();
+              // 編集開始時の版で送り、他の人の更新を上書きしない。
+              setEditPending(true);
+              try {
+                await updateComment(projectId, item.id, comment.id, {
+                  version: editVersion,
+                  body: values.body,
+                  mentions: values.mentions,
+                });
+                await refresh();
+              } finally {
+                setEditPending(false);
+              }
             }}
             onSuccess={onClose}
           />
