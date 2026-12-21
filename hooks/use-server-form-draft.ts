@@ -110,7 +110,8 @@ export function useServerFormDraft(
           : "idle";
   return {
     pending: enabled && query.isPending,
-    draft: incompatible ? undefined : draft,
+    unverified: enabled && (query.isError || !!incompatible),
+    draft: query.isSuccess && !incompatible ? draft : undefined,
     sync: query.isSuccess && !incompatible ? sync : undefined,
     state,
   };

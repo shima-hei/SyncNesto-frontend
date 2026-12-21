@@ -1,5 +1,8 @@
 import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
-import type { DraftSyncState } from "@/lib/draft/form-draft-sync";
+import type {
+  DraftSyncState,
+  LocalDraftReason,
+} from "@/lib/draft/form-draft-sync";
 
 const messages = {
   conflict: "下書きの版が競合しました。入力を控えて再読込してください。",
@@ -17,7 +20,7 @@ export function RequirementDraftStatus({
   draft: {
     draftState: DraftSyncState;
     loadingDraft: boolean;
-    localOnly: boolean;
+    localOnly?: LocalDraftReason;
   };
 }) {
   const state = draft.draftState;
@@ -38,7 +41,7 @@ export function RequirementDraftStatus({
       <p role="status" className="w-full text-sm text-muted-foreground">
         {dirty
           ? "未保存。下書きはこの端末のみに記録します。"
-          : "サーバーの下書きは再読み込みで確認できます。"}
+          : "再読み込みすると、サーバーの下書きを再確認します。"}
       </p>
     );
   return dirty ? <MutationFeedback state="dirty" label="未保存" /> : null;

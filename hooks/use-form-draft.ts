@@ -21,7 +21,10 @@ import {
   writeStoredDraft,
 } from "@/lib/draft/draft-storage";
 import { getDraftSession, isCurrentDraftSession } from "@/lib/demo/session";
-import { sameDraftContent } from "@/lib/draft/form-draft-sync";
+import {
+  sameDraftContent,
+  type LocalDraftReason,
+} from "@/lib/draft/form-draft-sync";
 
 type UseFormDraftOptions<TValues> = {
   userId: number | null | undefined;
@@ -44,7 +47,10 @@ export const useFormDraft = <TValues>({
   serverDraft,
   onRestore,
 }: UseFormDraftOptions<TValues>) => {
-  const [handled, setHandled] = useState<{ key: string; localOnly: boolean }>();
+  const [handled, setHandled] = useState<{
+    key: string;
+    localOnly?: LocalDraftReason;
+  }>();
   const handledDraftKey = handled?.key;
   const serializedValues = useMemo(() => JSON.stringify(values), [values]);
   const serializedInitialValues = useMemo(
@@ -89,12 +95,16 @@ export const useFormDraft = <TValues>({
 
   // The local copy has no server version. Never use a different draft's
   // version for autosave or deletion, even after the dialog closes.
-  const localOnly =
+  const localOnly: LocalDraftReason | undefined =
     handled?.key === draftKey
       ? handled.localOnly
-      : !!pendingDraft &&
-        !!currentServerDraft &&
-        !sameDraftContent(pendingDraft.values, currentServerDraft.content);
+      : server.unverified
+        ? "unverified"
+        : pendingDraft &&
+            currentServerDraft &&
+            !sameDraftContent(pendingDraft.values, currentServerDraft.content)
+          ? "different"
+          : undefined;
   const sync = localOnly ? undefined : server.sync;
   const markHandled = useCallback(() => {
     setHandled((previous) =>
@@ -102,6 +112,15 @@ export const useFormDraft = <TValues>({
     );
   }, [draftKey, localOnly]);
   const hasChanges = serializedValues !== serializedInitialValues;
+  // A reconnect can finish before the first debounced write. Never adopt
+  // a server version that arrived after editing began without a baseline.
+  if (
+    server.unverified &&
+    !pendingDraft &&
+    hasChanges &&
+    handledDraftKey !== draftKey
+  )
+    setHandled({ key: draftKey, localOnly: "unverified" });
   const writeLocal = useCallback(() => {
     if (
       !userId ||

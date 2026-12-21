@@ -2,6 +2,7 @@ import type { DraftRead, DraftUpsert } from "@/lib/api/generated/model";
 
 type Failure = "conflict" | "unknown" | "error";
 export type DraftSyncState = "idle" | "pending" | "success" | Failure;
+export type LocalDraftReason = "different" | "unverified";
 
 type DraftPort = {
   active: () => boolean;
