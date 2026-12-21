@@ -67,7 +67,8 @@ export const useFormDraft = <TValues>({
   const timeout = useRef<number | undefined>(undefined);
   const [storageError, setStorageError] = useState(false);
   const pendingDraft = useMemo(() => {
-    if (!scope || handledDraftKey === draftKey) {
+    // Discard needs the server record even when a local copy is available.
+    if (!scope || handledDraftKey === draftKey || server.pending) {
       return null;
     }
     return (
@@ -81,6 +82,7 @@ export const useFormDraft = <TValues>({
     handledDraftKey,
     schemaVersion,
     scope,
+    server.pending,
     userId,
   ]);
 
