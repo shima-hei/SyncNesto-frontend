@@ -116,7 +116,12 @@ export function ProjectRecentActivities({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground">最新{items.length}件</p>
-        <Button asChild variant="ghost" size="sm" className="-mr-2.5">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
+        >
           <Link href={`/projects/joined/${projectId}/activities`}>
             すべて表示
           </Link>

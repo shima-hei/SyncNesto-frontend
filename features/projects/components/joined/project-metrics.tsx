@@ -19,7 +19,7 @@ export function ProjectMetrics({
   if (!requirements && !tests && !qa && !issues) return null;
   return (
     <section aria-label="状況の数字">
-      <ul className="grid grid-cols-2 gap-3 @min-[54rem]/overview:grid-cols-4">
+      <ul className="grid gap-3 @min-[16rem]/overview:grid-cols-2 @min-[54rem]/overview:grid-cols-4">
         {requirements ? (
           <Metric
             label="要件のテスト紐付け"

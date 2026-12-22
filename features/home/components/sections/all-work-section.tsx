@@ -113,7 +113,11 @@ export function AllWorkSection({
           className="flex-wrap"
         >
           {filters.map((value) => (
-            <ToggleGroupItem key={value} value={value}>
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
+            >
               {filterLabels[value]}
               <span className="tabular-nums">{work.counts[value] ?? "—"}</span>
             </ToggleGroupItem>
@@ -199,7 +203,7 @@ export function AllWorkSection({
             asChild
             variant="ghost"
             size="sm"
-            className="-ml-2.5 self-start"
+            className="-ml-2.5 h-auto min-h-7 max-w-full self-start text-left whitespace-normal"
           >
             <Link href="/projects/joined">案件別のタスクを見る</Link>
           </Button>
@@ -229,8 +233,8 @@ function WorkRow({
   const pending = completion.pendingKeys.includes(item.key);
   const Icon = overdue ? AlertTriangleIcon : kindIcons[item.kind];
   return (
-    <li className="relative grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 text-sm hover:bg-muted/50 @min-[44rem]/work:grid-cols-[1.25rem_4.5rem_minmax(0,1fr)_10rem_5rem_5rem]">
-      <span className="relative z-10 row-span-3 self-start pt-0.5 @min-[44rem]/work:row-span-1">
+    <li className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 text-sm hover:bg-muted/50 @min-[16rem]/work:grid-cols-[1.25rem_minmax(0,1fr)_auto] @min-[44rem]/work:grid-cols-[1.25rem_4.5rem_minmax(0,1fr)_10rem_5rem_5rem]">
+      <span className="relative z-10 row-span-5 self-start pt-0.5 @min-[16rem]/work:row-span-3 @min-[44rem]/work:row-span-1">
         {item.completable ? (
           <Checkbox
             checked={pending}
@@ -250,12 +254,12 @@ function WorkRow({
           />
         )}
       </span>
-      <span className="text-xs text-muted-foreground @min-[44rem]/work:text-sm">
+      <span className="col-start-2 text-xs text-muted-foreground @min-[44rem]/work:text-sm">
         {item.kindLabel}
       </span>
       <Link
         href={item.href}
-        className="col-start-2 col-end-4 row-start-2 rounded-sm font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-sm focus-visible:after:ring-3 focus-visible:after:ring-ring/50 @min-[44rem]/work:col-start-3 @min-[44rem]/work:col-end-4 @min-[44rem]/work:row-start-1"
+        className="col-start-2 row-start-2 rounded-sm @min-[16rem]/work:col-end-4 font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-sm focus-visible:after:ring-3 focus-visible:after:ring-ring/50 @min-[44rem]/work:col-start-3 @min-[44rem]/work:col-end-4 @min-[44rem]/work:row-start-1"
       >
         {item.code ? (
           <span className="mr-2 font-normal text-muted-foreground tabular-nums">
@@ -264,7 +268,7 @@ function WorkRow({
         ) : null}
         {item.title}
       </Link>
-      <span className="col-start-3 row-start-1 min-w-0 text-right text-xs text-muted-foreground wrap-anywhere @min-[44rem]/work:col-start-4 @min-[44rem]/work:text-left @min-[44rem]/work:text-sm">
+      <span className="col-start-2 min-w-0 text-xs text-muted-foreground wrap-anywhere @min-[16rem]/work:col-start-3 @min-[16rem]/work:row-start-1 @min-[16rem]/work:text-right @min-[44rem]/work:col-start-4 @min-[44rem]/work:text-left @min-[44rem]/work:text-sm">
         {item.projectName}
       </span>
       <span
@@ -281,7 +285,7 @@ function WorkRow({
           "期限なし"
         )}
       </span>
-      <span className="col-start-3 text-right text-xs text-muted-foreground @min-[44rem]/work:col-start-6 @min-[44rem]/work:text-left @min-[44rem]/work:text-sm">
+      <span className="col-start-2 text-xs text-muted-foreground @min-[16rem]/work:col-start-3 @min-[16rem]/work:text-right @min-[44rem]/work:col-start-6 @min-[44rem]/work:text-left @min-[44rem]/work:text-sm">
         {item.statusLabel}
       </span>
     </li>

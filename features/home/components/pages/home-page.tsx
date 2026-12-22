@@ -19,6 +19,9 @@ import { DueChartSection } from "../sections/due-chart-section";
 import { FirstWorkSection } from "../sections/first-work-section";
 import { HomeProjectsSection } from "../sections/home-projects-section";
 
+// 文字を大きくして横に並ばない幅では、縦に積む。
+const narrowToggleGroup =
+  "@max-[16rem]/home:flex-col @max-[16rem]/home:items-stretch @max-[16rem]/home:gap-1 @max-[16rem]/home:[&>*]:rounded-lg! @max-[16rem]/home:[&>*]:border-l!";
 const HOME_VIEWS = ["briefing", "work"] as const;
 const subscribeNothing = () => () => {};
 
@@ -70,6 +73,7 @@ export function HomePage() {
             value={view}
             onValueChange={setView}
             aria-label="HOMEの表示"
+            className={narrowToggleGroup}
           >
             <ToggleGroupItem value="briefing">ブリーフィング</ToggleGroupItem>
             <ToggleGroupItem value="work">

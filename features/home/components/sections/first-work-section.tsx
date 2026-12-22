@@ -38,7 +38,12 @@ export function FirstWorkSection({
               : "まずやること"}
           </h2>
           {work.isReady && items.length > 0 && total !== items.length ? (
-            <Button asChild variant="ghost" size="sm" className="-mr-2.5">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
+            >
               <Link href="/?view=work">
                 {total === null
                   ? "すべての作業を見る"
@@ -92,7 +97,7 @@ function FirstWorkRow({
   const pending = completion.pendingKeys.includes(item.key);
   const variant = index === 0 ? "default" : "outline";
   return (
-    <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-4 has-[a[data-row-link]:hover]:bg-muted/50 @min-[40rem]/home:grid-cols-[1.75rem_minmax(0,1fr)_auto]">
+    <li className="relative grid items-center @min-[16rem]/home:grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-4 has-[a[data-row-link]:hover]:bg-muted/50 @min-[40rem]/home:grid-cols-[1.75rem_minmax(0,1fr)_auto]">
       <span
         aria-hidden
         className={cn(
@@ -103,7 +108,7 @@ function FirstWorkRow({
         {index + 1}
       </span>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="line-clamp-2 text-base font-semibold wrap-anywhere">
+        <p className="line-clamp-2 text-base font-semibold wrap-anywhere @max-[16rem]/home:line-clamp-none">
           {item.completable ? (
             <Link
               href={item.href}
@@ -130,7 +135,7 @@ function FirstWorkRow({
           </span>
         </div>
       </div>
-      <div className="col-start-2 @min-[40rem]/home:col-start-3">
+      <div className="@min-[16rem]/home:col-start-2 @min-[40rem]/home:col-start-3">
         {item.completable ? (
           <Button
             type="button"

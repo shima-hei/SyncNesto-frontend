@@ -22,7 +22,12 @@ export function HomeProjectsSection({
       <CardContent className="flex flex-col gap-3">
         <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">参加中の案件</h2>
-          <Button asChild variant="ghost" size="sm" className="-mr-2.5">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
+          >
             <Link href="/projects/joined">
               すべての案件
               {query.data ? `（${query.data.total}件）` : ""}
@@ -58,7 +63,7 @@ function ProjectCard({ project }: { project: HomeProjectRead }) {
     <li className="relative flex min-w-0 flex-col justify-between gap-3 rounded-lg border p-3 hover:bg-muted/50">
       <Link
         href={href}
-        className="line-clamp-2 rounded-sm text-sm font-semibold wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+        className="line-clamp-2 @max-[16rem]/home:line-clamp-none rounded-sm text-sm font-semibold wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
       >
         {project.name}
       </Link>

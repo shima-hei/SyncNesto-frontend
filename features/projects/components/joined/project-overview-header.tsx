@@ -93,7 +93,11 @@ function MyTasksLink({ projectId }: { projectId: number }) {
     retry: false,
   });
   return (
-    <Button asChild variant="outline">
+    <Button
+      asChild
+      variant="outline"
+      className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
+    >
       <Link
         href={`/projects/joined/${projectId}/tasks?assignee=me&excludeStatuses=done&excludeStatuses=cancelled`}
       >

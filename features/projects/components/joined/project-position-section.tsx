@@ -49,7 +49,7 @@ export function ProjectPositionSection({
   const planningHref = `/projects/joined/${project.id}/planning`;
   return (
     <Card>
-      <CardContent className="grid gap-x-10 gap-y-6 @min-[40rem]/overview:grid-cols-[minmax(13rem,19rem)_minmax(0,1fr)]">
+      <CardContent className="grid gap-x-10 gap-y-6 @min-[48rem]/overview:grid-cols-[minmax(13rem,19rem)_minmax(0,1fr)]">
         <section aria-labelledby="project-position-title" className="min-w-0">
           <h2 id="project-position-title" className="text-base font-semibold">
             現在地
@@ -145,8 +145,20 @@ function LabeledMeter({
   );
 }
 
+// 文字を大きくした狭い幅では、工程名と完了数の下に時間軸を置く。
 const rowClass =
-  "grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 @min-[40rem]/overview:grid-cols-[7.5rem_minmax(0,1fr)_3.25rem] @min-[40rem]/overview:gap-x-3";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 @min-[16rem]/overview:grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] @min-[40rem]/overview:grid-cols-[7.5rem_minmax(0,1fr)_3.25rem] @min-[40rem]/overview:gap-x-3";
+
+const trackClass =
+  "col-span-2 row-start-2 @min-[16rem]/overview:col-span-1 @min-[16rem]/overview:row-start-auto";
+
+// 「今日」と重ならない幅があるときだけ、両端の日付を出す。
+function edgeLabelClass(distance: number) {
+  if (distance <= 12) return "hidden";
+  if (distance < 28) return "hidden @min-[26rem]/axis:block";
+  if (distance < 46) return "hidden @min-[11rem]/axis:block";
+  return "hidden @min-[6.5rem]/axis:block";
+}
 
 function PhaseTimeline({
   project,
@@ -177,20 +189,24 @@ function PhaseTimeline({
       {range ? (
         <div
           aria-hidden
-          className={cn(
-            rowClass,
-            "h-6 text-xs leading-6 text-muted-foreground",
-          )}
+          className={cn(rowClass, "text-xs leading-6 text-muted-foreground")}
         >
           <span />
-          <div className="relative h-full tabular-nums">
-            {todayPercent > 12 ? (
-              <span className="absolute left-0">{shortDate(range.start)}</span>
-            ) : null}
+          <div
+            className={cn(
+              trackClass,
+              "@container/axis relative h-6 tabular-nums",
+            )}
+          >
+            <span
+              className={cn("absolute left-0", edgeLabelClass(todayPercent))}
+            >
+              {shortDate(range.start)}
+            </span>
             {monthTicks(range, today).map(({ label, percent }) => (
               <span
                 key={label}
-                className="absolute hidden -translate-x-1/2 @min-[40rem]/overview:block"
+                className="absolute hidden -translate-x-1/2 @min-[20rem]/axis:block"
                 style={{ left: `${percent}%` }}
               >
                 {label}
@@ -213,9 +229,14 @@ function PhaseTimeline({
             >
               今日
             </span>
-            {todayPercent < 88 ? (
-              <span className="absolute right-0">{shortDate(range.end)}</span>
-            ) : null}
+            <span
+              className={cn(
+                "absolute right-0",
+                edgeLabelClass(100 - todayPercent),
+              )}
+            >
+              {shortDate(range.end)}
+            </span>
           </div>
           <span className="text-right">完了</span>
         </div>
@@ -231,11 +252,19 @@ function PhaseTimeline({
             <li key={phase.id} className={rowClass}>
               <span
                 title={phase.name}
-                className={cn("truncate", current && "font-semibold")}
+                className={cn(
+                  "my-1 line-clamp-2 leading-4 wrap-anywhere @max-[16rem]/overview:line-clamp-none @max-[16rem]/overview:leading-5",
+                  current && "font-semibold",
+                )}
               >
                 {phase.name}
               </span>
-              <div className="relative flex h-8 items-center border-b">
+              <div
+                className={cn(
+                  trackClass,
+                  "relative flex min-h-8 items-center self-stretch border-b",
+                )}
+              >
                 {span && period ? (
                   <>
                     <span className="sr-only">
@@ -274,7 +303,7 @@ function PhaseTimeline({
       {range && milestones.length > 0 ? (
         <div className={rowClass}>
           <span className="text-muted-foreground">節目</span>
-          <ul className="relative h-8 border-b">
+          <ul className={cn(trackClass, "relative h-8 border-b")}>
             {milestones.map((milestone) => (
               <li
                 key={milestone.id}

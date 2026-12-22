@@ -49,7 +49,7 @@ export function ProjectAttentionSection({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-mr-2.5"
+                className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
                 onClick={() => onOpen()}
               >
                 種類別にすべて見る
@@ -102,7 +102,7 @@ function AttentionCard({
   const due = groupDue(group, today);
   const first = group.items[0];
   return (
-    <li className="relative flex min-w-0 flex-col gap-1 rounded-lg border p-3 hover:bg-muted/50">
+    <li className="relative flex min-w-0 flex-col gap-1 rounded-lg border p-3 hover:bg-muted/50 @max-[16rem]/overview:rounded-none @max-[16rem]/overview:border-x-0 @max-[16rem]/overview:px-0">
       <h3 className="font-semibold">
         <button
           type="button"
@@ -123,8 +123,11 @@ function AttentionCard({
         {due ? <DueBadge due={due} /> : null}
       </div>
       {first ? (
-        <p className="flex gap-2 text-muted-foreground">
-          <span className="truncate" title={first.title}>
+        <p className="flex gap-x-2 text-muted-foreground @max-[16rem]/overview:flex-wrap">
+          <span
+            className="truncate wrap-anywhere @max-[16rem]/overview:whitespace-normal"
+            title={first.title}
+          >
             {first.title}
           </span>
           {group.total > 1 ? (
