@@ -4,12 +4,16 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { HomeDueCounts } from "./homeDueCounts";
 import type { HomeRequirementWorkItem } from "./homeRequirementWorkItem";
 
 /**
  * 現在の権限で操作できる依頼のページ。
  */
 export interface HomeRequirementWorkRead {
+  today: string;
+  timezone: string;
+  due_counts: HomeDueCounts;
   items: HomeRequirementWorkItem[];
   total: number;
   page: number;

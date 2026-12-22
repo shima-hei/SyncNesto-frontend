@@ -337,6 +337,8 @@ export * from "./guestRequirementReviewCreate";
 export * from "./guestRequirementReviewer";
 export * from "./guestRequirementReviewOptions";
 export * from "./guestRequirementReviewOptionsProjectsProjectIdGuestRequirementReviewsOptionsGetParams";
+export * from "./homeDueCounts";
+export * from "./homeDueDay";
 export * from "./homeProjectRead";
 export * from "./homeProjectsRead";
 export * from "./homeProjectTaskSummary";
@@ -672,6 +674,7 @@ export * from "./readDesignWireframePartProjectsProjectIdDesignWorkspaceWirefram
 export * from "./readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams";
 export * from "./readGanttProjectsProjectIdGanttGetParams";
 export * from "./readHomeProjectsHomeProjectsGetParams";
+export * from "./readHomeQaTodoHomeQaTodoGetKind";
 export * from "./readHomeQaTodoHomeQaTodoGetParams";
 export * from "./readHomeRequirementWorkHomeRequirementWorkGetParams";
 export * from "./readHomeTasksHomeTasksGetParams";

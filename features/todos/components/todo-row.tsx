@@ -32,7 +32,7 @@ import type { TodoRead } from "@/lib/api/generated/model";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
-import { useRefreshTodos } from "../hooks/use-todos";
+import { useRefreshTodos, useSetTodoDone } from "../hooks/use-todos";
 import { todoLinkTarget, todoUpdatePayload } from "../lib/todo";
 
 const CONFLICT_MESSAGE =
@@ -57,6 +57,7 @@ export function TodoRow({
   canPromote: boolean;
 }) {
   const refresh = useRefreshTodos(projectId);
+  const setTodoDone = useSetTodoDone();
   const [toggling, setToggling] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -76,11 +77,7 @@ export function TodoRow({
     setToggling(true);
     setRowError(null);
     try {
-      await updateTodo(projectId, todo.id, {
-        version: todo.version,
-        is_done: checked,
-      });
-      await refresh();
+      await setTodoDone(projectId, todo, checked);
     } catch (error) {
       await fail(error);
     } finally {

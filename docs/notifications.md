@@ -6,7 +6,7 @@ Header、通知一覧、HOME、案件概要は、Orvalクライアントと `fea
 
 - `NotificationCenter`: Headerの全案件未読件数と直近8件Popover。
 - `NotificationList` / `NotificationItem`: 密度を保った共通の行表示、個別既読と対象への遷移。
-- `NotificationSummary`: HOME/案件概要の直近5件。`projectId` を渡すと案件別になる。
+- `NotificationSummary`: 案件概要の直近5件とHOMEの新しい未読3件。`projectId` で案件別、`unreadOnly` で未読だけになる。
 - `/notifications`: すべて/未読、日別グループ、20件ずつのページング。`?project=ID` で案件別表示。
 - `notification-display.ts`: 通知種別からの文言、target/contextからのURL、日別グループ。
 

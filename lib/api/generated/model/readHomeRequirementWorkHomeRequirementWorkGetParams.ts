@@ -6,6 +6,8 @@
  */
 
 export type ReadHomeRequirementWorkHomeRequirementWorkGetParams = {
+  /** @maxLength 64 */
+  timezone?: string;
   /** @minimum 1 */
   page?: number;
   /**
