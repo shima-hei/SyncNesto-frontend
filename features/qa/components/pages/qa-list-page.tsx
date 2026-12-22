@@ -120,6 +120,7 @@ export function QaListPage({ projectId }: { projectId: number }) {
   const [statusParam, setStatus] = useUrlFilterState("status", "");
   const [categoryParam, setCategory] = useUrlFilterState("category", ALL);
   const [overdueParam, setOverdue] = useUrlFilterState("overdue", "");
+  const [blocksParam, setBlocks] = useUrlFilterState("blocksApproval", "");
   const [documentParam, setDocument] = useUrlFilterState<number | null>(
     "requirementDocument",
     null,
@@ -145,6 +146,9 @@ export function QaListPage({ projectId }: { projectId: number }) {
   const { categories } = useQaCategories(projectId);
   // CSV取り込みは社内ユーザーだけ（ゲスト種別はAPIでも拒否する）。
   const internalUser = useAuth().user?.user_type === "internal";
+  // 承認前の扱いは社内の情報。ゲスト種別ではAPIも条件に使わない。
+  const blocksApproval =
+    internalUser && blocksParam === "true" ? true : undefined;
   const cache = useQueryClient();
 
   const filters = {
@@ -152,6 +156,7 @@ export function QaListPage({ projectId }: { projectId: number }) {
     scope,
     category_id: categoryId,
     requirement_document_id: documentParam ?? undefined,
+    blocks_approval: blocksApproval,
   };
   // 出力は一覧と同じ条件の全件。ページ送りの条件だけを除く。
   const exportParams = {
@@ -238,6 +243,15 @@ export function QaListPage({ projectId }: { projectId: number }) {
             key: "overdue",
             label: "期限超過",
             onRemove: () => (setOverdue(""), resetPage()),
+          },
+        ]
+      : []),
+    ...(blocksApproval
+      ? [
+          {
+            key: "blocksApproval",
+            label: "承認前に解決",
+            onRemove: () => (setBlocks(""), resetPage()),
           },
         ]
       : []),

@@ -2,11 +2,11 @@
 
 APIと保存・生成ルールの詳細はバックエンドの `docs/frontend-notifications-api.md` を参照する。
 
-Header、通知一覧、HOME、案件概要は、Orvalクライアントと `features/notifications/hooks/use-notifications.ts` を共通利用する。通知はイベントの既読状態であり、業務リソースの完了状態ではない。
+Header、通知一覧、HOMEは、Orvalクライアントと `features/notifications/hooks/use-notifications.ts` を共通利用する。通知はイベントの既読状態であり、業務リソースの完了状態ではない。
 
 - `NotificationCenter`: Headerの全案件未読件数と直近8件Popover。
 - `NotificationList` / `NotificationItem`: 密度を保った共通の行表示、個別既読と対象への遷移。
-- `NotificationSummary`: 案件概要の直近5件とHOMEの新しい未読3件。`projectId` で案件別、`unreadOnly` で未読だけになる。
+- `NotificationSummary`: HOMEの新しい未読3件に使う（`unreadOnly`）。`projectId` を渡せば案件別にできる。
 - `/notifications`: すべて/未読、日別グループ、20件ずつのページング。`?project=ID` で案件別表示。
 - `notification-display.ts`: 通知種別からの文言、target/contextからのURL、日別グループ。
 
