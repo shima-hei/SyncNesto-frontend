@@ -19,6 +19,7 @@ import {
   emptyQaItemValues,
   QaItemFields,
   type QaItemErrors,
+  type QaItemValues,
   validateQaItem,
 } from "./qa-item-fields";
 
@@ -28,21 +29,24 @@ export function QaCreateForm({
   projectId,
   permissions,
   link,
+  initialValues = emptyQaItemValues,
   onCreated,
 }: {
   projectId: number;
   permissions: QaFieldPermissions;
   link?: { target: QaLinkCreate; label: string };
+  // 要件定義書の未決事項欄からは、その要件定義書を選んだ状態で始める（OI-002）。
+  initialValues?: QaItemValues;
   onCreated: (item: QaItemRead) => void | Promise<void>;
 }) {
-  const [values, setValues] = useState(emptyQaItemValues);
+  const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<QaItemErrors>({});
   const [error, setError] = useState<Error | null>(null);
   const [pending, setPending] = useState(false);
   const [created, setCreated] = useState<QaItemRead | null>(null);
   const inFlight = useRef(false);
   const form = useRef<HTMLFormElement>(null);
-  useInspectorFormState(qaValuesChanged(values, emptyQaItemValues), pending);
+  useInspectorFormState(qaValuesChanged(values, initialValues), pending);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,7 +71,7 @@ export function QaCreateForm({
         ...(link ? { link: link.target } : {}),
       });
       setCreated(item);
-      setValues(emptyQaItemValues);
+      setValues(initialValues);
       // 続けて登録できるよう、完了表示の見える先頭へ戻して件名へ移る。
       requestAnimationFrame(() => {
         form.current?.scrollTo({ top: 0 });

@@ -53,18 +53,22 @@ type RequirementOpenIssuesSectionProps = {
   canComment: boolean;
   resolved?: boolean;
   onCreated?: () => void;
+  // Q&Aで未決事項欄を作る場合（OI-002）、Q&Aへ移行していない旧データだけを表示する。
+  legacyOnly?: boolean;
 };
 
 export function RequirementOpenIssuesSection({
   projectId,
   documentId,
-  canCreate,
+  canCreate: canCreateIssue,
   canUpdate,
   canDelete,
   canComment,
   resolved,
   onCreated,
+  legacyOnly = false,
 }: RequirementOpenIssuesSectionProps) {
+  const canCreate = canCreateIssue && !legacyOnly;
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
   const names = new Map(users.map((user) => [user.id, user.name]));
   const [commentTargets, setCommentTargets] = useState<number[]>([]);
@@ -101,9 +105,26 @@ export function RequirementOpenIssuesSection({
     error: updateError,
   } = useUpdateOpenIssue(projectId);
 
+  if (legacyOnly && !isLoading && !error && total === 0 && page === 1)
+    return null;
+
   return (
-    <section aria-label="未決事項" className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section
+      aria-label={legacyOnly ? "Q&Aへ移行していない未決事項" : "未決事項"}
+      className="grid min-w-0 gap-3"
+    >
+      {legacyOnly ? (
+        <div className="grid gap-1">
+          <h3 className="text-sm font-semibold">Q&Aへ移行していない未決事項</h3>
+          <p className="text-sm text-muted-foreground">
+            以前の形式の未決事項です。Q&Aへ移行すると上の一覧に表示されます。
+          </p>
+        </div>
+      ) : null}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2"
+        hidden={legacyOnly}
+      >
         <h3 className="text-sm font-semibold">未決事項</h3>
         {canCreate ? (
           <Button
