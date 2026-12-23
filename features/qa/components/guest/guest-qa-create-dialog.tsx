@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export function GuestQaCreateDialog({
   onCreated: (item: QaItemRead) => void;
 }) {
   const id = useId();
+  const focus = useDialogReturnFocus();
   const [title, setTitle] = useState("");
   const [question, setQuestion] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -46,9 +48,17 @@ export function GuestQaCreateDialog({
   };
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto sm:max-w-xl"
+        // 開く直前の操作元へ、閉じたときにフォーカスを戻す。
+        onOpenAutoFocus={() => {
+          if (document.activeElement instanceof HTMLElement)
+            focus.remember(document.activeElement);
+        }}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
+      >
         <form
-          className="grid gap-4"
+          className="grid min-w-0 grid-cols-1 gap-4"
           onSubmit={async (event) => {
             event.preventDefault();
             if (pending) return;
@@ -121,7 +131,7 @@ export function GuestQaCreateDialog({
             <Input
               id={`${id}-due`}
               type="date"
-              className="w-fit"
+              className="w-fit max-w-full"
               value={dueDate}
               onChange={(event) => setDueDate(event.target.value)}
             />

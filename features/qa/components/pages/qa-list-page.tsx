@@ -359,7 +359,8 @@ export function QaListPage({ projectId }: { projectId: number }) {
             <TabsList
               aria-label="表示範囲"
               variant="line"
-              className="justify-start border-b"
+              wrap
+              className="justify-start border-b [&>[role=tab]]:flex-none"
             >
               {QA_SCOPES.map(({ value, label }) => (
                 <TabsTrigger key={value} value={value}>

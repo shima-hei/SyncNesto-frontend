@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   InspectorFormRegistration,
@@ -64,6 +64,12 @@ export function QaDetailPage({
   const guard = useInspectorFormGuard();
   const { returnTo } = useListNavigation(qaListHref(projectId));
   const [editing, setEditing] = useState(false);
+  // 編集を終えたら、再び表示した「編集」へフォーカスを戻す。
+  const refocusEdit = useRef(false);
+  const stopEditing = () => {
+    refocusEdit.current = true;
+    setEditing(false);
+  };
   const [action, setAction] = useState<QaActionRequest | null>(null);
 
   if (query.error)
@@ -233,15 +239,23 @@ export function QaDetailPage({
             ) : null
           }
         />
-        <div className="grid min-w-0 gap-6 @5xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
-          <div className="grid min-w-0 content-start gap-6">
-            <section aria-labelledby="qa-question" className="grid gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-6 @5xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
+          <div className="grid min-w-0 grid-cols-1 content-start gap-6">
+            <section
+              aria-labelledby="qa-question"
+              className="grid grid-cols-1 gap-3"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="qa-question" className="text-base font-semibold">
                   質問
                 </h2>
                 {canEdit && !editing ? (
                   <Button
+                    ref={(node) => {
+                      if (!node || !refocusEdit.current) return;
+                      refocusEdit.current = false;
+                      node.focus();
+                    }}
                     type="button"
                     variant="outline"
                     size="sm"
@@ -258,11 +272,11 @@ export function QaDetailPage({
                   item={item}
                   permissions={permissions}
                   onSaved={async (saved) => {
-                    setEditing(false);
+                    stopEditing();
                     await refresh(saved);
                   }}
                   onCancel={() => {
-                    if (guard.allowLeave()) setEditing(false);
+                    if (guard.allowLeave()) stopEditing();
                   }}
                 />
               ) : (
@@ -289,7 +303,7 @@ export function QaDetailPage({
               onSaved={refresh}
             />
           </div>
-          <div className="grid min-w-0 content-start gap-6">
+          <div className="grid min-w-0 grid-cols-1 content-start gap-6">
             <QaRelatedWork
               projectId={projectId}
               item={item}

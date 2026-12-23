@@ -43,16 +43,25 @@ export function QaAnswerSection({
   const canRevise =
     canWrite && item.status === "awaiting_confirmation" && isAnswerer;
   const [revising, setRevising] = useState(false);
+  const refocusRevise = useRef(false);
   const editing = canAnswer || (canRevise && revising);
 
   return (
-    <section aria-labelledby="qa-answer" className="grid gap-3 border-t pt-4">
+    <section
+      aria-labelledby="qa-answer"
+      className="grid grid-cols-1 gap-3 border-t pt-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="qa-answer" className="text-base font-semibold">
           回答
         </h2>
         {canRevise && !revising ? (
           <Button
+            ref={(node) => {
+              if (!node || !refocusRevise.current) return;
+              refocusRevise.current = false;
+              node.focus();
+            }}
             type="button"
             variant="outline"
             size="sm"
@@ -76,7 +85,14 @@ export function QaAnswerSection({
           projectId={projectId}
           item={item}
           revise={item.status === "awaiting_confirmation"}
-          onCancel={revising ? () => setRevising(false) : undefined}
+          onCancel={
+            revising
+              ? () => {
+                  refocusRevise.current = true;
+                  setRevising(false);
+                }
+              : undefined
+          }
           onSaved={async (saved) => {
             setRevising(false);
             await onSaved(saved);
@@ -126,7 +142,7 @@ function QaAnswerForm({
   return (
     <form
       noValidate
-      className="grid gap-3"
+      className="grid grid-cols-1 gap-3"
       onSubmit={async (event) => {
         event.preventDefault();
         if (inFlight.current) return;
@@ -178,7 +194,9 @@ function QaAnswerForm({
         }}
       />
       {missing ? (
-        <p className="text-sm text-destructive">回答を入力してください</p>
+        <p role="alert" className="text-sm text-destructive">
+          回答を入力してください
+        </p>
       ) : null}
       {state === "conflict" ? (
         <p role="alert" className="text-sm text-[var(--status-warning-fg)]">

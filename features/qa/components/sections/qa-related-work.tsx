@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
@@ -98,6 +98,7 @@ export function QaRelatedWork({
     Boolean(item.requirement_document) &&
     canCreateRequirement(currentProjectRole);
   const [confirm, setConfirm] = useState<Conversion | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   const [pending, setPending] = useState<Conversion | "todo" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,7 +158,10 @@ export function QaRelatedWork({
   ].filter((action) => action !== false);
 
   return (
-    <section aria-labelledby="qa-related-work" className="grid gap-4">
+    <section
+      aria-labelledby="qa-related-work"
+      className="grid grid-cols-1 gap-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="qa-related-work" className="text-base font-semibold">
           関連項目・ToDo
@@ -171,9 +175,11 @@ export function QaRelatedWork({
                 size="sm"
                 variant="outline"
                 disabled={pending !== null}
-                onClick={() =>
-                  key === "todo" ? void createTodo() : setConfirm(key)
-                }
+                onClick={(event) => {
+                  if (key === "todo") return void createTodo();
+                  trigger.current = event.currentTarget;
+                  setConfirm(key);
+                }}
               >
                 {pending === key ? <Spinner data-icon="inline-start" /> : null}
                 {label}
@@ -187,7 +193,7 @@ export function QaRelatedWork({
           {error}
         </p>
       ) : null}
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <h3 className="text-sm font-medium">関連項目</h3>
         {links.isPending ? (
           <p className="text-sm text-muted-foreground">読み込み中…</p>
@@ -217,7 +223,7 @@ export function QaRelatedWork({
                   ) : null}
                   <Link
                     href={smartLinkPath(link.target)}
-                    className="min-w-0 flex-1 break-words underline-offset-2 hover:underline"
+                    className="min-w-0 flex-1 [overflow-wrap:anywhere] underline-offset-2 hover:underline"
                   >
                     <span className="sr-only">{kind?.label} </span>
                     {link.target.code ? (
@@ -243,7 +249,7 @@ export function QaRelatedWork({
         )}
       </div>
       {internal ? (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <h3 className="text-sm font-medium">関連ToDo</h3>
           <TodoList
             projectId={projectId}
@@ -263,6 +269,7 @@ export function QaRelatedWork({
         description={confirm ? CONVERSIONS[confirm].description : ""}
         confirmLabel={confirm ? CONVERSIONS[confirm].label : ""}
         isPending={pending !== null}
+        returnFocus={() => trigger.current}
         onConfirm={convert}
       />
     </section>

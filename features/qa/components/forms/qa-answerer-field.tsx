@@ -113,8 +113,8 @@ function MemberUserField({
             } satisfies SelectableUser)
           : (users.find((user) => user.id === value) ?? null);
   return (
-    <div className="flex min-w-0 gap-2">
-      <div className="min-w-0 flex-1">
+    <div className="flex min-w-0 flex-wrap gap-2">
+      <div className="min-w-0 flex-[1_1_10rem]">
         <UserSelect
           triggerId={id}
           triggerInvalid={invalid}

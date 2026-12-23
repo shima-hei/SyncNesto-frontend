@@ -69,15 +69,21 @@ export function QaAttributes({
   if (item.impact_scope) rows.push(["影響範囲", item.impact_scope]);
   rows.push(["更新日時", formatDateTime(item.updated_at)]);
   return (
-    <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    // 文字を拡大して幅が足りないときは、項目名の下に値を置く。
+    <div className="@container min-w-0">
+      <dl className="grid grid-cols-1 gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div
+            key={label}
+            className="grid min-w-0 grid-cols-1 gap-x-4 @[17rem]:grid-cols-[6rem_minmax(0,1fr)]"
+          >
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

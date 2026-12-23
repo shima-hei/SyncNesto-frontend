@@ -50,7 +50,7 @@ export function TodoList({
     );
   const { items, total } = query.data;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {items.length ? (
         <ul aria-label={label} className="divide-y">
           {items.map((todo) => (
@@ -119,13 +119,14 @@ function TodoAddRow({
 
   return (
     <div className="grid gap-1">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <label htmlFor={id} className="sr-only">
           ToDoを追加
         </label>
         <Input
           ref={input}
           id={id}
+          className="min-w-0 flex-[1_1_12rem]"
           value={title}
           maxLength={255}
           placeholder="ToDoを入力してEnter"

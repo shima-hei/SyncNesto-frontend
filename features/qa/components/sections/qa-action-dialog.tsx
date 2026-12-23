@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function QaActionDialog({
   onClose: () => void;
 }) {
   const id = useId();
+  const focus = useDialogReturnFocus();
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -47,7 +49,15 @@ export function QaActionDialog({
   };
   return (
     <Dialog open={request !== null} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto"
+        // 開く直前の操作元へ、閉じたときにフォーカスを戻す。
+        onOpenAutoFocus={() => {
+          if (document.activeElement instanceof HTMLElement)
+            focus.remember(document.activeElement);
+        }}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
+      >
         {request ? (
           <form
             className="grid gap-4"
