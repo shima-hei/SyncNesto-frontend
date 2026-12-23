@@ -20,4 +20,7 @@ export interface HomeQaTodoItem {
   status: string;
   due_date: string | null;
   is_overdue: boolean;
+  waiting_user_name: string | null;
+  version: number | null;
+  can_update: boolean;
 }

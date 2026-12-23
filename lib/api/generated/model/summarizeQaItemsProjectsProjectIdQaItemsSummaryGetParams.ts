@@ -15,4 +15,5 @@ export type SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetParams = {
   scope?: SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetScope;
   visibility?: SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetVisibility;
   requirement_document_id?: number | null;
+  blocks_approval?: boolean | null;
 };

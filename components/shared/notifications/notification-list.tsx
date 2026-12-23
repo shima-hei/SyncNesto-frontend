@@ -15,6 +15,7 @@ import { NotificationItem } from "./notification-item";
 export function NotificationList({
   items,
   compact = false,
+  showExcerpt = true,
   groupByDate = false,
   linked = false,
   onNavigate,
@@ -22,6 +23,7 @@ export function NotificationList({
 }: {
   items: NotificationRead[];
   compact?: boolean;
+  showExcerpt?: boolean;
   groupByDate?: boolean;
   linked?: boolean;
   onNavigate?: () => void;
@@ -71,6 +73,7 @@ export function NotificationList({
                 <NotificationItem
                   notification={notification}
                   compact={compact}
+                  showExcerpt={showExcerpt}
                   pending={markRead.isPending}
                   linked={linked}
                   onOpen={() => open(notification, true)}

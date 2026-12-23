@@ -95,7 +95,7 @@ export function GuestQaList({
     mask,
   );
   return (
-    <div ref={root} className="grid min-w-0 gap-4">
+    <div ref={root} className="grid min-w-0 grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {embedded ? (
           <p className="text-sm text-muted-foreground">
@@ -124,6 +124,7 @@ export function GuestQaList({
         <ToggleGroup
           type="single"
           variant="outline"
+          className="max-w-full flex-wrap"
           aria-label="表示範囲"
           value={scope}
           onValueChange={(next) => {
@@ -140,7 +141,7 @@ export function GuestQaList({
         </ToggleGroup>
         <form
           role="search"
-          className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm"
+          className="flex min-w-0 flex-[1_1_12rem] items-center gap-2 sm:max-w-sm"
           onSubmit={(event) => {
             event.preventDefault();
             const keyword = new FormData(event.currentTarget).get("q");
@@ -203,7 +204,10 @@ export function GuestQaList({
         <Skeleton className="h-40" />
       ) : value.list.items.length ? (
         <>
-          <ul aria-label="Q&A一覧" className="grid divide-y rounded-md border">
+          <ul
+            aria-label="Q&A一覧"
+            className="grid grid-cols-1 divide-y rounded-md border"
+          >
             {value.list.items.map((item) => (
               <GuestQaRow
                 key={item.id}
@@ -264,7 +268,7 @@ function GuestQaRow({
         <Link
           href={href}
           prefetch={false}
-          className="min-w-0 font-medium break-words underline-offset-4 hover:underline"
+          className="min-w-0 font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
         >
           <span className="me-2 font-mono text-xs text-muted-foreground">
             {item.qa_code}

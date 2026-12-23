@@ -156,7 +156,7 @@ export function QaImportDialog({ projectId }: { projectId: number }) {
           CSV取り込み
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>CSVから質問を取り込む</DialogTitle>
           <DialogDescription>

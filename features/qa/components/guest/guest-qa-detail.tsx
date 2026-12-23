@@ -101,7 +101,7 @@ export function GuestQaDetail({
           Q&A一覧へ戻る
         </Link>
       </Button>
-      <div ref={root} className="grid min-w-0 gap-6">
+      <div ref={root} className="grid min-w-0 grid-cols-1 gap-6">
         {error ? (
           <DataLoadError
             error={error}
@@ -155,7 +155,10 @@ export function GuestQaDetail({
               />
               <Attribute label="登録" value={formatDateTime(item.created_at)} />
             </dl>
-            <section aria-labelledby="guest-qa-question" className="grid gap-2">
+            <section
+              aria-labelledby="guest-qa-question"
+              className="grid grid-cols-1 gap-2"
+            >
               <h2 id="guest-qa-question" className="text-base font-semibold">
                 質問
               </h2>
@@ -166,7 +169,10 @@ export function GuestQaDetail({
                 className="min-h-0"
               />
             </section>
-            <section aria-labelledby="guest-qa-answer" className="grid gap-2">
+            <section
+              aria-labelledby="guest-qa-answer"
+              className="grid grid-cols-1 gap-2"
+            >
               <h2 id="guest-qa-answer" className="text-base font-semibold">
                 回答
               </h2>
@@ -222,11 +228,17 @@ export function GuestQaDetail({
               <h2 id="guest-qa-history" className="text-base font-semibold">
                 履歴
               </h2>
-              <ol className="grid gap-1">
-                {value.logs.map((log) => (
-                  <QaHistoryItem key={log.id} log={log} />
-                ))}
-              </ol>
+              {value.logs.length ? (
+                <ol className="grid gap-1">
+                  {value.logs.map((log) => (
+                    <QaHistoryItem key={log.id} log={log} />
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  履歴はありません。
+                </p>
+              )}
             </section>
           </>
         )}
@@ -240,7 +252,7 @@ function Attribute({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words">{value}</dd>
+      <dd className="[overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
@@ -338,7 +350,7 @@ function GuestAnswerForm({
   const [error, setError] = useState<Error | null>(null);
   return (
     <form
-      className="grid gap-3 rounded-md border p-3"
+      className="grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3"
       onSubmit={async (event) => {
         event.preventDefault();
         if (pending || !answer.trim()) return;
@@ -389,16 +401,19 @@ function GuestQaComments({
   const replies = (id: number) =>
     comments.filter((comment) => comment.parent_comment_id === id);
   return (
-    <section aria-labelledby="guest-qa-comments" className="grid gap-3">
+    <section
+      aria-labelledby="guest-qa-comments"
+      className="grid grid-cols-1 gap-3"
+    >
       <h2 id="guest-qa-comments" className="text-base font-semibold">
         コメント
       </h2>
       {roots.length ? (
-        <ul className="grid gap-4">
+        <ul className="grid grid-cols-1 gap-4">
           {roots.map((comment) => (
-            <li key={comment.id} className="grid gap-2">
+            <li key={comment.id} className="grid grid-cols-1 gap-2">
               <GuestComment comment={comment} />
-              <ul className="grid gap-2 ps-8">
+              <ul className="grid grid-cols-1 gap-2 ps-8">
                 {replies(comment.id).map((reply) => (
                   <li key={reply.id}>
                     <GuestComment comment={reply} reply />
@@ -516,7 +531,7 @@ function GuestCommentForm({
         />
       </Field>
       <FormApiError error={error} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <FormSubmitButton isPending={pending} disabled={!body.trim()}>
           {submitLabel}
         </FormSubmitButton>

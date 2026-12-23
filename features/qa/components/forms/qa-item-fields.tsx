@@ -152,7 +152,7 @@ export function QaItemFields({
         />
         {errors.question ? <FieldError>{errors.question}</FieldError> : null}
       </Field>
-      <div className="grid gap-4 @md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${id}-answerer`}>回答者</FieldLabel>
           <QaAnswererField
@@ -231,7 +231,7 @@ export function QaItemFields({
         </Field>
       </div>
       {canLinkRequirement ? (
-        <fieldset className="grid gap-4 border-t pt-4">
+        <fieldset className="grid min-w-0 grid-cols-1 gap-4 border-t pt-4">
           <legend className="text-sm font-medium">未決事項として扱う</legend>
           <Field>
             <FieldLabel htmlFor={`${id}-document`}>要件定義書</FieldLabel>

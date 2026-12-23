@@ -81,7 +81,12 @@ export function TodosPage({ projectId }: { projectId: number }) {
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={state} onValueChange={(value) => setState(value)}>
-          <TabsList aria-label="完了状態" variant="line">
+          <TabsList
+            aria-label="完了状態"
+            variant="line"
+            wrap
+            className="justify-start [&>[role=tab]]:flex-none"
+          >
             {TODO_STATES.map(({ value, label }) => (
               <TabsTrigger key={value} value={value}>
                 {label}

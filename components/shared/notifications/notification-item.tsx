@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 type Props = {
   notification: NotificationRead;
   compact?: boolean;
+  showExcerpt?: boolean;
   pending?: boolean;
   linked: boolean;
   onOpen: () => Promise<string | null>;
@@ -30,6 +31,7 @@ type Props = {
 export function NotificationItem({
   notification,
   compact = false,
+  showExcerpt = true,
   pending,
   linked,
   onOpen,
@@ -89,7 +91,7 @@ export function NotificationItem({
                 : "判断済み・結果と次の対応を確認"}
           </span>
         ) : null}
-        {notification.snapshot.excerpt ? (
+        {showExcerpt && notification.snapshot.excerpt ? (
           <p
             className={cn(
               "text-xs leading-5 whitespace-pre-wrap break-words text-muted-foreground",

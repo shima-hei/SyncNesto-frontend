@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { ReadHomeQaTodoHomeQaTodoGetKind } from "./readHomeQaTodoHomeQaTodoGetKind";
 
 export type ReadHomeQaTodoHomeQaTodoGetParams = {
   /** @maxLength 64 */
@@ -13,4 +14,10 @@ export type ReadHomeQaTodoHomeQaTodoGetParams = {
    * @maximum 10
    */
   limit?: number;
+  kind?: ReadHomeQaTodoHomeQaTodoGetKind;
+  /**
+   * @minimum 0
+   * @maximum 7
+   */
+  todo_within_days?: number;
 };

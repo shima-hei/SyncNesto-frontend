@@ -706,7 +706,7 @@ export const getReadHomeQaTodoHomeQaTodoGetUrl = (
 };
 
 /**
- * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
  * @summary Read Home Qa Todo
  */
 export const readHomeQaTodoHomeQaTodoGet = async (
@@ -765,7 +765,7 @@ export type ReadHomeQaTodoHomeQaTodoGetQueryError =
   ErrorType<HTTPValidationError>;
 
 /**
- * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
  * @summary Read Home Qa Todo
  */
 export function useReadHomeQaTodoHomeQaTodoGet<
@@ -796,7 +796,7 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
  * @summary Read Home Qa Todo
  */
 export function useReadHomeQaTodoHomeQaTodoGet<
@@ -827,7 +827,7 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
  * @summary Read Home Qa Todo
  */
 export function useReadHomeQaTodoHomeQaTodoGet<
@@ -850,7 +850,7 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
- * 参加案件内の本人のToDo・Q&Aの件数と今日やることを返す。
+ * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
  * @summary Read Home Qa Todo
  */
 export function useReadHomeQaTodoHomeQaTodoGet<

@@ -36,6 +36,7 @@ import type {
   ProjectOverviewRead,
   ProjectRead,
   ProjectUpdate,
+  ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   UserSummaryListResponse,
 } from "../model";
 
@@ -45,7 +46,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -59,11 +66,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -467,8 +476,21 @@ export function useListProjectsProjectsGet<
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
 ) => {
-  return `/projects/${projectId}/overview`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/overview?${stringifiedParams}`
+    : `/projects/${projectId}/overview`;
 };
 
 /**
@@ -477,10 +499,11 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
  */
 export const readProjectOverviewProjectsProjectIdOverviewGet = async (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectOverviewRead> => {
   return apiClient<ProjectOverviewRead>(
-    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId),
+    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId, params),
     {
       ...options,
       method: "GET",
@@ -490,8 +513,12 @@ export const readProjectOverviewProjectsProjectIdOverviewGet = async (
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey = (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
 ) => {
-  return [`/projects/${projectId}/overview`] as const;
+  return [
+    `/projects/${projectId}/overview`,
+    ...(params ? [params] : []),
+  ] as const;
 };
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
@@ -501,6 +528,7 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -518,12 +546,15 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(projectId);
+    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(
+      projectId,
+      params,
+    );
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
   > = ({ signal }) =>
-    readProjectOverviewProjectsProjectIdOverviewGet(projectId, {
+    readProjectOverviewProjectsProjectIdOverviewGet(projectId, params, {
       signal,
       ...requestOptions,
     });
@@ -558,6 +589,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params: undefined | ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -597,6 +629,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -636,6 +669,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -663,6 +697,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -682,6 +717,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   const queryOptions =
     getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions(
       projectId,
+      params,
       options,
     );
 

@@ -6,7 +6,10 @@
  */
 
 /**
- * 本人のToDo・Q&Aの件数。期限なしのToDoは件数にだけ含める（Q-07）。
+ * 本人のToDo・Q&Aの件数。種類の絞り込みによらず両方を返す。
+ *
+ * todo_dueは一覧に出す範囲（今日からtodo_within_days日後まで）の件数。
+ * 期限なしのToDoはtodo_openにだけ含める（Q-07）。
  */
 export interface HomeQaTodoSummary {
   todo_open: number;

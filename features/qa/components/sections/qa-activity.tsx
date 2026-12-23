@@ -125,7 +125,7 @@ export function QaActivity({
                 {comment.audience === "customer" ? "顧客向け" : "社内向け"}
               </StatusBadge>
             ) : null}
-            <p className="whitespace-pre-wrap break-words text-sm">
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
               <CommentContent body={comment.body} mentions={comment.mentions} />
             </p>
             {canComment && !comment.parent_comment_id ? (

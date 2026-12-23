@@ -110,7 +110,7 @@ export function QaEditForm({
   return (
     <form
       noValidate
-      className="@container grid gap-4"
+      className="@container grid min-w-0 grid-cols-1 gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         const found = validateQaItem(values);

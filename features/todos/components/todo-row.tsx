@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
-import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,7 @@ import type { TodoRead } from "@/lib/api/generated/model";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
-import { useRefreshTodos } from "../hooks/use-todos";
+import { useRefreshTodos, useSetTodoDone } from "../hooks/use-todos";
 import { todoLinkTarget, todoUpdatePayload } from "../lib/todo";
 
 const CONFLICT_MESSAGE =
@@ -57,7 +56,10 @@ export function TodoRow({
   canPromote: boolean;
 }) {
   const refresh = useRefreshTodos(projectId);
+  const setTodoDone = useSetTodoDone();
   const [toggling, setToggling] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<"delete" | "promote" | null>(null);
@@ -76,11 +78,7 @@ export function TodoRow({
     setToggling(true);
     setRowError(null);
     try {
-      await updateTodo(projectId, todo.id, {
-        version: todo.version,
-        is_done: checked,
-      });
-      await refresh();
+      await setTodoDone(projectId, todo, checked);
     } catch (error) {
       await fail(error);
     } finally {
@@ -123,14 +121,16 @@ export function TodoRow({
         <Checkbox
           className="mt-1"
           checked={todo.is_done}
-          disabled={!canEdit || toggling}
+          // 保存中に無効化するとフォーカスが外れるため、二重の操作はtoggleで防ぐ。
+          disabled={!canEdit}
+          aria-busy={toggling}
           aria-label={`「${todo.title}」を${todo.is_done ? "未完了に戻す" : "完了にする"}`}
           onCheckedChange={(checked) => void toggle(checked === true)}
         />
         <div className="min-w-0 flex-1 space-y-1">
           <p
             className={cn(
-              "text-sm break-words",
+              "text-sm [overflow-wrap:anywhere]",
               todo.is_done && "text-muted-foreground line-through",
             )}
           >
@@ -170,7 +170,7 @@ export function TodoRow({
             ))}
           </div>
           {todo.note && !editing ? (
-            <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+            <p className="text-xs [overflow-wrap:anywhere] whitespace-pre-wrap text-muted-foreground">
               {todo.note}
             </p>
           ) : null}
@@ -184,6 +184,7 @@ export function TodoRow({
           <div className="flex shrink-0 items-center gap-1">
             {toggling ? <Spinner aria-label="保存中" /> : null}
             <Button
+              ref={editButton}
               type="button"
               variant="ghost"
               size="icon-sm"
@@ -196,6 +197,7 @@ export function TodoRow({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
+                  ref={menuButton}
                   type="button"
                   variant="ghost"
                   size="icon-sm"
@@ -226,15 +228,21 @@ export function TodoRow({
           key={todo.id}
           projectId={projectId}
           todo={todo}
-          onDone={() => setEditing(false)}
+          onDone={() => {
+            setEditing(false);
+            editButton.current?.focus();
+          }}
         />
       ) : null}
-      <ResourceDeleteDialog
+      <ConfirmDialog
         open={dialog === "delete"}
         onOpenChange={(open) => !open && !dialogPending && setDialog(null)}
-        resourceName="ToDo"
+        title="ToDoを削除しますか"
+        confirmLabel="削除"
+        destructive
         description="ToDoをごみ箱へ移します。保持期限内はごみ箱から復元できます。"
         isPending={dialogPending}
+        returnFocus={() => menuButton.current}
         onConfirm={runDialog}
       />
       <ConfirmDialog
@@ -244,6 +252,7 @@ export function TodoRow({
         description="内容・担当・期限・メモを引き継いでタスクを作成し、このToDoを完了にします。"
         confirmLabel="タスクへ昇格"
         isPending={dialogPending}
+        returnFocus={() => menuButton.current}
         onConfirm={runDialog}
       />
     </li>
@@ -310,9 +319,9 @@ function TodoRowEditor({
     <form
       onSubmit={save}
       aria-label={`「${todo.title}」の編集`}
-      className="mt-2 ml-7 grid gap-3 rounded-md border p-3 sm:grid-cols-2"
+      className="mt-2 grid grid-cols-1 gap-3 rounded-md border p-3 sm:ml-7 sm:grid-cols-2"
     >
-      <div className="grid gap-1.5 sm:col-span-2">
+      <div className="grid min-w-0 gap-1.5 sm:col-span-2">
         <Label htmlFor={`${id}-title`}>内容</Label>
         <Input
           id={`${id}-title`}
@@ -331,7 +340,7 @@ function TodoRowEditor({
           onChange={(user) => setAssigneeId(user?.id ?? null)}
         />
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <Label htmlFor={`${id}-due`}>期限</Label>
         <Input
           id={`${id}-due`}
@@ -340,7 +349,7 @@ function TodoRowEditor({
           onChange={(event) => setDueDate(event.target.value)}
         />
       </div>
-      <div className="grid gap-1.5 sm:col-span-2">
+      <div className="grid min-w-0 gap-1.5 sm:col-span-2">
         <Label htmlFor={`${id}-note`}>メモ</Label>
         <Textarea
           id={`${id}-note`}

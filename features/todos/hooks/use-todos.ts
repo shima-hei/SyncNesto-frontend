@@ -1,14 +1,21 @@
 "use client";
 
 import {
+  type QueryClient,
   keepPreviousData,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import { listTodosProjectsProjectIdTodosGet as listTodos } from "@/lib/api/generated/todos/todos";
-import type { ListTodosProjectsProjectIdTodosGetParams } from "@/lib/api/generated/model";
+import {
+  listTodosProjectsProjectIdTodosGet as listTodos,
+  updateTodoProjectsProjectIdTodosTodoIdPatch as updateTodo,
+} from "@/lib/api/generated/todos/todos";
+import type {
+  ListTodosProjectsProjectIdTodosGetParams,
+  TodoRead,
+} from "@/lib/api/generated/model";
 
 import { todoKeys } from "../lib/todo";
 
@@ -29,14 +36,33 @@ export function useTodos(
 }
 
 // ToDoを変えたら、案件のToDo一覧とHOMEの件数を読み直す。
+export const refreshTodos = (cache: QueryClient, projectId: number) =>
+  Promise.all([
+    cache.invalidateQueries({ queryKey: todoKeys.all(projectId) }),
+    cache.invalidateQueries({ queryKey: ["home"] }),
+  ]);
+
 export function useRefreshTodos(projectId: number) {
   const cache = useQueryClient();
+  return useCallback(() => refreshTodos(cache, projectId), [cache, projectId]);
+}
+
+// 完了の切り替え。案件のToDo一覧とHOMEで共用する。
+export function useSetTodoDone() {
+  const cache = useQueryClient();
   return useCallback(
-    () =>
-      Promise.all([
-        cache.invalidateQueries({ queryKey: todoKeys.all(projectId) }),
-        cache.invalidateQueries({ queryKey: ["home"] }),
-      ]),
-    [cache, projectId],
+    async (
+      projectId: number,
+      todo: Pick<TodoRead, "id" | "version">,
+      isDone: boolean,
+    ) => {
+      const saved = await updateTodo(projectId, todo.id, {
+        version: todo.version,
+        is_done: isDone,
+      });
+      await refreshTodos(cache, projectId);
+      return saved;
+    },
+    [cache],
   );
 }

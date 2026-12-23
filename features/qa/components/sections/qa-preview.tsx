@@ -33,7 +33,7 @@ export function QaPreview({
   const item = query.data;
   if (!item) return <LoadingState message="Q&Aを読み込み中です。" />;
   return (
-    <div className="grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-4 pt-12">
+    <div className="grid min-h-0 min-w-0 grid-cols-1 content-start gap-4 overflow-y-auto p-4 pt-12">
       <div className="grid gap-1">
         <p className="text-xs text-muted-foreground tabular-nums">
           {item.qa_code}
@@ -48,7 +48,7 @@ export function QaPreview({
         </h2>
       </div>
       <QaAttributes projectId={projectId} item={item} />
-      <section className="grid gap-2 border-t pt-4">
+      <section className="grid grid-cols-1 gap-2 border-t pt-4">
         <h3 className="text-sm font-semibold">質問内容</h3>
         {item.question.trim() ? (
           <MarkdownPreview value={item.question} className="min-h-0" />
@@ -58,7 +58,7 @@ export function QaPreview({
           </p>
         )}
       </section>
-      <section className="grid gap-2 border-t pt-4">
+      <section className="grid grid-cols-1 gap-2 border-t pt-4">
         <h3 className="text-sm font-semibold">回答</h3>
         {item.answer?.trim() ? (
           <MarkdownPreview value={item.answer} className="min-h-0" />

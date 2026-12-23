@@ -92,7 +92,7 @@ export function QaCreateForm({
       ref={form}
       noValidate
       onSubmit={submit}
-      className="@container grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-4 pt-12"
+      className="@container grid min-h-0 min-w-0 grid-cols-1 content-start gap-4 overflow-y-auto p-4 pt-12"
     >
       <h2 className="text-base font-semibold">Q&Aを登録</h2>
       {link ? (

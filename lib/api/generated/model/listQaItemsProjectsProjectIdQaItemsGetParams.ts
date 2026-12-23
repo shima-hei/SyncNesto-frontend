@@ -20,6 +20,7 @@ export type ListQaItemsProjectsProjectIdQaItemsGetParams = {
   visibility?: ListQaItemsProjectsProjectIdQaItemsGetVisibility;
   overdue?: boolean | null;
   requirement_document_id?: number | null;
+  blocks_approval?: boolean | null;
   sort?: ListQaItemsProjectsProjectIdQaItemsGetSort;
   /** @minimum 1 */
   page?: number;
