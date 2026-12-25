@@ -237,7 +237,7 @@ function OrganizationContent() {
             </DialogTitle>
             <DialogDescription>
               {edit === "new"
-                ? "初期パスワードは登録直後に一度だけ表示します。"
+                ? "登録したメールアドレスへ、本人がパスワードを設定するためのリンクを送ります。"
                 : "メール・パスワードは共通のログイン情報です。ここでは組織内の情報を管理します。"}
             </DialogDescription>
           </DialogHeader>
@@ -324,7 +324,6 @@ function MemberForm({
   const member = typeof mode === "string" ? null : mode;
   const [role, setRole] = useState<Role>(member?.role_key ?? "tenant_member");
   const [status, setStatus] = useState(member?.status ?? "active");
-  const [password, setPassword] = useState<string | null>(null);
   const mutation = useMutation({
     onMutate: () => onBusy(true),
     onSettled: () => onBusy(false),
@@ -342,7 +341,7 @@ function MemberForm({
       }
       if (mode === "new")
         return (await createUserTenantsCurrentUsersPost({ email, ...profile }))
-          .initial_password;
+          .email_delivery;
       await updateMemberTenantsCurrentMembersUserIdPatch(mode.user_id, {
         ...profile,
         version: mode.version,
@@ -350,11 +349,18 @@ function MemberForm({
       });
       return null;
     },
-    onSuccess: (initialPassword) => {
+    onSuccess: (delivery) => {
       onSaved();
-      toast.success("保存しました");
-      if (initialPassword) setPassword(initialPassword);
-      else onClose();
+      // 未送信のときは、案内し直す方法を読み終えるまで画面を残す。
+      if (delivery === "failed") return;
+      toast.success(
+        delivery === "sent"
+          ? "登録し、本人へ設定メールを送信しました"
+          : delivery === "skipped"
+            ? "登録しました（デモのためメールは送信しません）"
+            : "保存しました",
+      );
+      onClose();
     },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -362,30 +368,13 @@ function MemberForm({
     if (busy || mutation.isPending) return;
     mutation.mutate(new FormData(event.currentTarget));
   };
-  if (password)
+  if (mutation.data === "failed")
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm">
-          本人へ初回パスワードを渡してください。7日間有効で、ログイン後に本人によるパスワード設定が必要です。この画面を閉じると再表示できません。
+        <p role="alert" className="text-sm">
+          ユーザーは登録済みですが、設定メールを送信できませんでした。時間をおいてから、メンバー一覧の編集画面で「パスワード再設定メールを送る」を押してください。
         </p>
-        <Field>
-          <FieldLabel htmlFor="initial-password">初回パスワード</FieldLabel>
-          <Input
-            id="initial-password"
-            value={password}
-            readOnly
-            autoComplete="off"
-          />
-        </Field>
-        <Button
-          onClick={() => {
-            setPassword(null);
-            mutation.reset();
-            onClose();
-          }}
-        >
-          確認して閉じる
-        </Button>
+        <Button onClick={onClose}>確認して閉じる</Button>
       </div>
     );
   return (

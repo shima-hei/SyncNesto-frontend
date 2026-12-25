@@ -992,6 +992,7 @@ export * from "./tenantRead";
 export * from "./tenantUpdate";
 export * from "./tenantUserCreate";
 export * from "./tenantUserCreated";
+export * from "./tenantUserCreatedEmailDelivery";
 export * from "./tenantUserCreateRoleKey";
 export * from "./tenantWelcomeRequest";
 export * from "./testCaseIssueCreate";
