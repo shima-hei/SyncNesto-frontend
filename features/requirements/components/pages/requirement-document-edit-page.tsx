@@ -100,13 +100,12 @@ function RequirementDocumentEditor({
             return Promise.resolve();
           }
 
-          return updateRequirementDocument(
-            values,
-            conflictCurrent.version,
-          ).then(setDocument);
+          return updateRequirementDocument(values, conflictCurrent).then(
+            setDocument,
+          );
         }}
         onSubmit={(values) =>
-          updateRequirementDocument(values, document.version).then(setDocument)
+          updateRequirementDocument(values, document).then(setDocument)
         }
       />
     </div>

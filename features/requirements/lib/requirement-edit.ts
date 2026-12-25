@@ -2,6 +2,22 @@ import { getConflictFields } from "@/lib/api/conflict";
 
 type FormValues = Record<string, string | boolean | undefined>;
 
+// Compare mapped PATCH fields. Read values may carry more precision than
+// the form control (notably approved_at). Never echo untouched controls.
+export function requirementChanges<T extends { version: number }>(
+  original: T,
+  update: T,
+): T {
+  const result = { ...update };
+  for (const key in result) {
+    if (key !== "version" && result[key] === original[key]) delete result[key];
+  }
+  return result;
+}
+
+export const hasRequirementChanges = (update: { version: number }) =>
+  Object.keys(update).some((key) => key !== "version");
+
 export type RequirementEditDraft<T extends FormValues> = T & {
   sourceVersion?: number;
   sourceValues?: Partial<T>;

@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTypeScript } from "./load-typescript.mjs";
 
-const { requirementDraft, compareRequirementEdit } = loadTypeScript(
+const {
+  requirementDraft,
+  compareRequirementEdit,
+  requirementChanges,
+  hasRequirementChanges,
+} = loadTypeScript(
   new URL("../features/requirements/lib/requirement-edit.ts", import.meta.url),
 );
 
@@ -13,6 +18,21 @@ const initial = {
   ownerId: "3",
   requirementCode: "R-1",
 };
+
+test("omit untouched datetime controls and preserve explicit nulls and history notes", () => {
+  const base = {
+    version: 3,
+    approved_at: "2026-01-01T09:30",
+    title: "a",
+    owner_id: 5,
+  };
+  const next = { ...base, owner_id: null, reason: "担当を解除" };
+  const patch = requirementChanges(base, next);
+  assert.deepEqual(patch, { version: 3, owner_id: null, reason: next.reason });
+  assert(hasRequirementChanges(patch));
+  assert(!hasRequirementChanges(requirementChanges(base, { ...base })));
+  assert.equal(next.approved_at, base.approved_at);
+});
 
 test("only edited fields have baselines, create drafts retain their old shape", () => {
   const local = { ...initial, title: "自分" };
