@@ -127,6 +127,7 @@ export function EntityListTable<
   sortParam = "listSort",
   getHref,
   linkOnly,
+  canRename,
   renderCell,
   getRowProps,
   clipboardValue,
@@ -154,6 +155,7 @@ export function EntityListTable<
   sortParam?: string;
   getHref?: (row: Row) => string;
   linkOnly?: boolean;
+  canRename?: (row: Row) => boolean;
   renderCell: (
     row: Row,
     column: Column,
@@ -224,7 +226,16 @@ export function EntityListTable<
     rows: rowIds,
     columns: grid.visible,
     regionRef: contentRef,
-    selectOnClick: !getHref || linkOnly === true,
+    // Leave an editable title's padding to the cell click handler.
+    // Shift-click and dragging still select ranges in useTableGrid.
+    selectOnClick:
+      (!getHref || linkOnly === true) &&
+      (canRename
+        ? ({ id, column }) => {
+            const row = byId.get(String(id));
+            return column !== title || !row || !canRename(row);
+          }
+        : true),
     scope: JSON.stringify([viewScope, preference, rowIds, grid.visible]),
     value: ({ id, column }) => {
       const row = byId.get(String(id));

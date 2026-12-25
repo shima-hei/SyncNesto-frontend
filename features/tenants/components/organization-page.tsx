@@ -154,6 +154,8 @@ function OrganizationContent() {
   if (!tenant) return null;
   const canEdit = (member: TenantMemberRead) =>
     member.role_key !== "tenant_owner" || tenant.role_key === "tenant_owner";
+  const canRename = (member: TenantMemberRead) =>
+    canEdit(member) && (!renaming || editingName === member.id);
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
@@ -219,6 +221,7 @@ function OrganizationContent() {
                   rows={rows}
                   {...memberColumns}
                   linkOnly
+                  canRename={canRename}
                   getHref={(member) => href(member.id)}
                   renderCell={(member, column, moveByTab) =>
                     column === "user" ? (
@@ -227,10 +230,7 @@ function OrganizationContent() {
                         member={member}
                         tenantId={tenant.id}
                         href={href(member.id)}
-                        editable={
-                          canEdit(member) &&
-                          (!renaming || editingName === member.id)
-                        }
+                        editable={canRename(member)}
                         moveByTab={moveByTab}
                         onSavingChange={setSavingName}
                         onEditingChange={(active) =>
