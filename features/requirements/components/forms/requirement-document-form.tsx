@@ -11,7 +11,7 @@ import { RequirementDraftStatus } from "./requirement-draft-status";
 import { useProjectObjectives } from "@/features/projects/hooks/use-project-objectives";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
-import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
+import { RequirementDraftRestoreDialog } from "./requirement-draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import {
   Field,
@@ -34,7 +34,10 @@ import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { StandardCreationAttempt } from "../../lib/standard-creation-store";
-import { getConflictFields } from "@/lib/api/conflict";
+import {
+  compareRequirementEdit,
+  requirementDraft,
+} from "../../lib/requirement-edit";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useFormDraft } from "@/hooks/use-form-draft";
 
@@ -61,6 +64,8 @@ type RequirementDocumentFormProps = {
   initialValues: RequirementDocumentFormValues;
   draftScope?: string;
   draftResourceId?: number | null;
+  sourceVersion?: number;
+  conflictVersion?: number;
   initialUsers?: RequirementDocumentUserValues;
   isPending: boolean;
   error?: Error | null;
@@ -83,6 +88,8 @@ export function RequirementDocumentForm({
   initialValues,
   draftScope,
   draftResourceId = null,
+  sourceVersion,
+  conflictVersion,
   initialUsers = {},
   isPending,
   error,
@@ -116,11 +123,16 @@ export function RequirementDocumentForm({
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const [errors, setErrors] = useState<RequirementDocumentFormErrors>({});
   const { user } = useAuth();
+  const draftValues = requirementDraft(initialValues, values, sourceVersion);
   const draft = useFormDraft({
     userId: user?.id ?? null,
     scope: draftScope ?? "",
-    values,
-    initialValues,
+    values: draftValues,
+    initialValues: requirementDraft(
+      initialValues,
+      initialValues,
+      sourceVersion,
+    ),
     serverDraft: draftScope
       ? {
           enabled: true,
@@ -148,13 +160,8 @@ export function RequirementDocumentForm({
     guard.markSaved();
     draft.clearDraft();
   };
-  const conflictFields = conflictValues
-    ? getConflictFields({
-        original: initialValues as unknown as Record<string, unknown>,
-        local: values as unknown as Record<string, unknown>,
-        current: conflictValues as unknown as Record<string, unknown>,
-      })
-    : [];
+  const conflict =
+    conflictValues && compareRequirementEdit(conflictValues, draftValues);
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
@@ -557,29 +564,35 @@ export function RequirementDocumentForm({
         </StickyFormActions>
       </form>
 
-      {conflictValues && onCloseConflict && onResolveConflict ? (
+      {conflict && conflictValues && onCloseConflict && onResolveConflict ? (
         <ConflictResolutionDialog
+          key={conflictVersion}
           open
-          fields={conflictFields}
-          localValues={values}
+          requireChoice
+          description={
+            conflict.fields.length
+              ? "両方で編集した項目を選んでください。自分が編集していない項目は最新の内容を残します。"
+              : "自分が編集していない項目は最新の内容を残します。"
+          }
+          fields={conflict.fields}
+          localValues={conflict.local}
           currentValues={conflictValues}
           fieldLabels={REQUIREMENT_DOCUMENT_CONFLICT_FIELD_LABELS}
           isPending={isPending}
           onOpenChange={(open) => !open && onCloseConflict()}
           onResolve={async (resolvedValues) => {
-            setValues(resolvedValues);
             await onResolveConflict(prepareValues(resolvedValues));
             saved();
           }}
         />
       ) : null}
-      <DraftRestoreDialog
-        open={Boolean(!creationAttempt && draftScope && draft.pendingDraft)}
-        updatedAt={draft.pendingDraft?.updatedAt}
-        localOnly={draft.localOnly}
-        onRestore={draft.restoreDraft}
-        onDiscard={draft.discardDraft}
-      />
+      {!creationAttempt && (
+        <RequirementDraftRestoreDialog
+          draft={draft}
+          current={mode === "update" ? initialValues : undefined}
+          fieldLabels={REQUIREMENT_DOCUMENT_CONFLICT_FIELD_LABELS}
+        />
+      )}
     </>
   );
 }

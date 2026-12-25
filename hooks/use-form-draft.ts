@@ -193,13 +193,17 @@ export const useFormDraft = <TValues>({
     userId,
   ]);
 
+  const restoreSelectedDraft = useCallback(
+    (selected: TValues) => {
+      if (!pendingDraft) return;
+      onRestore(selected);
+      markHandled();
+    },
+    [markHandled, onRestore, pendingDraft],
+  );
   const restoreDraft = useCallback(() => {
-    if (!pendingDraft) {
-      return;
-    }
-    onRestore(pendingDraft.values);
-    markHandled();
-  }, [markHandled, onRestore, pendingDraft]);
+    if (pendingDraft) restoreSelectedDraft(pendingDraft.values);
+  }, [pendingDraft, restoreSelectedDraft]);
 
   const clearDraft = useCallback(() => {
     if (
@@ -232,6 +236,7 @@ export const useFormDraft = <TValues>({
     pendingDraft,
     localOnly,
     restoreDraft,
+    restoreSelectedDraft,
     flushLocalDraft,
     discardDraft: clearDraft,
     clearDraft,

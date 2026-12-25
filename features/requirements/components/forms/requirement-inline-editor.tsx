@@ -45,6 +45,8 @@ export function RequirementInlineEditor({
         id,
       )}
       draftResourceId={id}
+      sourceVersion={version}
+      conflictVersion={mutation.conflictCurrent?.version}
       isPending={mutation.isPending}
       error={mutation.error}
       conflictValues={

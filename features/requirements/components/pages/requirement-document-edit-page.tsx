@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import type { RequirementDocumentRead } from "@/lib/api/generated/model";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { createDraftScope } from "@/lib/draft/draft-key";
@@ -22,14 +24,6 @@ export function RequirementDocumentEditPage({
     projectId,
     documentId,
   );
-  const {
-    updateRequirementDocument,
-    conflictCurrent,
-    resetConflict,
-    isPending,
-    error: updateError,
-  } = useUpdateRequirementDocument(projectId, documentId);
-
   if (isLoading) {
     return <RequirementDocumentEditSkeleton />;
   }
@@ -41,6 +35,33 @@ export function RequirementDocumentEditPage({
       </div>
     );
   }
+
+  return (
+    <RequirementDocumentEditor
+      key={`${projectId}:${documentId}`}
+      projectId={projectId}
+      initial={document}
+    />
+  );
+}
+
+function RequirementDocumentEditor({
+  projectId,
+  initial,
+}: {
+  projectId: number;
+  initial: RequirementDocumentRead;
+}) {
+  // A background refresh must not replace input or advance its edit version.
+  const [document, setDocument] = useState(initial);
+  const documentId = document.id;
+  const {
+    updateRequirementDocument,
+    conflictCurrent,
+    resetConflict,
+    isPending,
+    error: updateError,
+  } = useUpdateRequirementDocument(projectId, documentId);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -59,6 +80,8 @@ export function RequirementDocumentEditPage({
           documentId,
         )}
         draftResourceId={documentId}
+        sourceVersion={document.version}
+        conflictVersion={conflictCurrent?.version}
         initialUsers={{
           author: document.author ?? null,
           reviewer: document.reviewer ?? null,
@@ -77,10 +100,13 @@ export function RequirementDocumentEditPage({
             return Promise.resolve();
           }
 
-          return updateRequirementDocument(values, conflictCurrent.version);
+          return updateRequirementDocument(
+            values,
+            conflictCurrent.version,
+          ).then(setDocument);
         }}
         onSubmit={(values) =>
-          updateRequirementDocument(values, document.version)
+          updateRequirementDocument(values, document.version).then(setDocument)
         }
       />
     </div>
