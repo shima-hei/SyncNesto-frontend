@@ -404,7 +404,10 @@ export function EntityListTable<
       >
         <div
           ref={contentRef}
-          className="min-w-0 rounded-md border [&>[data-slot=table-container]]:scroll-ps-(--entity-fixed-width) [&_[data-grid-selected=true]]:bg-accent"
+          className={cn(
+            "min-w-0 rounded-md border [&>[data-slot=table-container]]:scroll-ps-(--entity-fixed-width) [&_[data-grid-selected=true]]:bg-accent",
+            !rows.length && "@container/entity-list",
+          )}
           style={
             {
               maxWidth: totalWidth + 2,
