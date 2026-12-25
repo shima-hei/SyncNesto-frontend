@@ -1,12 +1,17 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { UserDisplay } from "@/components/shared/display/user-avatar";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { Button } from "@/components/ui/button";
@@ -43,6 +48,9 @@ import {
 } from "@/lib/api/generated/tenants/tenants";
 import { TenantAdminGuard, useTenant } from "../providers/tenant-provider";
 import { MemberAccountActions } from "./member-account-actions";
+import { MembershipList } from "./membership-list";
+import { MemberName } from "./member-name";
+import { MemberDetailDialog } from "./member-detail-dialog";
 import { TENANT_ROLE_LABELS } from "../constants/roles";
 
 type Role = keyof typeof TENANT_ROLE_LABELS;
@@ -57,17 +65,6 @@ const memberColumns = listColumns<
     width: 270,
     required: true,
     text: (member) => [member.display_name, member.email].join(" "),
-    render: (member) => (
-      <div className="flex min-w-0 flex-col">
-        <UserDisplay name={member.display_name} truncate />
-        <span
-          className="truncate text-xs text-muted-foreground"
-          title={member.email}
-        >
-          {member.email}
-        </span>
-      </div>
-    ),
   },
   department: {
     label: "部署・役職",
@@ -118,7 +115,24 @@ function OrganizationContent() {
   const [tab, setTab] = useUrlTabState({
     values: TABS,
     defaultValue: "members",
+    clearOnTabChange: ["member"],
   });
+  const list = useRef<HTMLDivElement>(null);
+  const [memberId, setMemberId] = useUrlFilterState<number | null>(
+    "member",
+    null,
+  );
+  const href = useViewDetailHref("member");
+  const [editingName, setEditingName] = useState<number | null>(null);
+  const [savingName, setSavingName] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
+  const renaming =
+    editingName !== null && !!members.data?.some((m) => m.id === editingName);
+  const guard = useDraftLeaveGuard(
+    renaming,
+    "移動すると、編集中の名前は保存されません。",
+    savingName,
+  );
   const [edit, setEdit] = useState<TenantMemberRead | "add" | "new" | null>(
     null,
   );
@@ -138,6 +152,8 @@ function OrganizationContent() {
     onError: (error) => toast.error(error.message),
   });
   if (!tenant) return null;
+  const canEdit = (member: TenantMemberRead) =>
+    member.role_key !== "tenant_owner" || tenant.role_key === "tenant_owner";
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
@@ -157,14 +173,20 @@ function OrganizationContent() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="members">メンバー</TabsTrigger>
-          <TabsTrigger value="settings">組織設定</TabsTrigger>
+          <TabsTrigger value="settings" disabled={renaming}>
+            組織設定
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="members" className="flex min-w-0 flex-col gap-4">
+        <TabsContent
+          ref={list}
+          value="members"
+          className="flex min-w-0 flex-col gap-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               案件ごとの権限は、各案件のメンバー管理で設定します。
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" inert={renaming}>
               <Button variant="outline" onClick={() => setEdit("add")}>
                 登録済みユーザーを追加
               </Button>
@@ -181,50 +203,100 @@ function OrganizationContent() {
               onRetry={() => void members.refetch()}
             />
           ) : (
-            <EntityListTable
-              projectId="organization"
-              preference="members"
-              label="組織メンバー"
-              identifier="user"
-              title="user"
-              pinnable="department"
+            <MembershipList
+              view="members"
               rows={members.data}
-              {...memberColumns}
-              actionWidth={164}
-              rowActions={(member) => (
-                <div className="flex justify-end gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={
-                      member.role_key === "tenant_owner" &&
-                      tenant.role_key !== "tenant_owner"
-                    }
-                    onClick={() => setEdit(member)}
-                  >
-                    編集
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={
-                      member.role_key === "tenant_owner" &&
-                      tenant.role_key !== "tenant_owner"
-                    }
-                    onClick={() => setRemoving(member)}
-                  >
-                    所属削除
-                  </Button>
-                </div>
+              editing={renaming}
+            >
+              {(rows, emptyMessage) => (
+                <EntityListTable
+                  projectId="organization"
+                  preference="members"
+                  label="組織メンバー"
+                  identifier="user"
+                  title="user"
+                  pinnable="department"
+                  rows={rows}
+                  {...memberColumns}
+                  linkOnly
+                  getHref={(member) => href(member.id)}
+                  renderCell={(member, column, moveByTab) =>
+                    column === "user" ? (
+                      <MemberName
+                        key={editorKey}
+                        member={member}
+                        tenantId={tenant.id}
+                        href={href(member.id)}
+                        editable={
+                          canEdit(member) &&
+                          (!renaming || editingName === member.id)
+                        }
+                        moveByTab={moveByTab}
+                        onSavingChange={setSavingName}
+                        onEditingChange={(active) =>
+                          setEditingName(active ? member.id : null)
+                        }
+                        onSaved={async () => {
+                          await client.invalidateQueries({ queryKey: key });
+                          refreshChoices();
+                        }}
+                      />
+                    ) : (
+                      memberColumns.renderCell(member, column)
+                    )
+                  }
+                  actionWidth={164}
+                  rowActions={(member) => (
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={renaming || !canEdit(member)}
+                        onClick={() => setEdit(member)}
+                      >
+                        編集
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={renaming || !canEdit(member)}
+                        onClick={() => setRemoving(member)}
+                      >
+                        所属削除
+                      </Button>
+                    </div>
+                  )}
+                  emptyMessage={emptyMessage}
+                />
               )}
-              emptyMessage="組織メンバーはまだ登録されていません。"
-            />
+            </MembershipList>
           )}
         </TabsContent>
         <TabsContent value="settings">
           <OrganizationSettings />
         </TabsContent>
       </Tabs>
+      {tab === "members" && memberId && members.isSuccess && (
+        <MemberDetailDialog
+          member={members.data.find((member) => member.id === memberId)}
+          close={() => setMemberId(null)}
+          restoreFocus={() => {
+            const link = list.current?.querySelector<HTMLElement>(
+              `a[data-list-return="member-${memberId}"]`,
+            );
+            (link ?? list.current?.querySelector("input"))?.focus();
+          }}
+        />
+      )}
+      <ConfirmDialog
+        {...guard.dialogProps}
+        onConfirm={() => {
+          if (savingName) return;
+          setEditorKey((key) => key + 1);
+          setEditingName(null);
+          guard.dialogProps.onConfirm();
+        }}
+      />
       <Dialog
         open={edit !== null}
         onOpenChange={(open) => {
