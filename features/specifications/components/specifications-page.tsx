@@ -541,11 +541,11 @@ function useDesignLocation(props: DesignBrowserProps) {
     setSetId,
     setNamespace,
     namespace,
+    canCreate,
     order,
     setOrder,
     q,
     finishSearch,
-    canCreate,
     apiSort,
     databaseSort,
     showEmptyGroups,
@@ -804,9 +804,9 @@ function useDesignCatalog(
     matches,
     sets,
     referenceIds,
-    graphKey,
     selectedSet,
     groupStatus,
+    graphKey,
     collections,
   } as const;
 }
@@ -1782,117 +1782,29 @@ function useDiagramToolbar(
 
   return { visibleErNodes, erControls } as const;
 }
-function DesignBrowser(props: DesignBrowserProps) {
-  const location = useDesignLocation(props);
-  const historyView = useScreenHistory(location, props);
-  const catalog = useDesignCatalog(props, location, historyView);
-  const diagramSave = useDiagramSave(props, location, historyView, catalog);
-  const guards = useBrowserGuards(props);
-  const selection = useDiagramSelection(props, location, catalog, guards);
-  const inspectorView = useRelationshipInspector(
-    catalog,
-    location,
-    selection,
-    guards,
-    props,
-    diagramSave,
-  );
-  const diagramToolbar = useDiagramToolbar(
-    selection,
-    catalog,
-    location,
-    guards,
-  );
-  const { projectId, kind, workspaceGuardRef, detail, onNavigate } = props;
+function useDesignCreation(
+  location: ReturnType<typeof useDesignLocation>,
+  props: DesignBrowserProps,
+  selection: ReturnType<typeof useDiagramSelection>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  guards: ReturnType<typeof useBrowserGuards>,
+) {
   const {
-    view,
-    detailId,
     setId,
     namespace,
     screenView,
     isScreen,
     canEdit,
     group,
+    view,
     browserParams,
-    search,
-    state,
-    order,
-    schema,
-    page,
-    apiId,
-    setOrder,
-    tableId,
-    q,
-    finishSearch,
-    setQ,
     canCreate,
-    setBrowser,
-    setPage,
-    setNamespace,
-    setSetId,
-    apiSort,
-    databaseSort,
-    showEmptyGroups,
-    detailHref,
-    dictionaryAll,
-    pageSize,
-    logical,
-    dictionaryQuery,
-    dictionarySearch,
-    dictionaryHref,
+    apiId,
   } = location;
-  const {
-    select,
-    groupedEr,
-    clearNodes,
-    clearRelation,
-    reviewTargets,
-    setGroup,
-    selected,
-    clearEdge,
-    erSummary,
-    visibleEdges,
-    useNearby,
-    registerErViewport,
-    openErGroup,
-    setSummaryRelation,
-    openEdge,
-    newConnection,
-    beginDatabaseConnection,
-    summaryRelation,
-    edge,
-  } = selection;
-  const {
-    refresh,
-    cache,
-    graphKey,
-    graph,
-    groups,
-    matches,
-    sets,
-    selectedSet,
-    groupStatus,
-    graphAccessDenied,
-    collections,
-    referenceIds,
-  } = catalog;
+  const { kind, projectId } = props;
+  const { groupedEr, select } = selection;
+  const { refresh, graphAccessDenied, selectedSet } = catalog;
   const { departure } = guards;
-  const {
-    screenSearchInput,
-    listPage,
-    listGroup,
-    listUnclassified,
-    diagramGroup,
-    screenId,
-    diagramExpanded,
-    setListPage,
-    lastList,
-    screenSearch,
-    changeScreenSearch,
-  } = historyView;
-  const { place, routeSave, diagramSaveNotice } = diagramSave;
-  const { inspector } = inspectorView;
-  const { visibleErNodes, erControls } = diagramToolbar;
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -1928,115 +1840,6 @@ function DesignBrowser(props: DesignBrowserProps) {
   const [lastCreated, setLastCreated] = useState<SpecificationRead>();
   const createTrigger = useRef<HTMLButtonElement>(null);
   const batchTrigger = useRef<HTMLButtonElement>(null);
-
-  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
-    projectId,
-    `explorer-open:${kind}`,
-    true,
-  );
-  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
-    "outline",
-  );
-  const [detailOutlineTarget, setDetailOutlineTarget] =
-    useState<HTMLDivElement | null>(null);
-  const [explorerView, setExplorerView] = useState<string>();
-  const explorerId = useId();
-  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
-  const explorerInput = useRef<HTMLInputElement>(null);
-  const explorerScrollArea = useRef<HTMLDivElement>(null);
-  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
-    projectId,
-    `explorer-scroll:${kind}`,
-    0,
-  );
-  const [maximized, setMaximized] = useState(false);
-
-  const {
-    width: listViewportWidth,
-    elementRef: listScrollRegion,
-    measureRef: measureListViewport,
-  } = useGridViewportWidth();
-  const listSelectionWidth = 40;
-  const available = listViewportWidth - listSelectionWidth;
-  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
-    projectId,
-    "db-table-columns",
-    databaseListColumns,
-    "id",
-    "title",
-    { fill: { available, candidates: ["title"] } },
-  );
-  const apiListLayout = useOrderedGridColumns<
-    keyof typeof apiListColumnDefinitions
-  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
-    fill: { available, candidates: ["path", "title"] },
-  });
-  const dictionaryLayout = useOrderedGridColumns<
-    keyof typeof dictionaryColumnDefinitions
-  >(
-    projectId,
-    "db-dictionary-columns",
-    dictionaryColumnDefinitions,
-    null,
-    "physical",
-  );
-
-  const visibleDbColumns = dbListLayout.visible;
-  const [collectionEditor, setCollectionEditor] = useState<
-    CollectionRead | "group" | "api_set" | "db_model" | null
-  >(null);
-
-  const [standardDensity, setDensity] = useGridDensity(
-    projectId,
-    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
-  );
-
-  const hasExplorer = [
-    "tree",
-    "diagram",
-    "dictionary",
-    "list",
-    "output",
-  ].includes(view);
-  const explorerSize = useScreenPaneWidth(
-    projectId,
-    `explorer-width:${kind}`,
-    222,
-  );
-  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
-    projectId,
-    `explorer-query:${kind}`,
-    "",
-  );
-  useEffect(() => {
-    const panel = explorerScrollArea.current;
-    const navigation = panel?.firstElementChild;
-    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
-    const restore = () => {
-      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
-        return false;
-      panel.scrollTop = explorerScroll;
-      return true;
-    };
-    if (restore()) return;
-    const waitForContent = new ResizeObserver(() => {
-      if (restore()) waitForContent.disconnect();
-    });
-    waitForContent.observe(panel);
-    waitForContent.observe(navigation);
-    return () => waitForContent.disconnect();
-  }, [detailId, explorerScroll, kind]);
-
-  const compactExplorerOpen = explorerView === view;
-
-  const selectFromExplorer = (value: number, multiple = false) => {
-    if (!select(value, multiple) || multiple) return;
-    const toggle = compactExplorerToggle.current;
-    if (toggle?.getClientRects().length) {
-      setExplorerView(undefined);
-      toggle.focus();
-    }
-  };
 
   function createDesignDraft(
     title: string,
@@ -2169,6 +1972,963 @@ function DesignBrowser(props: DesignBrowserProps) {
     ),
     message: "登録フォームの入力内容を破棄しますか？",
   });
+
+  const createLabel = kind === "api" ? "APIを追加" : "テーブルを追加";
+  const saveName = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      !name.trim() ||
+      creating.current ||
+      create.isPending ||
+      createUnconfirmed
+    )
+      return;
+    if (
+      !quickCreate &&
+      kind === "api" &&
+      Boolean(createDetails.method) !== Boolean(createDetails.path.trim())
+    )
+      return;
+    creating.current = true;
+    create.mutate({
+      title: name.trim(),
+      asGroup: group === "unclassified" ? "" : group,
+      openDetail:
+        event.nativeEvent instanceof SubmitEvent &&
+        (event.nativeEvent.submitter as HTMLButtonElement | null)?.value ===
+          "detail",
+    });
+  };
+
+  const createUnconfirmed = Boolean(
+    create.error && mutationFailure(create.error) === "unknown",
+  );
+  function closeCreate() {
+    if (!allowCreateDeparture()) return;
+    setCreation(null);
+    setCreateDetails(emptyCreateDetails);
+    setName("");
+    requestAnimationFrame(() =>
+      createTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
+  function closeBatch() {
+    setBatchCreate(null);
+    requestAnimationFrame(() =>
+      batchTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
+
+  const newScreen = () => {
+    screenAddingTrigger.current = document.activeElement as HTMLElement | null;
+    setNewScreenResult(undefined);
+    setScreenAdding(true);
+  };
+  const closeScreenOnDeparture = () => {
+    if (!departure.allowScreenCreate()) return false;
+    if (screenAdding) setScreenAdding(false);
+    return true;
+  };
+  const addLayout = (event: MouseEvent<HTMLButtonElement>) => {
+    layoutAddingTrigger.current = event.currentTarget;
+    create.reset();
+    setCreation({});
+  };
+
+  function cancelCreation() {
+    setBatchCreate(null);
+    setCreation(null);
+    setQuickCreate(false);
+    setCreateDetails(emptyCreateDetails);
+    setName("");
+  }
+  const startAt = (position?: { x: number; y: number }) =>
+    setCreation(position ?? {});
+
+  const createButtons = canCreate &&
+    !apiId &&
+    !graphAccessDenied &&
+    view !== "diagram" && (
+      <>
+        {view === "list" && (
+          <Button
+            ref={batchTrigger}
+            size="sm"
+            variant="outline"
+            disabled={Boolean(creation || batchCreate || quickCreate)}
+            onClick={() =>
+              setBatchCreate({
+                setId,
+                namespace,
+                group,
+                label:
+                  selectedSet?.name ??
+                  (kind === "api" ? "未所属のAPI" : "未所属のテーブル"),
+              })
+            }
+          >
+            一括登録
+          </Button>
+        )}
+        <Button
+          ref={createTrigger}
+          size="sm"
+          aria-label={createLabel}
+          disabled={Boolean(creation || batchCreate || quickCreate)}
+          onClick={() => {
+            create.reset();
+            setCreation({});
+          }}
+        >
+          <PlusIcon />
+          <span className="hidden sm:inline">{createLabel}</span>
+          <span className="sm:hidden">追加</span>
+        </Button>
+      </>
+    );
+  function quickAddRow(columnCount: number) {
+    return (
+      canCreate &&
+      view === "list" && (
+        <DesignQuickAddRow
+          open={quickCreate}
+          columns={columnCount + 1}
+          label={createLabel}
+          triggerRef={quickTrigger}
+          onOpen={() => {
+            if (creation || batchCreate) return;
+            create.reset();
+            setQuickCreate(true);
+            requestAnimationFrame(() =>
+              quickInput.current?.focus({
+                preventScroll: true,
+              }),
+            );
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key !== "Escape" ||
+              event.defaultPrevented ||
+              creating.current ||
+              create.isPending ||
+              event.nativeEvent.isComposing
+            )
+              return;
+            event.preventDefault();
+            if (
+              name.trim() &&
+              !window.confirm("クイック登録の入力を破棄しますか？")
+            )
+              return;
+            setQuickCreate(false);
+            setName("");
+            requestAnimationFrame(() =>
+              quickTrigger.current?.focus({
+                preventScroll: true,
+              }),
+            );
+          }}
+        >
+          <tr className="h-11">
+            <td colSpan={columnCount + 1} className="border-t px-1">
+              <form
+                className="sticky left-0 flex max-w-[min(26rem,70vw)] items-center gap-2"
+                onSubmit={saveName}
+              >
+                <Input
+                  ref={quickInput}
+                  aria-label="クイック登録の名称"
+                  placeholder="名称"
+                  value={name}
+                  readOnly={create.isPending}
+                  required
+                  maxLength={200}
+                  onChange={(event) => setName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      (event.nativeEvent.isComposing || event.keyCode === 229)
+                    )
+                      event.preventDefault();
+                  }}
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={
+                    !name.trim() ||
+                    create.isPending ||
+                    Boolean(createUnconfirmed)
+                  }
+                >
+                  追加
+                </Button>
+              </form>
+              <div className="sticky left-0 max-w-[min(26rem,70vw)]">
+                {create.isPending && <MutationFeedback state="pending" />}
+                <FormApiError error={create.error} />
+              </div>
+              {createUnconfirmed && (
+                <p role="status" className="text-xs">
+                  登録結果を一覧で確認してください。
+                </p>
+              )}
+            </td>
+          </tr>
+        </DesignQuickAddRow>
+      )
+    );
+  }
+  return {
+    creation,
+    createLabel,
+    create,
+    closeCreate,
+    saveName,
+    name,
+    setName,
+    createDetails,
+    setCreateDetails,
+    createUnconfirmed,
+    batchCreate,
+    closeBatch,
+    createDesignDraft,
+    closeScreenOnDeparture,
+    screenAdding,
+    closeScreenAdd,
+    setNewScreenResult,
+    router,
+    newScreen,
+    newScreenResult,
+    addLayout,
+    setCreation,
+    layoutAddingTrigger,
+    allowCreateDeparture,
+    cancelCreation,
+    createButtons,
+    lastCreated,
+    quickCreate,
+    startAt,
+    quickAddRow,
+  } as const;
+}
+function useDesignCreationDialogs(
+  props: DesignBrowserProps,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  location: ReturnType<typeof useDesignLocation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  guards: ReturnType<typeof useBrowserGuards>,
+) {
+  const { kind, projectId } = props;
+  const {
+    creation,
+    createLabel,
+    create,
+    closeCreate,
+    saveName,
+    name,
+    setName,
+    createDetails,
+    setCreateDetails,
+    createUnconfirmed,
+    batchCreate,
+    closeBatch,
+    createDesignDraft,
+  } = creationFlow;
+  const { canCreate, group } = location;
+  const { groups, graph, refresh } = catalog;
+  const { departure } = guards;
+  const overlay =
+    kind === "screen" ? null : (
+      <>
+        {creation && canCreate && (
+          <ScreenWorkPane
+            projectId={projectId}
+            preference={`design:${kind}:create`}
+            title={createLabel}
+            busy={create.isPending}
+            close={closeCreate}
+          >
+            <form
+              className="flex min-h-0 min-w-0 flex-1 flex-col"
+              onSubmit={saveName}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.nativeEvent.isComposing || event.keyCode === 229)
+                )
+                  event.preventDefault();
+              }}
+            >
+              <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+                <fieldset
+                  disabled={create.isPending}
+                  className="grid min-w-0 gap-3"
+                >
+                  <p className="text-sm text-muted-foreground">
+                    下書きを作成します。{" "}
+                    {group && group !== "unclassified"
+                      ? groups.find((item) => item.id === group)?.name
+                      : "未分類"}
+                  </p>
+                  <Input
+                    aria-label="新しい設計の名前"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={200}
+                    autoFocus
+                    required
+                    placeholder="名称"
+                  />
+                  {kind === "api" && (
+                    <ApiCreationFields
+                      createDetails={createDetails}
+                      setCreateDetails={setCreateDetails}
+                    />
+                  )}
+                  {kind === "database" && (
+                    <label className="grid gap-1 text-sm">
+                      物理名
+                      <Input
+                        value={createDetails.physical}
+                        maxLength={63}
+                        onChange={(event) =>
+                          setCreateDetails({
+                            ...createDetails,
+                            physical: event.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                  )}
+                  <label className="grid gap-1 text-sm">
+                    目的
+                    <Textarea
+                      value={createDetails.summary}
+                      maxLength={5000}
+                      onChange={(event) =>
+                        setCreateDetails({
+                          ...createDetails,
+                          summary: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                </fieldset>
+                {create.isPending && <MutationFeedback state="pending" />}
+                <FormApiError error={create.error} />
+                {createUnconfirmed && (
+                  <div className="grid gap-2">
+                    <MutationFeedback state="unknown" />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        const lookup = await graph.refetch();
+                        if (
+                          !lookup.isError &&
+                          window.confirm("一覧で登録結果を照合しましたか？")
+                        )
+                          create.reset();
+                      }}
+                    >
+                      一覧を再取得して照合
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={create.isPending}
+                  onClick={closeCreate}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={
+                    create.isPending || !name.trim() || createUnconfirmed
+                  }
+                >
+                  下書きを作成
+                </Button>
+                <Button
+                  type="submit"
+                  value="detail"
+                  disabled={
+                    create.isPending || !name.trim() || createUnconfirmed
+                  }
+                >
+                  作成して詳細へ
+                </Button>
+              </footer>
+            </form>
+          </ScreenWorkPane>
+        )}
+        {batchCreate && canCreate && (
+          <DesignBatchCreate
+            projectId={projectId}
+            kind={kind}
+            title={kind === "api" ? "APIを表から登録" : "テーブルを表から登録"}
+            scope={batchCreate.label}
+            guardRef={departure.batchGuard}
+            close={closeBatch}
+            refresh={refresh}
+            save={async (title) => {
+              const row = await createDesignDraft(title, batchCreate);
+              if (batchCreate.group) {
+                try {
+                  await updateMemberships(projectId, row.id, {
+                    version: row.version,
+                    group_ids: [batchCreate.group],
+                  });
+                } catch {
+                  return `${specificationCode(row)} · グループへの登録を確認してください。`;
+                }
+              }
+              return specificationCode(row);
+            }}
+          />
+        )}
+      </>
+    );
+
+  return { overlay } as const;
+}
+function useScreenPanel(
+  location: ReturnType<typeof useDesignLocation>,
+  historyView: ReturnType<typeof useScreenHistory>,
+  props: DesignBrowserProps,
+  guards: ReturnType<typeof useBrowserGuards>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  diagramSave: ReturnType<typeof useDiagramSave>,
+) {
+  const { browserParams, screenView, canCreate, canEdit } = location;
+  const {
+    screenSearchInput,
+    listPage,
+    listGroup,
+    listUnclassified,
+    diagramGroup,
+    screenId,
+    diagramExpanded,
+    setListPage,
+    lastList,
+    screenSearch,
+    changeScreenSearch,
+  } = historyView;
+  const { projectId, workspaceGuardRef, detail, onNavigate } = props;
+  const { departure } = guards;
+  const {
+    closeScreenOnDeparture,
+    screenAdding,
+    closeScreenAdd,
+    setNewScreenResult,
+    router,
+    newScreen,
+    newScreenResult,
+    addLayout,
+    create,
+    creation,
+    setCreation,
+    layoutAddingTrigger,
+    saveName,
+    name,
+    setName,
+  } = creationFlow;
+  const { groups, refresh, groupStatus, graph } = catalog;
+  const { place, routeSave, diagramSaveNotice } = diagramSave;
+  function renderScreen() {
+    const screenListParams = new URLSearchParams(browserParams);
+    screenListParams.set("q", screenSearchInput);
+    screenListParams.set("page", String(listPage));
+    const screenDetailHref = (id: number) =>
+      screenView === "list"
+        ? screenListDetailHref(
+            projectId,
+            id,
+            listGroup,
+            listUnclassified,
+            undefined,
+            screenListParams,
+          )
+        : designDetailHref(projectId, id, "diagram", browserParams);
+
+    return (
+      <ScreenDiagramEditor
+        projectId={projectId}
+        view={screenView}
+        groupId={diagramGroup}
+        screenId={screenId}
+        expanded={diagramExpanded}
+        listGroup={listGroup}
+        listUnclassified={listUnclassified}
+        listGuard={departure.listGuard}
+        workspaceGuardRef={workspaceGuardRef}
+        onListScopeChange={() => setListPage(1)}
+        onPaneDeparture={closeScreenOnDeparture}
+        rightPane={
+          canCreate &&
+          screenAdding && (
+            <ScreenCreatePane
+              projectId={projectId}
+              groups={groups}
+              groupId={(screenView === "list" ? listGroup : diagramGroup) || ""}
+              canEdit={canEdit}
+              close={closeScreenAdd}
+              guardRef={departure.screenCreateGuard}
+              created={(row, open) => {
+                setNewScreenResult(row);
+                closeScreenAdd();
+                void refresh();
+                if (open)
+                  router.push(
+                    screenView === "list"
+                      ? screenListDetailHref(
+                          projectId,
+                          row.id,
+                          listGroup,
+                          listUnclassified,
+                          undefined,
+                          screenListParams,
+                        )
+                      : specificationHref(projectId, row.id),
+                  );
+              }}
+            />
+          )
+        }
+        renderAlternate={(diagramReturn) =>
+          detail?.id ? (
+            <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3">
+              <SpecificationPage
+                projectId={projectId}
+                id={detail?.id}
+                routeRole={detail.role}
+                workspaceActions={diagramReturn}
+                onGuard={departure.registerInline}
+              />
+            </div>
+          ) : (
+            <>
+              {(lastList.visited || screenView === "list") && (
+                <div
+                  className={
+                    screenView === "list"
+                      ? "flex min-h-0 flex-1 flex-col"
+                      : "hidden"
+                  }
+                >
+                  <ScreenListTable
+                    projectId={projectId}
+                    canEdit={canEdit}
+                    canCreate={canCreate}
+                    groups={groups}
+                    groupId={listGroup}
+                    unclassified={listUnclassified}
+                    search={screenSearch}
+                    searchValue={screenSearchInput}
+                    onSearch={changeScreenSearch}
+
+                    page={listPage}
+                    onPage={setListPage}
+                    onCreate={newScreen}
+                    created={newScreenResult}
+                    onCreated={setNewScreenResult}
+                    guardCreateDeparture={closeScreenOnDeparture}
+                    diagramReturn={diagramReturn}
+                    navigationGuardRef={departure.listGuard}
+                    active={screenView === "list"}
+                  />
+                </div>
+              )}
+              {screenView === "layouts" && (
+                <ScreenLayoutsView
+                  projectId={projectId}
+                  canCreate={canCreate}
+                  onCreate={addLayout}
+                  onGuard={departure.registerInline}
+                  createdId={
+                    create.data?.createdKind === "layout"
+                      ? create.data.row.id
+                      : undefined
+                  }
+                />
+              )}
+            </>
+          )
+        }
+        canEdit={canEdit}
+        canCreate={canCreate}
+        groups={groups}
+        groupStatus={groupStatus}
+        graph={graph.data}
+        loading={graph.isPending}
+        graphError={graph.error}
+        onRetry={() => void graph.refetch()}
+        onNavigate={onNavigate}
+        detailHref={screenDetailHref}
+        onOpen={(id) => router.push(screenDetailHref(id))}
+        onAddScreen={newScreen}
+        createdId={
+          create.data?.createdKind === "screen" ? create.data.row.id : undefined
+        }
+        onPlace={(positions) => place.mutateAsync(positions)}
+        onRoute={(edge, route) => routeSave.mutateAsync({ edge, route })}
+        busy={place.isPending || routeSave.isPending}
+        saveNotice={diagramSaveNotice}
+        onSave={refresh}
+        footerAlert={
+          (screenView === "diagram" && newScreenResult) ||
+          place.error ||
+          graph.data?.has_more_references ||
+          (graph.data?.total ?? 0) > 500 ? (
+            <div className="shrink-0 px-2 py-1 text-xs text-muted-foreground">
+              {screenView === "diagram" && newScreenResult && (
+                <p
+                  role="status"
+                  className="truncate"
+                  title={newScreenResult.title}
+                >
+                  {newScreenResult.title}を下書きに追加しました。{" "}
+                  <Link
+                    className="text-primary underline"
+                    href={specificationHref(projectId, newScreenResult.id)}
+                  >
+                    {specificationCode({ ...newScreenResult, kind: "screen" })}
+                    を開く
+                  </Link>
+                </p>
+              )}
+              <FormApiError error={place.error} />
+              {graph.data?.has_more_references && (
+                <p role="status">
+                  参照先の表示上限に達しました。機能別の図で絞り込めます。
+                </p>
+              )}
+              {(graph.data?.total ?? 0) > 500 && (
+                <p role="status">
+                  図に表示できるのは先頭500画面です。機能別の図で確認できます。
+                </p>
+              )}
+            </div>
+          ) : null
+        }
+        dialogs={
+          <Dialog
+            open={Boolean(creation)}
+            onOpenChange={(open) => {
+              if (!open && !create.isPending) setCreation(null);
+            }}
+          >
+            <DialogContent
+              onCloseAutoFocus={(event) => {
+                const trigger = layoutAddingTrigger.current;
+                if (!trigger?.isConnected) return;
+                event.preventDefault();
+                trigger.focus({ preventScroll: true });
+              }}
+            >
+              <DialogHeader>
+                <DialogTitle>共通レイアウトを追加</DialogTitle>
+                <DialogDescription>
+                  共通レイアウトの下書きを登録します。
+                </DialogDescription>
+              </DialogHeader>
+              <form className="space-y-3" onSubmit={saveName}>
+                <Input
+                  autoFocus
+                  aria-label="新しい画面名"
+                  placeholder="画面名"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  maxLength={200}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      (event.nativeEvent.isComposing || event.keyCode === 229)
+                    )
+                      event.preventDefault();
+                  }}
+                />
+                <FormApiError error={create.error} />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={create.isPending}
+                    onClick={() => setCreation(null)}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={create.isPending || !name.trim()}
+                  >
+                    画面を追加
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        }
+      />
+    );
+  }
+  return { renderScreen } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const catalog = useDesignCatalog(props, location, historyView);
+  const diagramSave = useDiagramSave(props, location, historyView, catalog);
+  const guards = useBrowserGuards(props);
+  const selection = useDiagramSelection(props, location, catalog, guards);
+  const inspectorView = useRelationshipInspector(
+    catalog,
+    location,
+    selection,
+    guards,
+    props,
+    diagramSave,
+  );
+  const diagramToolbar = useDiagramToolbar(
+    selection,
+    catalog,
+    location,
+    guards,
+  );
+  const creationFlow = useDesignCreation(
+    location,
+    props,
+    selection,
+    catalog,
+    guards,
+  );
+  const creationDialogs = useDesignCreationDialogs(
+    props,
+    creationFlow,
+    location,
+    catalog,
+    guards,
+  );
+  const screenPanel = useScreenPanel(
+    location,
+    historyView,
+    props,
+    guards,
+    creationFlow,
+    catalog,
+    diagramSave,
+  );
+  const { projectId, kind, workspaceGuardRef, onNavigate, detail } = props;
+  const {
+    view,
+    detailId,
+    isScreen,
+    search,
+    state,
+    browserParams,
+    order,
+    group,
+    setId,
+    schema,
+    page,
+    canEdit,
+    apiId,
+    setOrder,
+    tableId,
+    q,
+    namespace,
+    finishSearch,
+    setQ,
+    setBrowser,
+    canCreate,
+    setPage,
+    setNamespace,
+    setSetId,
+    apiSort,
+    databaseSort,
+    showEmptyGroups,
+    detailHref,
+    dictionaryAll,
+    pageSize,
+    logical,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } = location;
+  const {
+    select,
+    clearNodes,
+    clearRelation,
+    reviewTargets,
+    setGroup,
+    selected,
+    clearEdge,
+    groupedEr,
+    erSummary,
+    visibleEdges,
+    useNearby,
+    registerErViewport,
+    openErGroup,
+    setSummaryRelation,
+    openEdge,
+    newConnection,
+    beginDatabaseConnection,
+    summaryRelation,
+    edge,
+  } = selection;
+  const { departure } = guards;
+  const {
+    allowCreateDeparture,
+    cancelCreation,
+    createButtons,
+    router,
+    lastCreated,
+    creation,
+    quickCreate,
+    create,
+    startAt,
+    quickAddRow,
+  } = creationFlow;
+  const {
+    cache,
+    graphKey,
+    graph,
+    groups,
+    matches,
+    sets,
+    selectedSet,
+    refresh,
+    graphAccessDenied,
+    groupStatus,
+    collections,
+    referenceIds,
+  } = catalog;
+  const { renderScreen } = screenPanel;
+  const { inspector } = inspectorView;
+  const { overlay } = creationDialogs;
+  const { place, diagramSaveNotice, routeSave } = diagramSave;
+  const { visibleErNodes, erControls } = diagramToolbar;
+
+  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
+    projectId,
+    `explorer-open:${kind}`,
+    true,
+  );
+  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
+    "outline",
+  );
+  const [detailOutlineTarget, setDetailOutlineTarget] =
+    useState<HTMLDivElement | null>(null);
+  const [explorerView, setExplorerView] = useState<string>();
+  const explorerId = useId();
+  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
+  const explorerInput = useRef<HTMLInputElement>(null);
+  const explorerScrollArea = useRef<HTMLDivElement>(null);
+  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
+    projectId,
+    `explorer-scroll:${kind}`,
+    0,
+  );
+  const [maximized, setMaximized] = useState(false);
+
+  const {
+    width: listViewportWidth,
+    elementRef: listScrollRegion,
+    measureRef: measureListViewport,
+  } = useGridViewportWidth();
+  const listSelectionWidth = 40;
+  const available = listViewportWidth - listSelectionWidth;
+  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
+    projectId,
+    "db-table-columns",
+    databaseListColumns,
+    "id",
+    "title",
+    { fill: { available, candidates: ["title"] } },
+  );
+  const apiListLayout = useOrderedGridColumns<
+    keyof typeof apiListColumnDefinitions
+  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
+    fill: { available, candidates: ["path", "title"] },
+  });
+  const dictionaryLayout = useOrderedGridColumns<
+    keyof typeof dictionaryColumnDefinitions
+  >(
+    projectId,
+    "db-dictionary-columns",
+    dictionaryColumnDefinitions,
+    null,
+    "physical",
+  );
+
+  const visibleDbColumns = dbListLayout.visible;
+  const [collectionEditor, setCollectionEditor] = useState<
+    CollectionRead | "group" | "api_set" | "db_model" | null
+  >(null);
+
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
+  );
+
+  const hasExplorer = [
+    "tree",
+    "diagram",
+    "dictionary",
+    "list",
+    "output",
+  ].includes(view);
+  const explorerSize = useScreenPaneWidth(
+    projectId,
+    `explorer-width:${kind}`,
+    222,
+  );
+  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
+    projectId,
+    `explorer-query:${kind}`,
+    "",
+  );
+  useEffect(() => {
+    const panel = explorerScrollArea.current;
+    const navigation = panel?.firstElementChild;
+    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
+    const restore = () => {
+      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
+        return false;
+      panel.scrollTop = explorerScroll;
+      return true;
+    };
+    if (restore()) return;
+    const waitForContent = new ResizeObserver(() => {
+      if (restore()) waitForContent.disconnect();
+    });
+    waitForContent.observe(panel);
+    waitForContent.observe(navigation);
+    return () => waitForContent.disconnect();
+  }, [detailId, explorerScroll, kind]);
+
+  const compactExplorerOpen = explorerView === view;
+
+  const selectFromExplorer = (value: number, multiple = false) => {
+    if (!select(value, multiple) || multiple) return;
+    const toggle = compactExplorerToggle.current;
+    if (toggle?.getClientRects().length) {
+      setExplorerView(undefined);
+      toggle.focus();
+    }
+  };
+
   const allowWorkspaceDeparture = useWorkspaceDeparture(
     isScreen,
     workspaceGuardRef,
@@ -2251,32 +3011,7 @@ function DesignBrowser(props: DesignBrowserProps) {
   }
   const reflectSavedTitle = (row: SpecificationRead) =>
     reflectSavedTitles([row]);
-  const createLabel = kind === "api" ? "APIを追加" : "テーブルを追加";
-  const saveName = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (
-      !name.trim() ||
-      creating.current ||
-      create.isPending ||
-      createUnconfirmed
-    )
-      return;
-    if (
-      !quickCreate &&
-      kind === "api" &&
-      Boolean(createDetails.method) !== Boolean(createDetails.path.trim())
-    )
-      return;
-    creating.current = true;
-    create.mutate({
-      title: name.trim(),
-      asGroup: group === "unclassified" ? "" : group,
-      openDetail:
-        event.nativeEvent instanceof SubmitEvent &&
-        (event.nativeEvent.submitter as HTMLButtonElement | null)?.value ===
-          "detail",
-    });
-  };
+
   const groupedList = browserParams.get("grouped") === "1";
   const groupNames = new Map(groups.map((item) => [item.id, item.name]));
   const groupLabel = (node: DesignNode) =>
@@ -2570,259 +3305,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     />
   );
   if (kind === "screen") {
-    const screenListParams = new URLSearchParams(browserParams);
-    screenListParams.set("q", screenSearchInput);
-    screenListParams.set("page", String(listPage));
-    const screenDetailHref = (id: number) =>
-      screenView === "list"
-        ? screenListDetailHref(
-            projectId,
-            id,
-            listGroup,
-            listUnclassified,
-            undefined,
-            screenListParams,
-          )
-        : designDetailHref(projectId, id, "diagram", browserParams);
-    const newScreen = () => {
-      screenAddingTrigger.current =
-        document.activeElement as HTMLElement | null;
-      setNewScreenResult(undefined);
-      setScreenAdding(true);
-    };
-    const closeScreenOnDeparture = () => {
-      if (!departure.allowScreenCreate()) return false;
-      if (screenAdding) setScreenAdding(false);
-      return true;
-    };
-    const addLayout = (event: MouseEvent<HTMLButtonElement>) => {
-      layoutAddingTrigger.current = event.currentTarget;
-      create.reset();
-      setCreation({});
-    };
-    return (
-      <ScreenDiagramEditor
-        projectId={projectId}
-        view={screenView}
-        groupId={diagramGroup}
-        screenId={screenId}
-        expanded={diagramExpanded}
-        listGroup={listGroup}
-        listUnclassified={listUnclassified}
-        listGuard={departure.listGuard}
-        workspaceGuardRef={workspaceGuardRef}
-        onListScopeChange={() => setListPage(1)}
-        onPaneDeparture={closeScreenOnDeparture}
-        rightPane={
-          canCreate &&
-          screenAdding && (
-            <ScreenCreatePane
-              projectId={projectId}
-              groups={groups}
-              groupId={(screenView === "list" ? listGroup : diagramGroup) || ""}
-              canEdit={canEdit}
-              close={closeScreenAdd}
-              guardRef={departure.screenCreateGuard}
-              created={(row, open) => {
-                setNewScreenResult(row);
-                closeScreenAdd();
-                void refresh();
-                if (open)
-                  router.push(
-                    screenView === "list"
-                      ? screenListDetailHref(
-                          projectId,
-                          row.id,
-                          listGroup,
-                          listUnclassified,
-                          undefined,
-                          screenListParams,
-                        )
-                      : specificationHref(projectId, row.id),
-                  );
-              }}
-            />
-          )
-        }
-        renderAlternate={(diagramReturn) =>
-          detail?.id ? (
-            <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3">
-              <SpecificationPage
-                projectId={projectId}
-                id={detail?.id}
-                routeRole={detail.role}
-                workspaceActions={diagramReturn}
-                onGuard={departure.registerInline}
-              />
-            </div>
-          ) : (
-            <>
-              {(lastList.visited || screenView === "list") && (
-                <div
-                  className={
-                    screenView === "list"
-                      ? "flex min-h-0 flex-1 flex-col"
-                      : "hidden"
-                  }
-                >
-                  <ScreenListTable
-                    projectId={projectId}
-                    canEdit={canEdit}
-                    canCreate={canCreate}
-                    groups={groups}
-                    groupId={listGroup}
-                    unclassified={listUnclassified}
-                    search={screenSearch}
-                    searchValue={screenSearchInput}
-                    onSearch={changeScreenSearch}
-
-                    page={listPage}
-                    onPage={setListPage}
-                    onCreate={newScreen}
-                    created={newScreenResult}
-                    onCreated={setNewScreenResult}
-                    guardCreateDeparture={closeScreenOnDeparture}
-                    diagramReturn={diagramReturn}
-                    navigationGuardRef={departure.listGuard}
-                    active={screenView === "list"}
-                  />
-                </div>
-              )}
-              {screenView === "layouts" && (
-                <ScreenLayoutsView
-                  projectId={projectId}
-                  canCreate={canCreate}
-                  onCreate={addLayout}
-                  onGuard={departure.registerInline}
-                  createdId={
-                    create.data?.createdKind === "layout"
-                      ? create.data.row.id
-                      : undefined
-                  }
-                />
-              )}
-            </>
-          )
-        }
-        canEdit={canEdit}
-        canCreate={canCreate}
-        groups={groups}
-        groupStatus={groupStatus}
-        graph={graph.data}
-        loading={graph.isPending}
-        graphError={graph.error}
-        onRetry={() => void graph.refetch()}
-        onNavigate={onNavigate}
-        detailHref={screenDetailHref}
-        onOpen={(id) => router.push(screenDetailHref(id))}
-        onAddScreen={newScreen}
-        createdId={
-          create.data?.createdKind === "screen" ? create.data.row.id : undefined
-        }
-        onPlace={(positions) => place.mutateAsync(positions)}
-        onRoute={(edge, route) => routeSave.mutateAsync({ edge, route })}
-        busy={place.isPending || routeSave.isPending}
-        saveNotice={diagramSaveNotice}
-        onSave={refresh}
-        footerAlert={
-          (screenView === "diagram" && newScreenResult) ||
-          place.error ||
-          graph.data?.has_more_references ||
-          (graph.data?.total ?? 0) > 500 ? (
-            <div className="shrink-0 px-2 py-1 text-xs text-muted-foreground">
-              {screenView === "diagram" && newScreenResult && (
-                <p
-                  role="status"
-                  className="truncate"
-                  title={newScreenResult.title}
-                >
-                  {newScreenResult.title}を下書きに追加しました。{" "}
-                  <Link
-                    className="text-primary underline"
-                    href={specificationHref(projectId, newScreenResult.id)}
-                  >
-                    {specificationCode({ ...newScreenResult, kind: "screen" })}
-                    を開く
-                  </Link>
-                </p>
-              )}
-              <FormApiError error={place.error} />
-              {graph.data?.has_more_references && (
-                <p role="status">
-                  参照先の表示上限に達しました。機能別の図で絞り込めます。
-                </p>
-              )}
-              {(graph.data?.total ?? 0) > 500 && (
-                <p role="status">
-                  図に表示できるのは先頭500画面です。機能別の図で確認できます。
-                </p>
-              )}
-            </div>
-          ) : null
-        }
-        dialogs={
-          <Dialog
-            open={Boolean(creation)}
-            onOpenChange={(open) => {
-              if (!open && !create.isPending) setCreation(null);
-            }}
-          >
-            <DialogContent
-              onCloseAutoFocus={(event) => {
-                const trigger = layoutAddingTrigger.current;
-                if (!trigger?.isConnected) return;
-                event.preventDefault();
-                trigger.focus({ preventScroll: true });
-              }}
-            >
-              <DialogHeader>
-                <DialogTitle>共通レイアウトを追加</DialogTitle>
-                <DialogDescription>
-                  共通レイアウトの下書きを登録します。
-                </DialogDescription>
-              </DialogHeader>
-              <form className="space-y-3" onSubmit={saveName}>
-                <Input
-                  autoFocus
-                  aria-label="新しい画面名"
-                  placeholder="画面名"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                  maxLength={200}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      (event.nativeEvent.isComposing || event.keyCode === 229)
-                    )
-                      event.preventDefault();
-                  }}
-                />
-                <FormApiError error={create.error} />
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={create.isPending}
-                    onClick={() => setCreation(null)}
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={create.isPending || !name.trim()}
-                  >
-                    画面を追加
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        }
-      />
-    );
+    return renderScreen();
   }
   const viewNavigation = (
     <div
@@ -2856,11 +3339,8 @@ function DesignBrowser(props: DesignBrowserProps) {
                 !allowWorkspaceDeparture()
               )
                 return;
-              setBatchCreate(null);
-              setCreation(null);
-              setQuickCreate(false);
-              setCreateDetails(emptyCreateDetails);
-              setName("");
+              cancelCreation();
+
               setExplorerView(undefined);
               clearNodes();
               clearRelation();
@@ -2889,24 +3369,7 @@ function DesignBrowser(props: DesignBrowserProps) {
       })}
     </div>
   );
-  const createUnconfirmed = Boolean(
-    create.error && mutationFailure(create.error) === "unknown",
-  );
-  function closeCreate() {
-    if (!allowCreateDeparture()) return;
-    setCreation(null);
-    setCreateDetails(emptyCreateDetails);
-    setName("");
-    requestAnimationFrame(() =>
-      createTrigger.current?.focus({ preventScroll: true }),
-    );
-  }
-  function closeBatch() {
-    setBatchCreate(null);
-    requestAnimationFrame(() =>
-      batchTrigger.current?.focus({ preventScroll: true }),
-    );
-  }
+
   const title =
     kind === "api"
       ? view === "output"
@@ -2996,44 +3459,7 @@ function DesignBrowser(props: DesignBrowserProps) {
             />
           )}
           {explorerActions}
-          {canCreate && !apiId && !graphAccessDenied && view !== "diagram" && (
-            <>
-              {view === "list" && (
-                <Button
-                  ref={batchTrigger}
-                  size="sm"
-                  variant="outline"
-                  disabled={Boolean(creation || batchCreate || quickCreate)}
-                  onClick={() =>
-                    setBatchCreate({
-                      setId,
-                      namespace,
-                      group,
-                      label:
-                        selectedSet?.name ??
-                        (kind === "api" ? "未所属のAPI" : "未所属のテーブル"),
-                    })
-                  }
-                >
-                  一括登録
-                </Button>
-              )}
-              <Button
-                ref={createTrigger}
-                size="sm"
-                aria-label={createLabel}
-                disabled={Boolean(creation || batchCreate || quickCreate)}
-                onClick={() => {
-                  create.reset();
-                  setCreation({});
-                }}
-              >
-                <PlusIcon />
-                <span className="hidden sm:inline">{createLabel}</span>
-                <span className="sm:hidden">追加</span>
-              </Button>
-            </>
-          )}
+          {createButtons}
         </>
       }
     />
@@ -3338,159 +3764,6 @@ function DesignBrowser(props: DesignBrowserProps) {
     </DiagramWorkspacePane>
   );
 
-  const overlay = (
-    <>
-      {creation && canCreate && (
-        <ScreenWorkPane
-          projectId={projectId}
-          preference={`design:${kind}:create`}
-          title={createLabel}
-          busy={create.isPending}
-          close={closeCreate}
-        >
-          <form
-            className="flex min-h-0 min-w-0 flex-1 flex-col"
-            onSubmit={saveName}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                (event.nativeEvent.isComposing || event.keyCode === 229)
-              )
-                event.preventDefault();
-            }}
-          >
-            <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
-              <fieldset
-                disabled={create.isPending}
-                className="grid min-w-0 gap-3"
-              >
-                <p className="text-sm text-muted-foreground">
-                  下書きを作成します。{" "}
-                  {group && group !== "unclassified"
-                    ? groups.find((item) => item.id === group)?.name
-                    : "未分類"}
-                </p>
-                <Input
-                  aria-label="新しい設計の名前"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  maxLength={200}
-                  autoFocus
-                  required
-                  placeholder="名称"
-                />
-                {kind === "api" && (
-                  <ApiCreationFields
-                    createDetails={createDetails}
-                    setCreateDetails={setCreateDetails}
-                  />
-                )}
-                {kind === "database" && (
-                  <label className="grid gap-1 text-sm">
-                    物理名
-                    <Input
-                      value={createDetails.physical}
-                      maxLength={63}
-                      onChange={(event) =>
-                        setCreateDetails({
-                          ...createDetails,
-                          physical: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                )}
-                <label className="grid gap-1 text-sm">
-                  目的
-                  <Textarea
-                    value={createDetails.summary}
-                    maxLength={5000}
-                    onChange={(event) =>
-                      setCreateDetails({
-                        ...createDetails,
-                        summary: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-              </fieldset>
-              {create.isPending && <MutationFeedback state="pending" />}
-              <FormApiError error={create.error} />
-              {createUnconfirmed && (
-                <div className="grid gap-2">
-                  <MutationFeedback state="unknown" />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={async () => {
-                      const lookup = await graph.refetch();
-                      if (
-                        !lookup.isError &&
-                        window.confirm("一覧で登録結果を照合しましたか？")
-                      )
-                        create.reset();
-                    }}
-                  >
-                    一覧を再取得して照合
-                  </Button>
-                </div>
-              )}
-            </div>
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={create.isPending}
-                onClick={closeCreate}
-              >
-                取消
-              </Button>
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={create.isPending || !name.trim() || createUnconfirmed}
-              >
-                下書きを作成
-              </Button>
-              <Button
-                type="submit"
-                value="detail"
-                disabled={create.isPending || !name.trim() || createUnconfirmed}
-              >
-                作成して詳細へ
-              </Button>
-            </footer>
-          </form>
-        </ScreenWorkPane>
-      )}
-      {batchCreate && canCreate && (
-        <DesignBatchCreate
-          projectId={projectId}
-          kind={kind}
-          title={kind === "api" ? "APIを表から登録" : "テーブルを表から登録"}
-          scope={batchCreate.label}
-          guardRef={departure.batchGuard}
-          close={closeBatch}
-          refresh={refresh}
-          save={async (title) => {
-            const row = await createDesignDraft(title, batchCreate);
-            if (batchCreate.group) {
-              try {
-                await updateMemberships(projectId, row.id, {
-                  version: row.version,
-                  group_ids: [batchCreate.group],
-                });
-              } catch {
-                return `${specificationCode(row)} · グループへの登録を確認してください。`;
-              }
-            }
-            return specificationCode(row);
-          }}
-        />
-      )}
-    </>
-  );
   const footer = (view === "list" || dictionaryAll) &&
     !apiId &&
     !detailId &&
@@ -3920,11 +4193,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                       }
                       onPlace={(positions) => place.mutateAsync(positions)}
                       saveNotice={diagramSaveNotice}
-                      onAdd={
-                        canCreate
-                          ? (position) => setCreation(position ?? {})
-                          : undefined
-                      }
+                      onAdd={canCreate ? startAt : undefined}
                       referenceIds={
                         groupedEr ? new Set<number>() : referenceIds
                       }
@@ -4132,107 +4401,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                         standardDensity={
                           view === "list" ? standardDensity : undefined
                         }
-                        footer={
-                          canCreate &&
-                          view === "list" && (
-                            <DesignQuickAddRow
-                              open={quickCreate}
-                              columns={listColumns.length + 1}
-                              label={createLabel}
-                              triggerRef={quickTrigger}
-                              onOpen={() => {
-                                if (creation || batchCreate) return;
-                                create.reset();
-                                setQuickCreate(true);
-                                requestAnimationFrame(() =>
-                                  quickInput.current?.focus({
-                                    preventScroll: true,
-                                  }),
-                                );
-                              }}
-                              onKeyDown={(event) => {
-                                if (
-                                  event.key !== "Escape" ||
-                                  event.defaultPrevented ||
-                                  creating.current ||
-                                  create.isPending ||
-                                  event.nativeEvent.isComposing
-                                )
-                                  return;
-                                event.preventDefault();
-                                if (
-                                  name.trim() &&
-                                  !window.confirm(
-                                    "クイック登録の入力を破棄しますか？",
-                                  )
-                                )
-                                  return;
-                                setQuickCreate(false);
-                                setName("");
-                                requestAnimationFrame(() =>
-                                  quickTrigger.current?.focus({
-                                    preventScroll: true,
-                                  }),
-                                );
-                              }}
-                            >
-                              <tr className="h-11">
-                                <td
-                                  colSpan={listColumns.length + 1}
-                                  className="border-t px-1"
-                                >
-                                  <form
-                                    className="sticky left-0 flex max-w-[min(26rem,70vw)] items-center gap-2"
-                                    onSubmit={saveName}
-                                  >
-                                    <Input
-                                      ref={quickInput}
-                                      aria-label="クイック登録の名称"
-                                      placeholder="名称"
-                                      value={name}
-                                      readOnly={create.isPending}
-                                      required
-                                      maxLength={200}
-                                      onChange={(event) =>
-                                        setName(event.target.value)
-                                      }
-                                      onKeyDown={(event) => {
-                                        if (
-                                          event.key === "Enter" &&
-                                          (event.nativeEvent.isComposing ||
-                                            event.keyCode === 229)
-                                        )
-                                          event.preventDefault();
-                                      }}
-                                    />
-                                    <Button
-                                      type="submit"
-                                      size="sm"
-                                      disabled={
-                                        !name.trim() ||
-                                        create.isPending ||
-                                        Boolean(createUnconfirmed)
-                                      }
-                                    >
-                                      追加
-                                    </Button>
-                                  </form>
-                                  <div className="sticky left-0 max-w-[min(26rem,70vw)]">
-                                    {create.isPending && (
-                                      <MutationFeedback state="pending" />
-                                    )}
-                                    <FormApiError error={create.error} />
-                                  </div>
-                                  {createUnconfirmed && (
-                                    <p role="status" className="text-xs">
-                                      登録結果を一覧で確認してください。
-                                    </p>
-                                  )}
-                                </td>
-                              </tr>
-                            </DesignQuickAddRow>
-                          )
-                        }
+                        footer={quickAddRow(listColumns.length)}
                         onMoveColumn={(from, to) => {
                           if (kind === "api") {
                             const first = apiListLayout.visible[from - 1];
