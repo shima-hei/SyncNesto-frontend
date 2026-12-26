@@ -3778,61 +3778,15 @@ function useCatalogResults(
   }
   return { renderResults } as const;
 }
-function DesignBrowser(props: DesignBrowserProps) {
-  const location = useDesignLocation(props);
-  const historyView = useScreenHistory(location, props);
-  const catalog = useDesignCatalog(props, location, historyView);
-  const diagramSave = useDiagramSave(props, location, historyView, catalog);
-  const guards = useBrowserGuards(props);
-  const selection = useDiagramSelection(props, location, catalog, guards);
-  const inspectorView = useRelationshipInspector(
-    catalog,
-    location,
-    selection,
-    guards,
-    props,
-    diagramSave,
-  );
-  const diagramToolbar = useDiagramToolbar(
-    selection,
-    catalog,
-    location,
-    guards,
-  );
-  const creationFlow = useDesignCreation(
-    location,
-    props,
-    selection,
-    catalog,
-    guards,
-  );
-  const creationDialogs = useDesignCreationDialogs(
-    props,
-    creationFlow,
-    location,
-    catalog,
-    guards,
-  );
-  const screenPanel = useScreenPanel(
-    location,
-    historyView,
-    props,
-    guards,
-    creationFlow,
-    catalog,
-    diagramSave,
-  );
-  const grid = useCatalogGrid(props, location, catalog, creationFlow, guards);
-  const listActions = useCatalogActions(grid, location, props, catalog);
-  const results = useCatalogResults(
-    props,
-    grid,
-    location,
-    catalog,
-    listActions,
-    creationFlow,
-  );
-  const { projectId, kind, workspaceGuardRef, onNavigate, detail } = props;
+function useDesignExplorer(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  selection: ReturnType<typeof useDiagramSelection>,
+  guards: ReturnType<typeof useBrowserGuards>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+) {
+  const { projectId, kind, workspaceGuardRef, onNavigate } = props;
   const {
     view,
     detailId,
@@ -3841,89 +3795,13 @@ function DesignBrowser(props: DesignBrowserProps) {
     setBrowser,
     tableId,
     canEdit,
-    canCreate,
-    group,
-    setPage,
-    namespace,
-    setNamespace,
-    setId,
     setSetId,
-    apiSort,
-    databaseSort,
-    showEmptyGroups,
-    schema,
-    detailHref,
-    dictionaryAll,
-    pageSize,
-    page,
-    browserParams,
-    q,
-    state,
-    logical,
-    dictionaryQuery,
-    dictionarySearch,
-    dictionaryHref,
   } = location;
-  const {
-    select,
-    clearNodes,
-    clearRelation,
-    reviewTargets,
-    setGroup,
-    selected,
-    clearEdge,
-    groupedEr,
-    erSummary,
-    visibleEdges,
-    useNearby,
-    registerErViewport,
-    openErGroup,
-    setSummaryRelation,
-    openEdge,
-    newConnection,
-    beginDatabaseConnection,
-    summaryRelation,
-    edge,
-  } = selection;
+  const { select, clearNodes, clearRelation, reviewTargets, setGroup } =
+    selection;
   const { departure } = guards;
-  const {
-    allowCreateDeparture,
-    cancelCreation,
-    createButtons,
-    router,
-    lastCreated,
-    creation,
-    quickCreate,
-    create,
-    startAt,
-  } = creationFlow;
-  const { renderScreen } = screenPanel;
-  const {
-    graphAccessDenied,
-    graph,
-    groups,
-    sets,
-    groupStatus,
-    matches,
-    refresh,
-    selectedSet,
-    collections,
-    referenceIds,
-  } = catalog;
-  const {
-    dictionaryNode,
-    resetListSelection,
-    dictionaryLayout,
-    standardDensity,
-    setDensity,
-  } = grid;
-  const { inspector } = inspectorView;
-  const { overlay } = creationDialogs;
-  const { place, diagramSaveNotice, routeSave } = diagramSave;
-  const { renderListActions } = listActions;
-  const { visibleErNodes, erControls } = diagramToolbar;
-  const { renderResults } = results;
-
+  const { allowCreateDeparture, cancelCreation, createButtons } = creationFlow;
+  const { graphAccessDenied, graph, groups, refresh } = catalog;
   const [left, setOtherLeft] = useScreenViewPreference<boolean>(
     projectId,
     `explorer-open:${kind}`,
@@ -4004,9 +3882,6 @@ function DesignBrowser(props: DesignBrowserProps) {
     allowCreateDeparture,
   );
 
-  if (kind === "screen") {
-    return renderScreen();
-  }
   const viewNavigation = (
     <div
       className="flex flex-col items-stretch gap-0.5"
@@ -4164,305 +4039,589 @@ function DesignBrowser(props: DesignBrowserProps) {
       }
     />
   );
-  const explorer = hasExplorer && !graphAccessDenied && (
-    <DiagramWorkspacePane
-      id={explorerId}
-      side="left"
-      width={explorerSize.width}
-      resizeLabel="設計の探索の幅"
-      onWidthChange={explorerSize.setWidth}
-      aria-label="設計の探索"
-      className={cn(
-        "min-w-40 max-w-[min(45%,25rem)] shrink-0 overflow-hidden border-r bg-muted/25",
-        !left && "lg:hidden",
-        compactExplorerOpen
-          ? "max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg"
-          : "max-lg:hidden",
-      )}
-    >
-      <div
-        ref={explorerScrollArea}
-        className="h-full overflow-auto overscroll-contain p-2"
-        onScroll={(event) => {
-          const top = event.currentTarget.scrollTop;
-          if (top !== explorerScroll) setExplorerScroll(top);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !compactExplorerOpen) return;
-          event.stopPropagation();
-          closeCompactExplorer();
-        }}
+
+  function leaveFocusMode() {
+    setMaximized(false);
+  }
+  function renderCollectionEditor() {
+    return (
+      <>
+        {" "}
+        {collectionEditor && (
+          <CollectionEditor
+            key={
+              typeof collectionEditor === "string"
+                ? collectionEditor
+                : collectionEditor.id
+            }
+            projectId={projectId}
+            editing={collectionEditor}
+            groups={groups}
+            onCancel={() => setCollectionEditor(null)}
+            onSaved={async (item) => {
+              setCollectionEditor(null);
+              if (item.kind === "group") setGroup(item.id);
+              else setSetId(item.id);
+              await refresh();
+            }}
+          />
+        )}
+      </>
+    );
+  }
+  return {
+    hasExplorer,
+    explorerId,
+    explorerSize,
+    left,
+    compactExplorerOpen,
+    explorerScrollArea,
+    explorerScroll,
+    setExplorerScroll,
+    closeCompactExplorer,
+    hasDetailPane,
+    detailNavMode,
+    setDetailNavMode,
+    showOutlinePane,
+    setDetailOutlineTarget,
+    setCollectionEditor,
+    setExplorerView,
+    compactExplorerToggle,
+    explorerInput,
+    explorerQuery,
+    setExplorerQuery,
+    viewNavigation,
+    allowWorkspaceDeparture,
+    selectFromExplorer,
+    header,
+    focusMode,
+    renderCollectionEditor,
+    explorerActions,
+    detailOutlinePane,
+    setMaximized,
+    leaveFocusMode,
+  } as const;
+}
+function useDesignTree(
+  props: DesignBrowserProps,
+  explorer: ReturnType<typeof useDesignExplorer>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  location: ReturnType<typeof useDesignLocation>,
+  guards: ReturnType<typeof useBrowserGuards>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  selection: ReturnType<typeof useDiagramSelection>,
+  grid: ReturnType<typeof useCatalogGrid>,
+) {
+  const { kind, projectId, onNavigate } = props;
+  const {
+    hasExplorer,
+    explorerId,
+    explorerSize,
+    left,
+    compactExplorerOpen,
+    explorerScrollArea,
+    explorerScroll,
+    setExplorerScroll,
+    closeCompactExplorer,
+    hasDetailPane,
+    detailNavMode,
+    setDetailNavMode,
+    showOutlinePane,
+    setDetailOutlineTarget,
+    setCollectionEditor,
+    setExplorerView,
+    compactExplorerToggle,
+    explorerInput,
+    explorerQuery,
+    setExplorerQuery,
+    viewNavigation,
+    allowWorkspaceDeparture,
+    selectFromExplorer,
+  } = explorer;
+  const { graphAccessDenied, groups, sets, groupStatus } = catalog;
+  const {
+    canCreate,
+    view,
+    group,
+    setPage,
+    namespace,
+    setNamespace,
+    canEdit,
+    setId,
+    setSetId,
+    apiSort,
+    setBrowser,
+    databaseSort,
+    showEmptyGroups,
+    schema,
+    detailId,
+    detailHref,
+  } = location;
+  const { departure } = guards;
+  const { allowCreateDeparture, router } = creationFlow;
+  const { setGroup, clearNodes, selected } = selection;
+  const { dictionaryNode } = grid;
+  function renderTree() {
+    if (kind === "screen") return null;
+    const explorer = hasExplorer && !graphAccessDenied && (
+      <DiagramWorkspacePane
+        id={explorerId}
+        side="left"
+        width={explorerSize.width}
+        resizeLabel="設計の探索の幅"
+        onWidthChange={explorerSize.setWidth}
+        aria-label="設計の探索"
+        className={cn(
+          "min-w-40 max-w-[min(45%,25rem)] shrink-0 overflow-hidden border-r bg-muted/25",
+          !left && "lg:hidden",
+          compactExplorerOpen
+            ? "max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:max-w-[calc(100%-32px)] max-lg:bg-background max-lg:shadow-lg"
+            : "max-lg:hidden",
+        )}
       >
-        {hasDetailPane && (
-          <div
-            role="group"
-            aria-label="設計ナビの表示切替"
-            className="mb-2 flex flex-wrap gap-1"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={detailNavMode === "outline" ? "secondary" : "ghost"}
-              aria-pressed={detailNavMode === "outline"}
-              onClick={() => setDetailNavMode("outline")}
+        <div
+          ref={explorerScrollArea}
+          className="h-full overflow-auto overscroll-contain p-2"
+          onScroll={(event) => {
+            const top = event.currentTarget.scrollTop;
+            if (top !== explorerScroll) setExplorerScroll(top);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !compactExplorerOpen) return;
+            event.stopPropagation();
+            closeCompactExplorer();
+          }}
+        >
+          {hasDetailPane && (
+            <div
+              role="group"
+              aria-label="設計ナビの表示切替"
+              className="mb-2 flex flex-wrap gap-1"
             >
-              アウトライン
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={detailNavMode === "tree" ? "secondary" : "ghost"}
-              aria-pressed={detailNavMode === "tree"}
-              onClick={() => setDetailNavMode("tree")}
-            >
-              構成ツリー
-            </Button>
-            {showOutlinePane && (
               <Button
                 type="button"
-                size="icon-sm"
-                variant="ghost"
-                className="ml-auto lg:hidden"
-                aria-label="設計の探索を閉じる"
-                onClick={closeCompactExplorer}
+                size="sm"
+                variant={detailNavMode === "outline" ? "secondary" : "ghost"}
+                aria-pressed={detailNavMode === "outline"}
+                onClick={() => setDetailNavMode("outline")}
               >
-                <XIcon />
+                アウトライン
               </Button>
-            )}
-          </div>
-        )}
-        {showOutlinePane && <div ref={setDetailOutlineTarget} />}
-        <DesignExplorer
-          hidden={showOutlinePane}
-          title={kind === "api" ? "API構成" : "DB構成"}
-          actions={
-            <>
-              {canCreate && (
+              <Button
+                type="button"
+                size="sm"
+                variant={detailNavMode === "tree" ? "secondary" : "ghost"}
+                aria-pressed={detailNavMode === "tree"}
+                onClick={() => setDetailNavMode("tree")}
+              >
+                構成ツリー
+              </Button>
+              {showOutlinePane && (
                 <Button
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  aria-label="機能グループを追加"
-                  onClick={() => {
-                    if (departure.allowInline() && allowCreateDeparture())
-                      setCollectionEditor("group");
-                  }}
+                  className="ml-auto lg:hidden"
+                  aria-label="設計の探索を閉じる"
+                  onClick={closeCompactExplorer}
                 >
-                  <PlusIcon />
+                  <XIcon />
                 </Button>
               )}
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                className="lg:hidden"
-                aria-label="設計の探索を閉じる"
-                onClick={() => {
-                  setExplorerView(undefined);
-                  compactExplorerToggle.current?.focus({
-                    preventScroll: true,
-                  });
-                }}
-              >
-                <XIcon />
-              </Button>
-            </>
-          }
-          search={
-            view !== "output" && (
-              <Input
-                ref={explorerInput}
-                aria-label={kind === "api" ? "API構成を検索" : "DB構成を検索"}
-                placeholder={
-                  kind === "api"
-                    ? "API名・ID・パスを探す"
-                    : "DB名・物理名・IDを探す"
-                }
-                maxLength={200}
-                value={explorerQuery}
-                className="h-8"
-                onChange={(event) => setExplorerQuery(event.target.value)}
-              />
-            )
-          }
-          views={viewNavigation}
-        >
-          {view !== "output" && (
-            <>
-              {group && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setPage(1);
-                    setGroup("");
-                  }}
-                >
-                  機能グループの絞り込みを解除
-                </Button>
-              )}
-              {kind === "database" && (
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  スキーマで絞り込む
-                  <Input
-                    value={namespace}
-                    maxLength={63}
-                    placeholder="すべてのスキーマ"
-                    onChange={(event) => {
-                      setNamespace(event.target.value);
-                      setPage(1);
-                      clearNodes();
+            </div>
+          )}
+          {showOutlinePane && <div ref={setDetailOutlineTarget} />}
+          <DesignExplorer
+            hidden={showOutlinePane}
+            title={kind === "api" ? "API構成" : "DB構成"}
+            actions={
+              <>
+                {canCreate && (
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="機能グループを追加"
+                    onClick={() => {
+                      if (departure.allowInline() && allowCreateDeparture())
+                        setCollectionEditor("group");
                     }}
-                  />
-                </label>
-              )}
-              {canEdit && group && (
+                  >
+                    <PlusIcon />
+                  </Button>
+                )}
                 <Button
+                  type="button"
+                  size="icon-sm"
                   variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    setCollectionEditor(
-                      groups.find((item) => item.id === group) ?? null,
-                    )
+                  className="lg:hidden"
+                  aria-label="設計の探索を閉じる"
+                  onClick={() => {
+                    setExplorerView(undefined);
+                    compactExplorerToggle.current?.focus({
+                      preventScroll: true,
+                    });
+                  }}
+                >
+                  <XIcon />
+                </Button>
+              </>
+            }
+            search={
+              view !== "output" && (
+                <Input
+                  ref={explorerInput}
+                  aria-label={kind === "api" ? "API構成を検索" : "DB構成を検索"}
+                  placeholder={
+                    kind === "api"
+                      ? "API名・ID・パスを探す"
+                      : "DB名・物理名・IDを探す"
                   }
-                >
-                  グループを編集
-                </Button>
-              )}
-              {
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  {kind === "api" ? "API仕様セット" : "DBモデル"}
-                  <select
-                    className={selectClass}
-                    value={setId}
-                    onChange={(event) => {
-                      setSetId(event.target.value);
-                      setPage(1);
-                      clearNodes();
-                    }}
-                  >
-                    <option value="">すべて</option>
-                    {sets.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              }
-              {kind === "api" && (
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  分類
-                  <select
-                    className={selectClass}
-                    value={apiSort}
-                    onChange={(event) =>
-                      setBrowser(
-                        {
-                          apiClassification:
-                            event.target.value === "path"
-                              ? ""
-                              : event.target.value,
-                        },
-                        true,
-                      )
-                    }
-                  >
-                    <option value="path">パス</option>
-                    <option value="tag">タグ</option>
-                    <option value="group">機能グループ</option>
-                    <option value="set">仕様セット</option>
-                  </select>
-                </label>
-              )}
-              {kind === "database" && (
-                <label className="flex flex-col gap-1 text-xs font-medium">
-                  分類
-                  <select
-                    className={selectClass}
-                    value={databaseSort}
-                    onChange={(event) => {
-                      setBrowser(
-                        {
-                          dbClassification:
-                            event.target.value === "group" ? "group" : "",
-                        },
-                        true,
-                      );
-                    }}
-                  >
-                    <option value="schema">スキーマ</option>
-                    <option value="group">機能グループ</option>
-                  </select>
-                </label>
-              )}
-              {(kind === "api" ? apiSort : databaseSort) === "group" &&
-                canEdit && (
+                  maxLength={200}
+                  value={explorerQuery}
+                  className="h-8"
+                  onChange={(event) => setExplorerQuery(event.target.value)}
+                />
+              )
+            }
+            views={viewNavigation}
+          >
+            {view !== "output" && (
+              <>
+                {group && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-pressed={showEmptyGroups}
+                    onClick={() => {
+                      setPage(1);
+                      setGroup("");
+                    }}
+                  >
+                    機能グループの絞り込みを解除
+                  </Button>
+                )}
+                {kind === "database" && (
+                  <label className="flex flex-col gap-1 text-xs font-medium">
+                    スキーマで絞り込む
+                    <Input
+                      value={namespace}
+                      maxLength={63}
+                      placeholder="すべてのスキーマ"
+                      onChange={(event) => {
+                        setNamespace(event.target.value);
+                        setPage(1);
+                        clearNodes();
+                      }}
+                    />
+                  </label>
+                )}
+                {canEdit && group && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() =>
-                      setBrowser(
-                        { emptyDesignGroups: showEmptyGroups ? "" : "1" },
-                        true,
+                      setCollectionEditor(
+                        groups.find((item) => item.id === group) ?? null,
                       )
                     }
                   >
-                    空のグループを表示
+                    グループを編集
                   </Button>
                 )}
-              {groupStatus ?? (
-                <DesignCollectionTree
-                  projectId={projectId}
-                  kind={kind}
-                  groups={groups}
-                  collections={sets}
-                  showEmptyGroups={showEmptyGroups}
-                  scope={group}
-                  set={setId}
-                  schema={schema}
-                  term={explorerQuery}
-                  sort={kind === "api" ? apiSort : databaseSort}
-                  selected={
-                    detailId
-                      ? new Set([detailId])
-                      : view === "dictionary" && dictionaryNode
-                        ? new Set([dictionaryNode.id])
-                        : selected
-                  }
-                  detailHref={
-                    detailId || view === "list" ? detailHref : undefined
-                  }
-                  onSelect={(value) => {
-                    if (detailId || view === "list") {
-                      if (!allowWorkspaceDeparture()) return;
-                      router.push(detailHref(value));
-                      return;
+                {
+                  <label className="flex flex-col gap-1 text-xs font-medium">
+                    {kind === "api" ? "API仕様セット" : "DBモデル"}
+                    <select
+                      className={selectClass}
+                      value={setId}
+                      onChange={(event) => {
+                        setSetId(event.target.value);
+                        setPage(1);
+                        clearNodes();
+                      }}
+                    >
+                      <option value="">すべて</option>
+                      {sets.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                }
+                {kind === "api" && (
+                  <label className="flex flex-col gap-1 text-xs font-medium">
+                    分類
+                    <select
+                      className={selectClass}
+                      value={apiSort}
+                      onChange={(event) =>
+                        setBrowser(
+                          {
+                            apiClassification:
+                              event.target.value === "path"
+                                ? ""
+                                : event.target.value,
+                          },
+                          true,
+                        )
+                      }
+                    >
+                      <option value="path">パス</option>
+                      <option value="tag">タグ</option>
+                      <option value="group">機能グループ</option>
+                      <option value="set">仕様セット</option>
+                    </select>
+                  </label>
+                )}
+                {kind === "database" && (
+                  <label className="flex flex-col gap-1 text-xs font-medium">
+                    分類
+                    <select
+                      className={selectClass}
+                      value={databaseSort}
+                      onChange={(event) => {
+                        setBrowser(
+                          {
+                            dbClassification:
+                              event.target.value === "group" ? "group" : "",
+                          },
+                          true,
+                        );
+                      }}
+                    >
+                      <option value="schema">スキーマ</option>
+                      <option value="group">機能グループ</option>
+                    </select>
+                  </label>
+                )}
+                {(kind === "api" ? apiSort : databaseSort) === "group" &&
+                  canEdit && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-pressed={showEmptyGroups}
+                      onClick={() =>
+                        setBrowser(
+                          { emptyDesignGroups: showEmptyGroups ? "" : "1" },
+                          true,
+                        )
+                      }
+                    >
+                      空のグループを表示
+                    </Button>
+                  )}
+                {groupStatus ?? (
+                  <DesignCollectionTree
+                    projectId={projectId}
+                    kind={kind}
+                    groups={groups}
+                    collections={sets}
+                    showEmptyGroups={showEmptyGroups}
+                    scope={group}
+                    set={setId}
+                    schema={schema}
+                    term={explorerQuery}
+                    sort={kind === "api" ? apiSort : databaseSort}
+                    selected={
+                      detailId
+                        ? new Set([detailId])
+                        : view === "dictionary" && dictionaryNode
+                          ? new Set([dictionaryNode.id])
+                          : selected
                     }
-                    selectFromExplorer(value);
-                  }}
-                  onScope={(id) => {
-                    if (detailId) {
-                      if (!departure.allowInline()) return;
-                      onNavigate({
-                        view,
-                        group: id,
-                        page: "",
-                        api: "",
-                        table: "",
-                      });
-                    } else setGroup(id);
-                  }}
-                  onEdit={canEdit ? setCollectionEditor : undefined}
-                />
-              )}
-            </>
-          )}
-        </DesignExplorer>
-      </div>
-    </DiagramWorkspacePane>
+                    detailHref={
+                      detailId || view === "list" ? detailHref : undefined
+                    }
+                    onSelect={(value) => {
+                      if (detailId || view === "list") {
+                        if (!allowWorkspaceDeparture()) return;
+                        router.push(detailHref(value));
+                        return;
+                      }
+                      selectFromExplorer(value);
+                    }}
+                    onScope={(id) => {
+                      if (detailId) {
+                        if (!departure.allowInline()) return;
+                        onNavigate({
+                          view,
+                          group: id,
+                          page: "",
+                          api: "",
+                          table: "",
+                        });
+                      } else setGroup(id);
+                    }}
+                    onEdit={canEdit ? setCollectionEditor : undefined}
+                  />
+                )}
+              </>
+            )}
+          </DesignExplorer>
+        </div>
+      </DiagramWorkspacePane>
+    );
+    return explorer;
+  }
+  return { renderTree } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const catalog = useDesignCatalog(props, location, historyView);
+  const diagramSave = useDiagramSave(props, location, historyView, catalog);
+  const guards = useBrowserGuards(props);
+  const selection = useDiagramSelection(props, location, catalog, guards);
+  const inspectorView = useRelationshipInspector(
+    catalog,
+    location,
+    selection,
+    guards,
+    props,
+    diagramSave,
   );
+  const diagramToolbar = useDiagramToolbar(
+    selection,
+    catalog,
+    location,
+    guards,
+  );
+  const creationFlow = useDesignCreation(
+    location,
+    props,
+    selection,
+    catalog,
+    guards,
+  );
+  const creationDialogs = useDesignCreationDialogs(
+    props,
+    creationFlow,
+    location,
+    catalog,
+    guards,
+  );
+  const screenPanel = useScreenPanel(
+    location,
+    historyView,
+    props,
+    guards,
+    creationFlow,
+    catalog,
+    diagramSave,
+  );
+  const grid = useCatalogGrid(props, location, catalog, creationFlow, guards);
+  const listActions = useCatalogActions(grid, location, props, catalog);
+  const results = useCatalogResults(
+    props,
+    grid,
+    location,
+    catalog,
+    listActions,
+    creationFlow,
+  );
+  const explorer = useDesignExplorer(
+    props,
+    location,
+    selection,
+    guards,
+    creationFlow,
+    catalog,
+  );
+  const tree = useDesignTree(
+    props,
+    explorer,
+    catalog,
+    location,
+    guards,
+    creationFlow,
+    selection,
+    grid,
+  );
+  const { kind, projectId, detail } = props;
+  const { renderScreen } = screenPanel;
+  const {
+    view,
+    dictionaryAll,
+    apiId,
+    detailId,
+    pageSize,
+    page,
+    setPage,
+    browserParams,
+    setId,
+    setSetId,
+    canEdit,
+    group,
+    namespace,
+    q,
+    state,
+    setBrowser,
+    detailHref,
+    canCreate,
+    logical,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } = location;
+  const {
+    graphAccessDenied,
+    graph,
+    matches,
+    sets,
+    selectedSet,
+    refresh,
+    collections,
+    referenceIds,
+  } = catalog;
+  const {
+    resetListSelection,
+    dictionaryLayout,
+    standardDensity,
+    setDensity,
+    dictionaryNode,
+  } = grid;
+  const {
+    clearNodes,
+    clearEdge,
+    groupedEr,
+    erSummary,
+    visibleEdges,
+    useNearby,
+    registerErViewport,
+    selected,
+    openErGroup,
+    select,
+    setSummaryRelation,
+    openEdge,
+    newConnection,
+    beginDatabaseConnection,
+    summaryRelation,
+    edge,
+  } = selection;
+  const { renderTree } = tree;
+  const {
+    header,
+    focusMode,
+    renderCollectionEditor,
+    explorerActions,
+    detailOutlinePane,
+    setCollectionEditor,
+    setMaximized,
+    leaveFocusMode,
+  } = explorer;
+  const { inspector } = inspectorView;
+  const { overlay } = creationDialogs;
+  const { lastCreated, creation, quickCreate, create, startAt } = creationFlow;
+  const { place, diagramSaveNotice, routeSave } = diagramSave;
+  const { departure } = guards;
+  const { renderListActions } = listActions;
+  const { visibleErNodes, erControls } = diagramToolbar;
+  const { renderResults } = results;
+
+  if (kind === "screen") {
+    return renderScreen();
+  }
 
   const footer = (view === "list" || dictionaryAll) &&
     !apiId &&
@@ -4488,7 +4647,7 @@ function DesignBrowser(props: DesignBrowserProps) {
   const workspace = (
     <DesignWorkspaceShell
       label={kind === "api" ? "API設計ワークスペース" : "DB設計ワークスペース"}
-      explorer={explorer}
+      explorer={renderTree()}
       header={apiId || detailId ? undefined : header}
       inspector={inspector}
       overlay={graphAccessDenied ? undefined : overlay}
@@ -4533,25 +4692,7 @@ function DesignBrowser(props: DesignBrowserProps) {
             {create.data.partial}
           </p>
         )}
-        {collectionEditor && (
-          <CollectionEditor
-            key={
-              typeof collectionEditor === "string"
-                ? collectionEditor
-                : collectionEditor.id
-            }
-            projectId={projectId}
-            editing={collectionEditor}
-            groups={groups}
-            onCancel={() => setCollectionEditor(null)}
-            onSaved={async (item) => {
-              setCollectionEditor(null);
-              if (item.kind === "group") setGroup(item.id);
-              else setSetId(item.id);
-              await refresh();
-            }}
-          />
-        )}
+        {renderCollectionEditor()}
 
         {detail?.id ? (
           <SpecificationPage
@@ -4863,7 +5004,7 @@ function DesignBrowser(props: DesignBrowserProps) {
           )
         ) {
           event.preventDefault();
-          setMaximized(false);
+          leaveFocusMode();
         }
       }}
     >
