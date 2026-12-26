@@ -329,6 +329,8 @@ export function RequirementReviewRequestDialog({
                   ) : null}
                   {scope === "requirement" && requirements.error ? (
                     <DataLoadError
+                      error={requirements.error}
+                      isRetrying={requirements.isFetching}
                       resourceName="要件候補"
                       onRetry={() => void requirements.refetch()}
                     />
@@ -370,6 +372,8 @@ export function RequirementReviewRequestDialog({
                 <legend className="mb-2 font-medium">レビュー担当者</legend>
                 {recipients.error ? (
                   <DataLoadError
+                    error={recipients.error}
+                    isRetrying={recipients.isFetching}
                     resourceName="担当者候補"
                     onRetry={() => void recipients.refetch()}
                   />

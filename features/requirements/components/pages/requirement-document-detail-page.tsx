@@ -5,7 +5,7 @@ import { useListNavigation } from "@/hooks/use-list-navigation";
 import { requirementListHref } from "../../lib/requirement-entry";
 import { useProjectObjectives } from "@/features/projects/hooks/use-project-objectives";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArchiveIcon,
@@ -53,6 +53,8 @@ import { RequirementDocumentExportDialog } from "../forms/requirement-document-e
 import { RequirementReviewRequestDialog } from "../forms/requirement-review-request-dialog";
 import { RequirementFormalApprovalDialog } from "../forms/requirement-formal-approval-dialog";
 import { RequirementApprovalsSection } from "../sections/requirement-approvals-section";
+import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
+
 import { RequirementOpenIssuesSection } from "../sections/requirement-open-issues-section";
 import { RequirementDocumentDetailSkeleton } from "./document-detail/requirement-document-detail-skeleton";
 import { RequirementDocumentOverview } from "./document-detail/requirement-document-overview";
@@ -119,6 +121,7 @@ function RequirementDocumentDetailContent({
   } = useFullPreviewNavigation(activeTab);
   const returnNotice = useWorkbenchReturnNavigation(editorRef, activeTab);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const actions = useRef<HTMLButtonElement>(null);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportPreview, setExportPreview] =
     useState<RequirementDocumentExportRead | null>(null);
@@ -272,6 +275,7 @@ function RequirementDocumentDetailContent({
                   variant="outline"
                   size="icon"
                   aria-label="定義書のその他の操作"
+                  ref={actions}
                 >
                   <EllipsisIcon />
                 </Button>
@@ -442,11 +446,20 @@ function RequirementDocumentDetailContent({
               {...issuePermissions}
             />
           ) : (
-            <RequirementOpenIssuesSection
-              projectId={projectId}
-              documentId={documentId}
-              {...issuePermissions}
-            />
+            <>
+              {/* 移行した未決事項は顧客公開のQ&Aになる（OI-002）。閲覧だけ。 */}
+              <RequirementDocumentQaSection
+                projectId={projectId}
+                documentId={documentId}
+                readOnly
+              />
+              <RequirementOpenIssuesSection
+                projectId={projectId}
+                documentId={documentId}
+                {...issuePermissions}
+                legacyOnly
+              />
+            </>
           )}
           <details className="rounded-md border px-4 py-3">
             <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
@@ -475,6 +488,7 @@ function RequirementDocumentDetailContent({
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={setDeleteDialogOpen}
         resourceName="要件定義書"
         description="削除すると配下の要件も利用できなくなります。保持期限内はごみ箱から復元できます。"

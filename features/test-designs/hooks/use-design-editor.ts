@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/providers/auth-provider";
@@ -8,10 +8,16 @@ import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { getConflictCurrent } from "@/lib/api/conflict";
 import { ApiError } from "@/lib/api/error";
 import {
+  patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch as patchSelections,
   readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
   updateTestDesignProjectsProjectIdTestDesignsDesignIdPut as updateDesign,
 } from "@/lib/api/generated/test-designs/test-designs";
-import { withOrderedItemCodes, type Design } from "../lib/design";
+import {
+  designDraftKey,
+  designSaveBody,
+  withOrderedItemCodes,
+  type Design,
+} from "../lib/design";
 import {
   readDraft,
   readPendingDesignSave,
@@ -23,25 +29,36 @@ import {
   type DesignDraft,
   type PendingDesignSave,
 } from "../lib/draft";
-import { getDesignSaveResult, hasSameDesignDraft } from "../lib/save-result";
+import {
+  expectedSelectionPatch,
+  getDesignSaveResult,
+  hasSameDesignDraft,
+  mergeExpectedSelections,
+} from "../lib/save-result";
 import { useConfirmAction } from "./use-confirm-action";
+import { sameTabLink } from "@/components/shared/navigation/same-tab-link";
+import { draftTraversal } from "@/components/shared/navigation/draft-traversal";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 
 export function useDesignEditor(initial: Design, canEdit: boolean) {
   const router = useRouter();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const approvedNavigation = useRef(false);
+  const approvedEntry = useRef({});
   const { user } = useAuth();
   const { tenant } = useTenant();
   const draftKey =
-    canEdit && user
-      ? `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenant?.id}:${initial.project_id}:${initial.id}`
-      : null;
+    canEdit && user ? designDraftKey(user, tenant?.id, initial) : null;
   const [recovery, setRecovery] = useState<DesignDraft | null>(null);
   const [draftError, setDraftError] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
-  const [design, setDesign] = useState(() => withOrderedItemCodes(initial));
+  const [openedDesign, setOpenedDesign] = useState(() =>
+    withOrderedItemCodes(initial),
+  );
+  const [design, setDesign] = useState(openedDesign);
   const [saved, setSaved] = useState(initial);
+  const [baseAvailable, setBaseAvailable] = useState(true);
+  const savedToast = useRef<string | number | null>(null);
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [saving, setSaving] = useState(false);
@@ -55,16 +72,25 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   const savingRef = useRef(false);
   const [conflict, setConflict] = useState<Design | null>(null);
   const dirty = design !== saved;
+  // Legacy numbering can differ on first display, even for a viewer.
+  // Keep the existing explicit save and publication rules, but only protect real input.
+  const numberingOnly = dirty && design === openedDesign;
+  const hasInput = dirty && !numberingOnly;
+  const loadPending = useEffectEvent(async (key: string) => ({
+    pending: await readPendingDesignSave(key, initial),
+    base: initial,
+  }));
   useEffect(() => {
     if (!draftKey) return;
     let active = true;
-    Promise.all([readDraft(draftKey), readPendingDesignSave(draftKey)])
-      .then(async ([draft, pending]) => {
+    Promise.all([readDraft(draftKey), loadPending(draftKey)])
+      .then(async ([draft, { pending, base }]) => {
         if (!active) return;
         if (pending) {
           setPendingSave(pending);
           setDesign(pending.design);
-          setSaved((current) => ({ ...current, version: pending.baseVersion }));
+          setBaseAvailable(base.version === pending.baseVersion);
+          setSaved({ ...base, version: pending.baseVersion });
           if (draft && !hasSameDesignDraft(draft, pending)) setRecovery(draft);
           return;
         }
@@ -98,7 +124,8 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     };
   }, [draftKey, user, initial.id, initial.project_id]);
   useEffect(() => {
-    if (!draftKey || !dirty || !draftLoaded || recovery || pendingSave) return;
+    if (!draftKey || !hasInput || !draftLoaded || recovery || pendingSave)
+      return;
     writeDraft(draftKey, {
       design,
       baseVersion: saved.version,
@@ -107,35 +134,22 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }, [
     draftKey,
     design,
-    dirty,
+    hasInput,
     saved.version,
     draftLoaded,
     recovery,
     pendingSave,
   ]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!hasInput && !saving) return;
     const beforeUnload = (e: BeforeUnloadEvent) => {
       if (!approvedNavigation.current) e.preventDefault();
     };
-    const onClick = (e: MouseEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.button !== 0 ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.shiftKey ||
-        !(e.target instanceof Element)
-      )
+    const askBeforeLeave = (destination: URL, entryKey?: string) => {
+      if (savingRef.current) {
+        toast.info("保存が完了してから移動してください。");
         return;
-      const link = e.target.closest("a");
-      if (!link || link.download || (link.target && link.target !== "_self"))
-        return;
-      const destination = new URL(link.href);
-      if (destination.href === window.location.href) return;
-      e.preventDefault();
-      e.stopPropagation();
+      }
       confirm({
         title: "未保存の変更があります",
         description:
@@ -144,6 +158,13 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         confirmLabel: "変更を破棄して移動",
         destructive: true,
         onConfirm: () => {
+          if (savingRef.current) return;
+          if (entryKey) {
+            window.navigation.traverseTo(entryKey, {
+              info: approvedEntry.current,
+            });
+            return;
+          }
           if (destination.origin === window.location.origin) {
             router.push(
               destination.pathname + destination.search + destination.hash,
@@ -155,19 +176,55 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         },
       });
     };
+    const traverse = (event: NavigateEvent) => {
+      const target = draftTraversal(event, location, approvedEntry.current);
+      if (!target || target.url.pathname === location.pathname) return;
+      event.preventDefault();
+      askBeforeLeave(target.url, target.entryKey);
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = sameTabLink(e);
+      if (!target) return;
+      const { link, destination, local } = target;
+      // These targets stay in the mounted editor and retain its draft.
+      const editorTarget = link.dataset.designTarget;
+      if (
+        local &&
+        (editorTarget === "table" || editorTarget === "item") &&
+        destination.searchParams.get(editorTarget) === link.dataset.designId
+      )
+        return;
+      if (
+        link.hasAttribute("data-case-detail") &&
+        local &&
+        destination.searchParams.get("tab") === "cases" &&
+        destination.searchParams.has("case")
+      )
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      askBeforeLeave(destination);
+    };
+    window.navigation?.addEventListener("navigate", traverse);
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
+      window.navigation?.removeEventListener("navigate", traverse);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty, confirm, router]);
+  }, [hasInput, saving, confirm, router]);
 
+  function clearSavedToast() {
+    if (savedToast.current !== null) toast.dismiss(savedToast.current);
+    savedToast.current = null;
+  }
   function change(mutate: (next: Design) => void) {
     if (savingRef.current || pendingSave) return;
     try {
       const next = structuredClone(design);
       mutate(next);
+      clearSavedToast();
       setPast((p) => [...p.slice(-29), design]);
       setFuture([]);
       setRecovery(null);
@@ -192,7 +249,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function adoptSaved(result: Design, attempt: PendingDesignSave) {
     setDesign(result);
+    setOpenedDesign(result);
     setSaved(result);
+    setBaseAvailable(true);
     setPast([]);
     setFuture([]);
     setRecovery((draft) =>
@@ -222,6 +281,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
     )
       return;
     savingRef.current = true;
+    clearSavedToast();
     setSaving(true);
     setSaveFailed(false);
     const attempt = {
@@ -247,20 +307,33 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
           return;
         }
       }
-      const { id, project_id, updated_at: _updated, ...body } = design;
-      void _updated;
-      const result = await updateDesign(project_id, id, {
-        ...body,
-        version: attempt.baseVersion,
-      });
+      const patch = baseAvailable
+        ? expectedSelectionPatch(saved, design)
+        : null;
+      const result = patch
+        ? mergeExpectedSelections(
+            saved,
+            design,
+            await patchSelections(design.project_id, design.id, patch),
+          )
+        : await updateDesign(
+            design.project_id,
+            design.id,
+            designSaveBody(design, attempt.baseVersion),
+          );
       await finishAttempt(attempt);
       adoptSaved(result, attempt);
-      toast.success("テスト設計を保存しました");
+      savedToast.current = toast.success("テスト設計を保存しました");
       return result;
     } catch (error) {
       const latest = getConflictCurrent<Design>(error);
       const failure = mutationFailure(error);
-      if (latest) {
+      if (
+        latest &&
+        latest.id === design.id &&
+        latest.project_id === design.project_id &&
+        latest.version > attempt.baseVersion
+      ) {
         await finishAttempt(attempt);
         setConflict(latest);
       } else if (failure === "error") {
@@ -298,6 +371,7 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
         adoptSaved(latest, pendingSave);
       } else if (result === "unchanged" && saved.version === latest.version) {
         setSaved(latest);
+        setBaseAvailable(true);
       } else {
         setConflict(latest);
       }
@@ -321,8 +395,11 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function useLatest() {
     if (!conflict) return;
-    setDesign(withOrderedItemCodes(conflict));
+    const opened = withOrderedItemCodes(conflict);
+    setDesign(opened);
+    setOpenedDesign(opened);
     setSaved(conflict);
+    setBaseAvailable(true);
     setPast([]);
     setFuture([]);
     setConflict(null);
@@ -331,7 +408,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   }
   function restoreDraft() {
     if (!recovery) return;
+    clearSavedToast();
     setDesign(withOrderedItemCodes(recovery.design));
+    setBaseAvailable(initial.version === recovery.baseVersion);
     setSaved({ ...initial, version: recovery.baseVersion });
     setRecovery(null);
   }
@@ -342,6 +421,9 @@ export function useDesignEditor(initial: Design, canEdit: boolean) {
   return {
     design,
     dirty,
+    saved,
+    baseAvailable,
+    numberingOnly,
     loadingDraft: Boolean(draftKey && !draftLoaded),
     confirmDialogProps,
     saving,

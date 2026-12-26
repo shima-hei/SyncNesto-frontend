@@ -3,6 +3,9 @@
 import { useRef, useState } from "react";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { planGridPaste } from "@/lib/tables/grid-paste";
+import { getConflictCurrent } from "@/lib/api/conflict";
+import { compareGridChange } from "@/lib/tables/grid-conflict";
+import { usePasteComparison } from "./use-paste-comparison";
 import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
 
 type TitleItem = { id: number; title: string; version: number };
@@ -18,8 +21,11 @@ export function useGridTitlePaste<
   Saved extends TitleItem,
 >({
   rows,
+  projectId,
   columns,
   scope,
+  comparisonScope,
+  canUpdate,
   getItem,
   maxLength,
   save,
@@ -28,8 +34,11 @@ export function useGridTitlePaste<
   titleLabel = "名称",
 }: {
   rows: readonly number[];
+  projectId: number;
   columns: readonly Column[];
   scope: string;
+  comparisonScope: string;
+  canUpdate: boolean;
   getItem: (id: number) => TitleItem | undefined;
   maxLength: number;
   save: (change: TitleChange) => Promise<Saved>;
@@ -42,15 +51,40 @@ export function useGridTitlePaste<
     changes: TitleChange[];
   }>();
   const [pending, setPending] = useState(false);
+  const [single, setSingle] = useState<{
+    scope: string;
+    change: TitleChange;
+  }>();
+  const [allowPartial, setAllowPartial] = useState(false);
   const [status, setStatus] = useState("");
+  const { comparison, setComparison } = usePasteComparison(
+    projectId,
+    canUpdate,
+    comparisonScope,
+  );
   const [unknown, setUnknown] = useState<number>();
   const [protectedItem, setProtectedItem] = useState<number>();
   const inFlight = useRef(false);
-  if (preview && preview.scope !== scope && !pending) {
+  if (preview && (!canUpdate || preview.scope !== scope) && !pending) {
     setPreview(undefined);
     setStatus(
       "一覧の表示が変わりました。貼り付け内容をもう一度確認してください。",
     );
+  }
+  if (single && (!canUpdate || single.scope !== scope)) setSingle(undefined);
+
+  function compare(change: TitleChange, current: unknown) {
+    const value = compareGridChange(
+      {
+        id: change.id,
+        project_id: projectId,
+        version: change.version,
+        title: change.before,
+      },
+      { title: change.after },
+      current,
+    );
+    setComparison(value);
   }
 
   function prepare(
@@ -58,21 +92,24 @@ export function useGridTitlePaste<
     address: GridAddress<number, Column>,
     range?: GridRange<number, Column>,
   ) {
-    if (inFlight.current) return;
+    if (inFlight.current || !canUpdate) return;
+    if (single) {
+      setStatus("編集中の名称を保存または取り消してください。");
+      return;
+    }
     if (unknown !== undefined) {
       setStatus(`先に ${label(unknown)} の保存結果を一覧で照合してください。`);
       return;
     }
     setStatus("");
+    setComparison(undefined);
     setProtectedItem(undefined);
+    setAllowPartial(false);
     try {
-      const changes = planGridPaste(
-        text,
-        rows,
-        columns,
-        address,
-        range,
-      ).flatMap(({ address, value }) => {
+      const cells = planGridPaste(text, rows, columns, address, range, true);
+      const changes = cells.flatMap(({ address, value }) => {
+        const after = value.trim();
+        if (!after) return [];
         const item = getItem(address.id);
         if (address.column !== "title" || !item) {
           if (item) setProtectedItem(item.id);
@@ -80,16 +117,17 @@ export function useGridTitlePaste<
             "貼り付け更新は名称列が対象です。ID・詳細設定・状態は一覧から更新できません。",
           );
         }
-        const after = value.trim();
         if (after.length > maxLength)
           throw new Error(
             `${label(item.id)} の名称は${maxLength}文字までです。`,
           );
-        return after && after !== item.title
+        return after !== item.title
           ? [{ id: item.id, before: item.title, after, version: item.version }]
           : [];
       });
-      if (changes.length) setPreview({ scope, changes });
+      if (cells.length === 1 && changes.length === 1)
+        setSingle({ scope, change: changes[0] });
+      else if (changes.length) setPreview({ scope, changes });
       else setStatus("貼り付けで変わる名称はありません。");
     } catch (error) {
       setStatus(
@@ -101,12 +139,15 @@ export function useGridTitlePaste<
   }
 
   async function apply() {
-    if (!preview || inFlight.current) return;
+    if (!preview || inFlight.current || !canUpdate) return;
     const { changes } = preview;
-    if (
-      preview.scope !== scope ||
-      changes.some((change) => getItem(change.id)?.version !== change.version)
-    ) {
+    if (changes.length > 1 && !allowPartial) return;
+    const stale = changes.find(
+      (change) => getItem(change.id)?.version !== change.version,
+    );
+    if (preview.scope !== scope || stale) {
+      if (stale && preview.scope === scope)
+        compare(stale, { ...getItem(stale.id), project_id: projectId });
       setStatus(
         "一覧または版が変わりました。貼り付け内容をもう一度確認してください。",
       );
@@ -117,6 +158,7 @@ export function useGridTitlePaste<
     setPending(true);
     const saved: Saved[] = [];
     const failures: number[] = [];
+    let conflict = false;
     let interrupted: number | undefined;
     try {
       for (const change of changes) {
@@ -129,6 +171,11 @@ export function useGridTitlePaste<
             break;
           }
           failures.push(change.id);
+          if (mutationFailure(error) === "conflict") {
+            conflict = true;
+            compare(change, getConflictCurrent(error));
+          }
+          break;
         }
       }
       await reconcile(saved);
@@ -141,7 +188,7 @@ export function useGridTitlePaste<
         [
           `保存済み ${saved.length}件`,
           failures.length
-            ? `失敗 ${failures.length}件（${failures.map(label).join("、")}）`
+            ? `${conflict ? "版の競合" : "失敗"} ${failures.length}件（${failures.map(label).join("、")}）`
             : "",
           interrupted === undefined ? "" : `結果不明 ${label(interrupted)}`,
           remaining ? `未処理 ${remaining}件` : "",
@@ -161,8 +208,13 @@ export function useGridTitlePaste<
     apply,
     pending,
     status,
+    comparison,
     unknown,
     protectedItem,
+    single: single?.change,
+    closeSingle: () => setSingle(undefined),
+    allowPartial,
+    setAllowPartial,
     rows: preview?.changes.map((change) => ({
       key: String(change.id),
       label: `${label(change.id)} · 版 ${change.version} · ${titleLabel}`,

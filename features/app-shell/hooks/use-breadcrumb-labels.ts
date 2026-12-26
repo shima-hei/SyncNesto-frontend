@@ -1,6 +1,10 @@
 "use client";
 
-import { useQueries, type UseQueryOptions } from "@tanstack/react-query";
+import {
+  skipToken,
+  useQueries,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 
 import { documentKeys } from "@/features/documents/lib/document";
 import { specificationKeys } from "@/features/specifications/lib/specification";
@@ -12,19 +16,16 @@ import {
 } from "@/lib/api/generated/requirements/requirements";
 import { readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet as readSpecification } from "@/lib/api/generated/specifications/specifications";
 import { getReadTaskTasksTaskIdGetQueryOptions as taskQuery } from "@/lib/api/generated/tasks/tasks";
+import { readQaItemProjectsProjectIdQaItemsQaIdGet as readQaItem } from "@/lib/api/generated/qa/qa";
+import { qaKeys } from "@/features/qa/lib/qa-keys";
 import { readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readTestDesign } from "@/lib/api/generated/test-designs/test-designs";
 
 import {
+  breadcrumbResourceLabel,
   getProjectIdFromBreadcrumbItems,
   type BreadcrumbItem,
+  type NamedResource,
 } from "../utils/breadcrumbs";
-
-type NamedResource = {
-  title?: string;
-  name?: string;
-  project_id?: number;
-  requirement?: { title: string; document_id: number };
-};
 
 type NameQuery = Pick<UseQueryOptions<NamedResource>, "queryKey" | "queryFn">;
 
@@ -40,22 +41,21 @@ export function useBreadcrumbLabels(items: BreadcrumbItem[]) {
   const results = useQueries({
     queries: entries.map(({ query }) => ({ ...query, retry: false })),
   });
-  const labels = items.map((item) => item.label);
+  const labels = items.map((item) =>
+    item.workflowId ? "レビュー・承認" : item.label,
+  );
 
   for (const [position, result] of results.entries()) {
     const record = result.isSuccess ? result.data : undefined;
-    if (
-      !record ||
-      (record.project_id != null && record.project_id !== projectId)
-    ) {
-      continue;
-    }
-    const label = record.requirement
-      ? record.requirement.document_id === documentId
-        ? record.requirement.title
-        : undefined
-      : (record.title ?? record.name);
-    if (label?.trim()) labels[entries[position].index] = label;
+    if (!record) continue;
+    const index = entries[position].index;
+    const label = breadcrumbResourceLabel(
+      items[index],
+      record,
+      projectId,
+      documentId,
+    );
+    if (label?.trim()) labels[index] = label;
   }
   return labels;
 }
@@ -64,6 +64,18 @@ function getNameQuery(
   item: BreadcrumbItem,
   projectId: number | null,
 ): NameQuery | null {
+  // Both kinds use the same URL. Only the authorized workspace query reads it.
+  if (item.workflowId && projectId && Number.isSafeInteger(projectId)) {
+    return {
+      queryKey: [
+        "requirement-workflow-review",
+        projectId,
+        item.workflowId,
+        "request",
+      ],
+      queryFn: skipToken,
+    };
+  }
   const id = item.dynamicId;
   if (
     !projectId ||
@@ -92,6 +104,11 @@ function getNameQuery(
       return {
         queryKey: specificationKeys.detail(projectId, id),
         queryFn: ({ signal }) => readSpecification(projectId, id, { signal }),
+      };
+    case "qa":
+      return {
+        queryKey: qaKeys.detail(projectId, id),
+        queryFn: ({ signal }) => readQaItem(projectId, id, { signal }),
       };
     case "test-design":
       return {

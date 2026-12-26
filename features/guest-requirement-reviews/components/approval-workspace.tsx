@@ -8,9 +8,9 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import Link from "next/link";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import { SharedReturnLink } from "@/features/artifact-publications/components/shared-navigation";
 import {
-  ArrowLeftIcon,
   FileCheckIcon,
   GitCompareArrowsIcon,
   LockIcon,
@@ -151,12 +151,7 @@ export function SharedRequirementApprovalWorkspace({
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="ghost">
-          <Link href="/shared/publications" prefetch={false}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            共有一覧へ戻る
-          </Link>
-        </Button>
+        <SharedReturnLink publicationId={publicationId} />
         <Button variant="outline" onClick={() => void refresh()}>
           閲覧許可を再確認
         </Button>
@@ -168,6 +163,7 @@ export function SharedRequirementApprovalWorkspace({
           />
         ) : error ? (
           <DataLoadError
+            error={error}
             resourceName="正式承認の対象版"
             onRetry={() => {
               setView("summary");
@@ -177,8 +173,12 @@ export function SharedRequirementApprovalWorkspace({
         ) : !request ? (
           <Skeleton className="h-40" />
         ) : (
-          <section className="grid min-w-0 gap-5 rounded-lg border p-4 sm:p-6">
-            <header className="grid gap-3 border-b pb-4">
+          <section className="grid min-w-0 grid-cols-1 gap-5 rounded-lg border p-4 sm:p-6">
+            <header
+              id="formal-request"
+              tabIndex={-1}
+              className="scroll-mt-20 grid gap-3 border-b pb-4"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-lg font-semibold">要件定義書の正式承認</h1>
                 <Badge variant="outline">
@@ -213,6 +213,7 @@ export function SharedRequirementApprovalWorkspace({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
+                className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
                 aria-pressed={view === "document"}
                 onClick={() =>
                   setView(view === "document" ? "summary" : "document")
@@ -224,6 +225,7 @@ export function SharedRequirementApprovalWorkspace({
               {request.previous_publication_id ? (
                 <Button
                   variant="outline"
+                  className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
                   aria-pressed={view === "comparison"}
                   onClick={() =>
                     setView(view === "comparison" ? "summary" : "comparison")
@@ -249,13 +251,26 @@ export function SharedRequirementApprovalWorkspace({
               )
             ) : null}
             {view === "document" && value.current ? (
-              <div className="grid min-w-0 gap-5 border-y py-4">
+              <div className="grid min-w-0 gap-5">
+                <SectionLinks
+                  label="正式承認の目次"
+                  sections={[
+                    { id: "formal-request", name: "依頼内容" },
+                    { id: "formal-body", name: "承認対象版の本文" },
+                    ...(request.can_decide
+                      ? [{ id: "formal-decision", name: "承認・差し戻し" }]
+                      : []),
+                  ]}
+                />
                 <section
-                  className="grid min-w-0 gap-4"
+                  id="formal-body"
+                  tabIndex={-1}
+                  className="scroll-mt-20 grid min-w-0 gap-4"
                   aria-label="承認対象版の本文"
                 >
                   <h3 className="font-semibold">承認対象版の本文</h3>
                   <PublicationBody
+                    authorizationRevision={request.authorization_revision}
                     key={contentKey}
                     nodes={value.current.nodes}
                     publicationId={publicationId}
@@ -281,7 +296,11 @@ export function SharedRequirementApprovalWorkspace({
               </div>
             ) : null}
             {request.can_decide ? (
-              <div className="grid gap-3 border-t pt-4">
+              <div
+                id="formal-decision"
+                tabIndex={-1}
+                className="scroll-mt-20 grid gap-3 border-t pt-4"
+              >
                 <p className="text-sm text-muted-foreground">
                   {canDecide
                     ? "指定された承認者全員が承認すると、この版が開発基準になります。"

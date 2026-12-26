@@ -37,6 +37,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -71,27 +101,6 @@ export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
     preservationPreviewRequest: PreservationPreviewRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PreservationPreview> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PreservationPreview>(
       getPreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPostUrl(
         projectId,
@@ -100,10 +109,10 @@ export const previewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(preservationPreviewRequest),
       },
     );
@@ -189,6 +198,7 @@ export type PreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachm
   };
 
 /**
+ * 固定本文に含める添付の選択構成を確認する。
  * @summary Preview Preservation
  */
 export const usePreviewPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreviewPost =
@@ -240,27 +250,6 @@ export const reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
     preservationCreateRequest: PreservationCreateRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PreservationRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PreservationRead>(
       getReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPostUrl(
         projectId,
@@ -269,10 +258,10 @@ export const reservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(preservationCreateRequest),
       },
     );
@@ -358,6 +347,7 @@ export type ReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachm
   };
 
 /**
+ * 選択構成を冪等に予約する。コピーは明示操作で進める。
  * @summary Reserve Preservation
  */
 export const useReservePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPost =
@@ -532,6 +522,10 @@ export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmen
 export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
 export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
   TData = Awaited<
     ReturnType<
@@ -579,6 +573,10 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
 export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
   TData = Awaited<
     ReturnType<
@@ -624,6 +622,10 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 同じ認可範囲の一覧と件数を返す。
+ * @summary List Preservations
+ */
 export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
   TData = Awaited<
     ReturnType<
@@ -654,9 +656,9 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 同じ認可範囲の一覧と件数を返す。
  * @summary List Preservations
  */
-
 export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet<
   TData = Awaited<
     ReturnType<
@@ -822,6 +824,10 @@ export type ReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachment
 export type ReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 準備・完成・失敗を区別して表示する。
+ * @summary Read Preservation
+ */
 export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet<
   TData = Awaited<
     ReturnType<
@@ -867,6 +873,10 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 準備・完成・失敗を区別して表示する。
+ * @summary Read Preservation
+ */
 export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet<
   TData = Awaited<
     ReturnType<
@@ -912,6 +922,10 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 準備・完成・失敗を区別して表示する。
+ * @summary Read Preservation
+ */
 export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet<
   TData = Awaited<
     ReturnType<
@@ -942,9 +956,9 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 準備・完成・失敗を区別して表示する。
  * @summary Read Preservation
  */
-
 export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet<
   TData = Awaited<
     ReturnType<
@@ -1094,6 +1108,7 @@ export type AdvancePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachm
   { projectId: number; releaseId: string; preservationId: string };
 
 /**
+ * 最大1ファイルを保全し、途中から再開できるようにする。
  * @summary Advance Preservation
  */
 export const useAdvancePreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdAdvancePost =
@@ -1146,27 +1161,6 @@ export const cleanupPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
     preservationCleanupRequest: PreservationCleanupRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<PreservationRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<PreservationRead>(
       getCleanupPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdCleanupPostUrl(
         projectId,
@@ -1176,10 +1170,10 @@ export const cleanupPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(preservationCleanupRequest),
       },
     );
@@ -1267,6 +1261,7 @@ export type CleanupPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachm
   };
 
 /**
+ * 非採用試行または明示取消した準備のコピーだけを回収する。
  * @summary Cleanup Preservation
  */
 export const useCleanupPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdCleanupPost =
@@ -1439,6 +1434,10 @@ export type DownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseI
 export type DownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 完成した保全実体にだけ短期URLを発行する。
+ * @summary Download Preserved Attachment
+ */
 export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -1485,6 +1484,10 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 完成した保全実体にだけ短期URLを発行する。
+ * @summary Download Preserved Attachment
+ */
 export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -1531,6 +1534,10 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 完成した保全実体にだけ短期URLを発行する。
+ * @summary Download Preserved Attachment
+ */
 export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -1562,9 +1569,9 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 完成した保全実体にだけ短期URLを発行する。
  * @summary Download Preserved Attachment
  */
-
 export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet<
   TData = Awaited<
     ReturnType<

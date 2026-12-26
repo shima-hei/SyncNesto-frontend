@@ -16,6 +16,7 @@ import {
   type TaskEditSection,
 } from "../../lib/task-mappers";
 import { TaskForm } from "./task-form";
+import type { TaskFormValues } from "../../types/task-form";
 
 const valueButtonClass =
   "max-w-full cursor-pointer rounded px-1 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
@@ -29,6 +30,7 @@ export function TaskEditableSection({
   heading,
   headingEditDisabled,
   presentation = "inline",
+  pasteEdit,
 }: {
   task: TaskRead;
   section: TaskEditSection;
@@ -38,8 +40,10 @@ export function TaskEditableSection({
   heading?: string;
   headingEditDisabled?: boolean;
   presentation?: "inline" | "popover";
+  pasteEdit?: { task: TaskRead; values: TaskFormValues; onClose: () => void };
 }) {
-  const [baseline, setBaseline] = useState<TaskRead | null>(null);
+  const [openedTask, setBaseline] = useState<TaskRead | null>(null);
+  const baseline = openedTask ?? pasteEdit?.task;
   const editor = useUpdateTask(task.project_id, task.id, {
     reconcileUnknown: true,
   });
@@ -48,6 +52,7 @@ export function TaskEditableSection({
   const close = (restoreFocus = true) => {
     // 成功・取消後に元の編集操作へフォーカスを戻す。
     setBaseline(null);
+    pasteEdit?.onClose();
     editor.resetConflict();
     if (restoreFocus) {
       requestAnimationFrame(() =>
@@ -73,6 +78,7 @@ export function TaskEditableSection({
           projectId={task.project_id}
           currentTaskId={task.id}
           initialValues={getTaskFormValues(baseline)}
+          startupValues={pasteEdit?.values}
           isPending={editor.isPending}
           error={editor.error}
           saveRecovery={
@@ -126,6 +132,7 @@ export function TaskEditableSection({
             className={cn(valueButtonClass, "inline-flex min-h-8 items-center")}
             aria-label={`${task.title}の${label}`}
             aria-describedby={valueId}
+            data-grid-edit=""
           >
             <span id={valueId} className="min-w-0">
               {children}

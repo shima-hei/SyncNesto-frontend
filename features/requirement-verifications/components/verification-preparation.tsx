@@ -68,6 +68,8 @@ export function VerificationPreparation({
   if (preparation.isError)
     return (
       <DataLoadError
+        error={preparation.error}
+        isRetrying={preparation.isFetching}
         resourceName="検証対象"
         onRetry={() => void preparation.refetch()}
       />

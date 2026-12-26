@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -51,11 +53,19 @@ export function ApprovalNextActions({
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
+  const actions = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    actions,
+    `approval-actions:${projectId}:${approvalId}`,
+    query.isSuccess && !query.isFetching,
+  );
   if (query.isPending)
     return <Skeleton className="h-24 w-full" aria-label="次の操作を確認中" />;
   if (query.isError)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="次の操作"
         onRetry={() => void query.refetch()}
       />
@@ -77,12 +87,14 @@ export function ApprovalNextActions({
               : messages[data.status] ||
                 "固定内容と判断履歴を確認してください。"}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div ref={actions} className="flex flex-wrap gap-2">
           {data.actions.map((action) => {
             const href = approvalNextActionHref(projectId, action);
             return href ? (
               <Button key={action.kind} variant="outline" size="sm" asChild>
-                <Link href={href}>{labels[action.kind]}</Link>
+                <Link {...returnLink(action.kind)} href={href}>
+                  {labels[action.kind]}
+                </Link>
               </Button>
             ) : null;
           })}

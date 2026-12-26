@@ -206,9 +206,13 @@ export function RequirementFormalApprovalDialog({
           exceptions: confirmation.preview.blockers.map((blocker) => ({
             kind: blocker.kind,
             id: blocker.id,
-            reason: String(values.get(`reason-${blocker.id}`) ?? "").trim(),
-            owner_id: Number(values.get(`owner-${blocker.id}`)),
-            due_on: String(values.get(`due-${blocker.id}`) ?? ""),
+            reason: String(
+              values.get(`reason-${blocker.kind}-${blocker.id}`) ?? "",
+            ).trim(),
+            owner_id: Number(values.get(`owner-${blocker.kind}-${blocker.id}`)),
+            due_on: String(
+              values.get(`due-${blocker.kind}-${blocker.id}`) ?? "",
+            ),
           })),
         });
       } else if (
@@ -268,6 +272,7 @@ export function RequirementFormalApprovalDialog({
       <Button
         type="button"
         variant="outline"
+        className="transition-colors"
         disabled={disabled}
         onClick={() => {
           setOpen(true);
@@ -417,6 +422,21 @@ export function RequirementFormalApprovalDialog({
                       }
                       件
                     </ApprovalCheck>
+                    <ApprovalCheck
+                      ready={
+                        !result.blockers.some(
+                          (item) => item.kind === "qa_item",
+                        ) || exceptionCount > 0
+                      }
+                    >
+                      承認前に解決が必要なQ&A{" "}
+                      {
+                        result.blockers.filter(
+                          (item) => item.kind === "qa_item",
+                        ).length
+                      }
+                      件
+                    </ApprovalCheck>
                     {result.pending_approval_id ? (
                       <ApprovalCheck ready={false}>
                         進行中の正式承認があります
@@ -456,6 +476,8 @@ export function RequirementFormalApprovalDialog({
                     <div className="grid gap-3 pt-3">
                       {owners.error && exceptionPanel ? (
                         <DataLoadError
+                          error={owners.error}
+                          isRetrying={owners.isFetching}
                           resourceName="例外の担当者候補"
                           onRetry={() => void owners.refetch()}
                         />
@@ -479,7 +501,7 @@ export function RequirementFormalApprovalDialog({
                                 <label className="grid gap-1">
                                   例外の理由
                                   <Textarea
-                                    name={`reason-${blocker.id}`}
+                                    name={`reason-${blocker.kind}-${blocker.id}`}
                                     required
                                     maxLength={2000}
                                   />
@@ -488,7 +510,7 @@ export function RequirementFormalApprovalDialog({
                                   担当者
                                   <select
                                     required
-                                    name={`owner-${blocker.id}`}
+                                    name={`owner-${blocker.kind}-${blocker.id}`}
                                     className="h-9 rounded-md border bg-background px-2"
                                   >
                                     <option value="">選択してください</option>
@@ -503,7 +525,7 @@ export function RequirementFormalApprovalDialog({
                                   対応期限
                                   <Input
                                     type="date"
-                                    name={`due-${blocker.id}`}
+                                    name={`due-${blocker.kind}-${blocker.id}`}
                                     required
                                   />
                                 </label>
@@ -536,6 +558,8 @@ export function RequirementFormalApprovalDialog({
               <>
                 {people.error ? (
                   <DataLoadError
+                    error={people.error}
+                    isRetrying={people.isFetching}
                     resourceName="正式承認者"
                     onRetry={() => void people.refetch()}
                   />
@@ -584,6 +608,8 @@ export function RequirementFormalApprovalDialog({
                     <legend className="pb-2 font-semibold">外部の承認者</legend>
                     {guests.error ? (
                       <DataLoadError
+                        error={guests.error}
+                        isRetrying={guests.isFetching}
                         resourceName="現在の共有先"
                         onRetry={() => void guests.refetch()}
                       />

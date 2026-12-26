@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  EditIcon,
-  ExternalLinkIcon,
-  MessageSquarePlusIcon,
-  PlusIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { EditIcon, ExternalLinkIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import {
@@ -15,6 +9,7 @@ import {
   type StatusTone,
 } from "@/components/shared/display/status-badge";
 import { Badge } from "@/components/ui/badge";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import { RelatedItemsGroup } from "@/components/shared/detail/related-items-group";
 import {
@@ -24,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { safeCommentLink } from "@/lib/comments/links";
 import { formatDateTime } from "@/lib/format/date";
 import type { RequirementLinkRead } from "@/lib/api/generated/model";
 
@@ -123,7 +119,7 @@ export function RequirementLinksSection({
                       {formatDateTime(link.created_at)}
                     </span>
                   </div>
-                  {link.linked_url ? (
+                  {link.linked_url && safeCommentLink(link.linked_url) ? (
                     <a
                       className="break-words text-sm font-medium underline-offset-4 hover:underline"
                       href={link.linked_url}
@@ -139,25 +135,19 @@ export function RequirementLinksSection({
                   ) : (
                     <span className="break-words text-sm font-medium">
                       {link.linked_id}
+                      {link.linked_url ? `（${link.linked_url}）` : ""}
                     </span>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {onSelectCommentAnchor ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
-                      size="sm"
+                    <CommentAnchorButton
                       onClick={() =>
                         onSelectCommentAnchor(
                           createRequirementLinkCommentAnchor(link),
                         )
                       }
-                    >
-                      <MessageSquarePlusIcon data-icon="inline-start" />
-                      コメント
-                    </Button>
+                    />
                   ) : null}
                   {canLink ? (
                     <>

@@ -15,7 +15,8 @@ import {
 import { SharedAttachments } from "./shared-attachments";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
+import { SharedReturnLink, useSharedDetailHref } from "./shared-navigation";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -204,9 +205,11 @@ export function SharedPublicationsList({
 }) {
   const [q, setQ] = useUrlFilterState("q", "");
   const [kind, setKind] = useUrlFilterState("kind", "all");
-  const [cursor, setCursor] = useUrlFilterState("cursor", "");
+  const [cursor, setCursor] = useUrlFilterState("cursor", "", 1000);
+  const detailHref = useSharedDetailHref();
   const [input, setInput] = useState(q);
-  const chosen = kinds.find((item) => item.value === kind)?.value;
+  const selectedKind = kinds.find((item) => item.value === kind);
+  const chosen = selectedKind?.value;
   const load = useCallback(
     (signal: AbortSignal) =>
       listShared(
@@ -257,27 +260,43 @@ export function SharedPublicationsList({
         <h1 className="text-2xl font-semibold tracking-tight">共有資料</h1>
       )}
       {!preview && (
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
+        <SearchFilterBar
+          variant="compact"
+          searchValue={input}
+          searchLabel="名前から探す"
+          searchPlaceholder="資料名を入力"
+          searchMaxLength={200}
+          onSearchValueChange={setInput}
+          onSearch={() => {
             setCursor("");
             setQ(input);
           }}
+          applied={{
+            query: q,
+            hasUnappliedSearch: input !== q,
+            clearQuery: () => {
+              setCursor("");
+              setInput("");
+              setQ("");
+            },
+            filters: selectedKind
+              ? [
+                  {
+                    key: "kind",
+                    label: "内容の種類 · " + selectedKind.label,
+                    onRemove: () => {
+                      setCursor("");
+                      setKind("all");
+                    },
+                  },
+                ]
+              : [],
+          }}
         >
-          <Field className="min-w-48 flex-1">
-            <FieldLabel htmlFor="shared-search">名前から探す</FieldLabel>
-            <Input
-              id="shared-search"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              maxLength={200}
-            />
-          </Field>
           <Field className="min-w-40">
             <FieldLabel>内容の種類</FieldLabel>
             <Select
-              value={kind}
+              value={chosen ?? "all"}
               onValueChange={(value) => {
                 setCursor("");
                 setKind(value);
@@ -298,26 +317,40 @@ export function SharedPublicationsList({
               </SelectContent>
             </Select>
           </Field>
-          <Button type="submit">検索</Button>
           <Button
             type="button"
             variant="outline"
+            className="self-end justify-self-start"
             onClick={() => void data.refresh()}
           >
             再読み込み
           </Button>
-        </form>
+        </SearchFilterBar>
       )}
       <div ref={contentRoot} className="flex min-w-0 flex-col gap-4">
         {data.error ? (
-          <SharedFailure error={data.error} refresh={data.refresh} />
+          <>
+            <SharedFailure error={data.error} refresh={data.refresh} />
+            {cursor && !preview && (
+              <Button
+                className="w-fit"
+                variant="outline"
+                onClick={() => setCursor("")}
+              >
+                先頭へ戻る
+              </Button>
+            )}
+          </>
         ) : !data.value ? (
           <Skeleton className="h-40" />
         ) : (
           <>
             {!preview && (
-              <p className="text-sm text-muted-foreground">
-                現在閲覧できる内容 {data.value.total}件
+              <p className="text-sm text-muted-foreground" role="status">
+                {q || chosen ? "条件に一致" : "現在閲覧できる内容"}{" "}
+                {data.value.total}件
+                {data.value.total > data.value.items.length &&
+                  " · このページ " + data.value.items.length + "件"}
               </p>
             )}
             {!data.value.items.length ? (
@@ -373,7 +406,7 @@ export function SharedPublicationsList({
                           <Link
                             prefetch={false}
                             className="break-words font-semibold underline-offset-4 hover:underline"
-                            href={`/shared/publications/${item.id}`}
+                            href={detailHref("/shared/publications/" + item.id)}
                           >
                             {item.title}
                           </Link>
@@ -499,11 +532,7 @@ export function SharedPublicationDetail({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline">
-          <Link href="/shared/publications" prefetch={false}>
-            共有一覧へ戻る
-          </Link>
-        </Button>
+        <SharedReturnLink />
         <Button variant="outline" onClick={() => void data.refresh()}>
           閲覧許可を再確認
         </Button>

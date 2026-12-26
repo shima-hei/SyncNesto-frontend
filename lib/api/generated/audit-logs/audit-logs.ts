@@ -130,6 +130,10 @@ export type ListAuditLogsTenantsCurrentAuditLogsGetQueryResult = NonNullable<
 export type ListAuditLogsTenantsCurrentAuditLogsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
+ * @summary List Audit Logs
+ */
 export function useListAuditLogsTenantsCurrentAuditLogsGet<
   TData = Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -157,6 +161,10 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
+ * @summary List Audit Logs
+ */
 export function useListAuditLogsTenantsCurrentAuditLogsGet<
   TData = Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -184,6 +192,10 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
+ * @summary List Audit Logs
+ */
 export function useListAuditLogsTenantsCurrentAuditLogsGet<
   TData = Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -204,9 +216,9 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
  * @summary List Audit Logs
  */
-
 export function useListAuditLogsTenantsCurrentAuditLogsGet<
   TData = Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
   TError = ErrorType<HTTPValidationError>,

@@ -1,20 +1,30 @@
 "use client";
 
 import { CommentContent } from "@/components/shared/comments/comment-content";
+import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { CommentInlineHeader } from "@/components/shared/comments/comment-inline-header";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import {
+  CommentIconButton,
   CommentMessageMenu,
   CommentThreadActions,
 } from "@/components/shared/comments/comment-thread-actions";
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { canModerateTaskComment } from "@/features/auth/utils/authorization";
+import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import type { TaskCommentRead, TaskRead } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { getVisibleChangeLogs } from "@/lib/change-log/display";
+import { useTaskChangeLogs } from "../../hooks/use-task-change-logs";
+import { useTaskTypes } from "../../hooks/use-task-types";
+import { TaskChangeLogItem } from "./task-change-logs-section";
 import { useCreateTaskComment } from "../../hooks/use-create-task-comment";
 import { useDeleteTaskComment } from "../../hooks/use-delete-task-comment";
 import { useTaskComments } from "../../hooks/use-task-comments";
@@ -22,6 +32,7 @@ import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useToggleTaskCommentState } from "../../hooks/use-toggle-task-comment-state";
 import { useUpdateTaskStatus } from "../../hooks/use-update-task-status";
 import { useUpdateTaskComment } from "../../hooks/use-update-task-comment";
+import { getTaskCommentPermissions } from "../../lib/task-comment-permissions";
 import type { TaskCommentFormValues } from "../../types/task-comment-form";
 import {
   TASK_COMMENT_STATUS_UNCHANGED,
@@ -37,6 +48,8 @@ type TaskCommentsSectionProps = {
   className?: string;
   contentClassName?: string;
   embedded?: boolean;
+  activity?: boolean;
+  onShowHistory?: () => void;
 };
 
 export function TaskCommentsSection({
@@ -48,20 +61,28 @@ export function TaskCommentsSection({
   className,
   contentClassName,
   embedded = false,
+  activity = false,
+  onShowHistory,
 }: TaskCommentsSectionProps) {
   const [deleteTarget, setDeleteTarget] = useState<TaskCommentRead | null>(
     null,
   );
-  const { comments, isLoading } = useTaskComments(taskId);
+  const history = useTaskChangeLogs(taskId, 1, activity);
+  const { name: typeName } = useTaskTypes();
+  const { comments, isLoading, unavailable, error, isFetching, refetch } =
+    useTaskComments(taskId);
+  const { user } = useAuth();
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canModerate = canModerateTaskComment(currentProjectRole);
   const {
     createTaskComment,
     isPending: isCreatePending,
-    error: createError,
+    getCreateError,
   } = useCreateTaskComment(taskId);
   const {
     updateTaskComment,
     isPending: isUpdatePending,
-    error: updateError,
+    getUpdateError,
   } = useUpdateTaskComment(taskId);
   const { deleteTaskComment, isPending: isDeletePending } =
     useDeleteTaskComment(taskId);
@@ -91,6 +112,15 @@ export function TaskCommentsSection({
 
   const Container = embedded ? "div" : Card;
   const Content = embedded ? "div" : CardContent;
+  const loadError = error && (
+    <DataLoadError
+      resourceName="コメント"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (unavailable) return loadError;
   return (
     <Container className={className}>
       {!embedded && (
@@ -105,11 +135,43 @@ export function TaskCommentsSection({
           contentClassName,
         )}
       >
+        {activity && history.error && (
+          <DataLoadError
+            error={history.error}
+            isRetrying={history.isFetching}
+            resourceName="変更履歴"
+            onRetry={() => void history.refetch()}
+          />
+        )}
+        {loadError}
         <CommentThreadList
           comments={comments}
-          isLoading={isLoading}
+          isLoading={isLoading || (activity && history.isLoading)}
+          timeline={
+            activity
+              ? {
+                  dateOfComment: ({ created_at }) => created_at,
+                  entries: getVisibleChangeLogs(history.changeLogs).map(
+                    (log) => ({
+                      key: `change-${log.id}`,
+                      date: log.created_at,
+                      node: (
+                        <TaskChangeLogItem
+                          key={`change-${log.id}`}
+                          changeLog={log}
+                          typeName={typeName}
+                        />
+                      ),
+                    }),
+                  ),
+                }
+              : undefined
+          }
           canComment={canComment}
-          emptyMessage="コメントはありません。"
+          editPending={isUpdatePending}
+          emptyMessage={
+            activity ? "アクティビティはありません。" : "コメントはありません。"
+          }
           getCommentId={(comment) => comment.id}
           getParentCommentId={(comment) => comment.parent_comment_id}
           loadingFallback={
@@ -121,6 +183,12 @@ export function TaskCommentsSection({
             <TaskCommentBody
               comment={comment}
               canComment={canComment}
+              {...getTaskCommentPermissions({
+                canComment,
+                canModerate,
+                userId: user?.id,
+                authorId: comment.created_by,
+              })}
               isStatePending={isStatePending}
               getUserLabel={getTaskUserLabel}
               onEdit={onEdit}
@@ -130,7 +198,7 @@ export function TaskCommentsSection({
               onReopen={reopenTaskComment}
             />
           )}
-          renderEditForm={({ comment, onClose }) => (
+          renderEditForm={({ comment, editVersion, conflict, onClose }) => (
             <>
               <CommentInlineHeader label="コメント編集" onClose={onClose} />
               <TaskCommentForm
@@ -143,9 +211,12 @@ export function TaskCommentsSection({
                 submitLabel="コメント更新"
                 resetOnSuccess={false}
                 isPending={isUpdatePending}
-                error={updateError}
+                conflict={conflict || !!error}
+                error={
+                  conflict ? null : getUpdateError(comment.id, editVersion)
+                }
                 onSubmit={(values) =>
-                  updateTaskComment(comment.id, comment.version, values)
+                  updateTaskComment(comment.id, editVersion, values)
                 }
                 onSuccess={onClose}
               />
@@ -158,7 +229,7 @@ export function TaskCommentsSection({
                 projectId={projectId}
                 submitLabel="返信追加"
                 isPending={isCreatePending}
-                error={createError}
+                error={getCreateError(comment.id)}
                 onSubmit={(values) => createTaskComment(values, comment.id)}
                 onSuccess={onClose}
               />
@@ -166,6 +237,15 @@ export function TaskCommentsSection({
           )}
         />
 
+        {activity && history.total > history.pageSize && onShowHistory && (
+          <button
+            type="button"
+            className="w-fit rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={onShowHistory}
+          >
+            過去の変更履歴を表示
+          </button>
+        )}
         <ResourceDeleteDialog
           open={Boolean(deleteTarget)}
           onOpenChange={(open) => !open && setDeleteTarget(null)}
@@ -191,7 +271,7 @@ export function TaskCommentsSection({
             }}
             enableStatusChange={canUpdateStatus}
             isPending={isCreatePending || isStatusPending}
-            error={createError}
+            error={getCreateError()}
             onSubmit={handleCreateCommentWithStatus}
           />
         ) : null}
@@ -203,6 +283,8 @@ export function TaskCommentsSection({
 function TaskCommentBody({
   comment,
   canComment,
+  canEdit,
+  canDelete,
   isStatePending,
   getUserLabel,
   onEdit,
@@ -213,6 +295,8 @@ function TaskCommentBody({
 }: {
   comment: TaskCommentRead;
   canComment: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   isStatePending: boolean;
   getUserLabel: (userId?: number | null) => string;
   onEdit: (comment: TaskCommentRead) => void;
@@ -230,11 +314,18 @@ function TaskCommentBody({
       reply={Boolean(comment.parent_comment_id)}
       resolved={comment.is_resolved}
       menu={
-        canComment ? (
+        canEdit ? (
           <CommentMessageMenu
             onEdit={() => onEdit(comment)}
             onDelete={() => onDelete(comment)}
           />
+        ) : canDelete ? (
+          <CommentIconButton
+            label="コメントを削除"
+            onClick={() => onDelete(comment)}
+          >
+            <Trash2Icon aria-hidden="true" />
+          </CommentIconButton>
         ) : null
       }
     >

@@ -11,8 +11,94 @@ const {
   selectGanttPhaseRows,
   summarizeGanttTree,
 } = load("planning-phases");
-const { getPlanningHref } = load("planning-route");
+const {
+  getPlanningHref,
+  phaseTaskPages,
+  readPhaseTaskPage,
+  planningRowAnchor,
+} = load("planning-route");
+const { estimateDrillHref, readEffortFilter } = load("effort-workspace");
 const { buildGanttRows } = load("gantt-rows");
+
+test("計画への復帰では所属タスクと依存の元・先のアンカーだけを使う", () => {
+  const base = "/projects/joined/1/planning?planningView=dependencies";
+  for (const id of ["task-1", "dependency-2-source", "dependency-2-target"]) {
+    const hash = "#planning-" + id;
+    assert.equal(planningRowAnchor(base + hash), hash);
+  }
+  for (const bad of [
+    null,
+    base,
+    "#form",
+    "#planning-task-0",
+    "#planning-task-1/other",
+    "#planning-dependency-1-delete",
+    "#a#planning-task-1",
+  ]) {
+    assert.equal(planningRowAnchor(bad), "");
+  }
+});
+
+test("工程展開は識別子・頁・表示件数を検証し、URL単独では複数工程を取得しない", () => {
+  const active = "unclassified.2.50";
+  const saved = active + ",11.3.20,shared.1.100,12.1.500,unclassified.1.20";
+  assert.equal(
+    phaseTaskPages("11.3.20", active + ",11.3.20").get("unclassified")?.page,
+    2,
+  );
+  assert.deepEqual(
+    [...phaseTaskPages(active, saved)],
+    [
+      ["11", { page: 3, pageSize: 20 }],
+      ["shared", { page: 1, pageSize: 100 }],
+      ["unclassified", { page: 2, pageSize: 50 }],
+    ],
+  );
+  assert.deepEqual(
+    [...phaseTaskPages("11.2.20", saved)],
+    [["11", { page: 2, pageSize: 20 }]],
+  );
+  for (const raw of [
+    "",
+    "-1.1.20",
+    "2147483648.1.50",
+    "11.0.20",
+    "11.2147483647.100",
+    "shared.1.30",
+    saved,
+    "11.1.20/../",
+    "11.1.020",
+  ]) {
+    assert.equal(readPhaseTaskPage(raw), undefined);
+    assert.equal(phaseTaskPages(raw, saved).size, 0);
+  }
+});
+
+test("工数分析から見積へは検索・期間を保ち、前の選択タスク・見積頁・旧ビューを引き継がない", () => {
+  const params = new URLSearchParams(
+    "effortView=summary&estimateTask=42&estimatePage=2&effortSearch=A%26B&effortFrom=2026-02-01&phaseArchived=1&kind=x&kind=y",
+  );
+  for (const patch of [
+    { phase: "11" },
+    { assignee: "none" },
+    { issue: "missing" },
+    { issue: "over" },
+    {},
+  ]) {
+    const filter = { ...readEffortFilter(params), ...patch };
+    const href = estimateDrillHref(params, filter);
+    assert(href.startsWith("?"));
+    const next = new URLSearchParams(href);
+    assert.equal(next.get("planningView"), "estimate");
+    assert.equal(next.get("phaseArchived"), "1");
+    assert.deepEqual(next.getAll("kind"), ["x", "y"]);
+    for (const key of ["effortView", "estimateTask", "estimatePage"])
+      assert(!next.has(key));
+    assert.deepEqual(readEffortFilter(next), filter);
+  }
+  assert.equal(params.get("estimateTask"), "42");
+  assert.equal(params.get("effortView"), "summary");
+});
 
 test("追加入力を選んだ親の子孫末尾に一行だけ挿入する", () => {
   const tasks = [

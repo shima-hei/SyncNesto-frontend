@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useSharedDetailHref } from "@/features/artifact-publications/components/shared-navigation";
 import Link from "next/link";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,8 +34,11 @@ export function SharedApprovalList({
   compact?: boolean;
   onMfaRequired: (required: boolean) => void;
 }) {
-  const [view, setView] = useState("requested");
-  const [cursor, setCursor] = useState<string | undefined>();
+  const detailHref = useSharedDetailHref(publicationId);
+  const [filter, setView] = useUrlFilterState("fixed", "requested");
+  const [after, setCursor] = useUrlFilterState("fixedCursor", "", 1000);
+  const view = !compact && filter === "all" ? "all" : "requested";
+  const cursor = compact ? undefined : after || undefined;
   const load = useCallback(
     (signal: AbortSignal) =>
       listSharedApprovals(
@@ -95,7 +100,7 @@ export function SharedApprovalList({
           onValueChange={(next) => {
             if (next) {
               setView(next);
-              setCursor(undefined);
+              setCursor("");
             }
           }}
           aria-label="判断依頼の表示"
@@ -105,6 +110,13 @@ export function SharedApprovalList({
         </ToggleGroup>
       )}
       <div ref={root}>
+        {value && !compact && (
+          <p role="status" className="mb-2 text-sm text-muted-foreground">
+            {view === "requested" ? "要対応" : "履歴を含む"} {value.total}件
+            {value.total > value.items.length &&
+              " · このページ " + value.items.length + "件"}
+          </p>
+        )}
         {data.error ? (
           <Alert>
             <AlertTitle>現在の判断依頼を確認できません</AlertTitle>
@@ -117,6 +129,15 @@ export function SharedApprovalList({
               >
                 再確認
               </Button>
+              {cursor && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCursor("")}
+                >
+                  先頭へ
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         ) : !value ? (
@@ -156,7 +177,9 @@ export function SharedApprovalList({
                       </Badge>
                       <Button asChild variant="outline" size="sm">
                         <Link
-                          href={sharedApprovalPath(row.publication_id, row.id)}
+                          href={detailHref(
+                            sharedApprovalPath(row.publication_id, row.id),
+                          )}
                           prefetch={false}
                         >
                           内容を確認
@@ -177,7 +200,9 @@ export function SharedApprovalList({
                     <CardTitle className="min-w-0 break-words text-base">
                       <Link
                         className="underline underline-offset-4"
-                        href={sharedApprovalPath(row.publication_id, row.id)}
+                        href={detailHref(
+                          sharedApprovalPath(row.publication_id, row.id),
+                        )}
                         prefetch={false}
                       >
                         {row.title}
@@ -213,10 +238,7 @@ export function SharedApprovalList({
             {!compact && (
               <div className="flex gap-2">
                 {cursor ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => setCursor(undefined)}
-                  >
+                  <Button variant="outline" onClick={() => setCursor("")}>
                     先頭へ
                   </Button>
                 ) : null}

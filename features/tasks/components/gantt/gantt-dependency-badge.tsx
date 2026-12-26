@@ -22,6 +22,7 @@ export function GanttDependencyBadge({
     >
       <button
         type="button"
+        data-gantt-dependency-trigger={taskLabel}
         aria-label={`${taskLabel}の依存警告 ${warnings.length}件`}
         title={`依存警告 ${warnings.length}件`}
         onClick={(event) => onInspect(event.currentTarget)}

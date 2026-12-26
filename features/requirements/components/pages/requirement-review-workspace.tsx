@@ -24,6 +24,10 @@ import {
 import { toast } from "sonner";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
+import {
   CommentPaneResizeHandle,
   useCommentPaneWidth,
 } from "@/components/shared/comments/comment-pane-resize";
@@ -115,6 +119,7 @@ export function RequirementReviewWorkspace({
   const [showTargets, setShowTargets] = useState(true);
   const [showDiscussion, setShowDiscussion] = useState(true);
   const [draft, setDraft] = useState<DiscussionDraft | null>(null);
+  const discussionGuard = useInspectorFormGuard();
   const [highlight, setHighlight] = useState<{
     field: string;
     quote: string;
@@ -238,7 +243,12 @@ export function RequirementReviewWorkspace({
   });
 
   function selectTarget(node: ArtifactNodeRead, moveFocus = false) {
-    if (node.id === selected?.id || mutation.isPending) return;
+    if (
+      node.id === selected?.id ||
+      mutation.isPending ||
+      !discussionGuard.allowLeave()
+    )
+      return;
     setSelectedId(node.id);
     setDraft(null);
     setHighlight(null);
@@ -247,6 +257,7 @@ export function RequirementReviewWorkspace({
   }
 
   function openDiscussion(value: DiscussionDraft) {
+    if (!discussionGuard.allowLeave()) return;
     if (
       document.activeElement instanceof HTMLElement &&
       !discussion.current?.contains(document.activeElement)
@@ -271,6 +282,7 @@ export function RequirementReviewWorkspace({
   }
 
   function openDecision(action: ReviewDecision, trigger: HTMLElement) {
+    if (action !== "remaining" && !discussionGuard.allowLeave()) return;
     decisionTrigger.current = trigger;
     mutation.reset();
     setDecision(action);
@@ -281,21 +293,23 @@ export function RequirementReviewWorkspace({
   if (request.error)
     return (
       <DataLoadError
-        resourceName="レビュー依頼"
+        error={request.error}
+        isRetrying={request.isFetching}
+        resourceName="レビュー・承認依頼"
         onRetry={() => void request.refetch()}
       />
     );
   if (!workflow)
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        レビュー依頼を読み込んでいます…
+        レビュー・承認依頼を読み込んでいます…
       </p>
     );
   if (workflow.kind === "formal_approval")
     return (
       <RequirementFormalApprovalWorkspace
         projectId={projectId}
-        requestId={requestId}
+        summary={workflow}
       />
     );
 
@@ -422,6 +436,8 @@ export function RequirementReviewWorkspace({
 
       {progress.error ? (
         <DataLoadError
+          error={progress.error}
+          isRetrying={progress.isFetching}
           resourceName="確認状況"
           onRetry={() => void progress.refetch()}
         />
@@ -470,6 +486,8 @@ export function RequirementReviewWorkspace({
       </div>
       {content.isError && !content.isFetchNextPageError ? (
         <DataLoadError
+          error={content.error}
+          isRetrying={content.isFetching}
           resourceName="レビュー対象の本文"
           onRetry={() => void content.refetch()}
         />
@@ -572,7 +590,7 @@ export function RequirementReviewWorkspace({
           <div
             tabIndex={-1}
             ref={mainContent}
-            className="grid min-w-0 gap-5 rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-ring"
+            className="grid min-w-0 gap-5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
           >
             <ReviewContent
               key={selected.id}
@@ -647,6 +665,8 @@ export function RequirementReviewWorkspace({
             ) : null}
             {content.isFetchNextPageError ? (
               <DataLoadError
+                error={content.error}
+                isRetrying={content.isFetching}
                 resourceName="対象の続き"
                 onRetry={() => void content.fetchNextPage()}
               />
@@ -694,33 +714,36 @@ export function RequirementReviewWorkspace({
                   外部参加者の指摘への返信と修正回答は、その指摘を登録した本人に表示されます。
                 </p>
               ) : null}
-              <ReviewDiscussion
-                key={selected.id}
-                projectId={projectId}
-                requestId={requestId}
-                queryKey={reviewKey}
-                actorName={actorName}
-                refresh={refresh}
-                node={selected}
-                initialThreadId={
-                  selected.id === initialNodeId ? initialThreadId : undefined
-                }
-                version={state?.version ?? workflow.version}
-                canDiscuss={canDiscuss}
-                canCorrect={canCorrect}
-                draft={draft}
-                onDraft={setDraft}
-                onHighlight={(field, quote, start) => {
-                  setHighlight({ field, quote, start });
-                  requestAnimationFrame(() => {
-                    const target = document.getElementById(
-                      `review-field-${field}`,
-                    );
-                    target?.focus({ preventScroll: true });
-                    target?.scrollIntoView({ block: "nearest" });
-                  });
-                }}
-              />
+              <InspectorFormRegistration value={discussionGuard.register}>
+                <ReviewDiscussion
+                  key={selected.id}
+                  projectId={projectId}
+                  requestId={requestId}
+                  queryKey={reviewKey}
+                  actorName={actorName}
+                  refresh={refresh}
+                  node={selected}
+                  initialThreadId={
+                    selected.id === initialNodeId ? initialThreadId : undefined
+                  }
+                  version={state?.version ?? workflow.version}
+                  fixedVersion={workflow.version_label}
+                  canDiscuss={canDiscuss}
+                  canCorrect={canCorrect}
+                  draft={draft}
+                  onDraft={setDraft}
+                  onHighlight={(field, quote, start) => {
+                    setHighlight({ field, quote, start });
+                    requestAnimationFrame(() => {
+                      const target = document.getElementById(
+                        `review-field-${field}`,
+                      );
+                      target?.focus({ preventScroll: true });
+                      target?.scrollIntoView({ block: "nearest" });
+                    });
+                  }}
+                />
+              </InspectorFormRegistration>
             </aside>
           ) : null}
         </div>

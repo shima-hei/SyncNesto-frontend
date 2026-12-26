@@ -15,15 +15,22 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
+import { useInspectorFormGuard } from "@/components/shared/detail/inspector-form-guard";
 import { useCurrentRoute } from "@/hooks/use-current-route";
 import { getTaskCreateHref } from "../../lib/task-create-route";
 import {
   readTaskListColumns,
+  taskControlColumnWidth,
   taskGridColumnDefinitions,
 } from "../../lib/task-list-columns";
-import { stagedGridFilter } from "@/components/shared/grids/grid-filter-popover";
-import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
-import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { immediateGridFilter } from "@/components/shared/grids/grid-filter-popover";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import {
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { TaskBatchCreate } from "../forms/task-batch-create";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,7 +93,7 @@ import { TaskListWorkbench } from "../sections/task-list-workbench";
 import { TaskFilterSelect } from "./controls/task-filter-select";
 import { TaskPhaseDialog } from "../sections/task-phase-dialog";
 import { TaskListScopeNav } from "./controls/task-list-scope-nav";
-import { TaskAppliedFilters } from "./controls/task-applied-filters";
+import { AppliedFilters } from "@/components/shared/filters/applied-filters";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useRequirement } from "@/features/requirements/hooks/use-requirement";
 
@@ -108,18 +115,69 @@ export function TasksPage({ projectId }: TasksPageProps) {
   const quickCreate = useRef<TaskQuickCreateHandle>(null);
   const boardDisplay = useTaskBoardDisplaySettings(projectId);
   const [columnSetting, setColumnSetting] = useUrlFilterState("columns", "");
-  const columns = readTaskListColumns(columnSetting);
-  const layout = useGridColumnPreferences(
+  const legacyColumns = columnSetting
+    ? readTaskListColumns(columnSetting)
+    : null;
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canUpdate = canUpdateTask(currentProjectRole);
+  const viewport = useGridViewportWidth();
+  const layout = useOrderedGridColumns<keyof typeof taskGridColumnDefinitions>(
     projectId,
     "task-list-widths",
     taskGridColumnDefinitions,
+    "id",
+    "title",
+    {
+      titleFixedByDefault: true,
+      fill: {
+        available:
+          viewport.width - (canUpdate ? 2 : 1) * taskControlColumnWidth,
+        candidates: ["title"],
+        visible: legacyColumns ? ["id", "title", ...legacyColumns] : undefined,
+      },
+    },
   );
+  const [standardDensity, setDensity] = useGridDensity(projectId, "task-list");
+  const columns = layout.columns.flatMap(({ id, visible }) =>
+    id !== "id" &&
+    id !== "title" &&
+    (legacyColumns ? legacyColumns.includes(id) : visible)
+      ? [id]
+      : [],
+  );
+  const columnSettings = {
+    ...layout,
+    viewport,
+    columns: layout.columns.map((column) => ({
+      ...column,
+      visible:
+        column.id === "id" ||
+        column.id === "title" ||
+        columns.includes(column.id),
+    })),
+    onVisibility(id: keyof typeof taskGridColumnDefinitions, visible: boolean) {
+      if (id === "id" || id === "title") return;
+      layout.onVisibility(id, visible);
+      if (legacyColumns) {
+        const next = visible
+          ? [...columns, id]
+          : columns.filter((column) => column !== id);
+        setColumnSetting(next.join(",") || "none");
+      }
+    },
+    reset() {
+      layout.reset();
+      setColumnSetting("");
+    },
+  };
   const [activeTab, setActiveTab] = useUrlTabState({
     values: TASK_TABS,
     defaultValue: "list",
   });
   const planningHref = getPlanningHref(projectId, searchParams);
   const taskTypes = useTaskTypes(projectId);
+  const [boardHasInput, setBoardHasInput] = useState(false);
+  const boardGuard = useInspectorFormGuard(setBoardHasInput);
   const listNavigationGuard = useRef<(action: () => void) => void>((action) =>
     action(),
   );
@@ -160,9 +218,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
     "collapsed",
   );
   const isBoardCompletedCollapsed = boardCompleted !== "expanded";
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canCreate = canCreateTask(currentProjectRole);
-  const canUpdate = canUpdateTask(currentProjectRole);
   const taskListScope = useTaskListScope(projectId, true);
   const { usersById } = useTaskUserMap(projectId);
   const selectedRequirementId = Number(requirementId);
@@ -202,7 +258,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
     createTask,
     isPending: isCreatePending,
     error: createError,
-  } = useCreateTask(projectId);
+  } = useCreateTask(projectId, "inline");
   const parentId =
     taskListScope.scope.kind === "children"
       ? taskListScope.scope.parentTaskId
@@ -409,13 +465,15 @@ export function TasksPage({ projectId }: TasksPageProps) {
 
       <Tabs
         value={activeTab}
+        // 未保存時はフォーカス移動で破棄確認を出さず、クリック・Enter・Spaceで切り替える。
+        activationMode={boardHasInput ? "manual" : "automatic"}
         onValueChange={(value) => {
           const switchTab = () => {
             setQuickOpen(false);
             setActiveTab(value);
           };
           if (activeTab === "list") listNavigationGuard.current(switchTab);
-          else switchTab();
+          else if (boardGuard.allowLeave()) switchTab();
         }}
       >
         <TabsList
@@ -429,7 +487,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
         <TaskFilters
           count={appliedFilters.filter((filter) => filter.key !== "q").length}
           extraConditions={[
-            stagedGridFilter(
+            immediateGridFilter(
               "担当者",
               assigneeId,
               (value) => {
@@ -446,7 +504,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
                 />
               ),
             ),
-            stagedGridFilter(
+            immediateGridFilter(
               "関連要件",
               requirementId,
               (value) => {
@@ -462,7 +520,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
                 />
               ),
             ),
-            stagedGridFilter<string>(
+            immediateGridFilter<string>(
               "階層の種類",
               taskListScope.hierarchy,
               taskListScope.setHierarchy,
@@ -482,26 +540,10 @@ export function TasksPage({ projectId }: TasksPageProps) {
           toolbarAction={
             activeTab === "list" ? (
               <div className="flex flex-wrap gap-2">
-                <GridColumnSettings
-                  {...layout}
-                  columns={layout.columns.map((column) => ({
-                    ...column,
-                    visible:
-                      column.id === "id" ||
-                      column.id === "title" ||
-                      columns.includes(column.id),
-                  }))}
-                  onVisibility={(id, visible) => {
-                    if (id === "id" || id === "title") return;
-                    const next = visible
-                      ? [...columns, id]
-                      : columns.filter((column) => column !== id);
-                    setColumnSetting(next.join(",") || "none");
-                  }}
-                  reset={() => {
-                    layout.reset();
-                    setColumnSetting("");
-                  }}
+                <OrderedGridColumnSettings {...columnSettings} />
+                <GridDensityButton
+                  standard={standardDensity}
+                  onChange={setDensity}
                 />
                 {canCreateHere && (
                   <TaskBatchCreate
@@ -608,7 +650,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
             else setSort(value as typeof sort);
           }}
         />
-        <TaskAppliedFilters
+        <AppliedFilters
           filters={appliedFilters}
           hasUnappliedSearch={searchInput.trim() !== q}
           onReset={handleResetFilters}
@@ -631,7 +673,8 @@ export function TasksPage({ projectId }: TasksPageProps) {
           <TaskListWorkbench
             renderCreate={renderCreate}
             columns={columns}
-            widths={layout.widths}
+            columnLayout={columnSettings}
+            standardDensity={standardDensity}
             selectionResetRef={listSelectionResetRef}
             enabled={
               activeTab === "list" &&
@@ -667,6 +710,7 @@ export function TasksPage({ projectId }: TasksPageProps) {
               : ""}
           </p>
           <TasksBoardSection
+            detailGuard={boardGuard}
             key={`${user?.id ?? "anonymous"}:${projectId}`}
             projectId={projectId}
             tasks={board.tasks}

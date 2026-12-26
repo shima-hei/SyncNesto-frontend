@@ -12,9 +12,18 @@ export function formatCalendarDate(date: string, header = false) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export function homeDueState(dueDate: string | null, today: string) {
-  if (!dueDate) return "undated";
-  if (dueDate < today) return "overdue";
-  if (dueDate === today) return "today";
-  return "upcoming";
+export function formatLongDate(date: string) {
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+export function formatWeekday(date: string) {
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "UTC",
+    weekday: "short",
+  }).format(new Date(`${date}T00:00:00Z`));
 }

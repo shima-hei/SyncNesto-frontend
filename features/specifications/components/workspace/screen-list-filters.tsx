@@ -29,13 +29,13 @@ export function ScreenListFilters({
   count,
   groups,
   owners,
-  onApply,
+  onChange,
 }: {
   value: ScreenListFilterValues;
   count: number;
   groups: CollectionRead[];
   owners: Pick<ScreenListMember, "id" | "name">[];
-  onApply: (value: ScreenListFilterValues) => boolean;
+  onChange: (value: ScreenListFilterValues) => void;
 }) {
   const choices = [
     {
@@ -66,18 +66,18 @@ export function ScreenListFilters({
     <GridFilterPanel
       value={value}
       count={count}
-      onApply={onApply}
+      onChange={onChange}
       initial={emptyScreenListFilters}
-      render={(draft, setDraft) => (
+      render={(current, update) => (
         <>
           {choices.map(({ key, title, values }) => (
             <label key={key} className="grid gap-1 text-xs">
               {title}
               <select
-                value={draft[key]}
+                value={current[key]}
                 className="h-8 min-w-0 rounded-md border bg-background px-2 text-sm"
                 onChange={(event) =>
-                  setDraft({ ...draft, [key]: event.target.value })
+                  update({ ...current, [key]: event.target.value })
                 }
               >
                 <option value="">すべて</option>
@@ -92,9 +92,9 @@ export function ScreenListFilters({
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              checked={draft.unclassified}
+              checked={current.unclassified}
               onChange={(event) =>
-                setDraft({ ...draft, unclassified: event.target.checked })
+                update({ ...current, unclassified: event.target.checked })
               }
             />
             未分類のみ

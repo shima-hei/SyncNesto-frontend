@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import { useQueries } from "@tanstack/react-query";
 import { ChevronRightIcon } from "lucide-react";
 import { ChangeLogCard } from "@/components/shared/change-log/change-log-card";
 import { ChangeLogListCard } from "@/components/shared/change-log/change-log-list-card";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import {
@@ -48,7 +51,9 @@ export function RequirementChangeLogsSection({
   targetId,
   compact = false,
 }: RequirementChangeLogsSectionProps) {
-  const [page, setPage] = useState(1);
+  const documentPage = useUrlFilterState("changePage", 1);
+  const localPage = useState(1);
+  const [page, setPage] = compact ? documentPage : localPage;
   const { sections } = useRequirementSections(projectId, documentId);
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
   const labels = {
@@ -61,6 +66,11 @@ export function RequirementChangeLogsSection({
       targetId,
       page,
     });
+  usePageCorrection(page, setPage, 20, {
+    total: isLoading ? undefined : total,
+    isFetching,
+    error,
+  });
   const visibleChangeLogs = getVisibleChangeLogs(changeLogs);
   const itemIds = compact
     ? [
@@ -88,7 +98,11 @@ export function RequirementChangeLogsSection({
     return (
       <section aria-label={title} className="grid min-w-0 gap-3">
         {error ? (
-          <DataLoadError resourceName={title} onRetry={() => void refetch()} />
+          <DataLoadError
+            error={error}
+            resourceName={title}
+            onRetry={() => void refetch()}
+          />
         ) : isLoading ? (
           <RequirementSectionSkeleton />
         ) : visibleChangeLogs.length ? (
@@ -108,9 +122,13 @@ export function RequirementChangeLogsSection({
                               : undefined,
                         )}
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatRequirementChangeLogActor(row)} ・{" "}
-                        {formatDateTime(row.changed_at)}
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                        <UserDisplay
+                          name={formatRequirementChangeLogActor(row)}
+                          src={row.changed_by_user?.avatar_url}
+                        />
+                        <span aria-hidden="true">・</span>
+                        <span>{formatDateTime(row.changed_at)}</span>
                       </span>
                     </span>
                     <ChevronRightIcon
@@ -227,15 +245,16 @@ export function RequirementChangeLogItem({
     headerFieldLabel && headerFieldLabel !== "複数項目"
       ? headerFieldLabel
       : (updatedFieldLabels[0] ?? diffRows[0]?.label);
+  const target = formatRequirementChangeLogTarget(changeLog.target_type);
   const actionLabel =
     timeline && changeLog.action === "updated"
       ? fieldCount > 1
-        ? `要件を更新（${fieldCount}項目）`
+        ? `${target}を更新（${fieldCount}項目）`
         : changedField
           ? `${changedField}を変更`
-          : "要件を更新"
+          : `${target}を更新`
       : timeline && changeLog.action === "created"
-        ? "要件を作成"
+        ? `${target}を作成`
         : formatRequirementChangeLogAction(changeLog.action);
 
   return (

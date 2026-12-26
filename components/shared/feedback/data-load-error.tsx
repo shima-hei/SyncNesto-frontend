@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/api/error";
+import { dataLoadFailure } from "@/lib/messages/api-error-message";
 
 export function DataLoadError({
   resourceName,
@@ -14,18 +14,14 @@ export function DataLoadError({
   onRetry: () => void;
   isRetrying?: boolean;
 }) {
-  const forbidden = error instanceof ApiError && error.status === 403;
+  const { message, canRetry } = dataLoadFailure(resourceName, error);
   return (
     <div
       role="alert"
       className="flex flex-wrap items-center justify-between gap-3 border-y py-4 text-sm"
     >
-      <p>
-        {forbidden
-          ? `${resourceName}を閲覧する権限がありません。`
-          : `${resourceName}を取得できませんでした。通信状態を確認してください。`}
-      </p>
-      {!forbidden && (
+      <p className="min-w-0 wrap-anywhere">{message}</p>
+      {canRetry && (
         <Button
           type="button"
           variant="outline"

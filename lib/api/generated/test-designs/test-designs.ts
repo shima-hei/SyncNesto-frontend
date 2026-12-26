@@ -23,9 +23,13 @@ import type {
 import type {
   CaseGenerateRequest,
   DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteParams,
+  ExpectedSelectionPatch,
+  ExpectedSelectionResult,
   HTTPValidationError,
   TestCaseRead,
   TestCaseUpdate,
+  TestDesignBulkRename,
+  TestDesignBulkRenameResult,
   TestDesignCreate,
   TestDesignRead,
   TestDesignSummary,
@@ -36,6 +40,36 @@ import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(
   query: T,
@@ -137,6 +171,10 @@ export type ListTestDesignsProjectsProjectIdTestDesignsGetQueryResult =
 export type ListTestDesignsProjectsProjectIdTestDesignsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * テスト設計一覧を取得する。
+ * @summary List Test Designs
+ */
 export function useListTestDesignsProjectsProjectIdTestDesignsGet<
   TData = Awaited<
     ReturnType<typeof listTestDesignsProjectsProjectIdTestDesignsGet>
@@ -172,6 +210,10 @@ export function useListTestDesignsProjectsProjectIdTestDesignsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * テスト設計一覧を取得する。
+ * @summary List Test Designs
+ */
 export function useListTestDesignsProjectsProjectIdTestDesignsGet<
   TData = Awaited<
     ReturnType<typeof listTestDesignsProjectsProjectIdTestDesignsGet>
@@ -207,6 +249,10 @@ export function useListTestDesignsProjectsProjectIdTestDesignsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * テスト設計一覧を取得する。
+ * @summary List Test Designs
+ */
 export function useListTestDesignsProjectsProjectIdTestDesignsGet<
   TData = Awaited<
     ReturnType<typeof listTestDesignsProjectsProjectIdTestDesignsGet>
@@ -231,9 +277,9 @@ export function useListTestDesignsProjectsProjectIdTestDesignsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * テスト設計一覧を取得する。
  * @summary List Test Designs
  */
-
 export function useListTestDesignsProjectsProjectIdTestDesignsGet<
   TData = Awaited<
     ReturnType<typeof listTestDesignsProjectsProjectIdTestDesignsGet>
@@ -286,36 +332,15 @@ export const createTestDesignProjectsProjectIdTestDesignsPost = async (
   testDesignCreate: TestDesignCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TestDesignRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TestDesignRead>(
     getCreateTestDesignProjectsProjectIdTestDesignsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(testDesignCreate),
     },
   );
@@ -383,6 +408,7 @@ export type CreateTestDesignProjectsProjectIdTestDesignsPostMutationVariables =
   { projectId: number; data: BodyType<TestDesignCreate> };
 
 /**
+ * 空の設計書を作成する。
  * @summary Create Test Design
  */
 export const useCreateTestDesignProjectsProjectIdTestDesignsPost = <
@@ -412,6 +438,148 @@ export const useCreateTestDesignProjectsProjectIdTestDesignsPost = <
     queryClient,
   );
 };
+export const getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostUrl =
+  (projectId: number) => {
+    return `/projects/${projectId}/test-designs/bulk-rename`;
+  };
+
+/**
+ * 名称を指定順に確定し、失敗した最初の行とその前までの保存結果を返す。
+ * @summary Bulk Rename Test Designs
+ */
+export const bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost =
+  async (
+    projectId: number,
+    testDesignBulkRename: TestDesignBulkRename,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<TestDesignBulkRenameResult> => {
+    return apiClient<TestDesignBulkRenameResult>(
+      getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostUrl(
+        projectId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(testDesignBulkRename),
+      },
+    );
+  };
+
+export const getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationKey =
+  () =>
+    [
+      "bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost",
+    ] as const;
+
+export const getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+        >
+      >,
+      TError,
+      BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+      >
+    >,
+    TError,
+    BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+        >
+      >,
+      BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables
+    > = (props) => {
+      const { projectId, data } = props ?? {};
+
+      return bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost(
+        projectId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+      >
+    >
+  >;
+export type BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationBody =
+  BodyType<TestDesignBulkRename>;
+export type BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationError =
+  ErrorType<HTTPValidationError>;
+export type BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables =
+  { projectId: number; data: BodyType<TestDesignBulkRename> };
+
+/**
+ * 名称を指定順に確定し、失敗した最初の行とその前までの保存結果を返す。
+ * @summary Bulk Rename Test Designs
+ */
+export const useBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+          >
+        >,
+        TError,
+        BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof bulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePost
+      >
+    >,
+    TError,
+    BulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getBulkRenameTestDesignsProjectsProjectIdTestDesignsBulkRenamePostMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getReadTestDesignProjectsProjectIdTestDesignsDesignIdGetUrl = (
   projectId: number,
   designId: number,
@@ -516,6 +684,10 @@ export type ReadTestDesignProjectsProjectIdTestDesignsDesignIdGetQueryResult =
 export type ReadTestDesignProjectsProjectIdTestDesignsDesignIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 構造化された設計書を取得する。
+ * @summary Read Test Design
+ */
 export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
   TData = Awaited<
     ReturnType<typeof readTestDesignProjectsProjectIdTestDesignsDesignIdGet>
@@ -558,6 +730,10 @@ export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 構造化された設計書を取得する。
+ * @summary Read Test Design
+ */
 export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
   TData = Awaited<
     ReturnType<typeof readTestDesignProjectsProjectIdTestDesignsDesignIdGet>
@@ -600,6 +776,10 @@ export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 構造化された設計書を取得する。
+ * @summary Read Test Design
+ */
 export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
   TData = Awaited<
     ReturnType<typeof readTestDesignProjectsProjectIdTestDesignsDesignIdGet>
@@ -627,9 +807,9 @@ export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 構造化された設計書を取得する。
  * @summary Read Test Design
  */
-
 export function useReadTestDesignProjectsProjectIdTestDesignsDesignIdGet<
   TData = Awaited<
     ReturnType<typeof readTestDesignProjectsProjectIdTestDesignsDesignIdGet>
@@ -688,27 +868,6 @@ export const updateTestDesignProjectsProjectIdTestDesignsDesignIdPut = async (
   testDesignUpdate: TestDesignUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TestDesignRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TestDesignRead>(
     getUpdateTestDesignProjectsProjectIdTestDesignsDesignIdPutUrl(
       projectId,
@@ -717,10 +876,10 @@ export const updateTestDesignProjectsProjectIdTestDesignsDesignIdPut = async (
     {
       ...options,
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(testDesignUpdate),
     },
   );
@@ -795,6 +954,7 @@ export type UpdateTestDesignProjectsProjectIdTestDesignsDesignIdPutMutationVaria
   { projectId: number; designId: number; data: BodyType<TestDesignUpdate> };
 
 /**
+ * 表編集を原子的に保存する。
  * @summary Update Test Design
  */
 export const useUpdateTestDesignProjectsProjectIdTestDesignsDesignIdPut = <
@@ -951,6 +1111,7 @@ export type DeleteTestDesignProjectsProjectIdTestDesignsDesignIdDeleteMutationVa
   };
 
 /**
+ * 設計書を削除する。
  * @summary Delete Test Design
  */
 export const useDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete = <
@@ -988,6 +1149,155 @@ export const useDeleteTestDesignProjectsProjectIdTestDesignsDesignIdDelete = <
     queryClient,
   );
 };
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl =
+  (projectId: number, designId: number) => {
+    return `/projects/${projectId}/test-designs/${designId}/expected-selections`;
+  };
+
+/**
+ * 設計書の版を照合し、期待値の選択だけを保存する。
+ * @summary Patch Expected Selections
+ */
+export const patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
+  async (
+    projectId: number,
+    designId: number,
+    expectedSelectionPatch: ExpectedSelectionPatch,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<ExpectedSelectionResult> => {
+    return apiClient<ExpectedSelectionResult>(
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchUrl(
+        projectId,
+        designId,
+      ),
+      {
+        ...options,
+        method: "PATCH",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(expectedSelectionPatch),
+      },
+    );
+  };
+
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey =
+  () =>
+    [
+      "patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch",
+    ] as const;
+
+export const getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+        >
+      >,
+      TError,
+      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >,
+    TError,
+    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+        >
+      >,
+      PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables
+    > = (props) => {
+      const { projectId, designId, data } = props ?? {};
+
+      return patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch(
+        projectId,
+        designId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >
+  >;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationBody =
+  BodyType<ExpectedSelectionPatch>;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationError =
+  ErrorType<HTTPValidationError>;
+export type PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables =
+  {
+    projectId: number;
+    designId: number;
+    data: BodyType<ExpectedSelectionPatch>;
+  };
+
+/**
+ * 設計書の版を照合し、期待値の選択だけを保存する。
+ * @summary Patch Expected Selections
+ */
+export const usePatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+          >
+        >,
+        TError,
+        PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof patchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatch
+      >
+    >,
+    TError,
+    PatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getPatchExpectedSelectionsProjectsProjectIdTestDesignsDesignIdExpectedSelectionsPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
 export const getListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGetUrl = (
   projectId: number,
   designId: number,
@@ -1100,6 +1410,10 @@ export type ListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGetQueryResult
 export type ListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * ケースと変更影響を取得する。
+ * @summary List Test Cases
+ */
 export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
   TData = Awaited<
     ReturnType<typeof listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet>
@@ -1142,6 +1456,10 @@ export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ケースと変更影響を取得する。
+ * @summary List Test Cases
+ */
 export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
   TData = Awaited<
     ReturnType<typeof listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet>
@@ -1184,6 +1502,10 @@ export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ケースと変更影響を取得する。
+ * @summary List Test Cases
+ */
 export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
   TData = Awaited<
     ReturnType<typeof listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet>
@@ -1211,9 +1533,9 @@ export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ケースと変更影響を取得する。
  * @summary List Test Cases
  */
-
 export function useListTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet<
   TData = Awaited<
     ReturnType<typeof listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet>
@@ -1271,27 +1593,6 @@ export const generateTestCasesProjectsProjectIdTestDesignsDesignIdCasesGenerateP
     caseGenerateRequest: CaseGenerateRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<TestCaseRead[]> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<TestCaseRead[]>(
       getGenerateTestCasesProjectsProjectIdTestDesignsDesignIdCasesGeneratePostUrl(
         projectId,
@@ -1300,10 +1601,10 @@ export const generateTestCasesProjectsProjectIdTestDesignsDesignIdCasesGenerateP
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(caseGenerateRequest),
       },
     );
@@ -1385,6 +1686,7 @@ export type GenerateTestCasesProjectsProjectIdTestDesignsDesignIdCasesGeneratePo
   { projectId: number; designId: number; data: BodyType<CaseGenerateRequest> };
 
 /**
+ * 有効な紐付けをケース化する。
  * @summary Generate Test Cases
  */
 export const useGenerateTestCasesProjectsProjectIdTestDesignsDesignIdCasesGeneratePost =
@@ -1437,27 +1739,6 @@ export const updateTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdPatch 
     testCaseUpdate: TestCaseUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<TestCaseRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<TestCaseRead>(
       getUpdateTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdPatchUrl(
         projectId,
@@ -1467,10 +1748,10 @@ export const updateTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdPatch 
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(testCaseUpdate),
       },
     );
@@ -1558,6 +1839,7 @@ export type UpdateTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdPatchMu
   };
 
 /**
+ * ケースの実行結果を保存する。
  * @summary Update Test Case
  */
 export const useUpdateTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdPatch =
@@ -1610,27 +1892,6 @@ export const refreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefre
     caseGenerateRequest: CaseGenerateRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<TestCaseRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<TestCaseRead>(
       getRefreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefreshPostUrl(
         projectId,
@@ -1640,10 +1901,10 @@ export const refreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefre
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(caseGenerateRequest),
       },
     );
@@ -1731,6 +1992,7 @@ export type RefreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefres
   };
 
 /**
+ * 設計変更を明示的にケースへ取り込む。
  * @summary Refresh Test Case
  */
 export const useRefreshTestCaseProjectsProjectIdTestDesignsDesignIdCasesCaseIdRefreshPost =

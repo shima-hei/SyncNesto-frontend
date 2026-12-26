@@ -37,6 +37,8 @@ export function GuestProjectSettings({ projectId }: { projectId: number }) {
         </p>
         {lookup.isError ? (
           <DataLoadError
+            error={lookup.error}
+            isRetrying={lookup.isFetching}
             resourceName="公開用概要"
             onRetry={() => void lookup.refetch()}
           />

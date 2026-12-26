@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useListNavigation } from "@/hooks/use-list-navigation";
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, PanelRightIcon } from "lucide-react";
 import type { TaskRead } from "@/lib/api/generated/model";
 import { formatDate } from "@/lib/format/date";
 
@@ -69,6 +69,9 @@ export function TaskBoardCard({
   const { withReturn } = useListNavigation(
     `/projects/joined/${projectId}/tasks`,
   );
+  const detailHref = withReturn(
+    `/projects/joined/${projectId}/tasks/${task.id}`,
+  );
   const parent = getTaskParentSummary(task);
   const nextStatus = getNextTaskBoardStatus(task.status);
   const detailTrigger = useRef<HTMLButtonElement>(null);
@@ -97,6 +100,7 @@ export function TaskBoardCard({
   return (
     <article
       data-board-rank-id={task.id}
+      tabIndex={-1}
       data-saving={
         feedback === "pending" || feedback === "unknown" ? "true" : undefined
       }
@@ -151,11 +155,7 @@ export function TaskBoardCard({
               }}
             >
               <DropdownMenuItem asChild>
-                <Link
-                  href={withReturn(
-                    `/projects/joined/${projectId}/tasks/${task.id}`,
-                  )}
-                >
+                <Link href={detailHref} prefetch={false}>
                   詳細ページを開く
                 </Link>
               </DropdownMenuItem>
@@ -241,17 +241,32 @@ export function TaskBoardCard({
           </DropdownMenu>
         </div>
       </div>
-      <button
-        ref={detailTrigger}
-        data-board-task-id={task.id}
-        type="button"
-        aria-haspopup="dialog"
-        title={task.title}
-        className="line-clamp-2 rounded text-left text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-        onClick={(event) => onOpenDetail(task.id, event.currentTarget)}
-      >
-        {task.title}
-      </button>
+      <div className="flex min-w-0 items-start justify-between gap-1.5">
+        <Link
+          href={detailHref}
+          data-board-task-link=""
+          prefetch={false}
+          draggable={false}
+          title={task.title}
+          className="line-clamp-2 min-w-0 rounded text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {task.title}
+        </Link>
+        <Button
+          ref={detailTrigger}
+          data-board-task-id={task.id}
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={`${task.title}の概要を開く`}
+          aria-haspopup="dialog"
+          title="概要を開く"
+          className="-my-0.5 shrink-0"
+          onClick={(event) => onOpenDetail(task.id, event.currentTarget)}
+        >
+          <PanelRightIcon aria-hidden />
+        </Button>
+      </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <TaskFlagBadges
           isOverdue={task.is_overdue}

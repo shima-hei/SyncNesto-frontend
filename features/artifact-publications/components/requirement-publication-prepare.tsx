@@ -114,6 +114,8 @@ export function RequirementPublicationPrepare({
   if (sourceQuery.error)
     return (
       <DataLoadError
+        error={sourceQuery.error}
+        isRetrying={sourceQuery.isFetching}
         resourceName={label}
         onRetry={() => void sourceQuery.refetch()}
       />

@@ -1,10 +1,13 @@
 "use client";
 
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { TaskPriorityBadge } from "../shared/task-badges";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { TaskFormActions, type TaskSaveRecovery } from "./task-form-actions";
 import { MarkdownTextarea } from "@/components/shared/forms/markdown-textarea";
@@ -95,7 +98,8 @@ export function TaskForm({
   onSuccess,
 }: TaskFormProps) {
   const taskCodeId = useId();
-  const titleId = useId();
+  const generatedTitleId = useId();
+  const titleId = detailedCreate ? "task-create-title" : generatedTitleId;
   const descriptionId = useId();
   const reasonId = useId();
   const [values, setValues] = useState(startupValues ?? initialValues);
@@ -112,6 +116,7 @@ export function TaskForm({
   const formRef = useRef<HTMLFormElement>(null);
   const needsSaveConfirmation = Boolean(saveRecovery);
   const hasConflict = Boolean(conflictValues);
+  useInspectorFormState(dirty || needsSaveConfirmation, isPending);
   useLayoutEffect(() => {
     const form = formRef.current;
     if (
@@ -416,10 +421,23 @@ export function TaskForm({
         aria-label={mode === "create" ? "タスクを作成" : "タスクの編集"}
         onSubmit={handleSubmit}
       >
+        {detailedCreate && (
+          <SectionLinks
+            label="タスク起票の目次"
+            sections={[
+              { id: titleId, name: "タスク名・説明" },
+              { id: "task-create-properties", name: "基本情報" },
+              { id: "task-create-relations", name: "関連情報" },
+              { id: "task-create-extra", name: "その他の項目" },
+            ]}
+          />
+        )}
         <div ref={errorStatus} role="status" className="sr-only" />
         <fieldset
           disabled={isPending || Boolean(saveRecovery)}
-          className="min-w-0"
+          className={
+            detailedCreate ? "mt-4 min-w-0 [&_:focus]:scroll-mb-24" : "min-w-0"
+          }
         >
           <legend className="sr-only">タスク入力</legend>
           <FieldGroup>
@@ -428,6 +446,7 @@ export function TaskForm({
                 <FieldLabel htmlFor={titleId}>タスク名</FieldLabel>
                 <Input
                   id={titleId}
+                  className={detailedCreate ? "scroll-mt-16" : undefined}
                   maxLength={255}
                   onKeyDown={(event) => {
                     if (
@@ -479,7 +498,11 @@ export function TaskForm({
             {(!section || section === "properties") && (
               <>
                 {detailedCreate && (
-                  <h2 className="border-t pt-4 text-sm font-semibold">
+                  <h2
+                    id="task-create-properties"
+                    tabIndex={-1}
+                    className="scroll-mt-4 border-t pt-4 text-sm font-semibold"
+                  >
                     基本情報
                   </h2>
                 )}
@@ -495,7 +518,11 @@ export function TaskForm({
                   {!detailedCreate && progressField}
                 </div>
                 {detailedCreate ? (
-                  <section className="space-y-4 border-t pt-4">
+                  <section
+                    id="task-create-relations"
+                    tabIndex={-1}
+                    className="scroll-mt-4 space-y-4 border-t pt-4"
+                  >
                     <h2 className="text-sm font-semibold">関連情報</h2>
                     <div className="grid items-start gap-4 @min-[29rem]/task-form:grid-cols-2">
                       {parentField}
@@ -525,7 +552,10 @@ export function TaskForm({
                     detailedCreate ? "border-t pt-4" : "rounded-lg border p-4"
                   }
                 >
-                  <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+                  <summary
+                    id={detailedCreate ? "task-create-extra" : undefined}
+                    className="scroll-mt-4 cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring"
+                  >
                     {detailedCreate ? "その他の項目" : "関連・管理項目"}
                   </summary>
                   <FieldGroup className="pt-4">
@@ -620,6 +650,7 @@ export function TaskForm({
                 </FieldDescription>
               </>
             )}
+            {section === "phase" && phaseField}
             {section === "estimate" && (
               <>
                 {phaseField}
@@ -647,10 +678,14 @@ export function TaskForm({
             ) : null}
           </FieldGroup>
         </fieldset>
-        <div className="mt-5">
+        <StickyFormActions
+          sticky={detailedCreate}
+          className={detailedCreate ? "mt-5 pb-4" : "mt-5"}
+        >
           <TaskFormActions
             submitLabel={mode === "create" ? "タスクを作成" : "変更を保存"}
             isPending={isPending}
+            dirty={detailedCreate && dirty}
             disabled={mode === "update" && !dirty}
             recovery={saveRecovery}
             onCancel={
@@ -661,7 +696,7 @@ export function TaskForm({
               })
             }
           />
-        </div>
+        </StickyFormActions>
       </form>
 
       <DraftRestoreDialog

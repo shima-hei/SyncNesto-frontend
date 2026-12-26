@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
-import { useProjectViewPreference } from "./use-project-view-preference";
+import {
+  useProjectViewPreference,
+  type ViewScope,
+} from "./use-project-view-preference";
 
 export type GridColumns<Id extends string> = Record<
   Id,
@@ -30,12 +33,18 @@ function readPreferences<Id extends string>(
 }
 
 export function useGridColumnPreferences<Id extends string>(
-  projectId: number,
+  projectId: ViewScope,
   key: string,
   definitions: GridColumns<Id>,
   fallback = "",
+  tenantScoped = false,
 ) {
-  const [raw, store] = useProjectViewPreference<string>(projectId, key, "");
+  const [raw, store] = useProjectViewPreference<string>(
+    projectId,
+    key,
+    "",
+    tenantScoped,
+  );
   const source = raw || fallback;
   const values = useMemo(
     () => readPreferences(source, definitions),
@@ -60,6 +69,7 @@ export function useGridColumnPreferences<Id extends string>(
   }));
   return {
     columns,
+    hasWidth: (id: Id) => typeof values[id] === "number",
     widths: Object.fromEntries(
       columns.map((column) => [column.id, column.width]),
     ) as Record<Id, number>,
@@ -67,6 +77,7 @@ export function useGridColumnPreferences<Id extends string>(
       .filter((column) => column.visible)
       .map((column) => column.id),
     onWidth: (id: Id, width: number) => save(id, width),
+    clearWidth: (id: Id) => save(id, undefined),
     onVisibility: (id: Id, visible: boolean) =>
       save(
         id,

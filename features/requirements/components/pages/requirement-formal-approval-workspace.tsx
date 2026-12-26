@@ -13,6 +13,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
 import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -28,6 +29,8 @@ import { cancelGuestApproval } from "@/features/guest-requirement-reviews/lib/ap
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { reviewTargetTitle } from "@/features/requirements/lib/requirement-workflow-review";
 import type {
+  RequirementWorkflowParticipantRead,
+  RequirementWorkflowRead,
   ArtifactNodeRead,
   RequirementFormalApprovalDecisionInput,
 } from "@/lib/api/generated/model";
@@ -44,11 +47,15 @@ import {
 
 export function RequirementFormalApprovalWorkspace({
   projectId,
-  requestId,
+  summary,
 }: {
   projectId: number;
-  requestId: string;
+  summary: Pick<
+    RequirementWorkflowRead,
+    "id" | "document_id" | "target_title" | "version_label"
+  >;
 }) {
+  const requestId = summary.id;
   const client = useQueryClient();
   const { user } = useAuth();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
@@ -98,12 +105,32 @@ export function RequirementFormalApprovalWorkspace({
         }),
       ]),
   });
+  const returnLink = (
+    <Link
+      href={`/projects/joined/${projectId}/requirements/${summary.document_id}?tab=approvals`}
+      className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <ArrowLeftIcon className="size-4" aria-hidden="true" />
+      レビュー・合意に戻る
+    </Link>
+  );
   if (query.error)
     return (
-      <DataLoadError
-        resourceName="正式承認"
-        onRetry={() => void query.refetch()}
-      />
+      <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-6">
+        {returnLink}
+        <header className="grid min-w-0 gap-1 wrap-anywhere">
+          <h1 className="text-xl font-semibold">要件定義書の正式承認</h1>
+          <p className="text-sm">
+            {summary.target_title} ・ 承認対象版 {summary.version_label}
+          </p>
+        </header>
+        <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
+          resourceName="正式承認の固定内容"
+          onRetry={() => void query.refetch()}
+        />
+      </div>
     );
   if (!query.data)
     return (
@@ -129,6 +156,19 @@ export function RequirementFormalApprovalWorkspace({
   const approvedCount = request.participants.filter(
     (person) => person.status === "approved",
   ).length;
+  const responses = request.participants
+    .flatMap((person) =>
+      person.responded_at
+        ? [{ ...person, responded_at: person.responded_at }]
+        : [],
+    )
+    .sort(
+      (before, after) =>
+        Date.parse(after.responded_at) - Date.parse(before.responded_at),
+    );
+  const outstanding = request.participants.filter(
+    (person) => !person.responded_at,
+  );
   const exceptions = request.approval_basis?.exceptions ?? [];
 
   function openDecision(
@@ -166,13 +206,7 @@ export function RequirementFormalApprovalWorkspace({
 
   return (
     <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-6">
-      <Link
-        href={`/projects/joined/${projectId}/requirements/${request.document_id}?tab=approvals`}
-        className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
-        レビュー・合意に戻る
-      </Link>
+      {returnLink}
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h1 className="text-xl font-semibold">要件定義書の正式承認</h1>
         <Badge variant="outline">{stateText}</Badge>
@@ -309,43 +343,46 @@ export function RequirementFormalApprovalWorkspace({
             {approvedCount} / {request.participants.length}人
           </span>
         </div>
-        <ul className="divide-y">
-          {request.participants.map((person) => (
-            <li
-              key={person.user_id}
-              className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 py-2"
-            >
-              <UserDisplay name={person.name} emptyLabel="承認者" />
-              <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                <StatusIndicator
-                  tone={
-                    person.status === "approved"
-                      ? "success"
-                      : person.status === "returned"
-                        ? "danger"
-                        : "info"
-                  }
-                >
-                  {person.status === "approved"
-                    ? "承認済み"
-                    : person.status === "returned"
-                      ? "差し戻し"
-                      : "承認待ち"}
-                </StatusIndicator>
-                {person.responded_at ? (
-                  <time dateTime={person.responded_at}>
-                    {formatDateTime(person.responded_at)}
-                  </time>
+        {outstanding.length > 0 && (
+          <ul className="divide-y">
+            {outstanding.map((person) => (
+              <li
+                key={person.user_id}
+                className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 py-2"
+              >
+                <UserDisplay name={person.name} emptyLabel="承認者" />
+                <ApprovalParticipantStatus status={person.status} />
+                {person.response_note ? (
+                  <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                    {person.response_note}
+                  </p>
                 ) : null}
-              </span>
-              {person.response_note ? (
-                <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
-                  {person.response_note}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        {responses.length > 0 && (
+          <ol role="list" aria-label="正式承認の判定履歴" className="ms-1">
+            {responses.map((person) => (
+              <ActivityTimelineItem
+                key={person.user_id}
+                occurredAt={person.responded_at}
+                timeLabel={formatDateTime(person.responded_at)}
+                actorLabel={person.name || "承認者"}
+                actionLabel={
+                  <ApprovalParticipantStatus status={person.status} />
+                }
+                description={
+                  person.response_note ? (
+                    <p className="w-full whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                      {person.response_note}
+                    </p>
+                  ) : undefined
+                }
+              />
+            ))}
+          </ol>
+        )}
       </section>
       {canDecide ? (
         <footer className="grid gap-3">
@@ -443,6 +480,30 @@ function describeFields(payload: ArtifactNodeRead["payload"]) {
   );
 }
 
+function ApprovalParticipantStatus({
+  status,
+}: {
+  status: RequirementWorkflowParticipantRead["status"];
+}) {
+  return (
+    <StatusIndicator
+      tone={
+        status === "approved"
+          ? "success"
+          : status === "returned"
+            ? "danger"
+            : "info"
+      }
+    >
+      {status === "approved"
+        ? "承認済み"
+        : status === "returned"
+          ? "差し戻し"
+          : "承認待ち"}
+    </StatusIndicator>
+  );
+}
+
 export function RequirementVersionComparison({
   projectId,
   beforeId,
@@ -469,6 +530,8 @@ export function RequirementVersionComparison({
   if (comparison.error)
     return (
       <DataLoadError
+        error={comparison.error}
+        isRetrying={comparison.isFetching}
         resourceName="承認済み版との差分"
         onRetry={() => void comparison.refetch()}
       />

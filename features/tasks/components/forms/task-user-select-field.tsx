@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { useProjectMemberUsers } from "@/features/projects";
 
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskFieldError } from "./task-form-fields";
 
 type TaskUserSelectFieldProps = {

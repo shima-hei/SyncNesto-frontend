@@ -1,18 +1,23 @@
 "use client";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import {
+  InspectorFormRegistration,
+  useInspectorFormGuard,
+} from "@/components/shared/detail/inspector-form-guard";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
+import { RelatedQaSection } from "@/features/qa/components/sections/related-qa-section";
+import { TaskTodosSection } from "@/features/todos/components/task-todos-section";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import { createTaskOrigin } from "@/lib/navigation/task-origin";
 import { TaskRequirementLinks } from "../shared/task-requirement-links";
 
-import { type ReactNode, useState } from "react";
+import { TaskDuplicateCheck } from "../shared/task-duplicate-check";
+import { type ReactNode, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readTaskCreateReturn } from "../../lib/task-create-route";
-import {
-  getTaskPriorityLabel,
-  getTaskTypeLabel,
-} from "../../constants/task-options";
+import { getTaskTypeLabel } from "../../constants/task-options";
 import type { TaskEditSection } from "../../lib/task-mappers";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";
@@ -47,11 +52,15 @@ import type { TaskRead } from "@/lib/api/generated/model";
 
 import { useDeleteTask } from "../../hooks/use-delete-task";
 import { useDuplicateTask } from "../../hooks/use-duplicate-task";
-import { useTask } from "../../hooks/use-task";
+import { useProjectTask } from "../../hooks/use-task";
+import { TaskLoadError } from "../shared/task-load-error";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
-import { getTaskEstimateHref } from "../../lib/planning-route";
+import {
+  getTaskEstimateHref,
+  planningRowAnchor,
+} from "../../lib/planning-route";
 import { TaskEditableSection } from "../forms/task-editable-section";
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskRequirementEditor } from "../forms/task-requirement-editor";
 import { TaskDependenciesSection } from "../sections/task-dependencies-section";
 import { TaskDescriptionSection } from "../sections/task-description-section";
@@ -61,6 +70,7 @@ import { TaskHierarchySection } from "../sections/task-hierarchy-section";
 import { TaskTestCasesSection } from "../sections/task-test-cases-section";
 import {
   TaskFlagBadges,
+  TaskPriorityBadge,
   TaskStatusBadge,
   TaskTags,
 } from "../shared/task-badges";
@@ -70,10 +80,22 @@ type TaskDetailPageProps = {
   taskId: number;
 };
 
-export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
+export function TaskDetailPage(props: TaskDetailPageProps) {
+  const { register } = useInspectorFormGuard();
+  return (
+    <InspectorFormRegistration value={register}>
+      <TaskDetailBody {...props} />
+    </InspectorFormRegistration>
+  );
+}
+
+function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
   const params = useSearchParams();
   const planningPath = `/projects/joined/${projectId}/planning`;
   const fromPlanning = params.get("returnTo")?.split("?")[0] === planningPath;
+  const rowAnchor = fromPlanning
+    ? planningRowAnchor(params.get("returnTo"))
+    : "";
   const { returnTo } = useListNavigation(
     fromPlanning
       ? planningPath
@@ -83,20 +105,31 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     projectId,
     params.get("createReturn"),
   );
-  const [activity, setActivity] = useState("comments");
+  const [activity, setActivity] = useState("all");
   const phases = usePlanningPhases(projectId);
   const origin = createTaskOrigin(projectId, taskId, returnTo);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const { getTaskUserLabel, usersById } = useTaskUserMap(projectId);
-  const { task, isLoading, error } = useTask(taskId);
-  const { task: parentTask } = useTask(task?.parent_task_id);
+  const query = useProjectTask(projectId, taskId);
+  const { task, isLoading } = query;
+  const { task: parentTask } = useProjectTask(projectId, task?.parent_task_id);
   const { deleteTask, isPending: isDeletePending } = useDeleteTask(
     projectId,
     taskId,
   );
-  const { duplicateTask, isPending: isDuplicatePending } =
-    useDuplicateTask(projectId);
+  const actions = useRef<HTMLButtonElement>(null);
+  const propertiesRoot = useRef<HTMLElement>(null);
+  const returnLink = useListReturnLinks(
+    propertiesRoot,
+    `task-properties:${projectId}:${taskId}`,
+    !!task && !isLoading,
+  );
+  const {
+    duplicateTask,
+    isPending: isDuplicatePending,
+    check,
+  } = useDuplicateTask(projectId, taskId);
   const canCreate = canCreateTask(currentProjectRole);
   const canUpdate = canUpdateTask(currentProjectRole);
 
@@ -104,13 +137,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     return <TaskDetailSkeleton />;
   }
 
-  if (error || !task || task.project_id !== projectId) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        タスクを取得できませんでした。
-      </div>
-    );
-  }
+  if (!task) return <TaskLoadError query={query} />;
 
   const canDelete = canDeleteTask(currentProjectRole);
   const edit = (section: TaskEditSection, label: string, value?: ReactNode) => (
@@ -145,7 +172,11 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         )}
       </TaskProperty>
       <TaskProperty label="優先度">
-        {edit("priority", "優先度を編集", getTaskPriorityLabel(task.priority))}
+        {edit(
+          "priority",
+          "優先度を編集",
+          <TaskPriorityBadge priority={task.priority} />,
+        )}
       </TaskProperty>
       <TaskProperty label="種別">
         {edit(
@@ -158,6 +189,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         <TaskPhaseCell
           task={task}
           quiet
+          wrapLabel
           phases={phases.data ?? []}
           editable={canUpdate && phases.isSuccess}
         />
@@ -172,6 +204,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         {task.parent_task_id ? (
           <Link
             className="break-words underline-offset-4 hover:underline"
+            {...returnLink(`parent:${task.parent_task_id}`)}
             href={`/projects/joined/${projectId}/tasks/${task.parent_task_id}`}
           >
             {getTaskReferenceLabel(parentTask, task.parent_task_id)}
@@ -195,7 +228,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
     >
       <OverviewReturn projectId={projectId} />
       <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link href={createReturn ?? returnTo}>
+        <Link href={createReturn ?? returnTo + rowAnchor}>
           <ArrowLeftIcon aria-hidden />
           {createReturn
             ? "起票元へ戻る"
@@ -221,6 +254,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
               <Button
                 size="icon-sm"
                 variant="outline"
+                ref={actions}
                 aria-label="タスクの操作"
               >
                 <EllipsisIcon />
@@ -229,7 +263,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             <DropdownMenuContent align="end">
               {canCreate && (
                 <DropdownMenuItem
-                  disabled={isDuplicatePending}
+                  disabled={isDuplicatePending || !!check.title}
                   onSelect={() =>
                     void duplicateTask(task).catch(() => undefined)
                   }
@@ -251,8 +285,47 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </DropdownMenu>
         )}
       </header>
-      <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[74rem]/task-detail:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="min-w-0 space-y-4">
+      {canCreate && check.title && (
+        <TaskDuplicateCheck
+          projectId={projectId}
+          title={check.title}
+          storageError={check.storageError}
+          onResume={() => {
+            check.record(null);
+            actions.current?.focus();
+          }}
+        />
+      )}
+      <div className="grid min-w-0 items-start gap-x-8 gap-y-5 @min-[57rem]/task-detail:grid-cols-[minmax(0,1fr)_19rem] @min-[57rem]/task-detail:grid-rows-[max-content_1fr] @min-[68rem]/task-detail:grid-cols-[8.5rem_minmax(0,1fr)_19rem]">
+        <nav
+          aria-label="タスク詳細の目次"
+          className="flex flex-wrap gap-1 border-b pb-2 @min-[57rem]/task-detail:col-span-2 @min-[68rem]/task-detail:col-span-1 @min-[68rem]/task-detail:sticky @min-[68rem]/task-detail:top-4 @min-[68rem]/task-detail:row-span-2 @min-[68rem]/task-detail:flex-col @min-[68rem]/task-detail:border-b-0"
+        >
+          {(
+            [
+              ["task-description", "説明・親子"],
+              ["task-properties", "プロパティ・工数"],
+              ["task-related", "関連要件"],
+              ["task-dependencies", "依存関係"],
+              ["task-activity", "アクティビティ"],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              asChild
+              variant="ghost"
+              size="sm"
+              className="justify-start px-2"
+            >
+              <a href={`#${id}`}>{label}</a>
+            </Button>
+          ))}
+        </nav>
+        <div
+          id="task-description"
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-4 space-y-4 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-2 @min-[68rem]/task-detail:col-start-2 @min-[68rem]/task-detail:row-start-1"
+        >
           <TaskDescriptionSection
             key={task.id}
             task={task}
@@ -267,8 +340,11 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
         </div>
 
         <aside
+          ref={propertiesRoot}
+          id="task-properties"
+          tabIndex={-1}
           aria-label="プロパティと工数"
-          className="min-w-0 space-y-5 border-y py-4 @min-[57rem]/task-detail:col-start-2 @min-[57rem]/task-detail:row-span-2 @min-[57rem]/task-detail:row-start-1 @min-[57rem]/task-detail:border-y-0 @min-[57rem]/task-detail:border-l @min-[57rem]/task-detail:py-0 @min-[57rem]/task-detail:pl-5"
+          className="min-w-0 scroll-mt-4 space-y-5 border-y py-4 @min-[57rem]/task-detail:col-start-2 @min-[57rem]/task-detail:row-span-2 @min-[57rem]/task-detail:row-start-2 @min-[68rem]/task-detail:col-start-3 @min-[68rem]/task-detail:row-start-1 @min-[57rem]/task-detail:border-y-0 @min-[57rem]/task-detail:border-l @min-[57rem]/task-detail:py-0 @min-[57rem]/task-detail:pl-5"
         >
           <section className="space-y-2">
             <TaskEditableSection
@@ -365,8 +441,12 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
           </details>
         </aside>
 
-        <div className="min-w-0 space-y-5 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-2">
-          <section className="space-y-2 border-t pt-4">
+        <div className="min-w-0 space-y-5 @min-[57rem]/task-detail:col-start-1 @min-[57rem]/task-detail:row-start-3 @min-[68rem]/task-detail:col-start-2 @min-[68rem]/task-detail:row-start-2">
+          <section
+            id="task-related"
+            tabIndex={-1}
+            className="scroll-mt-4 space-y-2 border-t pt-4"
+          >
             <h2 className="text-sm font-semibold">関連要件</h2>
             {task.requirements?.length ? (
               <TaskRequirementLinks
@@ -380,8 +460,9 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             )}
             {canUpdate && <TaskRequirementEditor key={task.id} task={task} />}
           </section>
-          <div id="task-dependencies" className="scroll-mt-4">
+          <div id="task-dependencies" tabIndex={-1} className="scroll-mt-4">
             <TaskDependenciesSection
+              linkTasks
               projectId={projectId}
               taskId={taskId}
               canUpdate={canUpdate}
@@ -393,13 +474,21 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
             targetType="task"
             targetId={String(taskId)}
           />
+          <TaskTodosSection projectId={projectId} taskId={taskId} />
+          <RelatedQaSection
+            projectId={projectId}
+            target={{ kind: "task", id: String(taskId) }}
+            targetLabel={`${task.task_code} ${task.title}`}
+          />
           {task.task_type === "bug" && (
             <TaskTestCasesSection projectId={projectId} taskId={taskId} />
           )}
 
           <ActivityPanel
+            id="task-activity"
             value={activity}
             onValueChange={setActivity}
+            supportsCombined
             comments={
               <TaskCommentsSection
                 projectId={projectId}
@@ -407,6 +496,8 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
                 taskId={taskId}
                 canComment={canCommentTask(currentProjectRole)}
                 canUpdateStatus={canUpdate}
+                activity={activity === "all"}
+                onShowHistory={() => setActivity("history")}
                 embedded
               />
             }
@@ -417,6 +508,7 @@ export function TaskDetailPage({ projectId, taskId }: TaskDetailPageProps) {
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={(open) => !open && setDeleteDialogOpen(false)}
         resourceName="タスク"
         description="タスクを削除します。保持期限内はごみ箱から復元できます。"

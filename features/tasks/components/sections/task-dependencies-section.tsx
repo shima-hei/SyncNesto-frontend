@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,16 +29,20 @@ import { TaskIdentity } from "../shared/task-identity";
 type TaskDependenciesSectionProps = {
   projectId: number;
   taskId: number;
+  // The planning inspector already has navigation in its owning table.
+  linkTasks?: boolean;
   canUpdate: boolean;
 };
 
 export function TaskDependenciesSection({
   projectId,
   taskId,
+  linkTasks = false,
   canUpdate,
 }: TaskDependenciesSectionProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const { dependencies, isLoading } = useTaskDependencies(taskId);
+  const { dependencies, isLoading, error, isFetching, refetch } =
+    useTaskDependencies(taskId);
   const {
     createTaskDependency,
     isPending: isCreatePending,
@@ -62,7 +70,14 @@ export function TaskDependenciesSection({
         ) : null}
       </div>
       <div className="flex flex-col gap-4">
-        {isLoading ? (
+        {error ? (
+          <DataLoadError
+            resourceName="依存関係"
+            error={error}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
+        ) : isLoading ? (
           <p className="text-sm text-muted-foreground">
             依存関係を読み込んでいます。
           </p>
@@ -72,6 +87,9 @@ export function TaskDependenciesSection({
               <TaskDependencyItem
                 key={dependency.id}
                 dependency={dependency}
+                projectId={projectId}
+                taskId={taskId}
+                linkTasks={linkTasks}
                 canUpdate={canUpdate}
                 isDeletePending={isDeletePending}
                 isUpdatePending={isUpdatePending}
@@ -109,6 +127,9 @@ export function TaskDependenciesSection({
 }
 
 function TaskDependencyItem({
+  projectId,
+  taskId,
+  linkTasks,
   dependency,
   canUpdate,
   isDeletePending,
@@ -116,6 +137,9 @@ function TaskDependencyItem({
   onUpdate,
   onDelete,
 }: {
+  projectId: number;
+  taskId: number;
+  linkTasks: boolean;
   dependency: TaskDependencyRead;
   canUpdate: boolean;
   isDeletePending: boolean;
@@ -128,27 +152,54 @@ function TaskDependencyItem({
   onDelete: (dependencyId: number) => Promise<void>;
 }) {
   const [lagDays, setLagDays] = useState(String(dependency.lag_days ?? 0));
-  const { task: predecessorTask } = useTask(dependency.predecessor_task_id);
-  const { task: successorTask } = useTask(dependency.successor_task_id);
+  const predecessor = useTask(dependency.predecessor_task_id);
+  const successor = useTask(dependency.successor_task_id);
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `task-dependency:${projectId}:${taskId}:${dependency.id}`,
+    linkTasks && !predecessor.isLoading && !successor.isLoading,
+  );
   const isDirty = lagDays !== String(dependency.lag_days ?? 0);
   const canSubmit = isDirty && /^\d+$/.test(lagDays);
+  useInspectorFormState(
+    canUpdate && isDirty,
+    isUpdatePending || isDeletePending,
+  );
+  function identity(result: ReturnType<typeof useTask>, id: number) {
+    const task =
+      !result.error &&
+      result.task?.project_id === projectId &&
+      result.task.id === id
+        ? result.task
+        : null;
+    const label = (
+      <TaskIdentity
+        task={task}
+        fallbackTaskId={id}
+        className="font-medium"
+        titleClassName="ml-1 text-muted-foreground"
+      />
+    );
+    if (!linkTasks || !task || id === taskId) return label;
+    return (
+      <Link
+        {...returnLink(`task:${id}`)}
+        prefetch={false}
+        href={`/projects/joined/${projectId}/tasks/${id}`}
+        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {label}
+      </Link>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2 border-b py-2">
-      <div className="text-sm">
-        <TaskIdentity
-          task={predecessorTask}
-          fallbackTaskId={dependency.predecessor_task_id}
-          className="font-medium"
-          titleClassName="ml-1 text-muted-foreground"
-        />
+      <div ref={root} className="text-sm [overflow-wrap:anywhere]">
+        {identity(predecessor, dependency.predecessor_task_id)}
         <span className="mx-2 text-muted-foreground">完了後に</span>
-        <TaskIdentity
-          task={successorTask}
-          fallbackTaskId={dependency.successor_task_id}
-          className="font-medium"
-          titleClassName="ml-1 text-muted-foreground"
-        />
+        {identity(successor, dependency.successor_task_id)}
         <span className="ml-2 text-muted-foreground">
           を開始 / ラグ {dependency.lag_days}日
         </span>

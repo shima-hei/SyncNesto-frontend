@@ -6,7 +6,16 @@ import { toast } from "sonner";
 
 import { getConflictCurrent } from "@/lib/api/conflict";
 import type { RequirementRead } from "@/lib/api/generated/model";
-import { useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch } from "@/lib/api/generated/requirements/requirements";
+import {
+  useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch,
+  readRequirementProjectsProjectIdRequirementsRequirementIdGet as readCurrent,
+  updateRequirementProjectsProjectIdRequirementsRequirementIdPatch as saveChanges,
+} from "@/lib/api/generated/requirements/requirements";
+import { getRequirementFormValues } from "../constants/requirement-form";
+import {
+  hasRequirementChanges,
+  requirementChanges,
+} from "../lib/requirement-edit";
 
 import { REQUIREMENT_MESSAGES } from "../constants/requirement-messages";
 import {
@@ -25,7 +34,11 @@ export function useUpdateRequirement(projectId: number, requirementId: number) {
   const updateRequirementMutation =
     useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch({
       mutation: {
-        onSuccess: async (requirement) => {
+        mutationFn: ({ projectId, requirementId, data }) =>
+          hasRequirementChanges(data)
+            ? saveChanges(projectId, requirementId, data)
+            : readCurrent(projectId, requirementId),
+        onSuccess: async (requirement, { data }) => {
           setConflictCurrent(null);
           setRequirementDetailCache(
             queryClient,
@@ -38,7 +51,9 @@ export function useUpdateRequirement(projectId: number, requirementId: number) {
             invalidateRequirementSummary(queryClient, projectId, requirementId),
             invalidateRequirementChangeLogs(queryClient, projectId),
           ]);
-          toast.success(REQUIREMENT_MESSAGES.requirement.updateSuccess);
+          if (hasRequirementChanges(data))
+            toast.success(REQUIREMENT_MESSAGES.requirement.updateSuccess);
+          else toast.info("変更がないため、最新の内容を読み込みました。");
         },
         onError: (error) => {
           const current = getConflictCurrent<RequirementRead>(error);
@@ -56,12 +71,15 @@ export function useUpdateRequirement(projectId: number, requirementId: number) {
 
   const updateRequirement = async (
     values: RequirementFormValues,
-    version: number,
+    base: RequirementRead,
   ) => {
     return updateRequirementMutation.mutateAsync({
       projectId,
       requirementId,
-      data: toRequirementUpdate(values, version),
+      data: requirementChanges(
+        toRequirementUpdate(getRequirementFormValues(base), base.version),
+        toRequirementUpdate(values, base.version),
+      ),
     });
   };
 

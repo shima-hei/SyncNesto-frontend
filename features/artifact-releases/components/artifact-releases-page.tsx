@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon } from "lucide-react";
@@ -26,18 +26,16 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
-import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
 import type {
+  ArtifactReleaseSummary,
   ArtifactPreview,
   ArtifactSource,
 } from "@/lib/api/generated/model";
@@ -48,6 +46,12 @@ import {
   readSource,
 } from "../lib/api";
 import { safeArtifactOrigin, type ArtifactKind } from "../lib/navigation";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
+import {
+  changePreservationDraft,
+  emptyPreservationDraft,
+  type PreservationDrafts,
+} from "../lib/preservation-draft";
 import { AttachmentPreservations } from "./attachment-preservations";
 import { IncludedSourcesPicker } from "./included-sources-picker";
 import { SnapshotContent } from "./snapshot-content";
@@ -63,6 +67,39 @@ const kinds: Record<string, string> = {
   requirement_detail: "種別別の詳細",
 };
 
+const releaseColumns = listColumns<
+  ArtifactReleaseSummary,
+  "title" | "version" | "created"
+>("page", {
+  title: {
+    label: "対象",
+    width: 363,
+    required: true,
+    text: (item) => item.title + " " + kinds[item.source_kind],
+    render: (item) => (
+      <div className="whitespace-normal break-words">
+        {item.title}
+        <p className="text-xs text-muted-foreground">
+          {kinds[item.source_kind]}
+        </p>
+      </div>
+    ),
+  },
+  version: {
+    label: "元の版",
+    width: 118,
+    required: true,
+    text: (item) => String(item.source_version),
+    sortBy: (item) => item.source_version,
+  },
+  created: {
+    label: "保存日時",
+    width: 216,
+    text: (item) => displayDate(item.created_at),
+    sortBy: (item) => item.created_at,
+  },
+});
+
 export function ArtifactReleasesPage({
   projectId,
   source,
@@ -73,6 +110,10 @@ export function ArtifactReleasesPage({
   from: string | null;
 }) {
   const { user } = useAuth();
+  const { key: workspaceKey } = useProjectViewKey(
+    projectId,
+    "artifact-releases",
+  );
   const role = useCurrentProjectRole(projectId);
   const allowed =
     user?.user_type === "internal" &&
@@ -98,6 +139,7 @@ export function ArtifactReleasesPage({
         <Skeleton className="h-24" />
       ) : role.error ? (
         <DataLoadError
+          error={role.error}
           resourceName="権限"
           onRetry={() => window.location.reload()}
         />
@@ -112,7 +154,7 @@ export function ArtifactReleasesPage({
         </Alert>
       ) : (
         <ReleaseWorkspace
-          key={`${projectId}:${source?.kind}:${source?.id}`}
+          key={`${workspaceKey || user?.id}:${projectId}:${source?.kind}:${source?.id}`}
           projectId={projectId}
           source={source}
         />
@@ -131,6 +173,15 @@ function ReleaseWorkspace({
   const cache = useQueryClient();
   const [page, setPage] = useUrlFilterState("page", 1);
   const [selected, setSelected] = useUrlFilterState("release", "");
+  const releaseHref = useViewDetailHref("release");
+  // Retain unsubmitted choices only within this user's mounted release workspace.
+  const [drafts, setDrafts] = useState<PreservationDrafts>(() => new Map());
+  const detail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!selected || !detail.current) return;
+    detail.current.focus({ preventScroll: true });
+    detail.current.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const [includedSources, setIncludedSources] = useState<ArtifactSource[]>([]);
   const [confirmed, setConfirmed] = useState<{
     preview: ArtifactPreview;
@@ -205,7 +256,7 @@ function ReleaseWorkspace({
   const row = releases.data?.items.find((item) => item.id === selected);
   return (
     <>
-      <Alert>
+      <Alert role="note">
         <AlertTitle>プロジェクト内で参照できる版</AlertTitle>
         <AlertDescription>
           作成しただけでは顧客に公開されず、正式な承認にもなりません。添付は本文の固定後に選びます。
@@ -225,6 +276,8 @@ function ReleaseWorkspace({
               <Skeleton className="h-10" />
             ) : sourceQuery.error ? (
               <DataLoadError
+                error={sourceQuery.error}
+                isRetrying={sourceQuery.isFetching}
                 resourceName="元の内容"
                 onRetry={() => void sourceQuery.refetch()}
               />
@@ -319,6 +372,8 @@ function ReleaseWorkspace({
             <Skeleton className="h-24" />
           ) : releases.error ? (
             <DataLoadError
+              error={releases.error}
+              isRetrying={releases.isFetching}
               resourceName="固定版"
               onRetry={() => void releases.refetch()}
             />
@@ -333,43 +388,47 @@ function ReleaseWorkspace({
             </Empty>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>対象</TableHead>
-                    <TableHead>元の版</TableHead>
-                    <TableHead>保存日時</TableHead>
-                    <TableHead>操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {releases.data.items.map((item) => (
-                    <TableRow
-                      key={item.id}
-                      data-state={selected === item.id ? "selected" : undefined}
+              <EntityListTable
+                projectId={projectId}
+                preference="artifact-releases"
+                label="固定版一覧"
+                rows={releases.data.items}
+                {...releaseColumns}
+                getHref={(item) => releaseHref(item.id)}
+                linkOnly
+                renderCell={(item, column) =>
+                  column === "title" ? (
+                    <Link
+                      href={releaseHref(item.id)}
+                      scroll={false}
+                      prefetch={false}
+                      className="block rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      <TableCell className="max-w-80 whitespace-normal break-words">
-                        {item.title}
-                        <p className="text-xs text-muted-foreground">
-                          {kinds[item.source_kind]}
-                        </p>
-                      </TableCell>
-                      <TableCell>{item.source_version}</TableCell>
-                      <TableCell>{displayDate(item.created_at)}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={selected === item.id}
-                          onClick={() => setSelected(item.id)}
-                        >
-                          確認する
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      {releaseColumns.renderCell(item, column)}
+                    </Link>
+                  ) : (
+                    releaseColumns.renderCell(item, column)
+                  )
+                }
+                identifier="title"
+                title="title"
+                pinnable="version"
+                getRowProps={(item) => ({
+                  "data-state": selected === item.id ? "selected" : undefined,
+                })}
+                actionWidth={118}
+                rowActions={(item) => (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={selected === item.id}
+                    onClick={() => setSelected(item.id)}
+                  >
+                    確認する
+                  </Button>
+                )}
+                emptyMessage="固定版はありません。"
+              />
               <DataPagination
                 page={page}
                 pageSize={20}
@@ -386,6 +445,8 @@ function ReleaseWorkspace({
         <section
           className="flex min-w-0 flex-col gap-6"
           aria-label="選択した版"
+          ref={detail}
+          tabIndex={-1}
         >
           <Card>
             <CardHeader>
@@ -406,6 +467,12 @@ function ReleaseWorkspace({
           </Card>
           <AttachmentPreservations
             key={selected}
+            draft={drafts.get(selected) ?? emptyPreservationDraft}
+            updateDraft={(change) =>
+              setDrafts((previous) =>
+                changePreservationDraft(previous, selected, change),
+              )
+            }
             projectId={projectId}
             releaseId={selected}
           />

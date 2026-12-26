@@ -2,38 +2,43 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import { ArchiveIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/providers/auth-provider";
-import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { useArtifactActionVisibility } from "@/features/projects/hooks/use-artifact-action-visibility";
 import { artifactReleasesHref, type ArtifactKind } from "../lib/navigation";
 
 export function ArtifactReleaseLink({
   projectId,
+  projectRoleKey,
   kind,
   sourceId,
   version,
   label = "バージョン履歴・添付資料",
 }: {
   projectId: number;
+  projectRoleKey?: string | null;
   kind: ArtifactKind;
   sourceId: number;
   version: number;
   label?: string;
 }) {
-  const { user } = useAuth();
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const visible = useArtifactActionVisibility(projectId, projectRoleKey);
   const pathname = usePathname();
   const query = useSearchParams();
-  if (
-    user?.user_type !== "internal" ||
-    user.demo ||
-    !["project_admin", "manager"].includes(currentProjectRole?.role?.key ?? "")
-  )
-    return null;
+  const returnLink = useReturnLink(
+    `release-link:${projectId}:${kind}:${sourceId}:${pathname}`,
+    Boolean(visible),
+  );
+  if (!visible) return null;
   return (
-    <Button asChild variant="outline">
+    <Button
+      asChild
+      variant="outline"
+      className="h-auto min-h-8 max-w-full py-1 whitespace-normal [overflow-wrap:anywhere]"
+    >
       <Link
+        {...returnLink}
         href={artifactReleasesHref(
           projectId,
           kind,

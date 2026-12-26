@@ -290,6 +290,7 @@ const sectionFields = {
   ],
   actual: ["actualBasis", "actualMinutes", "actualStartDate", "actualEndDate"],
   estimate: ["estimatedBasis", "phaseAssignment"],
+  phase: ["phaseAssignment"],
 } as const satisfies Record<string, readonly (keyof TaskFormValues)[]>;
 
 export type TaskEditSection = keyof typeof sectionFields;

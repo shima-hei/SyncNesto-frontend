@@ -42,14 +42,20 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  wrap = false,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+  VariantProps<typeof tabsListVariants> & { wrap?: boolean }) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(
+        tabsListVariants({ variant }),
+        wrap &&
+          "min-h-8 max-w-full flex-wrap group-data-horizontal/tabs:h-auto [&>[role=tab]]:h-auto [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal",
+        className,
+      )}
       {...props}
     />
   );
@@ -81,7 +87,10 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
+      className={cn(
+        "flex-1 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary",
+        className,
+      )}
       {...props}
     />
   );

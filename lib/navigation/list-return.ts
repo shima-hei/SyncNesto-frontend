@@ -20,3 +20,13 @@ export function withListReturn(href: string, returnTo: string): string {
   url.searchParams.set("returnTo", returnTo);
   return `${url.pathname}${url.search}${url.hash}`;
 }
+
+export function viewDetailHref(
+  params: URLSearchParams,
+  key: string,
+  id: string | number,
+): string {
+  const next = new URLSearchParams(params);
+  next.set(key, String(id));
+  return "?" + next.toString();
+}

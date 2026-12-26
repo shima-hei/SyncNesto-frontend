@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,9 +16,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserPlusIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { EntityListView } from "@/components/shared/grids/entity-list-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { getConflictFields } from "@/lib/api/conflict";
+import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useListMembersTenantsCurrentMembersGet } from "@/lib/api/generated/tenants/tenants";
 import type { ProjectMemberRead } from "@/lib/api/generated/model";
 
 import { PROJECT_ROLE_KEYS } from "@/features/auth/constants/roles";
@@ -39,6 +44,7 @@ import { GuestProjectSettings } from "@/features/guest-workspace/components/gues
 
 type ProjectMembersPageProps = {
   projectId: number;
+  workspace: "joined" | "management";
   canManageMembers?: boolean;
   isPermissionLoading?: boolean;
   userSelectMode?: "directory" | "candidates";
@@ -55,12 +61,15 @@ type ProjectMemberUpdateAttempt = {
 
 export function ProjectMembersPage({
   projectId,
+  workspace,
   canManageMembers = true,
   isPermissionLoading = false,
   userSelectMode = "directory",
 }: ProjectMembersPageProps) {
   const { user: currentUser } = useAuth();
-  const [view, setView] = useState("members");
+  const [tab, setView] = useUrlFilterState("membersTab", "members");
+  const [invitePage, setInvitePage] = useUrlFilterState("invitePage", 1);
+  const view = tab === "guests" || tab === "invitations" ? tab : "members";
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteKind, setInviteKind] = useState<"member" | "guest">();
   const [sendingGuest, setSendingGuest] = useState(false);
@@ -69,10 +78,26 @@ export function ProjectMembersPage({
     useState<ProjectMemberUpdateAttempt | null>(null);
   const { project, isLoading: isProjectLoading } = useProject(projectId);
   const { members, isLoading: isMembersLoading } = useProjectMembers(projectId);
-  const { users: memberUsers } = useProjectMemberUsers(projectId, {
-    limit: 100,
+  const { canManageTenant } = useTenant();
+  const useTenantDirectory = userSelectMode === "directory" && canManageTenant;
+  const { users: projectUsers } = useProjectMemberUsers(
+    projectId,
+    { limit: 100 },
+    !useTenantDirectory,
+  );
+  const tenantMembers = useListMembersTenantsCurrentMembersGet({
+    query: { enabled: useTenantDirectory, retry: false },
   });
   const memberUserIds = members.map((member) => member.user_id);
+  const memberUsers = useTenantDirectory
+    ? (tenantMembers.data ?? [])
+        .filter((person) => memberUserIds.includes(person.user_id))
+        .map((person) => ({
+          id: person.user_id,
+          name: person.display_name,
+          email: person.email,
+        }))
+    : projectUsers;
   const {
     addProjectMember,
     isPending: isAddPending,
@@ -124,10 +149,21 @@ export function ProjectMembersPage({
   const memberList = (
     <div className="flex flex-col gap-3">
       <h2 className="text-base font-semibold">参加メンバー</h2>
+      {useTenantDirectory && tenantMembers.isError && (
+        <DataLoadError
+          error={tenantMembers.error}
+          isRetrying={tenantMembers.isFetching}
+          resourceName="組織のメンバー情報"
+          onRetry={() => void tenantMembers.refetch()}
+        />
+      )}
       <ProjectMembersTable
+        projectId={projectId}
         members={members}
         users={memberUsers}
-        isLoading={isMembersLoading}
+        isLoading={
+          isMembersLoading || (useTenantDirectory && tenantMembers.isLoading)
+        }
         canManageMembers={canManageMembers}
         currentUserId={currentUser?.id ?? null}
         projectAdminCount={projectAdminCount}
@@ -151,7 +187,7 @@ export function ProjectMembersPage({
       />
     </div>
   );
-  return (
+  const content = (
     <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title="メンバー管理"
@@ -199,6 +235,7 @@ export function ProjectMembersPage({
                     onSending={setSendingGuest}
                     onCreated={(id) => {
                       setNewInvitationId(id);
+                      setInvitePage(1);
                       setView("invitations");
                       setInviteOpen(false);
                     }}
@@ -209,7 +246,9 @@ export function ProjectMembersPage({
                     excludedUserIds={memberUserIds}
                     isPending={isAddPending}
                     error={addError}
-                    userSelectMode={userSelectMode}
+                    userSelectMode={
+                      useTenantDirectory ? "candidates" : userSelectMode
+                    }
                     onSubmit={async (values) => {
                       await addProjectMember(values);
                       setView("members");
@@ -254,7 +293,12 @@ export function ProjectMembersPage({
             <TabsTrigger value="guests">ゲスト</TabsTrigger>
             <TabsTrigger value="invitations">招待中</TabsTrigger>
           </TabsList>
-          <TabsContent value="members" className="min-w-0">
+          <TabsContent
+            value="members"
+            forceMount
+            hidden={view !== "members"}
+            className="min-w-0 data-[state=inactive]:hidden"
+          >
             {memberList}
           </TabsContent>
           <TabsContent
@@ -264,7 +308,11 @@ export function ProjectMembersPage({
             className="min-w-0 data-[state=inactive]:hidden"
           >
             <div className="grid gap-5">
-              <GuestParticipationsPanel projectId={projectId} canManage />
+              <GuestParticipationsPanel
+                projectId={projectId}
+                canManage
+                active={view === "guests"}
+              />
               <GuestProjectSettings projectId={projectId} />
             </div>
           </TabsContent>
@@ -277,6 +325,8 @@ export function ProjectMembersPage({
             <GuestInvitationsPanel
               key={newInvitationId ?? "initial"}
               projectId={projectId}
+              page={invitePage}
+              onPageChange={setInvitePage}
               newInvitationId={newInvitationId}
             />
           </TabsContent>
@@ -305,6 +355,11 @@ export function ProjectMembersPage({
         />
       ) : null}
     </div>
+  );
+  return (
+    <EntityListView.Provider value={workspace}>
+      {content}
+    </EntityListView.Provider>
   );
 }
 

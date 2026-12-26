@@ -99,6 +99,10 @@ export type DemoCsrfDemoCsrfGetQueryResult = NonNullable<
 >;
 export type DemoCsrfDemoCsrfGetQueryError = ErrorType<unknown>;
 
+/**
+ * 匿名開始でもdouble-submit tokenを要求する。
+ * @summary Demo Csrf
+ */
 export function useDemoCsrfDemoCsrfGet<
   TData = Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
   TError = ErrorType<unknown>,
@@ -125,6 +129,10 @@ export function useDemoCsrfDemoCsrfGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 匿名開始でもdouble-submit tokenを要求する。
+ * @summary Demo Csrf
+ */
 export function useDemoCsrfDemoCsrfGet<
   TData = Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
   TError = ErrorType<unknown>,
@@ -151,6 +159,10 @@ export function useDemoCsrfDemoCsrfGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 匿名開始でもdouble-submit tokenを要求する。
+ * @summary Demo Csrf
+ */
 export function useDemoCsrfDemoCsrfGet<
   TData = Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
   TError = ErrorType<unknown>,
@@ -170,9 +182,9 @@ export function useDemoCsrfDemoCsrfGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 匿名開始でもdouble-submit tokenを要求する。
  * @summary Demo Csrf
  */
-
 export function useDemoCsrfDemoCsrfGet<
   TData = Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
   TError = ErrorType<unknown>,
@@ -265,6 +277,7 @@ export type StartDemoDemoStartPostMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * 別タブや通常ログインの有効Cookieを匿名操作で置き換えない。
  * @summary Start Demo
  */
 export const useStartDemoDemoStartPost = <
@@ -347,6 +360,10 @@ export type DemoStatusDemoStatusGetQueryResult = NonNullable<
 >;
 export type DemoStatusDemoStatusGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 本人に結び付いたデモだけを返す。
+ * @summary Demo Status
+ */
 export function useDemoStatusDemoStatusGet<
   TData = Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -373,6 +390,10 @@ export function useDemoStatusDemoStatusGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人に結び付いたデモだけを返す。
+ * @summary Demo Status
+ */
 export function useDemoStatusDemoStatusGet<
   TData = Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -399,6 +420,10 @@ export function useDemoStatusDemoStatusGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人に結び付いたデモだけを返す。
+ * @summary Demo Status
+ */
 export function useDemoStatusDemoStatusGet<
   TData = Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -418,9 +443,9 @@ export function useDemoStatusDemoStatusGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人に結び付いたデモだけを返す。
  * @summary Demo Status
  */
-
 export function useDemoStatusDemoStatusGet<
   TData = Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -513,6 +538,7 @@ export type ResetDemoDemoResetPostMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * 旧環境のアクセスを失効させ、回収後に新しい環境を発行する。
  * @summary Reset Demo
  */
 export const useResetDemoDemoResetPost = <

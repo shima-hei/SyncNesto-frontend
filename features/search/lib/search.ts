@@ -1,6 +1,8 @@
 import type { SearchItem } from "@/lib/api/generated/model/searchItem";
 import { smartLinkPath } from "@/lib/smart-links/reference";
 
+export const SEARCH_MAX_PAGE = 500;
+
 export const searchCategories = [
   { value: "requirement", label: "要件" },
   { value: "task", label: "タスク" },
@@ -45,16 +47,19 @@ export function readSearchState(
     q: single("q").trim().slice(0, 200),
     category,
     projectId: positive(single("project_id")),
-    page: Math.min(positive(single("page")) ?? 1, 500),
+    page: Math.min(positive(single("page")) ?? 1, SEARCH_MAX_PAGE),
   };
 }
 
-export function searchHref(state: SearchState): string {
+export function searchHref(state: SearchState, listSort = ""): string {
   const params = new URLSearchParams();
   if (state.q.trim()) params.set("q", state.q.trim().slice(0, 200));
   if (state.category) params.set("category", state.category);
   if (state.projectId) params.set("project_id", String(state.projectId));
-  if (state.page > 1) params.set("page", String(state.page));
+  if (state.page > 1)
+    params.set("page", String(Math.min(state.page, SEARCH_MAX_PAGE)));
+  if (/^(result|project)_(asc|desc)$/.test(listSort))
+    params.set("listSort", listSort);
   return `/search${params.size ? `?${params}` : ""}`;
 }
 

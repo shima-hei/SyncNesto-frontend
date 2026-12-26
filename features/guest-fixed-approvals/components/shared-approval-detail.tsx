@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { SharedReturnLink } from "@/features/artifact-publications/components/shared-navigation";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -226,11 +226,7 @@ export function SharedApprovalDetail({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
-          <Link href="/shared/publications" prefetch={false}>
-            共有一覧へ
-          </Link>
-        </Button>
+        <SharedReturnLink publicationId={publicationId} />
         <Button variant="outline" onClick={() => void refresh()}>
           閲覧許可と依頼を再確認
         </Button>

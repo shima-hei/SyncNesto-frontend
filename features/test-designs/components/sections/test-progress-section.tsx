@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { AppliedFilters } from "@/components/shared/filters/applied-filters";
+import {
+  progressCaseHref,
+  type DesignSelection,
+} from "../../lib/case-location";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { caseStatusItems } from "../../lib/case-status";
-import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
+import { TaskStatusBadge } from "@/features/tasks/components/shared/task-badges";
+import { CaseStatusBadge } from "../shared/case-status-badge";
 import {
   listTestCasesProjectsProjectIdTestDesignsDesignIdCasesGet as listCases,
   readTestDesignProjectsProjectIdTestDesignsDesignIdGet as readDesign,
@@ -17,10 +24,8 @@ import type { TestCaseRead } from "@/lib/api/generated/model";
 
 type DrillDown = {
   status?: TestCaseRead["status"];
-  targetFeature?: string;
   onlyUnlinkedNg?: boolean;
   issueTaskId?: number;
-  caseId?: string;
 };
 
 function percent(numerator: number, denominator: number) {
@@ -30,23 +35,15 @@ function percent(numerator: number, denominator: number) {
 export function TestProgressSection({
   projectId,
   designId,
-  onDrillDown,
+  selection,
 }: {
   projectId: number;
   designId: number;
-  onDrillDown: (target: DrillDown) => void;
+  selection: DesignSelection;
 }) {
-  const [targetFeature, setTargetFeature] = useState("");
-  const [listMode, setListMode] = useState<"issues" | "failed">("issues");
-  const progress = useQuery({
-    queryKey: ["test-progress", projectId, designId, targetFeature],
-    queryFn: () =>
-      readProgress(
-        projectId,
-        designId,
-        targetFeature ? { target_feature: targetFeature } : undefined,
-      ),
-  });
+  const router = useRouter();
+  const [targetItem, setTargetItem] = useUrlFilterState("progressItem", "");
+  const [listMode, setListMode] = useUrlFilterState("progressList", "issues");
   const cases = useQuery({
     queryKey: ["test-design-cases", projectId, designId],
     queryFn: () => listCases(projectId, designId),
@@ -58,6 +55,30 @@ export function TestProgressSection({
   const targetByItem = new Map(
     (design.data?.items ?? []).map((item) => [item.id, item.target_feature]),
   );
+  const targetFeature = targetByItem.get(targetItem) ?? "";
+  const targetPending = Boolean(targetItem && !design.data);
+  const targetMissing = Boolean(targetItem && design.data && !targetFeature);
+  const progress = useQuery({
+    queryKey: ["test-progress", projectId, designId, targetFeature],
+    queryFn: () =>
+      readProgress(
+        projectId,
+        designId,
+        targetFeature ? { target_feature: targetFeature } : undefined,
+      ),
+    enabled: !targetPending && !targetMissing,
+  });
+  const caseHref = (target: DrillDown, caseId?: string) =>
+    progressCaseHref(
+      projectId,
+      designId,
+      targetItem,
+      target,
+      caseId,
+      selection,
+    );
+  const onDrillDown = (target: DrillDown) => router.push(caseHref(target));
+
   const currentTarget = (row: TestCaseRead) =>
     targetByItem.get(
       (row.source as { item?: { id?: string } }).item?.id ?? "",
@@ -70,7 +91,8 @@ export function TestProgressSection({
         .filter(Boolean),
     ),
   ].sort();
-  const data = progress.data;
+  const data = targetPending || targetMissing ? undefined : progress.data;
+  const clearTarget = () => setTargetItem("");
   const failedCases = (cases.data ?? []).filter(
     (row) =>
       row.active &&
@@ -83,9 +105,18 @@ export function TestProgressSection({
         <h3 className="text-lg font-semibold">集計・進捗</h3>
         <select
           aria-label="対象画面・機能で集計"
-          className="rounded border bg-background p-2 text-sm"
+          className="min-w-0 max-w-full rounded border bg-background p-2 text-sm"
           value={targetFeature}
-          onChange={(event) => setTargetFeature(event.target.value)}
+          onChange={(event) => {
+            const target = event.target.value;
+            setTargetItem(
+              target
+                ? (design.data?.items.find(
+                    (item) => item.target_feature === target,
+                  )?.id ?? "")
+                : "",
+            );
+          }}
         >
           <option value="">すべての対象画面・機能</option>
           {targets.map((target) => (
@@ -95,9 +126,28 @@ export function TestProgressSection({
           ))}
         </select>
       </div>
-      {progress.isLoading && <p>集計中…</p>}
+      <AppliedFilters
+        filters={
+          targetFeature || targetMissing
+            ? [
+                {
+                  key: "target",
+                  label: targetMissing
+                    ? "対象が見つかりません"
+                    : "対象 " + targetFeature,
+                  onRemove: clearTarget,
+                },
+              ]
+            : []
+        }
+        onReset={clearTarget}
+      />
+      {(progress.isLoading || (targetPending && !design.error)) && (
+        <p role="status">集計中…</p>
+      )}
       {progress.error && (
         <DataLoadError
+          error={progress.error}
           resourceName="集計・進捗"
           isRetrying={progress.isFetching}
           onRetry={() => void progress.refetch()}
@@ -105,6 +155,7 @@ export function TestProgressSection({
       )}
       {cases.error && (
         <DataLoadError
+          error={cases.error}
           resourceName="NGケース一覧"
           isRetrying={cases.isFetching}
           onRetry={() => void cases.refetch()}
@@ -112,6 +163,7 @@ export function TestProgressSection({
       )}
       {design.error && (
         <DataLoadError
+          error={design.error}
           resourceName="対象画面・機能"
           isRetrying={design.isFetching}
           onRetry={() => void design.refetch()}
@@ -173,16 +225,19 @@ export function TestProgressSection({
               )}
             </div>
             <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {caseStatusItems.map(({ key, label, barClassName }) => (
+              {caseStatusItems.map(({ key, barClassName }) => (
                 <button
                   key={key}
                   type="button"
-                  className="flex items-center justify-between rounded border p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  onClick={() => onDrillDown({ status: key, targetFeature })}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-1 rounded border p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  onClick={() => onDrillDown({ status: key })}
                 >
                   <span className="flex items-center gap-2">
-                    <span className={`size-3 rounded-full ${barClassName}`} />
-                    {label}
+                    <span
+                      aria-hidden
+                      className={`size-3 rounded-full ${barClassName}`}
+                    />
+                    <CaseStatusBadge status={key} />
                   </span>
                   <strong>{data[key]}</strong>
                 </button>
@@ -196,16 +251,14 @@ export function TestProgressSection({
             <button
               type="button"
               className="rounded border p-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              onClick={() => onDrillDown({ status: "failed", targetFeature })}
+              onClick={() => onDrillDown({ status: "failed" })}
             >
               NGテストケース <strong>{data.failed}件</strong>
             </button>
             <button
               type="button"
               className="rounded border p-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              onClick={() =>
-                onDrillDown({ onlyUnlinkedNg: true, targetFeature })
-              }
+              onClick={() => onDrillDown({ onlyUnlinkedNg: true })}
             >
               Issue未登録NG <strong>{data.failed_without_issue}件</strong>
             </button>
@@ -214,21 +267,29 @@ export function TestProgressSection({
             <div className="flex gap-2">
               <Button
                 size="sm"
-                variant={listMode === "issues" ? "default" : "outline"}
+                aria-pressed={listMode !== "failed"}
+                variant={listMode !== "failed" ? "default" : "outline"}
                 onClick={() => setListMode("issues")}
               >
                 Issue一覧
               </Button>
               <Button
                 size="sm"
+                aria-pressed={listMode === "failed"}
                 variant={listMode === "failed" ? "default" : "outline"}
                 onClick={() => setListMode("failed")}
               >
                 NGケース一覧
               </Button>
             </div>
-            {listMode === "issues" ? (
+            {listMode !== "failed" ? (
               <div className="divide-y rounded border">
+                <p
+                  role="status"
+                  className="px-3 py-2 text-sm text-muted-foreground"
+                >
+                  関連Issue {data.issues.length}件
+                </p>
                 {data.issues.length === 0 && (
                   <p className="p-3 text-sm text-muted-foreground">
                     関連Issueはありません。
@@ -240,11 +301,13 @@ export function TestProgressSection({
                     className="flex flex-wrap items-center justify-between gap-2 p-3"
                   >
                     <Link
-                      className="underline"
+                      className="min-w-0 wrap-anywhere"
                       href={`/projects/joined/${projectId}/tasks/${issue.task_id}`}
                     >
-                      {issue.task_code} {issue.title} ·{" "}
-                      {getTaskStatusLabel(issue.status)}
+                      <span className="underline">
+                        {issue.task_code} {issue.title}
+                      </span>{" "}
+                      <TaskStatusBadge status={issue.status} />
                     </Link>
                     <button
                       type="button"
@@ -252,7 +315,6 @@ export function TestProgressSection({
                       onClick={() =>
                         onDrillDown({
                           issueTaskId: issue.task_id,
-                          targetFeature,
                         })
                       }
                     >
@@ -272,6 +334,12 @@ export function TestProgressSection({
               </p>
             ) : (
               <div className="divide-y rounded border">
+                <p
+                  role="status"
+                  className="px-3 py-2 text-sm text-muted-foreground"
+                >
+                  NGケース {failedCases.length}件
+                </p>
                 {failedCases.length === 0 && (
                   <p className="p-3 text-sm text-muted-foreground">
                     NGケースはありません。
@@ -283,21 +351,15 @@ export function TestProgressSection({
                     pattern?: { code?: string };
                   };
                   return (
-                    <button
+                    <Link
                       key={testCase.id}
-                      type="button"
-                      className="block w-full p-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      onClick={() =>
-                        onDrillDown({
-                          status: "failed",
-                          targetFeature,
-                          caseId: testCase.id,
-                        })
-                      }
+                      href={caseHref({ status: "failed" }, testCase.id)}
+                      prefetch={false}
+                      className="block w-full p-3 text-left wrap-anywhere hover:bg-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       {source.item?.code} {source.pattern?.code} ·{" "}
                       {source.item?.content}
-                    </button>
+                    </Link>
                   );
                 })}
               </div>

@@ -58,3 +58,37 @@ export const DOCUMENT_FILE_TYPES: Record<string, string> = {
 export const DOCUMENT_FILE_ACCEPT = Object.keys(DOCUMENT_FILE_TYPES)
   .map((extension) => `.${extension}`)
   .join(",");
+
+export type DocumentDraft = DocumentValues & { sourceVersion?: number | null };
+
+export function documentDraftDifferences(
+  local: DocumentValues,
+  current: DocumentValues,
+  sourceVersion: number | null | undefined,
+) {
+  return (["title", "body"] as const).flatMap((key) =>
+    local[key] === current[key]
+      ? []
+      : [
+          {
+            key,
+            originalValue: sourceVersion
+              ? "下書きの元は版 " + sourceVersion
+              : "下書きの元の版は未記録",
+            localValue: local[key],
+            currentValue: current[key],
+          },
+        ],
+  );
+}
+
+export function compareSubmittedDocument(
+  stored: DocumentValues & { version: number },
+  sent: DocumentValues,
+  version: number,
+) {
+  if (stored.version < version) return "unverified";
+  if (stored.title === sent.title && stored.body === sent.body)
+    return "matches";
+  return stored.version === version ? "unchanged" : "changed";
+}

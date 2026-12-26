@@ -1,7 +1,11 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useState } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { useRef, useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
+import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import { RequirementBaselineComparison } from "./requirement-baseline-comparison";
 import { ApprovedRequirementVersionExport } from "./approved-requirement-version-export";
 import dynamic from "next/dynamic";
@@ -46,11 +50,13 @@ export function RequirementDocumentHistory({
   document: RequirementDocumentRead;
   internal: boolean;
 }) {
+  const [view, setView] = useUrlTabState({
+    values: internal ? ["versions", "changes"] : ["changes"],
+    defaultValue: internal ? "versions" : "changes",
+    paramName: "historyView",
+  });
   return (
-    <Tabs
-      defaultValue={internal ? "versions" : "changes"}
-      className="min-w-0 gap-4"
-    >
+    <Tabs value={view} onValueChange={setView} className="min-w-0 gap-4">
       {internal ? (
         <TabsList
           variant="line"
@@ -92,7 +98,7 @@ function RequirementVersions({
   projectId: number;
   document: RequirementDocumentRead;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("versionPage", 1);
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [compared, setCompared] = useState<{
@@ -114,6 +120,20 @@ function RequirementVersions({
     queryFn: ({ signal }) => readBaseline(projectId, document.id, { signal }),
     retry: false,
   });
+  usePageCorrection(page, setPage, query.data?.page_size ?? 15, {
+    total: query.data?.total,
+    isFetching: query.isFetching,
+    error: query.error,
+  });
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `requirement-versions:${projectId}:${document.id}`,
+    !query.isPending &&
+      !query.isFetching &&
+      !baseline.isPending &&
+      !baseline.isFetching,
+  );
   const rows = query.data?.items ?? [];
   const baselineId = baseline.data?.id;
   const versions =
@@ -139,7 +159,7 @@ function RequirementVersions({
   }
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div ref={root} className="grid min-w-0 gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid min-w-0 gap-2 rounded-lg border p-4">
           <h3 className="flex items-center gap-2 text-sm font-medium">
@@ -157,6 +177,8 @@ function RequirementVersions({
           </h3>
           {baseline.error ? (
             <DataLoadError
+              error={baseline.error}
+              isRetrying={baseline.isFetching}
               resourceName="開発基準"
               onRetry={() => void baseline.refetch()}
             />
@@ -166,6 +188,7 @@ function RequirementVersions({
             </p>
           ) : baseline.data ? (
             <Link
+              {...returnLink(`baseline:${baseline.data.id}`)}
               href={requestHref(baseline.data.id)}
               className="w-fit rounded-sm text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
@@ -252,6 +275,8 @@ function RequirementVersions({
         ) : null}
         {query.error ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="版の履歴"
             onRetry={() => void query.refetch()}
           />
@@ -265,6 +290,7 @@ function RequirementVersions({
               <li key={row.id} className="grid min-w-0 gap-1 py-3">
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <Link
+                    {...returnLink(`version:${row.id}`)}
                     href={requestHref(row.id)}
                     className="flex min-w-0 items-center gap-2 rounded-sm text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >

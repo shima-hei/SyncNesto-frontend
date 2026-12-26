@@ -42,6 +42,16 @@ test("検索URLは語と条件を往復でき、ページ変更でも条件を�
   );
   assert.equal(state.q, "認証%_\\ &?");
   assert.equal(state.page, 3);
+  const ordered = new URL(
+    searchHref({ ...state, page: 4 }, "result_desc"),
+    url,
+  );
+  assert.equal(ordered.searchParams.get("listSort"), "result_desc");
+  assert.deepEqual(readSearchState(Object.fromEntries(ordered.searchParams)), {
+    ...state,
+    page: 4,
+  });
+  assert.equal(searchHref(state, "other_desc"), searchHref(state));
   assert.deepEqual(
     readSearchState({
       q: ["A", "B"],
@@ -52,6 +62,16 @@ test("検索URLは語と条件を往復でき、ページ変更でも条件を�
     { q: "", category: undefined, projectId: undefined, page: 1 },
   );
   assert.equal(readSearchState({ page: "501" }).page, 500);
+  const limit = new URL(
+    searchHref({ ...state, page: 501 }, "project_asc"),
+    url,
+  );
+  assert.equal(limit.searchParams.get("page"), "500");
+  assert.equal(limit.searchParams.get("listSort"), "project_asc");
+  assert.deepEqual(readSearchState(Object.fromEntries(limit.searchParams)), {
+    ...state,
+    page: 500,
+  });
 });
 
 test("要件・テスト項目・ケースは親の安定IDを含む詳細URLへ移動する", () => {

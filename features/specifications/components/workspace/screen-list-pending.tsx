@@ -83,6 +83,8 @@ function PendingDetails({ projectId, row, href, navigate }: Props) {
   if (detail.isError || detail.data.content.type !== "screen")
     return (
       <DataLoadError
+        error={detail.error}
+        isRetrying={detail.isFetching}
         resourceName="未確定事項"
         onRetry={() => void detail.refetch()}
       />

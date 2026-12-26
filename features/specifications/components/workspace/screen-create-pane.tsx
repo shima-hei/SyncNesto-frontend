@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MutableRefObject,
-} from "react";
+import { useRef, useState, type MutableRefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -36,6 +30,7 @@ import {
   screenSaveCheckMessage,
 } from "../../lib/screen-list-bulk";
 import { ScreenWorkPane } from "./screen-work-pane";
+import { useDesignFormGuard } from "./use-design-form-guard";
 
 type Common = {
   projectId: number;
@@ -79,34 +74,13 @@ export function ScreenCreatePane({
     enabled: canEdit,
     retry: false,
   });
-  const confirmClose = useCallback(
-    () =>
-      !busy.current &&
-      (!dirty || window.confirm("入力した画面の内容を破棄しますか？")),
-    [dirty],
-  );
-  useEffect(() => {
-    if (guardRef) guardRef.current = confirmClose;
-    const block = (event: BeforeUnloadEvent) => {
-      if (dirty || busy.current) event.preventDefault();
-    };
-    const historyLeave = (event: NavigateEvent) => {
-      if (
-        event.navigationType === "traverse" &&
-        event.destination.sameDocument &&
-        event.cancelable &&
-        !confirmClose()
-      )
-        event.preventDefault();
-    };
-    window.navigation?.addEventListener("navigate", historyLeave);
-    window.addEventListener("beforeunload", block);
-    return () => {
-      if (guardRef?.current === confirmClose) guardRef.current = null;
-      window.navigation?.removeEventListener("navigate", historyLeave);
-      window.removeEventListener("beforeunload", block);
-    };
-  }, [confirmClose, dirty, guardRef]);
+  const confirmClose = useDesignFormGuard({
+    dirty,
+    busy,
+    pending: saving,
+    guardRef,
+    message: "入力した画面の内容を破棄しますか？",
+  });
   const cancel = () => {
     if (confirmClose()) close();
   };
@@ -210,7 +184,13 @@ export function ScreenCreatePane({
   return standalone ? (
     form
   ) : (
-    <ScreenWorkPane title="画面を追加" busy={saving} close={cancel}>
+    <ScreenWorkPane
+      projectId={projectId}
+      preference="design:screen:create"
+      title="画面を追加"
+      busy={saving}
+      close={cancel}
+    >
       {form}
     </ScreenWorkPane>
   );

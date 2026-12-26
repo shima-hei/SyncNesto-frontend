@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -25,6 +25,22 @@ export type GridFilterCondition = {
   label: string;
   controls: (close: () => void) => ReactNode;
 };
+
+export function immediateGridFilter<Value>(
+  label: string,
+  value: Value,
+  onChange: (value: Value) => void,
+  render: (value: Value, onChange: (value: Value) => void) => ReactNode,
+): GridFilterCondition {
+  return {
+    label,
+    controls: (close) =>
+      render(value, (next) => {
+        onChange(next);
+        close();
+      }),
+  };
+}
 
 export function stagedGridFilter<Value>(
   label: string,
@@ -90,6 +106,7 @@ export function GridFilterPopover({
 }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string>();
+  const titleId = useId();
   const mobile = useIsMobile();
   const current = conditions.find((condition) => condition.label === selected);
   function onOpenChange(next: boolean) {
@@ -155,9 +172,10 @@ export function GridFilterPopover({
       <PopoverTrigger asChild>{button}</PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-labelledby={titleId}
         className="grid max-h-[min(65dvh,30rem)] w-80 max-w-[calc(100vw-1.5rem)] gap-2 overflow-y-auto"
       >
-        <PopoverTitle>{title}</PopoverTitle>
+        <PopoverTitle id={titleId}>{title}</PopoverTitle>
         {content}
       </PopoverContent>
     </Popover>

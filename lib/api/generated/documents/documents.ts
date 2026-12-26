@@ -47,6 +47,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -163,6 +193,10 @@ export type ListDocumentsProjectsProjectIdDocumentsGetQueryResult = NonNullable<
 export type ListDocumentsProjectsProjectIdDocumentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * タイトル・本文検索とページングした文書一覧。
+ * @summary List Documents
+ */
 export function useListDocumentsProjectsProjectIdDocumentsGet<
   TData = Awaited<
     ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>
@@ -195,6 +229,10 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タイトル・本文検索とページングした文書一覧。
+ * @summary List Documents
+ */
 export function useListDocumentsProjectsProjectIdDocumentsGet<
   TData = Awaited<
     ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>
@@ -227,6 +265,10 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * タイトル・本文検索とページングした文書一覧。
+ * @summary List Documents
+ */
 export function useListDocumentsProjectsProjectIdDocumentsGet<
   TData = Awaited<
     ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>
@@ -250,9 +292,9 @@ export function useListDocumentsProjectsProjectIdDocumentsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * タイトル・本文検索とページングした文書一覧。
  * @summary List Documents
  */
-
 export function useListDocumentsProjectsProjectIdDocumentsGet<
   TData = Awaited<
     ReturnType<typeof listDocumentsProjectsProjectIdDocumentsGet>
@@ -305,36 +347,15 @@ export const createDocumentProjectsProjectIdDocumentsPost = async (
   documentCreate: DocumentCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<DocumentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<DocumentRead>(
     getCreateDocumentProjectsProjectIdDocumentsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(documentCreate),
     },
   );
@@ -400,6 +421,7 @@ export type CreateDocumentProjectsProjectIdDocumentsPostMutationVariables = {
 };
 
 /**
+ * Markdown本文と版1を作成する。
  * @summary Create Document
  */
 export const useCreateDocumentProjectsProjectIdDocumentsPost = <
@@ -555,6 +577,10 @@ export type DocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetQue
 export type DocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 参照先の権限も確認した関連候補。
+ * @summary Document Link Candidates
+ */
 export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -599,6 +625,10 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参照先の権限も確認した関連候補。
+ * @summary Document Link Candidates
+ */
 export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -643,6 +673,10 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 参照先の権限も確認した関連候補。
+ * @summary Document Link Candidates
+ */
 export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -672,9 +706,9 @@ export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidate
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 参照先の権限も確認した関連候補。
  * @summary Document Link Candidates
  */
-
 export function useDocumentLinkCandidatesProjectsProjectIdDocumentsLinkCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -824,6 +858,10 @@ export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryResult =
 export type ReadDocumentProjectsProjectIdDocumentsDocumentIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在の文書を取得する。
+ * @summary Read Document
+ */
 export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
@@ -864,6 +902,10 @@ export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の文書を取得する。
+ * @summary Read Document
+ */
 export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
@@ -904,6 +946,10 @@ export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在の文書を取得する。
+ * @summary Read Document
+ */
 export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
@@ -929,9 +975,9 @@ export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在の文書を取得する。
  * @summary Read Document
  */
-
 export function useReadDocumentProjectsProjectIdDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<typeof readDocumentProjectsProjectIdDocumentsDocumentIdGet>
@@ -988,27 +1034,6 @@ export const updateDocumentProjectsProjectIdDocumentsDocumentIdPatch = async (
   documentUpdate: DocumentUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<DocumentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<DocumentRead>(
     getUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchUrl(
       projectId,
@@ -1017,10 +1042,10 @@ export const updateDocumentProjectsProjectIdDocumentsDocumentIdPatch = async (
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(documentUpdate),
     },
   );
@@ -1095,6 +1120,7 @@ export type UpdateDocumentProjectsProjectIdDocumentsDocumentIdPatchMutationVaria
   { projectId: number; documentId: number; data: BodyType<DocumentUpdate> };
 
 /**
+ * 楽観ロック付きで本文を更新し、版を追加する。
  * @summary Update Document
  */
 export const useUpdateDocumentProjectsProjectIdDocumentsDocumentIdPatch = <
@@ -1249,6 +1275,7 @@ export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteMutationVari
   };
 
 /**
+ * 本文と子リソースの取得経路を閉じる。
  * @summary Delete Document
  */
 export const useDeleteDocumentProjectsProjectIdDocumentsDocumentIdDelete = <
@@ -1397,6 +1424,10 @@ export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGe
 export type ListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
 export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -1441,6 +1472,10 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
 export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -1485,6 +1520,10 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 最新100版までの概要。本文は指定版APIで取得する。
+ * @summary List Document Revisions
+ */
 export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -1514,9 +1553,9 @@ export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevi
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 最新100版までの概要。本文は指定版APIで取得する。
  * @summary List Document Revisions
  */
-
 export function useListDocumentRevisionsProjectsProjectIdDocumentsDocumentIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -1680,6 +1719,10 @@ export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNum
 export type ReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
 export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
   TData = Awaited<
     ReturnType<
@@ -1725,6 +1768,10 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
 export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
   TData = Awaited<
     ReturnType<
@@ -1770,6 +1817,10 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 過去の指定版を取得する。
+ * @summary Read Document Revision
+ */
 export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
   TData = Awaited<
     ReturnType<
@@ -1800,9 +1851,9 @@ export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevis
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 過去の指定版を取得する。
  * @summary Read Document Revision
  */
-
 export function useReadDocumentRevisionProjectsProjectIdDocumentsDocumentIdRevisionsNumberGet<
   TData = Awaited<
     ReturnType<
@@ -1961,6 +2012,10 @@ export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmen
 export type ListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
 export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
   TData = Awaited<
     ReturnType<
@@ -2005,6 +2060,10 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
 export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
   TData = Awaited<
     ReturnType<
@@ -2049,6 +2108,10 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 署名URLを含めず添付一覧を取得する。
+ * @summary List Document Attachments
+ */
 export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
   TData = Awaited<
     ReturnType<
@@ -2078,9 +2141,9 @@ export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAt
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 署名URLを含めず添付一覧を取得する。
  * @summary List Document Attachments
  */
-
 export function useListDocumentAttachmentsProjectsProjectIdDocumentsDocumentIdAttachmentsGet<
   TData = Awaited<
     ReturnType<
@@ -2239,6 +2302,7 @@ export type UploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachme
   };
 
 /**
+ * サーバー送信モードの添付を上限付きで受け取る。
  * @summary Upload Document Attachment
  */
 export const useUploadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsPost =
@@ -2290,27 +2354,6 @@ export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmen
     fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FileUploadPlan> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<FileUploadPlan>(
       getPlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPostUrl(
         projectId,
@@ -2319,10 +2362,10 @@ export const planDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmen
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadRequest),
       },
     );
@@ -2404,6 +2447,7 @@ export type PlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachment
   { projectId: number; documentId: number; data: BodyType<FileUploadRequest> };
 
 /**
+ * 直接送信を本人・文書・期限に結び付ける。
  * @summary Plan Document Attachment
  */
 export const usePlanDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadPlanPost =
@@ -2455,27 +2499,6 @@ export const completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttac
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<DocumentAttachmentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<DocumentAttachmentRead>(
       getCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePostUrl(
         projectId,
@@ -2484,10 +2507,10 @@ export const completeDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttac
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadComplete),
       },
     );
@@ -2569,6 +2592,7 @@ export type CompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttach
   { projectId: number; documentId: number; data: BodyType<FileUploadComplete> };
 
 /**
+ * 一時ファイルを検証して確定する。
  * @summary Complete Document Attachment
  */
 export const useCompleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsUploadCompletePost =
@@ -2724,6 +2748,10 @@ export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttach
 export type DownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
 export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -2769,6 +2797,10 @@ export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentI
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
 export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -2814,6 +2846,10 @@ export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentI
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 非公開添付の短期ダウンロードURL。
+ * @summary Download Document Attachment
+ */
 export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -2844,9 +2880,9 @@ export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentI
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 非公開添付の短期ダウンロードURL。
  * @summary Download Document Attachment
  */
-
 export function useDownloadDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDownloadGet<
   TData = Awaited<
     ReturnType<
@@ -2996,6 +3032,7 @@ export type DeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachme
   { projectId: number; documentId: number; attachmentId: string };
 
 /**
+ * 添付の以後の取得を拒否する。
  * @summary Delete Document Attachment
  */
 export const useDeleteDocumentAttachmentProjectsProjectIdDocumentsDocumentIdAttachmentsAttachmentIdDelete =
@@ -3142,6 +3179,10 @@ export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryRe
 export type ListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
 export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -3186,6 +3227,10 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
 export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -3230,6 +3275,10 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 関連先の閲覧権限を考慮して参照を返す。
+ * @summary List Document Links
+ */
 export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -3259,9 +3308,9 @@ export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 関連先の閲覧権限を考慮して参照を返す。
  * @summary List Document Links
  */
-
 export function useListDocumentLinksProjectsProjectIdDocumentsDocumentIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -3321,27 +3370,6 @@ export const createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
     documentLinkCreate: DocumentLinkCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<DocumentLinkRead[]> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<DocumentLinkRead[]>(
       getCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostUrl(
         projectId,
@@ -3350,10 +3378,10 @@ export const createDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(documentLinkCreate),
       },
     );
@@ -3435,6 +3463,7 @@ export type CreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPostMutat
   { projectId: number; documentId: number; data: BodyType<DocumentLinkCreate> };
 
 /**
+ * 同一Project内の資源へ関連付ける。
  * @summary Create Document Link
  */
 export const useCreateDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksPost =
@@ -3574,6 +3603,7 @@ export type DeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDel
   { projectId: number; documentId: number; linkId: number };
 
 /**
+ * 文書の関連を解除する。
  * @summary Delete Document Link
  */
 export const useDeleteDocumentLinkProjectsProjectIdDocumentsDocumentIdLinksLinkIdDelete =

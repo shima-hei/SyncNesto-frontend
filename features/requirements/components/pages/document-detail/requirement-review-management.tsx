@@ -2,7 +2,10 @@
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 
-import { useState, type ComponentProps } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { type ComponentProps, useRef } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
 import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 
@@ -23,6 +26,8 @@ import {
 import type { RequirementWorkflowRead } from "@/lib/api/generated/model";
 import { formatDate } from "@/lib/format/date";
 
+import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
+
 import { RequirementOpenIssuesSection } from "../../sections/requirement-open-issues-section";
 import { RequirementReviewRequests } from "./requirement-review-requests";
 
@@ -33,7 +38,8 @@ const states = [
 ] as const;
 
 function formalStatus(formal: RequirementWorkflowRead | null) {
-  if (!formal) return "未申請";
+  // The progress summary excludes requests whose fixed content is restricted.
+  if (!formal) return "閲覧できる申請なし";
   return formal.status === "requested"
     ? "承認待ち"
     : reviewRequestStatus[formal.status];
@@ -46,39 +52,58 @@ export function RequirementReviewManagement(
   >,
 ) {
   const { projectId, documentId } = props;
-  const [state, setState] = useState<(typeof states)[number]>(states[0]);
-  const [page, setPage] = useState(1);
+  const [resolution, setResolution] = useUrlFilterState("resolution", "open");
+  const state =
+    states.find((option) => option.value === resolution) ?? states[0];
+  const [page, setPage] = useUrlFilterState("correctionPage", 1);
   const query = useRequirementReviewManagement(projectId, documentId, {
     view: state.value,
     resolved: state.resolved ?? null,
     page,
   });
   const data = query.data;
-  if (data && !query.isPlaceholderData) {
-    const lastPage = Math.max(1, Math.ceil(data.correction_total / pageSize));
-    if (page > lastPage) setPage(lastPage);
-  }
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `review-management:${projectId}:${documentId}`,
+    query.isSuccess && !query.isFetching && !query.isPlaceholderData,
+  );
+  usePageCorrection(page, setPage, pageSize, {
+    total: data?.correction_total,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    error: query.error,
+  });
   const review = data?.current_review;
   const participants = review?.participants ?? [];
   const answered = participants.filter(
     (person) => person.status !== "pending",
   ).length;
-  const open = data ? data.open_correction_count + data.open_issue_count : null;
+  // Q&Aを閲覧できる場合、未決事項欄は紐付いたQ&Aから作る（OI-002）。
+  const qaReadable = typeof data?.open_qa_count === "number";
+  const openQa = data?.open_qa_count ?? 0;
+  const blockingQa = data?.blocking_qa_count ?? 0;
+  const open = data
+    ? data.open_correction_count + data.open_issue_count + openQa
+    : null;
   const done = data
-    ? data.resolved_correction_count + data.resolved_issue_count
+    ? data.resolved_correction_count +
+      data.resolved_issue_count +
+      (data.resolved_qa_count ?? 0)
     : null;
   const blocking = data
-    ? data.open_correction_count + data.blocking_issue_count
+    ? data.open_correction_count + data.blocking_issue_count + blockingQa
     : null;
 
   return (
-    <div className="grid min-w-0 gap-5">
+    <div ref={root} className="grid min-w-0 gap-5">
       <section
         aria-label="レビューと正式承認の状況"
         className="grid min-w-0 gap-4 border-b pb-5"
       >
         {query.isError ? (
           <DataLoadError
+            error={query.error}
             resourceName="レビューと正式承認の状況"
             onRetry={() => void query.refetch()}
             isRetrying={query.isFetching}
@@ -104,6 +129,7 @@ export function RequirementReviewManagement(
                   {data.formal_approval ? (
                     <Link
                       className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      {...returnLink(`formal:${data.formal_approval.id}`)}
                       href={requirementWorkflowHref(
                         projectId,
                         data.formal_approval.id,
@@ -127,6 +153,7 @@ export function RequirementReviewManagement(
                   </h2>
                   <Link
                     className="flex items-center gap-1 rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    {...returnLink(`review-version:${review.id}`)}
                     href={requirementWorkflowHref(projectId, review.id)}
                   >
                     {review.version_label}{" "}
@@ -134,7 +161,13 @@ export function RequirementReviewManagement(
                   </Link>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <span>{review.target_title}</span>
+                  <Link
+                    {...returnLink(`review-title:${review.id}`)}
+                    href={requirementWorkflowHref(projectId, review.id)}
+                    className="min-w-0 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring [overflow-wrap:anywhere]"
+                  >
+                    {review.target_title}
+                  </Link>
                   <Badge variant="outline">
                     {reviewRequestStatus[review.status]}
                   </Badge>
@@ -170,7 +203,7 @@ export function RequirementReviewManagement(
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                レビュー依頼はまだありません。
+                進捗を表示できるレビュー依頼はありません。
               </p>
             )}
             <details className="text-sm">
@@ -217,7 +250,7 @@ export function RequirementReviewManagement(
                 variant={state.value === option.value ? "secondary" : "ghost"}
                 aria-pressed={state.value === option.value}
                 onClick={() => {
-                  setState(option);
+                  setResolution(option.value);
                   setPage(1);
                 }}
               >
@@ -236,6 +269,7 @@ export function RequirementReviewManagement(
                 <li key={item.id}>
                   <Link
                     className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-sm py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    {...returnLink(`correction:${item.request_id}:${item.id}`)}
                     href={requirementWorkflowHref(projectId, item.request_id, {
                       nodeId: item.node_id,
                       threadId: item.id,
@@ -277,11 +311,20 @@ export function RequirementReviewManagement(
             />
           ) : null}
         </div>
+        {qaReadable ? (
+          <RequirementDocumentQaSection
+            projectId={projectId}
+            documentId={documentId}
+            resolved={state.resolved}
+            onChanged={() => void query.refetch()}
+          />
+        ) : null}
         <RequirementOpenIssuesSection
           {...props}
           resolved={state.resolved}
+          legacyOnly={qaReadable}
           onCreated={() => {
-            setState(states[0]);
+            setResolution(states[0].value);
             setPage(1);
           }}
         />

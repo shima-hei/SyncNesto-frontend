@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import {
   ChevronDownIcon,
@@ -52,6 +53,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { SourceCommentTabs } from "@/features/artifact-publications/components/source-comment-tabs";
+import { ActivityPanel } from "@/components/shared/detail/activity-panel";
 import { CommentIconButton } from "@/components/shared/comments/comment-thread-actions";
 import {
   CommentPaneResizeHandle,
@@ -70,6 +72,7 @@ import {
   normalizeReviewText,
   type RequirementReviewTargetAnchor,
 } from "../../../lib/requirement-review-anchor";
+import { RequirementActivity } from "../../sections/requirement-activity";
 import { RequirementTargetCommentsSection } from "../../sections/requirement-target-comments-section";
 import { SectionBodyEditor } from "../../sections/section-detail/section-body-editor";
 
@@ -100,6 +103,8 @@ export function RequirementDocumentOverview({
   const commentPanelRef = useRef<HTMLElement>(null);
   const chapterTitleRef = useRef<HTMLInputElement>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [activityOpened, setActivityOpened] = useState(false);
+  const [activity, setActivity] = useState("comments");
   const { user } = useAuth();
   const paneWidth = useCommentPaneWidth(user?.id);
   const isMobile = useIsMobile();
@@ -180,7 +185,16 @@ export function RequirementDocumentOverview({
     (requirement) => !requirement.section_id,
   );
   const documentPath = `/projects/joined/${projectId}/requirements/${documentId}`;
+  const returnLink = useListReturnLinks(
+    articleRef,
+    documentPath + "/overview",
+    !isSectionsLoading &&
+      !sectionsError &&
+      requirementsQuery.isSuccess &&
+      !requirementsQuery.isFetching,
+  );
   const openComments = () => {
+    setActivityOpened(true);
     setCommentsOpen(true);
     requestAnimationFrame(() => {
       const panel = commentPanelRef.current;
@@ -197,6 +211,7 @@ export function RequirementDocumentOverview({
   const selectCommentAnchor = (anchor: PreviewQuote) => {
     if (!canComment) return;
     setInternalCommentRequest((request) => request + 1);
+    setActivity("comments");
     if (reanchor) {
       setReanchor({ comment: reanchor.comment, selection: anchor });
       setReanchorError(undefined);
@@ -290,6 +305,7 @@ export function RequirementDocumentOverview({
     <div className="@container/document-overview flex min-w-0 flex-col gap-4">
       {requirementsQuery.error && (
         <DataLoadError
+          error={requirementsQuery.error}
           resourceName="本文の関連要件"
           isRetrying={requirementsQuery.isFetching}
           onRetry={() => void requirementsQuery.refetch()}
@@ -318,6 +334,7 @@ export function RequirementDocumentOverview({
       )}
       {sectionsError ? (
         <DataLoadError
+          error={sectionsError}
           resourceName="章"
           onRetry={() => void refetchSections()}
         />
@@ -649,6 +666,7 @@ export function RequirementDocumentOverview({
                         </Button>
                       ) : null}
                       <DocumentPreviewSection
+                        returnLink={returnLink}
                         documentPath={documentPath}
                         documentId={documentId}
                         documentVersion={document.version}
@@ -670,6 +688,7 @@ export function RequirementDocumentOverview({
               {unassignedRequirements.length ? (
                 <div id="unassigned-requirements" className="scroll-mt-24">
                   <DocumentPreviewSection
+                    returnLink={returnLink}
                     documentPath={documentPath}
                     documentId={documentId}
                     documentVersion={document.version}
@@ -703,7 +722,7 @@ export function RequirementDocumentOverview({
               : "@min-[61rem]/document-overview:sticky @min-[61rem]/document-overview:top-20 @min-[61rem]/document-overview:border-s @min-[61rem]/document-overview:border-t-0 @min-[61rem]/document-overview:pt-0",
           )}
         >
-          {commentsOpen ? (
+          {activityOpened ? (
             <>
               <CommentPaneResizeHandle
                 pane={commentsId}
@@ -737,65 +756,89 @@ export function RequirementDocumentOverview({
                     : "@min-[61rem]/document-overview:h-[calc(100dvh-8rem)]",
                 )}
               >
-                <RequirementTargetCommentsSection
-                  projectId={projectId}
-                  targetType="document"
-                  targetId={documentId}
-                  title="コメント"
-                  canComment={canComment}
-                  selectedTargetAnchor={selectedTargetAnchor}
-                  onTargetAnchorClick={handleTargetAnchorClick}
-                  getTargetAnchorStatus={getTargetAnchorStatus}
-                  onReanchor={(comment) => {
-                    setReanchor({ comment });
-                    setReanchorError(undefined);
-                    scrollToRequirementContent(articleRef.current);
-                  }}
-                  anchorEditor={
-                    reanchor ? (
-                      <div className="flex flex-col gap-2 border-t p-3 text-sm">
-                        <p role="status">
-                          {reanchor.selection
-                            ? "新しい引用箇所を確認してください。"
-                            : "本文から新しい引用箇所を選択してください。"}
-                        </p>
-                        {reanchor.selection ? (
-                          <blockquote className="border-s-2 ps-2 break-words">
-                            {reanchor.selection.quote}
-                          </blockquote>
-                        ) : null}
-                        <FormApiError error={reanchorError} />
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={!reanchor.selection || savingAnchor}
-                            onClick={() => void confirmReanchor()}
-                          >
-                            引用箇所を更新
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={savingAnchor}
-                            onClick={() => setReanchor(null)}
-                          >
-                            キャンセル
-                          </Button>
-                        </div>
-                      </div>
-                    ) : null
+                <ActivityPanel
+                  activationMode="manual"
+                  value={activity}
+                  onValueChange={setActivity}
+                  comments={
+                    <RequirementTargetCommentsSection
+                      projectId={projectId}
+                      targetType="document"
+                      targetId={documentId}
+                      title="コメント"
+                      canComment={canComment}
+                      selectedTargetAnchor={selectedTargetAnchor}
+                      onTargetAnchorClick={handleTargetAnchorClick}
+                      getTargetAnchorStatus={getTargetAnchorStatus}
+                      onReanchor={(comment) => {
+                        setReanchor({ comment });
+                        setReanchorError(undefined);
+                        scrollToRequirementContent(articleRef.current);
+                      }}
+                      anchorEditor={
+                        reanchor ? (
+                          <div className="flex flex-col gap-2 border-t p-3 text-sm">
+                            <p role="status">
+                              {reanchor.selection
+                                ? "新しい引用箇所を確認してください。"
+                                : "本文から新しい引用箇所を選択してください。"}
+                            </p>
+                            {reanchor.selection ? (
+                              <blockquote className="border-s-2 ps-2 break-words">
+                                {reanchor.selection.quote}
+                              </blockquote>
+                            ) : null}
+                            <FormApiError error={reanchorError} />
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={!reanchor.selection || savingAnchor}
+                                onClick={() => void confirmReanchor()}
+                              >
+                                引用箇所を更新
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={savingAnchor}
+                                onClick={() => setReanchor(null)}
+                              >
+                                キャンセル
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null
+                      }
+                      showTargetAnchorInput={false}
+                      className="h-full"
+                      contentClassName={cn(
+                        "max-h-[55dvh] overflow-y-auto overscroll-contain",
+                        outlineOpen
+                          ? "@min-[76rem]/document-overview:max-h-none"
+                          : "@min-[61rem]/document-overview:max-h-none",
+                      )}
+                      embedded
+                    />
                   }
-                  showTargetAnchorInput={false}
-                  className="h-full"
-                  contentClassName={cn(
-                    "max-h-[55dvh] overflow-y-auto overscroll-contain",
-                    outlineOpen
-                      ? "@min-[76rem]/document-overview:max-h-none"
-                      : "@min-[61rem]/document-overview:max-h-none",
-                  )}
-                  embedded
+                  combined={
+                    <div className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+                      <RequirementActivity
+                        projectId={projectId}
+                        documentId={documentId}
+                      />
+                    </div>
+                  }
+                  history={
+                    <div className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+                      <RequirementActivity
+                        projectId={projectId}
+                        documentId={documentId}
+                        historyOnly
+                      />
+                    </div>
+                  }
                 />
               </SourceCommentTabs>
             </>
@@ -807,6 +850,7 @@ export function RequirementDocumentOverview({
 }
 
 type DocumentPreviewSectionProps = {
+  returnLink: ReturnType<typeof useListReturnLinks>;
   documentPath: string;
   documentId: number;
   documentVersion: number;
@@ -827,6 +871,7 @@ type DocumentPreviewSectionProps = {
 };
 
 function DocumentPreviewSection({
+  returnLink,
   documentPath,
   documentId,
   documentVersion,
@@ -877,6 +922,7 @@ function DocumentPreviewSection({
             {requirements.map((requirement) => (
               <li key={requirement.id}>
                 <Link
+                  {...returnLink(`item:${requirement.id}`)}
                   href={`${documentPath}/items/${requirement.id}`}
                   className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded-sm py-2.5 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >

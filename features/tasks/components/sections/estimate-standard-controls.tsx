@@ -201,7 +201,7 @@ export function EstimateTotals({ tasks }: { tasks: TaskRead[] }) {
             <dt className="text-xs text-muted-foreground">{m.label}</dt>
             <dd
               className="text-lg font-semibold tabular-nums"
-              style={{ color: "var(--status-" + m.tone + "-chart)" }}
+              style={{ color: `var(--status-${m.tone}-fg)` }}
             >
               {measureValue(total)}
               {total.entered > 0 &&

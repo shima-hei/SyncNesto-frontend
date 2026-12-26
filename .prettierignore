@@ -8,3 +8,4 @@ build
 
 # 上流から固定版で取り込んだAgent Skills（内容を上流と一致させるため整形しない）
 .agents/
+.claude/skills/

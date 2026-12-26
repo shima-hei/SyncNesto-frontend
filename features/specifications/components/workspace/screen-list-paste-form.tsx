@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,7 @@ import {
   screenSaveCheckMessage,
 } from "../../lib/screen-list-bulk";
 import { ScreenWorkPane } from "./screen-work-pane";
+import { useDesignFormGuard } from "./use-design-form-guard";
 
 export type ScreenPasteSource = {
   mode: "create" | "id" | "range";
@@ -70,6 +71,7 @@ type Preview = {
 type Props = {
   projectId: number;
   source: ScreenPasteSource;
+  guardRef: RefObject<(() => boolean) | null>;
   groups: CollectionRead[];
   members: ScreenListMember[];
   group?: string;
@@ -81,6 +83,7 @@ type Props = {
 export function ScreenPasteForm({
   projectId,
   source,
+  guardRef,
   groups,
   members,
   group,
@@ -116,15 +119,15 @@ export function ScreenPasteForm({
   const busy = useRef(false);
   const [uncertain, setUncertain] = useState(false);
   const paths = useMemo(() => screenGroupPaths(groups), [groups]);
+  const allow = useDesignFormGuard({
+    dirty: !results && Boolean(preview || text.trim()),
+    busy,
+    pending: working,
+    guardRef,
+    message: "取り込み内容を破棄しますか？",
+  });
   const closeForm = () => {
-    if (busy.current) return;
-    if (
-      !results &&
-      (preview || text.trim()) &&
-      !window.confirm("取り込み内容を破棄しますか？")
-    )
-      return;
-    close();
+    if (allow()) close();
   };
   const [rangeData] = useState(() => {
     if (!positional) return undefined;
@@ -877,7 +880,13 @@ export function ScreenPasteForm({
       ? "貼り付け内容を確認"
       : "ID指定で一括更新";
   return positional ? (
-    <ScreenWorkPane title={title} busy={working} close={closeForm}>
+    <ScreenWorkPane
+      projectId={projectId}
+      preference="design:screen:paste"
+      title={title}
+      busy={working}
+      close={closeForm}
+    >
       {content}
     </ScreenWorkPane>
   ) : (

@@ -143,6 +143,7 @@ function PhaseManagement({ projectId }: { projectId: number }) {
       )}
       {phases.error ? (
         <DataLoadError
+          error={phases.error}
           resourceName="工程"
           isRetrying={phases.isFetching}
           onRetry={() => void phases.refetch()}
@@ -301,6 +302,7 @@ function ProjectEffortResult({
   if (summary.error) {
     return (
       <DataLoadError
+        error={summary.error}
         resourceName="工数集計"
         isRetrying={summary.isFetching}
         onRetry={() => void summary.refetch()}

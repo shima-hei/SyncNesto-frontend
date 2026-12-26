@@ -8,8 +8,7 @@ import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { displayDate } from "@/features/artifact-releases/lib/display";
-import { useAuth } from "@/features/auth/providers/auth-provider";
-import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { useArtifactActionVisibility } from "@/features/projects/hooks/use-artifact-action-visibility";
 import type { ListPublicationsProjectsProjectIdArtifactPublicationsGetSourceKind } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
@@ -28,24 +27,20 @@ export function SourceCommentTabs({
   sourceKind,
   sourceId,
   internalRequest = 0,
+  projectRoleKey,
   className,
   action,
   onSharedDirty,
   children,
 }: Source & {
   internalRequest?: number;
+  projectRoleKey?: string | null;
   className?: string;
   action?: ReactNode;
   onSharedDirty?: (dirty: boolean) => void;
   children: ReactNode;
 }) {
-  const { user } = useAuth();
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
-  const role = currentProjectRole?.role?.key;
-  const canOpenShared =
-    user?.user_type === "internal" &&
-    !user.demo &&
-    (role === "project_admin" || role === "manager");
+  const canOpenShared = useArtifactActionVisibility(projectId, projectRoleKey);
   const [selection, setSelection] = useState({
     tab: "internal",
     internalRequest,
@@ -153,6 +148,7 @@ function FixedVersionComments({
   if (error) {
     return (
       <DataLoadError
+        error={error}
         resourceName="共有した固定版"
         onRetry={() => void refresh()}
       />
@@ -200,6 +196,7 @@ function FixedVersionComments({
           total={value.total}
           currentCount={value.items.length}
           onPageChange={(nextPage) => {
+            if (!canDiscardDraft()) return;
             setPublicationId("");
             setPage(nextPage);
           }}
@@ -213,6 +210,9 @@ function FixedVersionComments({
             </span>
             <Link
               href={`/projects/joined/${projectId}/artifact-publications?publication=${selected.id}&view=discussion#shared-comments`}
+              onNavigate={(event) => {
+                if (!canDiscardDraft()) event.preventDefault();
+              }}
               prefetch={false}
               className="w-fit underline underline-offset-4"
             >
@@ -223,7 +223,7 @@ function FixedVersionComments({
             key={selected.id}
             projectId={projectId}
             publicationId={selected.id}
-            onDirty={onDirty ? onFormDirty : undefined}
+            onDirty={onFormDirty}
           />
         </>
       ) : null}

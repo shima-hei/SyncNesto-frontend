@@ -6,9 +6,7 @@
  */
 
 export type ReadHomeTasksHomeTasksGetParams = {
-  /**
-   * @maxLength 64
-   */
+  /** @maxLength 64 */
   timezone?: string;
   /**
    * @minimum 1

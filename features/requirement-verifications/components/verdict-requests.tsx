@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import Link from "next/link";
+import { formatDateTime } from "@/lib/format/date";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -22,6 +23,7 @@ import { verdictHref, verdictLabels } from "../lib/verdict";
 import { VerdictComposer } from "./verdict-composer";
 
 export function VerdictRequests({
+  sectionRef,
   projectId,
   requirementId,
   planId,
@@ -30,6 +32,7 @@ export function VerdictRequests({
   from,
   rowId,
 }: {
+  sectionRef?: Ref<HTMLDivElement>;
   projectId: number;
   requirementId: number;
   planId: string;
@@ -70,7 +73,7 @@ export function VerdictRequests({
       (terminal.length === 1 && terminal[0].status !== "requested"));
   if (page?.state === "disabled") return null;
   return (
-    <Card data-verification-final-judgment tabIndex={-1}>
+    <Card ref={sectionRef} data-verification-final-judgment tabIndex={-1}>
       <CardHeader>
         <CardTitle>5. 最終判断</CardTitle>
         <CardDescription>
@@ -82,6 +85,8 @@ export function VerdictRequests({
           <Skeleton className="h-16" aria-label="判定依頼を読込中" />
         ) : query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="最終判断"
             onRetry={() => void query.refetch()}
           />
@@ -120,28 +125,34 @@ export function VerdictRequests({
                 まだ判定を依頼していません。
               </p>
             ) : (
-              items.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{verdictLabels[r.status]}</Badge>
-                    <span>
-                      {r.result
-                        ? `保存した判断：${verdictLabels[r.result]} · `
-                        : ""}
-                      確認表 {r.plan_version}版 · {r.judge_name}
-                      {r.judge_id === user?.id ? "（あなた）" : ""}
-                    </span>
-                  </div>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={verdictHref(projectId, r.id, from, rowId)}>
-                      判断の詳細
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  判定依頼 {items.length}件を表示
+                </p>
+                {items.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{verdictLabels[r.status]}</Badge>
+                      <span>
+                        {r.result
+                          ? `保存した判断：${verdictLabels[r.result]} · `
+                          : ""}
+                        確認表 {r.plan_version}版 · {r.judge_name}
+                        {r.judge_id === user?.id ? "（あなた）" : ""}
+                      </span>
+                    </div>
+                    <Link
+                      className="text-sm text-primary underline underline-offset-4"
+                      href={verdictHref(projectId, r.id, from, rowId)}
+                    >
+                      {formatDateTime(r.created_at)} の判断の詳細
                     </Link>
-                  </Button>
-                </div>
-              ))
+                  </div>
+                ))}
+              </div>
             )}
             {query.hasNextPage ? (
               <Button

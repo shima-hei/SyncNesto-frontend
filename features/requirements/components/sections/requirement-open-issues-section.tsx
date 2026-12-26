@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
 import {
   ArrowUpRightIcon,
@@ -51,18 +53,22 @@ type RequirementOpenIssuesSectionProps = {
   canComment: boolean;
   resolved?: boolean;
   onCreated?: () => void;
+  // Q&Aで未決事項欄を作る場合（OI-002）、Q&Aへ移行していない旧データだけを表示する。
+  legacyOnly?: boolean;
 };
 
 export function RequirementOpenIssuesSection({
   projectId,
   documentId,
-  canCreate,
+  canCreate: canCreateIssue,
   canUpdate,
   canDelete,
   canComment,
   resolved,
   onCreated,
+  legacyOnly = false,
 }: RequirementOpenIssuesSectionProps) {
+  const canCreate = canCreateIssue && !legacyOnly;
   const { users } = useProjectMemberUsers(projectId, { limit: 100 });
   const names = new Map(users.map((user) => [user.id, user.name]));
   const [commentTargets, setCommentTargets] = useState<number[]>([]);
@@ -72,18 +78,18 @@ export function RequirementOpenIssuesSection({
     useState<RequirementOpenIssueRead | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
-  const [requestedPages, setRequestedPages] = useState<Record<string, number>>(
-    {},
+  const [page, setPage] = useUrlFilterState(
+    resolved === undefined
+      ? "allIssuePage"
+      : resolved
+        ? "resolvedIssuePage"
+        : "openIssuePage",
+    1,
   );
-  const pageKey = String(resolved);
-  const page = requestedPages[pageKey] ?? 1;
   const pageSize = 10;
   const { openIssues, isLoading, isFetching, error, total, refetch } =
     useOpenIssues(projectId, documentId, { page, pageSize, resolved });
-  const lastPage = Math.max(1, Math.ceil((total ?? 0) / pageSize));
-  if (total !== undefined && page > lastPage) {
-    setRequestedPages({ ...requestedPages, [pageKey]: lastPage });
-  }
+  usePageCorrection(page, setPage, pageSize, { total, isFetching, error });
   const {
     createOpenIssue,
     isPending: isCreatePending,
@@ -99,9 +105,26 @@ export function RequirementOpenIssuesSection({
     error: updateError,
   } = useUpdateOpenIssue(projectId);
 
+  if (legacyOnly && !isLoading && !error && total === 0 && page === 1)
+    return null;
+
   return (
-    <section aria-label="未決事項" className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section
+      aria-label={legacyOnly ? "Q&Aへ移行していない未決事項" : "未決事項"}
+      className="grid min-w-0 gap-3"
+    >
+      {legacyOnly ? (
+        <div className="grid gap-1">
+          <h3 className="text-sm font-semibold">Q&Aへ移行していない未決事項</h3>
+          <p className="text-sm text-muted-foreground">
+            以前の形式の未決事項です。Q&Aへ移行すると上の一覧に表示されます。
+          </p>
+        </div>
+      ) : null}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2"
+        hidden={legacyOnly}
+      >
         <h3 className="text-sm font-semibold">未決事項</h3>
         {canCreate ? (
           <Button
@@ -156,6 +179,7 @@ export function RequirementOpenIssuesSection({
           <RequirementSectionSkeleton />
         ) : error ? (
           <DataLoadError
+            error={error}
             resourceName="未決事項"
             onRetry={() => void refetch()}
             isRetrying={isFetching}
@@ -418,9 +442,7 @@ export function RequirementOpenIssuesSection({
             total={total}
             currentCount={openIssues.length}
             isFetching={isFetching}
-            onPageChange={(value) =>
-              setRequestedPages({ ...requestedPages, [pageKey]: value })
-            }
+            onPageChange={setPage}
           />
         ) : null}
 

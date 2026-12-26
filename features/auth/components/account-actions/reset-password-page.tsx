@@ -1,26 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 import { useAuthQueryClient } from "../../providers/auth-provider";
 import { invalidateCurrentUser } from "../../lib/current-user-cache";
 import { useAccountActionLink } from "../../hooks/use-account-action-link";
 import { accountActionApi } from "../../lib/account-action-api";
-import { passwordResetSchema } from "../../schemas/account-action-schema";
+import {
+  NewPasswordFields,
+  validateNewPassword,
+  type NewPasswordErrors,
+} from "./new-password-fields";
 import { PublicActionShell } from "./public-action-shell";
 
 export function ResetPasswordPage() {
@@ -34,14 +31,9 @@ function PasswordResetScreen({
   link: ReturnType<typeof useAccountActionLink>;
 }) {
   const authClient = useAuthQueryClient();
-  const passwordId = useId();
-  const confirmationId = useId();
   const password = useRef<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<{
-    password?: string;
-    passwordConfirmation?: string;
-  }>({});
+  const [errors, setErrors] = useState<NewPasswordErrors>({});
   const reset = useMutation({
     mutationFn: () =>
       accountActionApi.confirmPasswordReset({
@@ -59,22 +51,16 @@ function PasswordResetScreen({
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!link.getToken() || reset.isPending || reset.isSuccess) return;
-    const data = new FormData(event.currentTarget);
-    const result = passwordResetSchema.safeParse({
-      password: data.get("password"),
-      passwordConfirmation: data.get("password_confirmation"),
-    });
-    if (!result.success) {
-      const fieldErrors = result.error.flatten().fieldErrors;
-      setErrors({
-        password: fieldErrors.password?.[0],
-        passwordConfirmation: fieldErrors.passwordConfirmation?.[0],
-      });
+    if (
+      password.current ||
+      !link.getToken() ||
+      reset.isPending ||
+      reset.isSuccess
+    )
       return;
-    }
-    setErrors({});
-    password.current = result.data.password;
+    const nextPassword = validateNewPassword(event.currentTarget, setErrors);
+    if (nextPassword === null) return;
+    password.current = nextPassword;
     reset.mutate();
   };
   return (
@@ -100,48 +86,7 @@ function PasswordResetScreen({
       ) : (
         <form ref={form} onSubmit={submit}>
           <FieldGroup>
-            <Field data-invalid={errors.password ? true : undefined}>
-              <FieldLabel htmlFor={passwordId}>新しいパスワード</FieldLabel>
-              <Input
-                id={passwordId}
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-                disabled={reset.isPending}
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={`${passwordId}-description`}
-              />
-              <FieldDescription id={`${passwordId}-description`}>
-                12〜128文字で設定してください。他のサービスと異なるパスワードを使用してください。
-              </FieldDescription>
-              {errors.password ? (
-                <FieldError>{errors.password}</FieldError>
-              ) : null}
-            </Field>
-            <Field
-              data-invalid={errors.passwordConfirmation ? true : undefined}
-            >
-              <FieldLabel htmlFor={confirmationId}>
-                パスワード（確認）
-              </FieldLabel>
-              <Input
-                id={confirmationId}
-                name="password_confirmation"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-                disabled={reset.isPending}
-                aria-invalid={Boolean(errors.passwordConfirmation)}
-              />
-              {errors.passwordConfirmation ? (
-                <FieldError>{errors.passwordConfirmation}</FieldError>
-              ) : null}
-            </Field>
+            <NewPasswordFields disabled={reset.isPending} errors={errors} />
             <FormApiError error={reset.error} />
             <FormSubmitButton isPending={reset.isPending}>
               {reset.isPending ? "設定中…" : "パスワードを設定"}

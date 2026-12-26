@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { transientManagementError } from "@/lib/management-form";
+
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
+import { useRef, useState } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { SettingsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 
@@ -20,8 +26,10 @@ type ProjectDetailPageProps = {
 };
 
 export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
+  const { returnTo } = useManagementNavigation("/projects/management");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const { project, isLoading, error } = useProject(projectId);
+  const { project, isLoading, error, refetch, isFetching } =
+    useProject(projectId);
   const {
     updateProject,
     conflictCurrent,
@@ -31,34 +39,52 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
   } = useUpdateProject(projectId);
   const { deleteProject, isPending: isDeletePending } =
     useDeleteProject(projectId);
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `project-management:${projectId}`,
+    !!project && !isLoading && !isFetching,
+  );
 
   if (isLoading) {
     return <ProjectDetailSkeleton />;
   }
 
-  if (error || !project) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        プロジェクト情報を取得できませんでした。
-      </div>
-    );
-  }
+  const loadError = (
+    <DataLoadError
+      resourceName="プロジェクト情報"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (!project || (error && !transientManagementError(error))) return loadError;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
+      {error && loadError}
       <PageHeader
         title={project.name}
         description={project.project_code}
         actions={
           <>
             <Button asChild variant="outline">
-              <Link href={`/projects/joined/${project.id}/navigation`}>
+              <Link href={returnTo}>プロジェクト一覧へ戻る</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link
+                {...returnLink("navigation")}
+                href={`/projects/joined/${project.id}/navigation`}
+              >
                 <SettingsIcon data-icon="inline-start" />
                 案件メニュー設定
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/projects/management/${project.id}/members`}>
+              <Link
+                {...returnLink("members")}
+                href={`/projects/management/${project.id}/members`}
+              >
                 <UsersIcon data-icon="inline-start" />
                 メンバー管理
               </Link>
@@ -76,23 +102,23 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
       />
 
       <ProjectForm
-        key={project.version}
+        key={project.id}
         mode="update"
+        version={project.version}
+        returnHref={returnTo}
         initialValues={getProjectFormValues(project)}
         isPending={isPending}
         error={updateError}
-        conflictValues={
-          conflictCurrent ? getProjectFormValues(conflictCurrent) : null
+        conflict={
+          conflictCurrent
+            ? {
+                values: getProjectFormValues(conflictCurrent),
+                version: conflictCurrent.version,
+              }
+            : undefined
         }
         onCloseConflict={resetConflict}
-        onResolveConflict={(values) => {
-          if (!conflictCurrent) {
-            return Promise.resolve();
-          }
-
-          return updateProject(values, conflictCurrent.version);
-        }}
-        onSubmit={(values) => updateProject(values, project.version)}
+        onSubmit={updateProject}
       />
 
       <ResourceDeleteDialog

@@ -25,6 +25,7 @@ export function RequirementReviewsSection({
       <h3 className="font-medium">従来のレビュー記録</h3>
       {error ? (
         <DataLoadError
+          error={error}
           resourceName="従来のレビュー記録"
           onRetry={() => void refetch()}
         />

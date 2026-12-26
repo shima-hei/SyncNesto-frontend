@@ -25,6 +25,7 @@ export function useRequirements(
     pageSize: requirementsQuery.data?.page_size ?? params.page_size ?? 20,
     isLoading: requirementsQuery.isLoading,
     isFetching: requirementsQuery.isFetching,
+    isPlaceholderData: requirementsQuery.isPlaceholderData,
     error: requirementsQuery.error,
   };
 }

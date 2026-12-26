@@ -1,7 +1,31 @@
-import type { TestDesignRead, TestItemInput } from "@/lib/api/generated/model";
+import type {
+  CurrentUserRead,
+  TestDesignRead,
+  TestItemInput,
+} from "@/lib/api/generated/model";
 
 export type Design = TestDesignRead;
 export type DesignContent = Omit<Design, "id" | "project_id" | "updated_at">;
+export function designDraftKey(
+  user: Pick<CurrentUserRead, "id" | "demo">,
+  tenantId: number | undefined,
+  design: Pick<Design, "id" | "project_id">,
+) {
+  return `${user.demo ? `demo:${user.demo.id}:` : ""}${user.id}:tenant:${tenantId}:${design.project_id}:${design.id}`;
+}
+
+export function designSaveBody(design: Design, version: number): DesignContent {
+  const {
+    id: _id,
+    project_id: _project,
+    updated_at: _updated,
+    ...body
+  } = design;
+  void _id;
+  void _project;
+  void _updated;
+  return { ...body, version };
+}
 export const uid = () => crypto.randomUUID();
 export const itemColumns = [
   ["code", "テスト項目ID"],
@@ -97,14 +121,31 @@ export function removePatterns(design: Design, ids: Set<string>) {
   design.links = design.links.filter((r) => !ids.has(r.pattern_id));
 }
 
-export function generatePatterns(design: Design) {
+export const MAX_PATTERNS = 10_000;
+export const MAX_PATTERN_VALUES = 100_000;
+
+function patternProduct(design: Design) {
   const groups = design.factors.map((f) =>
     design.levels.filter((l) => l.factor_id === f.id),
   );
-  const count = groups.reduce((n, levels) => n * levels.length, 1);
+  return { groups, count: groups.reduce((n, levels) => n * levels.length, 1) };
+}
+
+export function isLargePatternGeneration(design: Design) {
+  const { count, groups } = patternProduct(design);
+  return (
+    count > 1_000 ||
+    count * groups.length > 10_000 ||
+    design.patterns.length > 1_000 ||
+    design.values.length > 10_000
+  );
+}
+
+export function generatePatterns(design: Design) {
+  const { count, groups } = patternProduct(design);
   if (!groups.length || groups.some((g) => !g.length))
     throw new Error("各因子に水準を登録してください");
-  if (count > 10000 || count * groups.length > 100000)
+  if (count > MAX_PATTERNS || count * groups.length > MAX_PATTERN_VALUES)
     throw new Error(
       "生成上限（パターン10,000件・選択水準100,000件）を超えます。因子を絞ってください",
     );
@@ -125,8 +166,8 @@ export function generatePatterns(design: Design) {
     (levels) => !existing.has(levels.join(":")),
   );
   if (
-    additions.length + design.patterns.length > 10000 ||
-    additions.length * groups.length + design.values.length > 100000
+    additions.length + design.patterns.length > MAX_PATTERNS ||
+    additions.length * groups.length + design.values.length > MAX_PATTERN_VALUES
   )
     throw new Error("既存データと合わせて生成上限を超えます");
   const allocateCode = codeSequence(

@@ -1,7 +1,7 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,14 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableRow,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
+import { verificationSortFields } from "../lib/verification-sort";
 import {
   Empty,
   EmptyHeader,
@@ -40,6 +35,7 @@ import { listEvidenceSets } from "../lib/evidence-api";
 import { evidenceStates } from "../lib/evidence";
 
 export function EvidenceSubmissions({
+  sectionRef,
   projectId,
   planId,
   version,
@@ -47,6 +43,7 @@ export function EvidenceSubmissions({
   selected,
   dirty,
 }: {
+  sectionRef?: Ref<HTMLDivElement>;
   projectId: number;
   planId: string;
   version: number;
@@ -89,16 +86,18 @@ export function EvidenceSubmissions({
     items = query.data?.pages.flatMap((p) => p.items ?? []) ?? [];
   if (page?.state === "disabled") return null;
   return (
-    <Card>
+    <Card ref={sectionRef} className="min-w-0">
       <CardHeader>
         <CardTitle>4. 証拠の提出と保全</CardTitle>
         <CardDescription>
           固定した要件と確認表の版に、実際の確認結果と根拠を残します。次の最終判断で使う資料です。
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-col gap-4">
         {query.isError ? (
           <DataLoadError
+            error={query.error}
+            isRetrying={query.isFetching}
             resourceName="証拠の提出・保全"
             onRetry={() => void query.refetch()}
           />
@@ -165,30 +164,55 @@ export function EvidenceSubmissions({
               </Alert>
             ) : null}
             {items.length ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>保全状態</TableHead>
-                    <TableHead>保存先</TableHead>
-                    <TableHead>提出者・受付日時</TableHead>
-                    <TableHead>記録・ファイル</TableHead>
-                    <TableHead>操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((i) => (
-                    <TableRow key={i.id}>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            i.status === "failed" ? "destructive" : "secondary"
-                          }
-                        >
-                          {evidenceStates[i.status]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>確認表 {i.plan_version}版</TableCell>
-                      <TableCell>
+              <EntityListTable
+                projectId={projectId}
+                preference="verification:submissions:columns"
+                label="証拠の提出記録"
+                rows={items}
+                identifier="status"
+                title="version"
+                sortParam="evidenceSort"
+                {...listColumns<
+                  (typeof items)[number],
+                  (typeof verificationSortFields.evidenceSort)[number]
+                >("page", {
+                  status: {
+                    label: "保全状態",
+                    width: 146,
+                    required: true,
+                    text: (i) => evidenceStates[i.status],
+                    render: (i) => (
+                      <Badge
+                        className="whitespace-normal wrap-anywhere"
+                        variant={
+                          i.status === "failed" ? "destructive" : "secondary"
+                        }
+                      >
+                        {evidenceStates[i.status]}
+                      </Badge>
+                    ),
+                  },
+                  version: {
+                    label: "保存先",
+                    width: 134,
+                    required: true,
+                    text: (i) => "確認表 " + i.plan_version + "版",
+                    sortBy: (i) => i.plan_version,
+                    render: (i) => (
+                      <span className="whitespace-normal">
+                        確認表 {i.plan_version}版
+                      </span>
+                    ),
+                  },
+                  actor: {
+                    label: "提出者・受付日時",
+                    width: 220,
+                    text: (i) =>
+                      (i.actor_name?.trim() || "操作者不明") +
+                      " " +
+                      formatDateTime(i.created_at),
+                    render: (i) => (
+                      <div className="whitespace-normal">
                         <UserDisplay
                           name={i.actor_name}
                           emptyLabel="操作者不明"
@@ -196,24 +220,40 @@ export function EvidenceSubmissions({
                         <p className="text-xs text-muted-foreground">
                           {formatDateTime(i.created_at)}
                         </p>
-                      </TableCell>
-                      <TableCell>
+                      </div>
+                    ),
+                  },
+                  count: {
+                    label: "記録・ファイル",
+                    width: 185,
+                    text: (i) =>
+                      i.entry_count +
+                      "記録 · " +
+                      i.verified_files +
+                      "/" +
+                      i.file_count +
+                      "ファイル",
+                    sortBy: (i) => i.entry_count,
+                    render: (i) => (
+                      <span className="whitespace-normal wrap-anywhere">
                         {i.entry_count}記録 · {i.verified_files}/{i.file_count}
                         ファイル
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDetail(i.id)}
-                        >
-                          証拠と状態を見る
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </span>
+                    ),
+                  },
+                })}
+                rowActions={(i) => (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDetail(i.id)}
+                  >
+                    証拠と状態を見る
+                  </Button>
+                )}
+                actionWidth={167}
+                emptyMessage="この範囲の提出記録はありません"
+              />
             ) : (
               <Empty>
                 <EmptyHeader>

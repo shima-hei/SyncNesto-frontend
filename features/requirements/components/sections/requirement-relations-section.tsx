@@ -2,9 +2,10 @@
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { useState } from "react";
-import { MessageSquarePlusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import { RelatedItemsGroup } from "@/components/shared/detail/related-items-group";
 import {
@@ -156,20 +157,13 @@ export function RequirementRelationsSection({
                 {canLink || onSelectCommentAnchor ? (
                   <div className="flex shrink-0 flex-wrap gap-2">
                     {onSelectCommentAnchor ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
-                        size="sm"
+                      <CommentAnchorButton
                         onClick={() =>
                           onSelectCommentAnchor(
                             createRequirementRelationCommentAnchor(relation),
                           )
                         }
-                      >
-                        <MessageSquarePlusIcon data-icon="inline-start" />
-                        コメント
-                      </Button>
+                      />
                     ) : null}
                     {canLink ? (
                       <Button

@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type CSSProperties } from "react";
 import { XIcon } from "lucide-react";
 import { SheetClose, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { cn } from "@/lib/utils";
 import {
   CommentPaneResizeHandle,
@@ -15,17 +15,23 @@ const inspectorWidths = { initial: 640, min: 440, max: 880 };
 
 export function InspectorSheetContent({
   preference,
+  previousPreference,
+  closeLabel,
   children,
   className,
   ...props
 }: Omit<ComponentProps<typeof SheetContent>, "side" | "id" | "style"> & {
   preference: string;
+  previousPreference?: string;
+  closeLabel?: string;
 }) {
   const id = useId();
   const { user } = useAuth();
+  const prefix = `syncnesto:inspector:${user?.id ?? "default"}:`;
   const width = useResizablePaneWidth(
-    `syncnesto:inspector:${user?.id ?? "default"}:${preference}`,
+    prefix + preference,
     inspectorWidths,
+    previousPreference && prefix + previousPreference,
   );
   return (
     <SheetContent
@@ -43,12 +49,12 @@ export function InspectorSheetContent({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size={closeLabel ? "sm" : "icon-sm"}
           className="absolute top-3 right-3"
-          aria-label="詳細を閉じる"
-          title="詳細を閉じる"
+          aria-label={closeLabel ?? "詳細を閉じる"}
+          title={closeLabel ?? "詳細を閉じる"}
         >
-          <XIcon aria-hidden="true" />
+          {closeLabel ?? <XIcon aria-hidden="true" />}
         </Button>
       </SheetClose>
       <CommentPaneResizeHandle

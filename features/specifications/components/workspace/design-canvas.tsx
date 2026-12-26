@@ -1,5 +1,6 @@
 "use client";
 
+import { canvasExtent } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -25,6 +26,7 @@ import {
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
+  ScanIcon,
 } from "lucide-react";
 import { useDiagramViewport } from "./use-diagram-viewport";
 import {
@@ -33,6 +35,10 @@ import {
   minimumZoom,
 } from "../../lib/screen-viewport";
 import { Button } from "@/components/ui/button";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
 import { MarkdownImage } from "@/components/shared/forms/markdown-image";
 import {
   MutationFeedback,
@@ -175,6 +181,7 @@ export function DesignCanvas({
   onCaptureWorkspaceViewport,
   getDatabaseDetailHref,
   onClearSelection,
+  inspectorOpen = false,
   viewScope = "fixed",
   editor,
 }: {
@@ -219,6 +226,7 @@ export function DesignCanvas({
   onCaptureWorkspaceViewport?: (capture: (() => () => void) | null) => void;
   getDatabaseDetailHref?: (id: number) => string;
   onClearSelection?: () => void;
+  inspectorOpen?: boolean;
   editor?: {
     mode: "select" | "pan" | "connect";
     trackpad: boolean;
@@ -278,28 +286,14 @@ export function DesignCanvas({
   const [connection, setConnection] = useState<
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
-  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    !sharedViewport && !historical ? projectId : 0,
-    `zoom:${viewScope}`,
-    1,
+  const { legacyZoom, setZoom, saveScroll } = useCanvasViewport(
+    projectId,
+    sharedViewport,
+    historical,
+    viewScope,
+    screenDiagram,
+    viewport,
   );
-  const [localZoom, setLocalZoom] = useState(1);
-  const legacyZoom = historical
-    ? localZoom
-    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
-  const setZoom = historical ? setLocalZoom : saveZoom;
-  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    !sharedViewport && !historical ? projectId : 0,
-    `pan:${viewScope}`,
-    "0,0",
-  );
-  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    const [left, top] = savedScroll.split(",").map(Number);
-    if (Number.isFinite(left) && Number.isFinite(top))
-      viewport.current?.scrollTo(left, top);
-  }, [savedScroll]);
-  useEffect(() => () => clearTimeout(releaseScroll.current), []);
   const [routeDraft, setRouteDraft] = useState<{
     key: string;
     route: ManualRoute;
@@ -481,6 +475,11 @@ export function DesignCanvas({
       ? `${href}?tab=history&version=${node.version}`
       : (getDatabaseDetailHref?.(node.id) ?? href);
   };
+  function openNode(node: DiagramNode) {
+    if (editor && editor.mode !== "select") return;
+    if (onOpen) onOpen(node.id);
+    else window.location.assign(detailHref(node));
+  }
   const selectedNode =
     selected.size === 1 && nodes.find((node) => selected.has(node.id));
   const point = useCallback(
@@ -496,14 +495,7 @@ export function DesignCanvas({
     },
     [offset, positions, arrangement],
   );
-  const width = Math.max(
-    780,
-    ...nodes.map((node) => point(node.id).x + sizes.get(node.id)!.width + 52),
-  );
-  const height = Math.max(
-    520,
-    ...nodes.map((node) => point(node.id).y + sizes.get(node.id)!.height + 88),
-  );
+  const { width, height } = canvasExtent(nodes, point, sizes);
   const placementInputs = (entries: Iterable<[number, Position]>) => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
     return Array.from(entries, ([specification_id, { x, y }]) => ({
@@ -733,6 +725,8 @@ export function DesignCanvas({
         return (
           <g
             key={edgeKey(edge)}
+            data-db-edge-id={edge.id}
+            data-source-id={edge.source_id}
             className={cn(
               active && "text-primary",
               !active && selected.size > 0 && !related && "opacity-20",
@@ -740,21 +734,31 @@ export function DesignCanvas({
           >
             <title>{edge.name}</title>
             <path
-              data-db-edge-id={edge.id}
+              data-target-id={edge.target_id}
               d={path}
               fill="none"
               stroke="currentColor"
               strokeWidth={active ? 3 : related ? 2 : 1.3}
               strokeDasharray={edge.kind === "logical" ? "5 4" : undefined}
               markerEnd={`url(#${markerId})`}
+              aria-hidden
             />
             <path
               d={path}
               fill="none"
               stroke="transparent"
               strokeWidth={10}
-              className="pointer-events-auto cursor-pointer"
+              role="button"
+              aria-label={`接続 ${edge.name || edge.id}`}
+              tabIndex={related || active ? 0 : -1}
+              className="pointer-events-auto cursor-pointer focus-visible:stroke-primary/50 focus-visible:outline-none"
               onClick={(event) => {
+                event.stopPropagation();
+                onEdge(edge);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
                 event.stopPropagation();
                 onEdge(edge);
               }}
@@ -866,8 +870,9 @@ export function DesignCanvas({
     bounds,
     !screenDiagram || measured.size >= nodes.length,
     editor?.trackpad ?? databaseWorkspace,
+    inspectorOpen,
   );
-  const fitDatabase = (mode: "all" | "selected" | "around") => {
+  const fitNodes = (mode: "all" | "selected" | "around") => {
     const area = viewport.current;
     if (!area) return;
     const ids = new Set(selected);
@@ -886,7 +891,7 @@ export function DesignCanvas({
     const y = Math.min(...list.map((rect) => rect.y));
     const w = Math.max(...list.map((rect) => rect.x + rect.width)) - x;
     const h = Math.max(...list.map((rect) => rect.y + rect.height)) - y;
-    if (databaseWorkspace) {
+    if (sharedViewport) {
       navigation.fit({ x, y, width: w, height: h });
       return;
     }
@@ -917,7 +922,7 @@ export function DesignCanvas({
       return;
     }
     if (!screenDiagram) {
-      fitDatabase("all");
+      fitNodes("all");
       return;
     }
     const area = viewport.current;
@@ -1006,7 +1011,7 @@ export function DesignCanvas({
   const incident = useMemo(
     () =>
       new Set(
-        routes.flatMap(({ edge }) =>
+        connections.flatMap((edge) =>
           (
             selectedEdge
               ? edgeKey(edge) === edgeKey(selectedEdge)
@@ -1016,7 +1021,7 @@ export function DesignCanvas({
             : [],
         ),
       ),
-    [routes, selected, selectedEdge],
+    [connections, selected, selectedEdge],
   );
   const drawnPaths = useMemo(() => {
     const valid = routes.filter(({ auto }) => auto);
@@ -1516,7 +1521,34 @@ export function DesignCanvas({
       )}
     </>
   );
-  return (
+  type MenuTarget =
+    | { kind: "node"; id: number }
+    | { kind: "edge"; edge: DesignEdge }
+    | { kind: "background" };
+  function diagramTarget(element: Element): MenuTarget | undefined {
+    if (
+      !element.closest('[aria-label="設計図キャンバス"]') ||
+      element.closest("textarea,input,select,[contenteditable]")
+    )
+      return;
+    const item = element.closest<HTMLElement>("[data-design-node-id]");
+    if (item) return { kind: "node", id: Number(item.dataset.designNodeId) };
+    const line = element.closest<SVGElement>(
+      "[data-db-edge-id],[data-screen-edge-id]",
+    );
+    if (line) {
+      const id = line.dataset.dbEdgeId ?? line.dataset.screenEdgeId;
+      const source = line.dataset.sourceId;
+      const edge = edges.find(
+        (entry) =>
+          entry.id === id && (!source || entry.source_id === Number(source)),
+      );
+      if (edge) return { kind: "edge", edge };
+    }
+    return { kind: "background" };
+  }
+
+  const canvas = (
     <div
       className={cn(
         "relative min-w-0 overflow-hidden bg-muted/25",
@@ -1581,11 +1613,7 @@ export function DesignCanvas({
           !sharedViewport && !historical
             ? (event) => {
                 const area = event.currentTarget;
-                clearTimeout(releaseScroll.current);
-                releaseScroll.current = setTimeout(
-                  () => setSavedScroll(`${area.scrollLeft},${area.scrollTop}`),
-                  150,
-                );
+                saveScroll(area);
               }
             : undefined
         }
@@ -1791,7 +1819,9 @@ export function DesignCanvas({
               className="pointer-events-none absolute inset-0 overflow-visible text-muted-foreground"
               width={width}
               height={height}
-              aria-hidden={editor ? undefined : true}
+              aria-hidden={
+                editor || databasePaths.length > 0 ? undefined : true
+              }
             >
               <defs>
                 <marker
@@ -1833,6 +1863,8 @@ export function DesignCanvas({
                 return (
                   <g
                     key={edgeKey(edge)}
+                    data-screen-edge-id={edge.id}
+                    data-source-id={edge.source_id}
                     className={cn(
                       related &&
                         (editor
@@ -1845,8 +1877,6 @@ export function DesignCanvas({
                   >
                     {edge.name && <title>{edge.name}</title>}
                     <path
-                      data-screen-edge-id={edge.id}
-                      data-source-id={edge.source_id}
                       data-target-id={edge.target_id}
                       data-source-port={auto.route.source_port}
                       data-target-port={auto.route.target_port}
@@ -1867,7 +1897,7 @@ export function DesignCanvas({
                       markerEnd={`url(#${markerId}${editor && related ? "-selected" : ""})`}
                     />
                     <path
-                      className="pointer-events-auto cursor-pointer"
+                      className="pointer-events-auto cursor-pointer focus-visible:stroke-primary/50 focus-visible:outline-none"
                       d={d}
                       fill="none"
                       stroke="transparent"
@@ -2054,7 +2084,7 @@ export function DesignCanvas({
                       (selected.size > 0 || selectedEdge) &&
                       !selected.has(node.id) &&
                       !incident.has(node.id) &&
-                      "opacity-35 hover:opacity-100 focus-within:opacity-100",
+                      "text-muted-foreground shadow-none hover:text-foreground hover:shadow-xs focus-within:text-foreground focus-within:shadow-xs",
                     shownConnection?.targetId === node.id &&
                       "border-primary ring-2 ring-primary",
                     reference && "border-dashed",
@@ -2110,13 +2140,16 @@ export function DesignCanvas({
                       onClick={(event) => {
                         clickNode(node.id, event.shiftKey);
                       }}
-                      onDoubleClick={() => {
-                        if (editor && editor.mode !== "select") return;
-                        if (onOpen) onOpen(node.id);
-                        else window.location.assign(detailHref(node));
-                      }}
+                      onDoubleClick={() => openNode(node)}
                     >
-                      <span className="font-mono text-xs text-muted-foreground">
+                      <span
+                        className={cn(
+                          "font-mono text-xs",
+                          editor && selected.has(node.id)
+                            ? "text-(--status-info-fg)"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {node.id < 0
                           ? node.identifier
                           : specificationCode(node)}
@@ -2228,53 +2261,11 @@ export function DesignCanvas({
                       </button>
                     )}
                   {!!node.field_labels?.length && (
-                    <ul
-                      data-er-detail={
-                        databaseWorkspace
-                          ? zoom < 0.6
-                            ? "name"
-                            : zoom < 1
-                              ? "keys"
-                              : "columns"
-                          : undefined
-                      }
-                      className="overflow-hidden border-t px-2 py-1 font-mono text-xs leading-4"
-                      style={
-                        databaseWorkspace
-                          ? {
-                              height:
-                                Math.min(3, node.field_labels.length) * 16 + 9,
-                            }
-                          : undefined
-                      }
-                    >
-                      {!databaseWorkspace || zoom >= 1 ? (
-                        node.field_labels.slice(0, 3).map((field, index) => (
-                          <li key={index} className="truncate" title={field}>
-                            {field}
-                          </li>
-                        ))
-                      ) : zoom >= 0.6 ? (
-                        <>
-                          {node.field_labels
-                            .filter((field) => / · (PK|FK)( · |$)/.test(field))
-                            .slice(0, 2)
-                            .map((field, index) => (
-                              <li
-                                key={index}
-                                className="truncate"
-                                title={field}
-                              >
-                                {field}
-                              </li>
-                            ))}
-                          <li>
-                            {node.column_count ?? 0}カラム · FK{" "}
-                            {node.foreign_key_count ?? 0}件
-                          </li>
-                        </>
-                      ) : null}
-                    </ul>
+                    <DatabaseNodeFields
+                      databaseWorkspace={databaseWorkspace}
+                      zoom={zoom}
+                      node={node}
+                    />
                   )}
                 </div>
               );
@@ -2545,16 +2536,27 @@ export function DesignCanvas({
               "全体表示"
             )}
           </Button>
-          {!editor && !screenDiagram && (
+          {(editor || !screenDiagram) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!selected.size}
+              onClick={() => fitNodes("selected")}
+              aria-label="選択にフィット"
+              title="選択にフィット"
+            >
+              {editor ? (
+                <>
+                  <ScanIcon />
+                  <span className="hidden xl:inline">選択にフィット</span>
+                </>
+              ) : (
+                "選択にフィット"
+              )}
+            </Button>
+          )}
+          {!screenDiagram && (
             <>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!selected.size}
-                onClick={() => fitDatabase("selected")}
-              >
-                選択にフィット
-              </Button>
               {onClearSelection && (
                 <Button
                   variant="ghost"
@@ -2572,7 +2574,7 @@ export function DesignCanvas({
                 variant="ghost"
                 size="sm"
                 disabled={!selected.size}
-                onClick={() => fitDatabase("around")}
+                onClick={() => fitNodes("around")}
               >
                 周辺にフィット
               </Button>
@@ -2643,5 +2645,159 @@ export function DesignCanvas({
         )}
       </div>
     </div>
+  );
+  return (
+    <GridContextMenu
+      className="contents"
+      targetFrom={diagramTarget}
+      actions={(target) => (
+        <>
+          {target.kind === "node" && (
+            <>
+              <GridContextMenuItem
+                afterClose
+                onSelect={() => onSelect(target.id, false)}
+              >
+                対象を選択
+              </GridContextMenuItem>
+              {target.id > 0 && (!editor || editor.mode === "select") && (
+                <GridContextMenuItem
+                  afterClose
+                  onSelect={() => {
+                    const node = nodes.find(({ id }) => id === target.id);
+                    if (node) openNode(node);
+                  }}
+                >
+                  詳細を開く
+                </GridContextMenuItem>
+              )}
+            </>
+          )}
+          {target.kind === "edge" && (
+            <GridContextMenuItem
+              afterClose
+              onSelect={() => onEdge(target.edge)}
+            >
+              接続の詳細を開く
+            </GridContextMenuItem>
+          )}
+          <GridContextMenuItem onSelect={fit}>
+            図を画面に合わせる
+          </GridContextMenuItem>
+          {(editor || !screenDiagram) && selected.size > 0 && (
+            <GridContextMenuItem onSelect={() => fitNodes("selected")}>
+              選択にフィット
+            </GridContextMenuItem>
+          )}
+          {onClearSelection && (selected.size > 0 || selectedEdge) && (
+            <GridContextMenuItem
+              disabled={busy}
+              afterClose
+              onSelect={onClearSelection}
+            >
+              選択解除
+            </GridContextMenuItem>
+          )}
+        </>
+      )}
+    >
+      {canvas}
+    </GridContextMenu>
+  );
+}
+
+function useCanvasViewport(
+  projectId: number,
+  sharedViewport: boolean,
+  historical: boolean,
+  viewScope: string,
+  screenDiagram: boolean,
+  viewport: React.RefObject<HTMLDivElement | null>,
+) {
+  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
+    !sharedViewport && !historical ? projectId : 0,
+    `zoom:${viewScope}`,
+    1,
+  );
+  const [localZoom, setLocalZoom] = useState(1);
+  const legacyZoom = historical
+    ? localZoom
+    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
+  const setZoom = historical ? setLocalZoom : saveZoom;
+  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
+    !sharedViewport && !historical ? projectId : 0,
+    `pan:${viewScope}`,
+    "0,0",
+  );
+  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const [left, top] = savedScroll.split(",").map(Number);
+    if (Number.isFinite(left) && Number.isFinite(top))
+      viewport.current?.scrollTo(left, top);
+  }, [savedScroll, viewport]);
+  useEffect(() => () => clearTimeout(releaseScroll.current), []);
+
+  function saveScroll(area: HTMLElement) {
+    clearTimeout(releaseScroll.current);
+    releaseScroll.current = setTimeout(
+      () => setSavedScroll(`${area.scrollLeft},${area.scrollTop}`),
+      150,
+    );
+  }
+  return { legacyZoom, setZoom, saveScroll };
+}
+
+function DatabaseNodeFields({
+  databaseWorkspace,
+  zoom,
+  node,
+}: {
+  databaseWorkspace: boolean;
+  zoom: number;
+  node: DiagramNode;
+}) {
+  if (!node.field_labels?.length) return null;
+  return (
+    <ul
+      data-er-detail={
+        databaseWorkspace
+          ? zoom < 0.6
+            ? "name"
+            : zoom < 1
+              ? "keys"
+              : "columns"
+          : undefined
+      }
+      className="overflow-hidden border-t px-2 py-1 font-mono text-xs leading-4"
+      style={
+        databaseWorkspace
+          ? {
+              height: Math.min(3, node.field_labels.length) * 16 + 9,
+            }
+          : undefined
+      }
+    >
+      {!databaseWorkspace || zoom >= 1 ? (
+        node.field_labels.slice(0, 3).map((field, index) => (
+          <li key={index} className="truncate" title={field}>
+            {field}
+          </li>
+        ))
+      ) : zoom >= 0.6 ? (
+        <>
+          {node.field_labels
+            .filter((field) => / · (PK|FK)( · |$)/.test(field))
+            .slice(0, 2)
+            .map((field, index) => (
+              <li key={index} className="truncate" title={field}>
+                {field}
+              </li>
+            ))}
+          <li>
+            {node.column_count ?? 0}カラム · FK {node.foreign_key_count ?? 0}件
+          </li>
+        </>
+      ) : null}
+    </ul>
   );
 }

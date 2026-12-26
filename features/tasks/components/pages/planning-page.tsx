@@ -15,6 +15,12 @@ import {
   canUpdateTask,
 } from "@/features/auth/utils/authorization";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useRegisterProjectView } from "@/features/projects/components/joined/project-view-navigation";
+import {
+  planningSubviewLinks,
+  planningViewFromQuery,
+} from "@/features/projects/constants/joined-project-navigation";
+import { useProject } from "@/features/projects/hooks/use-project";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
@@ -51,6 +57,9 @@ import { EffortControls } from "../sections/effort-controls";
 import {
   filterEffortTasks,
   initialEffortFilter,
+  readEffortFilter,
+  writeEffortFilter,
+  type EffortFilter,
 } from "../../lib/effort-workspace";
 import {
   TaskEstimateWorkbench,
@@ -71,25 +80,51 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const canUpdate = canUpdateTask(currentProjectRole);
   const planning = useTaskPlanning(projectId);
   const { getTaskUserLabel } = useTaskUserMap(projectId);
-  const ganttTab = useRef<HTMLButtonElement>(null);
-  const route = searchParams.get("planningView");
-  const view =
-    route === "effort" ? (searchParams.get("effortView") ?? "phases") : route;
-  const activeView =
-    view === "phases" ||
-    view === "estimate" ||
-    view === "summary" ||
-    view === "dependencies"
-      ? view
-      : "gantt";
-  const goToView = (value: string) => {
+  const page = useRef<HTMLDivElement>(null);
+  const activeView = planningViewFromQuery(
+    searchParams.get("planningView"),
+    searchParams.get("effortView"),
+  );
+  const { project } = useProject(projectId);
+  const hiddenInSidebar = project?.navigation?.items.some(
+    ({ key, placement }) => key === "planning" && placement === "hidden",
+  );
+  const [unscheduledGroup, setUnscheduledGroup] = useState<string | null>(null);
+  const goToView = (value: string, filter?: EffortFilter) => {
     const url = new URL(window.location.href);
     url.searchParams.set("planningView", value);
     url.searchParams.delete("effortView");
+    if (filter) writeEffortFilter(url.searchParams, filter);
     window.history.pushState(null, "", url);
     if (value !== "gantt") setUnscheduledGroup(null);
   };
-  const [effortFilter, setEffortFilter] = useState(initialEffortFilter);
+  function navigateViews(view: string) {
+    if (
+      view === activeView ||
+      !planningSubviewLinks.some(({ value }) => value === view)
+    )
+      return;
+    if (activeView === "estimate" && !mayLeaveEffortEditor()) return;
+    goToView(view);
+  }
+  useRegisterProjectView(projectId, "planning", navigateViews);
+  const panelLabel = (view: string) =>
+    hiddenInSidebar
+      ? {}
+      : {
+          "aria-labelledby": undefined,
+          "aria-label": planningSubviewLinks.find(({ value }) => value === view)
+            ?.label,
+        };
+  const effortFilter = useMemo(
+    () => readEffortFilter(searchParams),
+    [searchParams],
+  );
+  const setEffortFilter = (filter: EffortFilter) => {
+    const url = new URL(window.location.href);
+    writeEffortFilter(url.searchParams, filter);
+    window.history.replaceState(null, "", url);
+  };
   const [effortUnit, setEffortUnit] = useProjectViewPreference<GanttEffortUnit>(
     projectId,
     "gantt-effort-unit",
@@ -97,7 +132,6 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   );
   const [estimateView, setEstimateView] = useState<SheetMethod | "">("");
   const [effortRevision, setEffortRevision] = useState(0);
-  const estimateTab = useRef<HTMLButtonElement>(null);
   const [linkedTask, setLinkedTask] = useUrlFilterState<number | null>(
     "estimateTask",
     null,
@@ -106,11 +140,10 @@ export function PlanningPage({ projectId }: { projectId: number }) {
   const openTaskEstimate = (task: TaskRead) => {
     if (!mayLeaveEffortEditor()) return;
     planning.closeEditor();
-    setEffortFilter({ ...initialEffortFilter, search: task.task_code });
     setEffortRevision((n) => n + 1);
     setLinkedTask(null);
     setEstimateTask(task.id);
-    goToView("estimate");
+    goToView("estimate", { ...initialEffortFilter, search: task.task_code });
   };
   const [search, setSearch] = useUrlFilterState("ganttSearch", "");
   const [focusTaskId, setFocusTaskId] = useUrlFilterState<number | null>(
@@ -123,7 +156,6 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     "",
   );
   const [quickOpen, setQuickOpen] = useState(false);
-  const [unscheduledGroup, setUnscheduledGroup] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useTaskStatusFilter();
   const ownTasks =
     searchParams.get("assignee") === "me" && !searchParams.has("assigneeId");
@@ -287,7 +319,6 @@ export function PlanningPage({ projectId }: { projectId: number }) {
 
   const effortControls = (
     <EffortControls
-      compact={activeView === "estimate"}
       value={effortFilter}
       onChange={(next) => {
         if (!mayLeaveEffortEditor()) return;
@@ -341,7 +372,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
       onOpenMilestoneCreate={() => setMilestoneCreateDialogOpen(true)}
       filterFields={
-        <FieldGroup className="grid gap-2 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
           <div className="sm:col-span-2">
             <GanttStatusFilters
               filter={statusFilter}
@@ -365,7 +396,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             工程
             <select
               aria-label="工程で絞り込む"
-              className="h-8 rounded-md border bg-background px-2"
+              className="h-8 min-w-0 rounded-md border bg-background px-2"
               value={phaseFilter}
               onChange={(event) => setPhaseFilter(event.target.value)}
             >
@@ -384,7 +415,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             日程
             <select
               aria-label="日程で絞り込む"
-              className="h-8 rounded-md border bg-background px-2"
+              className="h-8 min-w-0 rounded-md border bg-background px-2"
               value={scheduleFilter}
               onChange={(event) => setScheduleFilter(event.target.value)}
             >
@@ -408,7 +439,9 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             onClick={() => setQuickOpen(!quickOpen)}
           >
             <PlusIcon data-icon="inline-start" />{" "}
-            <span className="hidden min-[600px]:inline">タスクを追加</span>
+            <span className="hidden min-[600px]:@min-[38rem]/main:inline">
+              タスクを追加
+            </span>
           </Button>
         ) : null
       }
@@ -426,6 +459,8 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     ) : null;
   return (
     <div
+      ref={page}
+      tabIndex={-1}
       className={
         activeView === "gantt"
           ? "-mt-3 md:-mt-[18px] flex min-w-0 flex-col gap-1.5"
@@ -443,7 +478,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       />
       <Tabs
         value={activeView}
-        onValueChange={goToView}
+        onValueChange={navigateViews}
         activationMode="manual"
         className="min-w-0 gap-1.5"
       >
@@ -453,25 +488,24 @@ export function PlanningPage({ projectId }: { projectId: number }) {
               計画
             </h1>
           )}
-          <TabsList
-            variant="line"
-            aria-label="計画の画面"
-            className="h-7 max-w-full justify-start overflow-x-auto border-b [&_[aria-selected=true]]:after:bg-[var(--status-info-chart)]"
-          >
-            <TabsTrigger ref={ganttTab} value="gantt">
-              ガント
-            </TabsTrigger>
-            <TabsTrigger value="dependencies">前提・依存</TabsTrigger>
-            <TabsTrigger value="phases">工程管理</TabsTrigger>
-            <TabsTrigger ref={estimateTab} value="estimate">
-              工数見積
-            </TabsTrigger>
-            <TabsTrigger value="summary">工数分析</TabsTrigger>
-          </TabsList>
+          {hiddenInSidebar && (
+            <TabsList
+              variant="line"
+              aria-label="計画の画面"
+              className="h-7 max-w-full justify-start overflow-x-auto border-b [&_[aria-selected=true]]:after:bg-[var(--status-info-chart)]"
+            >
+              {planningSubviewLinks.map(({ value, label }) => (
+                <TabsTrigger key={value} value={value}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          )}
           {saveStatus}
         </div>
         <TabsContent
           value="gantt"
+          {...panelLabel("gantt")}
           forceMount
           className={activeView === "gantt" ? "min-w-0 space-y-2" : "hidden"}
         >
@@ -570,7 +604,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             />
           )}
         </TabsContent>
-        <TabsContent value="dependencies">
+        <TabsContent value="dependencies" {...panelLabel("dependencies")}>
           <GanttDependenciesView
             projectId={projectId}
             gantt={projectGantt.gantt}
@@ -598,6 +632,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         </TabsContent>
         <TabsContent
           value="phases"
+          {...panelLabel("phases")}
           forceMount
           className={activeView === "phases" ? "min-w-0" : "hidden"}
         >
@@ -617,6 +652,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         {activeView === "summary" && effortControls}
         {activeView !== "gantt" && projectGantt.error && (
           <DataLoadError
+            error={projectGantt.error}
             resourceName="工程・工数のタスク"
             isRetrying={projectGantt.isFetching}
             onRetry={() => void projectGantt.refetch()}
@@ -627,6 +663,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
         )}
         <TabsContent
           value="estimate"
+          {...panelLabel("estimate")}
           forceMount
           className={activeView === "estimate" ? "min-w-0" : "hidden"}
         >
@@ -655,29 +692,34 @@ export function PlanningPage({ projectId }: { projectId: number }) {
             />
           )}
         </TabsContent>
-        <TabsContent value="summary" className="min-w-0">
+        <TabsContent
+          value="summary"
+          {...panelLabel("summary")}
+          className="min-w-0"
+        >
           {activeView !== "gantt" && effortTasks && (
             <PlanningEffortSummary
+              projectId={projectId}
               filter={effortFilter}
               tasks={filteredEffort}
               phases={phases.data ?? []}
               userLabel={getTaskUserLabel}
-              onDrill={(patch) => {
+              onDrill={(href) => {
                 if (!mayLeaveEffortEditor()) return;
                 setEstimateTask(null);
                 setLinkedTask(null);
                 setEffortRevision((n) => n + 1);
-                setEffortFilter({ ...effortFilter, ...patch });
-                goToView("estimate");
+                window.history.pushState(null, "", href);
+                setUnscheduledGroup(null);
                 requestAnimationFrame(() =>
-                  estimateTab.current?.focus({ preventScroll: true }),
+                  page.current?.focus({ preventScroll: true }),
                 );
               }}
               onGantt={(id) => {
                 setAssigneeId(String(id));
                 goToView("gantt");
                 requestAnimationFrame(() =>
-                  ganttTab.current?.focus({ preventScroll: true }),
+                  page.current?.focus({ preventScroll: true }),
                 );
               }}
             />

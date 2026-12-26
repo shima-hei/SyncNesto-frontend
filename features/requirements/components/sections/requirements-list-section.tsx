@@ -9,21 +9,16 @@ import {
   EmptyContent,
 } from "@/components/ui/empty";
 
+import { parseListOrder } from "@/lib/tables/list-order";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 
 import Link from "next/link";
-import { Columns3Icon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { RequirementRead } from "@/lib/api/generated/model";
 import { requirementTestCoverageProjectsProjectIdRequirementTestCoverageGet as readCoverage } from "@/lib/api/generated/test-collaboration/test-collaboration";
 
@@ -32,6 +27,7 @@ import {
   ALL_REQUIREMENT_STATUSES,
   ALL_REQUIREMENT_TYPES,
   REQUIREMENT_SORT_OPTIONS,
+  REQUIREMENT_SORT_FIELDS,
   UNCLASSIFIED_SECTION_ID,
 } from "../../constants/requirement-view-options";
 import { useRequirementSections } from "../../hooks/use-requirement-sections";
@@ -73,11 +69,8 @@ export function RequirementsListSection({
   onSelectReviewAnchor,
 }: RequirementsListSectionProps) {
   const { sections } = useRequirementSections(projectId, documentId);
-  const [showType, setShowType] = useWorkbenchState("list-column-type", false);
-  const [showUpdatedAt, setShowUpdatedAt] = useWorkbenchState(
-    "list-column-updated",
-    false,
-  );
+  const [showType] = useWorkbenchState("list-column-type", false);
+  const [showUpdatedAt] = useWorkbenchState("list-column-updated", false);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [searchInput, setSearchInput] = useWorkbenchState(
@@ -100,26 +93,34 @@ export function RequirementsListSection({
     "ownerId",
     null,
   );
-  const [sort, setSort] = useUrlFilterState<
+  const [sortParam, setSort] = useUrlFilterState<
     (typeof REQUIREMENT_SORT_OPTIONS)[number]["value"]
   >("sort", "updated_desc");
-  const { requirements, total, isLoading, isFetching, error } = useRequirements(
-    projectId,
-    {
-      page,
-      page_size: PAGE_SIZE,
-      document_id: documentId,
-      section_id: sectionId || undefined,
-      unclassified: sectionId === UNCLASSIFIED_SECTION_ID || undefined,
-      q: q || undefined,
-      status: status === ALL_REQUIREMENT_STATUSES ? undefined : status,
-      requirement_type:
-        requirementType === ALL_REQUIREMENT_TYPES ? undefined : requirementType,
-      priority: priority === ALL_REQUIREMENT_PRIORITIES ? undefined : priority,
-      owner_id: ownerId ?? undefined,
-      sort,
-    },
-  );
+  const sort =
+    REQUIREMENT_SORT_OPTIONS.find(({ value }) => value === sortParam)?.value ??
+    "updated_desc";
+  const order = parseListOrder(sort, REQUIREMENT_SORT_FIELDS);
+  const {
+    requirements,
+    total,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    error,
+  } = useRequirements(projectId, {
+    page,
+    page_size: PAGE_SIZE,
+    document_id: documentId,
+    section_id: sectionId || undefined,
+    unclassified: sectionId === UNCLASSIFIED_SECTION_ID || undefined,
+    q: q || undefined,
+    status: status === ALL_REQUIREMENT_STATUSES ? undefined : status,
+    requirement_type:
+      requirementType === ALL_REQUIREMENT_TYPES ? undefined : requirementType,
+    priority: priority === ALL_REQUIREMENT_PRIORITIES ? undefined : priority,
+    owner_id: ownerId ?? undefined,
+    sort,
+  });
   const coverage = useQuery({
     queryKey: ["requirement-test-coverage", projectId, documentId],
     queryFn: () => readCoverage(projectId, { document_id: documentId }),
@@ -184,28 +185,6 @@ export function RequirementsListSection({
           </h3>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="ghost">
-                <Columns3Icon data-icon="inline-start" />
-                表示項目
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuCheckboxItem
-                checked={showType}
-                onCheckedChange={setShowType}
-              >
-                種別
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={showUpdatedAt}
-                onCheckedChange={setShowUpdatedAt}
-              >
-                更新日時
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           {canCreate ? (
             <Button asChild size="sm">
               <Link href={createHref} onClick={onNavigateRequirement}>
@@ -223,7 +202,13 @@ export function RequirementsListSection({
         requirementType={requirementType}
         priority={priority}
         ownerId={ownerId}
-        sort={sort}
+        order={order}
+        appliedQuery={q}
+        onClearQuery={() => {
+          setPage(1);
+          setSearchInput("");
+          setQ("");
+        }}
         onSearchInputChange={setSearchInput}
         onSearch={handleSearch}
         onStatusChange={handleStatusChange}
@@ -269,6 +254,7 @@ export function RequirementsListSection({
           projectId={projectId}
           documentId={documentId}
           requirements={requirements}
+          order={isPlaceholderData ? undefined : order}
           coverageByRequirement={coverageByRequirement}
           coverageState={
             coverage.isPending
@@ -278,7 +264,7 @@ export function RequirementsListSection({
                 : "ready"
           }
           isLoading={isLoading}
-          canUpdate={canUpdate}
+          canUpdate={canUpdate && !isPlaceholderData}
           showType={showType}
           showUpdatedAt={showUpdatedAt}
           selectedRequirementId={selectedRequirementId}

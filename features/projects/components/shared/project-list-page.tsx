@@ -1,10 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Button } from "@/components/ui/button";
@@ -41,13 +47,16 @@ export function ProjectListPage({
   createHref,
   memberOnly = false,
 }: ProjectListPageProps) {
+  const { to } = useManagementNavigation(detailBasePath);
   const [page, setPage] = useUrlFilterState("page", 1);
   const [q, setQ] = useUrlFilterState("q", "");
   const [searchInput, setSearchInput] = useListSearchInput(q);
   const [rawStatus, setStatus] = useUrlFilterState("status", ALL_STATUSES);
-  const status = PROJECT_STATUS_OPTIONS.some(({ value }) => value === rawStatus)
-    ? rawStatus
-    : ALL_STATUSES;
+  const selectedStatus = PROJECT_STATUS_OPTIONS.find(
+    ({ value }) => value === rawStatus,
+  );
+  const status = selectedStatus?.value ?? ALL_STATUSES;
+  const searchField = useRef<HTMLInputElement>(null);
   const projectListParams = useMemo(
     () => ({
       page,
@@ -61,15 +70,28 @@ export function ProjectListPage({
   const { projects, total, isLoading, isFetching, error, refetch } =
     useProjects(projectListParams);
 
-  const handleSearch = () => {
+  const applySearch = (value: string) => {
     setPage(1);
-    setQ(searchInput.trim().slice(0, 200));
+    setQ(value);
   };
 
   const handleStatusChange = (value: string) => {
     setPage(1);
     setStatus(value);
   };
+  const filters: AppliedFilter[] = [];
+  if (q)
+    filters.push({
+      key: "q",
+      label: `検索「${q}」`,
+      onRemove: () => applySearch(""),
+    });
+  if (selectedStatus)
+    filters.push({
+      key: "status",
+      label: `ステータス ${selectedStatus.label}`,
+      onRemove: () => handleStatusChange(ALL_STATUSES),
+    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,17 +101,18 @@ export function ProjectListPage({
         actions={
           createHref ? (
             <Button asChild>
-              <Link href={createHref}>プロジェクト登録</Link>
+              <Link href={to(createHref)}>プロジェクト登録</Link>
             </Button>
           ) : null
         }
       />
       <SearchFilterBar
         searchValue={searchInput}
+        searchInputRef={searchField}
         searchPlaceholder="コード、名称、説明で検索"
         searchMaxLength={200}
         onSearchValueChange={setSearchInput}
-        onSearch={handleSearch}
+        onSearch={() => applySearch(searchInput.trim().slice(0, 200))}
       >
         <Select value={status} onValueChange={handleStatusChange}>
           <SelectTrigger
@@ -110,6 +133,16 @@ export function ProjectListPage({
           </SelectContent>
         </Select>
       </SearchFilterBar>
+      <AppliedFilters
+        filters={filters}
+        hasUnappliedSearch={searchInput.trim() !== q}
+        returnFocus={() => searchField.current?.focus({ preventScroll: true })}
+        onReset={() => {
+          setSearchInput("");
+          applySearch("");
+          setStatus(ALL_STATUSES);
+        }}
+      />
       {error ? (
         <DataLoadError
           error={error}
@@ -123,6 +156,7 @@ export function ProjectListPage({
             projects={projects}
             isLoading={isLoading}
             detailBasePath={detailBasePath}
+            to={createHref ? to : undefined}
             emptyMessage={
               q || status !== ALL_STATUSES
                 ? "条件に一致するプロジェクトがありません。"

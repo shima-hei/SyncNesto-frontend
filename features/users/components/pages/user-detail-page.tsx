@@ -1,5 +1,10 @@
 "use client";
 
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { transientManagementError } from "@/lib/management-form";
+
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/shared/display/user-avatar";
@@ -10,7 +15,11 @@ import { useUpdateUser } from "../../hooks/use-update-user";
 import { useUser } from "../../hooks/use-user";
 import { UserForm } from "../forms/user-form";
 import { UserSystemRoles } from "../shared/user-system-roles";
-import { UserMfaRecovery } from "../shared/user-mfa-recovery";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import {
+  UserMfaRecovery,
+  useShowMfaRecovery,
+} from "../shared/user-mfa-recovery";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SystemUserMemberships } from "@/features/system-management/components/system-user-memberships";
@@ -21,7 +30,11 @@ type UserDetailPageProps = {
 };
 
 export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
-  const { user, isLoading, error } = useUser(userId);
+  const showRecovery = useShowMfaRecovery(userId);
+  const { returnTo } = useManagementNavigation(
+    fromTenant ? `/system/tenants/${fromTenant}` : "/system/users",
+  );
+  const { user, isLoading, error, refetch, isFetching } = useUser(userId);
   const {
     updateUser,
     conflictCurrent,
@@ -34,20 +47,21 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
     return <UserDetailSkeleton />;
   }
 
-  if (error || !user) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        ユーザー情報を取得できませんでした。
-      </div>
-    );
-  }
+  const loadError = (
+    <DataLoadError
+      resourceName="ユーザー情報"
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  );
+  if (!user || (error && !transientManagementError(error))) return loadError;
 
   return (
     <div className="flex flex-col gap-6">
+      {error && loadError}
       <Button asChild variant="outline" className="self-start">
-        <Link
-          href={fromTenant ? `/system/tenants/${fromTenant}` : "/system/users"}
-        >
+        <Link href={`${returnTo}#${fromTenant ? "member" : "user"}-${userId}`}>
           {fromTenant ? "組織詳細へ戻る" : "ユーザー一覧へ戻る"}
         </Link>
       </Button>
@@ -72,8 +86,22 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
         </div>
       </div>
 
+      <SectionLinks
+        sections={[
+          { id: "user-memberships", name: "所属組織" },
+          { id: "user-account", name: "共通アカウント設定" },
+          ...(showRecovery
+            ? [{ id: "user-recovery", name: "追加認証の復旧支援" }]
+            : []),
+        ]}
+      />
       <SystemUserMemberships userId={userId} />
-      <section className="flex flex-col gap-3" aria-label="共通アカウント設定">
+      <section
+        id="user-account"
+        tabIndex={-1}
+        className="flex scroll-mt-20 flex-col gap-3"
+        aria-label="共通アカウント設定"
+      >
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold">共通アカウント設定</h2>
           <p className="text-sm text-muted-foreground">
@@ -81,26 +109,26 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
           </p>
         </div>
         <UserForm
-          key={user.version}
+          key={user.id}
           mode="update"
+          version={user.version}
+          returnHref={returnTo}
           initialValues={getUserFormValues(user)}
           isPending={isPending}
           error={updateError}
-          conflictValues={
-            conflictCurrent ? getUserFormValues(conflictCurrent) : null
+          conflict={
+            conflictCurrent
+              ? {
+                  values: getUserFormValues(conflictCurrent),
+                  version: conflictCurrent.version,
+                }
+              : undefined
           }
           onCloseConflict={resetConflict}
-          onResolveConflict={(values) => {
-            if (!conflictCurrent) {
-              return Promise.resolve();
-            }
-
-            return updateUser(values, conflictCurrent.version);
-          }}
-          onSubmit={(values) => updateUser(values, user.version)}
+          onSubmit={updateUser}
         />
       </section>
-      <UserMfaRecovery userId={userId} email={user.email} />
+      <UserMfaRecovery key={userId} userId={userId} email={user.email} />
     </div>
   );
 }

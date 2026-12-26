@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import type { CollectionRead, DesignNode } from "@/lib/api/generated/model";
 import { ApiError } from "@/lib/api/error";
 import { apiClient } from "@/lib/api/client";
+import {
+  deniedTreeRead,
+  DesignTreeCount,
+  DesignTreeMore,
+  DesignTreeStatus,
+} from "./design-tree-feedback";
 import { cn } from "@/lib/utils";
+import { indexDesignGroups, noGroup } from "../../lib/design-groups";
 import { useScreenViewPreference } from "../../lib/screen-view-preference";
 import { designKey, readDesignDiagram } from "../../lib/workspace";
 import { DesignNodeList, type DesignExplorerNode } from "./design-node-list";
@@ -31,13 +38,13 @@ type ExplorerProps = {
   term: string;
   sort: Classification;
   selected: Set<number>;
+  detailHref?: (id: number) => string;
   onSelect: (id: number) => void;
   onScope: (id: string) => void;
   onEdit?: (group: CollectionRead) => void;
 };
 
 const pageSize = 50;
-const noGroup = "unclassified";
 const indexPageSize = 100;
 
 async function readExplorerIndex(
@@ -137,26 +144,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
     "",
   );
   const open = new Set(stored.split(",").filter(Boolean));
-  const groupContents = useMemo(() => {
-    const items = new Map(groups.map((group) => [group.id, group]));
-    const members = new Map<string, Set<number>>();
-    for (const node of index.data ?? []) {
-      for (const groupId of node.group_ids?.length
-        ? node.group_ids
-        : [noGroup]) {
-        let current: string | null | undefined = groupId;
-        const visited = new Set<string>();
-        while (current && !visited.has(current)) {
-          visited.add(current);
-          const entries = members.get(current) ?? new Set<number>();
-          entries.add(node.id);
-          members.set(current, entries);
-          current = items.get(current)?.parent_id;
-        }
-      }
-    }
-    return members;
-  }, [groups, index.data]);
+  const groupContents = useMemo(
+    () => indexDesignGroups(groups, index.data ?? []),
+    [groups, index.data],
+  );
   const selectedGroups = new Set([scope]);
   let ancestor = groups.find(({ id }) => id === scope)?.parent_id;
   while (ancestor && !selectedGroups.has(ancestor)) {
@@ -174,26 +165,8 @@ export function DesignCollectionTree(props: ExplorerProps) {
   );
 
   if (query) return <CollectionNodes {...props} query={query} group={scope} />;
-  if (index.isPending)
-    return (
-      <p role="status" className="p-1 text-xs">
-        探索を読み込み中…
-      </p>
-    );
-  if (index.isError) {
-    const rejected =
-      index.error instanceof ApiError &&
-      [401, 403].includes(index.error.status);
-    return rejected ? (
-      <p className="p-1 text-xs text-muted-foreground">
-        探索を表示する権限がありません
-      </p>
-    ) : (
-      <Button size="sm" variant="ghost" onClick={() => void index.refetch()}>
-        探索の取得に失敗しました。再試行
-      </Button>
-    );
-  }
+  if (index.isPending || index.isError)
+    return <DesignTreeStatus query={index} />;
   if (sort !== "group") {
     const names = new Map(props.collections?.map(({ id, name }) => [id, name]));
     const branches = buildClassification(index.data ?? [], (node) =>
@@ -206,6 +179,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
         classification={sort}
         branches={branches}
         selected={props.selected}
+        detailHref={props.detailHref}
         onSelect={props.onSelect}
       />
     ) : (
@@ -229,10 +203,10 @@ export function DesignCollectionTree(props: ExplorerProps) {
     const expanded = open.has(id);
     const name = group?.name ?? "未分類";
     const lineage = new Set([...ancestry, id]);
-    const direct =
-      index.data?.filter(({ group_ids }) =>
-        id === noGroup ? !group_ids?.length : group_ids?.includes(id),
-      ) ?? [];
+    const contents = groupContents.get(id);
+    const direct = contents?.direct ?? [];
+    const total = contents?.total ?? 0;
+    const nested = total !== direct.length;
     return (
       <li key={id}>
         <div className="flex min-w-0 items-center gap-0.5">
@@ -251,17 +225,29 @@ export function DesignCollectionTree(props: ExplorerProps) {
             size="sm"
             variant={scope === id ? "secondary" : "ghost"}
             aria-current={scope === id ? "true" : undefined}
-            className="min-w-0 flex-1 justify-start px-1"
+            className={cn(
+              "min-w-0 flex-1 justify-start px-1",
+              nested && "h-auto flex-col items-start gap-0 py-1",
+            )}
             onClick={() => {
               onScope(id);
               if (!expanded) toggle(id);
             }}
           >
-            <span className="truncate" title={name}>
+            <span className="max-w-full truncate" title={name}>
               {name}
             </span>
-            <span className="ml-auto text-muted-foreground">
-              {groupContents.get(id)?.size ?? 0}
+            <span
+              className={cn(
+                "text-muted-foreground tabular-nums",
+                nested
+                  ? "max-w-full whitespace-normal text-left text-xs"
+                  : "ml-auto",
+              )}
+            >
+              {nested
+                ? "直属" + direct.length + "件・子を含む" + total + "件"
+                : direct.length}
             </span>
           </Button>
           {group && onEdit && (
@@ -287,6 +273,7 @@ export function DesignCollectionTree(props: ExplorerProps) {
               <DesignNodeList
                 nodes={direct}
                 selected={props.selected}
+                detailHref={props.detailHref}
                 onSelect={props.onSelect}
                 sort="none"
                 groups={groups}
@@ -320,6 +307,7 @@ function CollectionNodes({
   set,
   schema,
   selected,
+  detailHref,
   onSelect,
   query,
   group,
@@ -337,6 +325,7 @@ function CollectionNodes({
       group,
       query,
     ],
+    retry: false,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       readDesignDiagram(
@@ -366,67 +355,33 @@ function CollectionNodes({
     [lookup.data, group],
   );
 
-  if (lookup.isPending)
-    return (
-      <p role="status" className="p-1 text-xs">
-        探索を読み込み中…
-      </p>
-    );
-  if (lookup.isError && !lookup.data) {
-    if (
-      lookup.error instanceof ApiError &&
-      [401, 403].includes(lookup.error.status)
-    )
-      return (
-        <p className="p-1 text-xs text-muted-foreground">
-          探索を表示する権限がありません
-        </p>
-      );
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => void lookup.refetch()}
-      >
-        探索の取得に失敗しました。再試行
-      </Button>
-    );
+  if (
+    lookup.isPending ||
+    (lookup.isError &&
+      (!lookup.isFetchNextPageError || deniedTreeRead(lookup.error)))
+  ) {
+    return <DesignTreeStatus query={lookup} />;
   }
   return (
     <>
-      {nodes.length > 0 ? (
+      <DesignTreeCount
+        total={lookup.data.pages[0].total}
+        loaded={nodes.length}
+        empty="該当する設計はありません"
+      />
+      {nodes.length > 0 && (
         <DesignNodeList
           nodes={nodes}
           selected={selected}
+          detailHref={detailHref}
           onSelect={onSelect}
           sort="none"
           groups={groups}
           kind={kind}
           preferIdentifier={kind === "database"}
         />
-      ) : (
-        <p className="p-1 text-xs text-muted-foreground">
-          {lookup.hasNextPage
-            ? "取得済みの範囲に一致する項目はありません"
-            : "該当する設計はありません"}
-        </p>
       )}
-      {lookup.hasNextPage && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={lookup.isFetchingNextPage}
-          onClick={() => void lookup.fetchNextPage()}
-        >
-          {lookup.isFetchingNextPage
-            ? "取得中…"
-            : lookup.isFetchNextPageError
-              ? "続きを再取得"
-              : "続きを表示"}
-        </Button>
-      )}
+      {lookup.hasNextPage && <DesignTreeMore query={lookup} />}
     </>
   );
 }

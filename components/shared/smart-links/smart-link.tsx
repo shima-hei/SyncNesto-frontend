@@ -24,14 +24,14 @@ import { StatusIndicator } from "@/components/shared/display/status-badge";
 import {
   TaskPriorityBadge,
   TaskStatusBadge,
-} from "@/features/tasks/components/shared/task-badges";
+} from "@/components/shared/display/task-badges";
 import {
   RequirementDocumentStatusBadge,
   RequirementPriorityBadge,
   RequirementStatusBadge,
-} from "@/features/requirements/components/shared/requirement-badges";
-import { RequirementItemReviewBadge } from "@/features/requirements/components/review/requirement-item-workflow";
-import { reviewRequestStatus } from "@/features/requirements/lib/requirement-workflow-review";
+} from "@/components/shared/display/requirement-badges";
+import { RequirementItemReviewBadge } from "@/components/shared/display/requirement-review-badge";
+import { reviewRequestStatus } from "@/lib/requirements/requirement-workflow-review";
 import type { SmartLinkRead } from "@/lib/api/generated/model/smartLinkRead";
 import {
   readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet as readItemStates,

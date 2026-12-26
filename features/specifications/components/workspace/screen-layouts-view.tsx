@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type MouseEventHandler } from "react";
+import { useCallback, useRef, useState, type MouseEventHandler } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { usePageCorrection } from "@/hooks/use-page-correction";
 import {
   Empty,
   EmptyDescription,
@@ -16,40 +18,63 @@ import { specificationCode } from "../../lib/specification";
 import { designKey, readDesignDiagram } from "../../lib/workspace";
 import { SpecificationPage } from "../specification-page";
 
+const pageSize = 50;
+
 export function ScreenLayoutsView({
   projectId,
   canCreate,
   onCreate,
+  onGuard,
   createdId,
 }: {
   projectId: number;
   canCreate: boolean;
   onCreate: MouseEventHandler<HTMLButtonElement>;
+  onGuard: (guard: (() => boolean) | null) => void;
   createdId?: number;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlFilterState("layoutPage", 1);
   const [selected, setSelected] = useState<{
-    id: number;
+    id?: number;
     afterCreation?: number;
   }>();
+  const departureGuard = useRef<(() => boolean) | null>(null);
+  const registerGuard = useCallback(
+    (guard: (() => boolean) | null) => {
+      departureGuard.current = guard;
+      onGuard(guard);
+    },
+    [onGuard],
+  );
+  const allowDeparture = () => departureGuard.current?.() !== false;
+  const create: MouseEventHandler<HTMLButtonElement> = (event) => {
+    if (allowDeparture()) onCreate(event);
+  };
   const layouts = useQuery({
     queryKey: [...designKey(projectId), "shared-layouts", page],
     queryFn: ({ signal }) =>
       readDesignDiagram(
         projectId,
-        { kind: "screen", screen_kind: "layout", page, page_size: 50 },
+        { kind: "screen", screen_kind: "layout", page, page_size: pageSize },
         { signal },
       ),
   });
 
+  const correcting = usePageCorrection(page, setPage, pageSize, {
+    total: layouts.data?.total,
+    isFetching: layouts.isFetching,
+    error: layouts.error,
+  });
   if (layouts.isError)
     return (
       <DataLoadError
+        error={layouts.error}
+        isRetrying={layouts.isFetching}
         resourceName="共通レイアウト"
         onRetry={() => void layouts.refetch()}
       />
     );
-  if (layouts.isPending)
+  if (layouts.isPending || correcting)
     return (
       <p className="p-4 text-sm" role="status">
         共通レイアウトを読み込み中…
@@ -79,7 +104,7 @@ export function ScreenLayoutsView({
           </EmptyDescription>
         </EmptyHeader>
         {canCreate && (
-          <Button size="sm" onClick={onCreate}>
+          <Button size="sm" onClick={create}>
             <PlusIcon /> 最初のレイアウトを作成
           </Button>
         )}
@@ -87,24 +112,24 @@ export function ScreenLayoutsView({
     );
 
   const id =
-    (selected?.afterCreation === createdId ? selected?.id : undefined) ??
-    createdId ??
+    (selected?.afterCreation === createdId ? selected?.id : createdId) ??
     layouts.data.nodes[0]?.id;
   return (
     <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-auto p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 items-center gap-2 text-sm">
-          レイアウト
+          <span className="shrink-0">レイアウト</span>
           <select
             aria-label="編集する共通レイアウト"
             className="h-8 max-w-64 min-w-0 rounded border bg-background px-2"
             value={id}
-            onChange={(event) =>
+            onChange={(event) => {
+              if (!allowDeparture()) return;
               setSelected({
                 id: Number(event.target.value),
                 afterCreation: createdId,
-              })
-            }
+              });
+            }}
           >
             {id && !layouts.data.nodes.some((node) => node.id === id) && (
               <option value={id}>
@@ -119,25 +144,34 @@ export function ScreenLayoutsView({
           </select>
         </label>
         {canCreate && (
-          <Button size="sm" className="ml-auto" onClick={onCreate}>
+          <Button size="sm" className="ml-auto" onClick={create}>
             <PlusIcon /> 共通レイアウトを追加
           </Button>
         )}
       </div>
-      {layouts.data.total > 50 && (
+      {layouts.data.total > pageSize && (
         <DataPagination
           page={page}
           total={layouts.data.total}
-          pageSize={50}
+          pageSize={pageSize}
           currentCount={layouts.data.nodes.length}
           onPageChange={(next) => {
-            setSelected(undefined);
+            if (!allowDeparture()) return;
+            // Paging dismisses the automatic selection of a newly created layout.
+            setSelected({ afterCreation: createdId });
             setPage(next);
           }}
         />
       )}
       {id && (
-        <SpecificationPage key={id} projectId={projectId} id={id} inline />
+        <SpecificationPage
+          key={id}
+          projectId={projectId}
+          id={id}
+          kind="screen"
+          inline
+          onGuard={registerGuard}
+        />
       )}
     </div>
   );

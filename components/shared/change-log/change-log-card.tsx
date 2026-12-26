@@ -1,5 +1,6 @@
 import type { ChangeLogDiffRow } from "@/lib/change-log/diff";
 import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 
 export type ChangeLogValueDisplayMode = "created" | "updated" | "deleted";
 
@@ -62,7 +63,7 @@ export function ChangeLogCard({
       newLabel={valueLabels.newLabel}
     />
   ) : (
-    <div className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+    <div className="rounded-md bg-muted p-2 text-xs text-foreground/75">
       {missingFieldLabels.length
         ? `変更項目は記録されていますが、変更前後の値がレスポンスに含まれていません: ${missingFieldLabels.join("、")}`
         : "表示できる差分はありません。"}
@@ -126,8 +127,10 @@ export function ChangeLogCard({
             変更項目: {updatedFieldLabels.join("、")}
           </p>
         ) : null}
-        <span className="text-xs text-muted-foreground">
-          {actorLabel} / {changedAtLabel}
+        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          <UserDisplay name={actorLabel} src={actorAvatarUrl} />
+          <span aria-hidden="true">/</span>
+          <span>{changedAtLabel}</span>
         </span>
         {reason ? (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">
@@ -230,7 +233,7 @@ function getChangeLogValueLabels(mode: ChangeLogValueDisplayMode) {
 function FormattedValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-muted p-2">
-      <div className="mb-1 text-xs text-muted-foreground">{label}</div>
+      <div className="mb-1 text-xs text-foreground/75">{label}</div>
       <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs">
         {value}
       </pre>

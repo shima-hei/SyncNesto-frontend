@@ -6,6 +6,21 @@ let generation = 0;
 let identity: string | null = null;
 const drafts = new Map<string, unknown>();
 const CHANNEL = "syncnesto:demo-ended";
+export const demoViewPrefix = (id: string) => `syncnesto:demo-view:${id}:`;
+
+function discardViewSettings() {
+  if (!active || typeof window === "undefined") return;
+  const prefix = demoViewPrefix(active.id);
+  try {
+    const storage = window.sessionStorage;
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const key = storage.key(i);
+      if (key?.startsWith(prefix)) storage.removeItem(key);
+    }
+  } catch {
+    // Storage may be disabled. The next demo uses a different ID.
+  }
+}
 
 /** デモの下書きはメモリにだけ保持し、ブラウザの永続領域へ書かない。 */
 export function registerDemoUser(user: CurrentUserRead) {
@@ -18,6 +33,7 @@ export function registerDemoUser(user: CurrentUserRead) {
     registerDemoStatus(user.demo);
     activeUserId = user.id;
   } else {
+    discardViewSettings();
     active = null;
     activeUserId = null;
     drafts.clear();
@@ -26,6 +42,7 @@ export function registerDemoUser(user: CurrentUserRead) {
 
 export function registerDemoStatus(demo: DemoStatus) {
   if (active?.id !== demo.id) {
+    discardViewSettings();
     drafts.clear();
     activeUserId = null;
   }
@@ -69,6 +86,7 @@ export const removeDemoDraft = (key: string) => {
 
 export function clearDemoData(broadcast = true) {
   const demoId = active?.id;
+  discardViewSettings();
   active = null;
   activeUserId = null;
   identity = null;

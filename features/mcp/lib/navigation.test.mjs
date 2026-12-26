@@ -4,7 +4,10 @@ import test from "node:test";
 import ts from "typescript";
 
 const { outputText } = ts.transpileModule(
-  readFileSync(new URL("./navigation.ts", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../../../lib/mcp/navigation.ts", import.meta.url),
+    "utf8",
+  ),
   { compilerOptions: { module: ts.ModuleKind.ESNext } },
 );
 const { mcpReturnPath, mcpCallbackUrl, mcpPluginInstallUrl } = await import(

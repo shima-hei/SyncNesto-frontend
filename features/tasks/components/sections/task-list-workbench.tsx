@@ -28,7 +28,6 @@ import {
 } from "../../hooks/use-bulk-update-tasks";
 import {
   taskGridColumnDefinitions,
-  type TaskGridColumn,
   type TaskListColumn,
 } from "../../lib/task-list-columns";
 import { taskGridValue } from "../../lib/task-grid-values";
@@ -36,7 +35,10 @@ import { usePlanningPhases } from "../../hooks/use-planning-phases";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { taskQueryHasFilters } from "../../lib/task-tree";
 import { TaskBulkActions } from "../pages/controls/task-bulk-actions";
-import { TaskTreeTable } from "../tables/task-tree-table";
+import {
+  TaskTreeTable,
+  type TaskColumnLayout,
+} from "../tables/task-tree-table";
 import { TaskListDetailPanel } from "./task-list-detail-panel";
 import { useTaskListEditing } from "../../hooks/use-task-list-editing";
 import { TaskListEditDialogs } from "./task-list-edit-dialogs";
@@ -50,7 +52,8 @@ export function TaskListWorkbench({
   enabled,
   selectionResetRef,
   columns,
-  widths,
+  columnLayout,
+  standardDensity,
   renderCreate,
 }: {
   projectId: number;
@@ -61,7 +64,8 @@ export function TaskListWorkbench({
   enabled: boolean;
   selectionResetRef: RefObject<() => void>;
   columns: TaskListColumn[];
-  widths: Record<TaskGridColumn, number>;
+  columnLayout: TaskColumnLayout;
+  standardDensity: boolean;
   renderCreate: (visibleIds?: number[]) => ReactNode;
 }) {
   const params = useSearchParams();
@@ -151,6 +155,7 @@ export function TaskListWorkbench({
   const copyAction = (
     <TableCopyButton
       count={copied.length}
+      compactLabel="コピー"
       label={
         selected.length ? "選択したタスクをコピー" : "表示中のタスクをコピー"
       }
@@ -193,9 +198,13 @@ export function TaskListWorkbench({
     }
   }, [isLoading, isPlaceholderData, tree.parentLoading, tree.rows, scroll]);
   const restoreFocus = () => {
-    const target = document.querySelector<HTMLButtonElement>(
-      `[data-task-select="${lastActive.current}"]`,
-    );
+    const target =
+      document.querySelector<HTMLButtonElement>(
+        `[data-task-quick-trigger="${lastActive.current}"]`,
+      ) ??
+      document.querySelector<HTMLAnchorElement>(
+        `[data-task-select="${lastActive.current}"]`,
+      );
     (target ?? region.current)?.focus({ preventScroll: true });
   };
   const closePanel = () => {
@@ -280,7 +289,7 @@ export function TaskListWorkbench({
     <div
       className={cn(
         "grid min-w-0 items-start gap-4",
-        activeId && "xl:grid-cols-[minmax(0,1fr)_26rem]",
+        activeId && "xl:grid-cols-[minmax(0,1fr)_auto]",
       )}
     >
       <div
@@ -293,6 +302,7 @@ export function TaskListWorkbench({
         {canUpdate && !busy && !error ? (
           <TaskBulkActions
             projectId={projectId}
+            hideIdle
             selectedCount={selected.length}
             selectionCleared={selection.cleared}
             eligibleCount={eligibleForBulk.length}
@@ -352,12 +362,12 @@ export function TaskListWorkbench({
             </Button>
           </p>
         ) : null}
-        <div
-          role="group"
-          aria-label="一覧の表示設定"
-          className="flex h-8 min-w-0 items-center justify-between gap-2 overflow-x-auto whitespace-nowrap"
-        >
-          {!error && !busy ? (
+        {!error && !busy && (!canUpdate || selected.length === 0) && (
+          <div
+            role="group"
+            aria-label="一覧の表示設定"
+            className="@container flex min-h-9 min-w-0 items-center justify-between gap-2"
+          >
             <p
               role="status"
               data-task-counts
@@ -369,14 +379,12 @@ export function TaskListWorkbench({
               {` · ${contextCount ? `文脈 ${contextCount}行 · ` : ""}表示 ${taskRows.length}行`}
               {isFetching ? " · 更新中" : ""}
             </p>
-          ) : null}
-          {!error &&
-            !busy &&
-            (!canUpdate || selected.length === 0) &&
-            copyAction}
-        </div>
+            {copyAction}
+          </div>
+        )}
         {error ? (
           <DataLoadError
+            error={error}
             resourceName="タスク"
             isRetrying={isFetching}
             onRetry={() => void refetch()}
@@ -388,7 +396,12 @@ export function TaskListWorkbench({
           </p>
         )}
         {!error && !busy && tree.parentErrors.length > 0 && (
-          <DataLoadError resourceName="親の文脈" onRetry={tree.retryParents} />
+          <DataLoadError
+            error={tree.parentErrors[0]?.error}
+            isRetrying={tree.parentErrors.some((parent) => parent.isFetching)}
+            resourceName="親の文脈"
+            onRetry={tree.retryParents}
+          />
         )}
         <TaskTreeTable
           projectId={projectId}
@@ -398,10 +411,11 @@ export function TaskListWorkbench({
           filtered={filtered}
           canUpdate={canUpdate}
           selectedIds={selectedIds}
-          onClearRows={clearSelection}
           activeId={activeId}
           columns={columns}
-          widths={widths}
+          columnLayout={columnLayout}
+          standardDensity={standardDensity}
+          sort={query.sort ?? undefined}
           createRow={
             enabled
               ? renderCreate(
@@ -442,6 +456,7 @@ export function TaskListWorkbench({
               pageSize={20}
               total={total}
               currentCount={tasks.length}
+              showCount={false}
               isFetching={isFetching}
               isLoading={false}
               onPageChange={onPageChange}

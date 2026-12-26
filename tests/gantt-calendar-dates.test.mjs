@@ -45,6 +45,25 @@ const timelineElement = {
   getBoundingClientRect: () => ({ left: 0, width: 400 }),
 };
 
+test("暦日を繰り返し表示しても日時には現在の端末のタイムゾーンを使用する", (t) => {
+  const previous = process.env.TZ;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  });
+  const instant = "2028-03-01T00:15:00Z";
+  for (const [tz, expected] of [
+    ["Asia/Tokyo", "2028/03/01"],
+    ["America/Los_Angeles", "2028/02/29"],
+    ["UTC", "2028/03/01"],
+  ]) {
+    process.env.TZ = tz;
+    assert.equal(formatDate("2028-02-29"), "2028/02/29");
+    assert.equal(formatDate(instant), expected);
+    assert.equal(formatDate("2028-03-01"), "2028/03/01");
+  }
+});
+
 for (const tz of ["Asia/Tokyo", "UTC", "America/Los_Angeles"]) {
   test(`keeps labels, resizing and calendar display aligned in ${tz}`, (context) => {
     const previous = process.env.TZ;

@@ -102,6 +102,7 @@ function NotificationInbox({ projectId }: { projectId?: number }) {
           ) : (
             <div className="flex flex-col gap-4">
               <NotificationList
+                linked
                 items={query.data.items}
                 groupByDate
                 onRead={() => {

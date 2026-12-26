@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/providers/auth-provider";
-import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
+import { useArtifactActionVisibility } from "@/features/projects/hooks/use-artifact-action-visibility";
 
 export function ArtifactPublicationLink({
   projectId,
+  projectRoleKey,
   kind,
   id,
   version,
@@ -15,21 +15,15 @@ export function ArtifactPublicationLink({
   label = "共有",
 }: {
   projectId: number;
+  projectRoleKey?: string | null;
   kind: "specification" | "test_design";
   id: number;
   version: number;
   dirty?: boolean;
   label?: string;
 }) {
-  const { user } = useAuth();
-  const { currentProjectRole } = useCurrentProjectRole(projectId);
-  const role = currentProjectRole?.role?.key;
-  if (
-    user?.user_type !== "internal" ||
-    user.demo ||
-    (role !== "project_admin" && role !== "manager")
-  )
-    return null;
+  const visible = useArtifactActionVisibility(projectId, projectRoleKey);
+  if (!visible) return null;
   if (dirty)
     return (
       <Button

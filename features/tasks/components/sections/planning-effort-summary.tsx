@@ -7,12 +7,31 @@ import {
   TimerResetIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { ComponentProps, ReactNode } from "react";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import type { GridColumns } from "@/hooks/use-grid-column-preferences";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  useTableGrid,
+  type GridValue,
+} from "@/components/shared/grids/use-table-grid";
+import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import {
   effortMeasures,
   groupEffortTasks,
   hasEffortIssue,
   phaseKey,
+  estimateDrillHref,
   sumMeasure,
   type EffortFilter,
 } from "../../lib/effort-workspace";
@@ -43,7 +62,21 @@ const icons = {
   actual: Clock3Icon,
   remaining: TimerResetIcon,
 };
+const phaseColumns = [
+  { key: "group", label: "工程" },
+  { key: "total", label: "タスク" },
+  ...effortMeasures,
+  { key: "difference", label: "差（実績−計画）" },
+  { key: "completion", label: "完了 / 全件" },
+] as const;
+const statusColumns = [
+  { key: "group", label: "状態" },
+  { key: "total", label: "タスク" },
+  ...effortMeasures,
+] as const;
+
 export function PlanningEffortSummary({
+  projectId,
   tasks,
   phases,
   filter,
@@ -51,13 +84,28 @@ export function PlanningEffortSummary({
   onDrill,
   onGantt,
 }: {
+  projectId: number;
   tasks: TaskRead[];
   phases: PhaseRead[];
   filter: EffortFilter;
   userLabel: (id: number) => string;
-  onDrill: (filter: Partial<EffortFilter>) => void;
+  onDrill: (href: string) => void;
   onGantt: (id: number) => void;
 }) {
+  const params = useSearchParams();
+  const drillLink = (
+    patch: Partial<EffortFilter>,
+  ): Pick<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> => {
+    const href = estimateDrillHref(params, { ...filter, ...patch });
+    return {
+      href,
+      prefetch: false,
+      onNavigate(event) {
+        event.preventDefault();
+        onDrill(href);
+      },
+    };
+  };
   const scopedReserves = phases.filter((phase) =>
     filter.phase ? String(phase.id) === filter.phase : !phase.archived_at,
   );
@@ -94,6 +142,8 @@ export function PlanningEffortSummary({
     key,
     label: taskPhaseLabel(items[0]),
     items,
+    difference: effortDifference(items),
+    completion: `${items.filter((task) => task.status === "done").length} / ${items.length}`,
     metrics: effortMeasures.map((m) => ({
       ...m,
       total: sumMeasure(items, m.key),
@@ -104,6 +154,40 @@ export function PlanningEffortSummary({
     (a, b) =>
       (phaseRank.get(a.key) ?? phases.length) -
       (phaseRank.get(b.key) ?? phases.length),
+  );
+  const byStatus = Array.from(
+    groupEffortTasks(tasks, (task) => task.status ?? ""),
+    ([key, items]) => ({
+      key,
+      label: getTaskStatusLabel(key),
+      total: items.length,
+      metrics: effortMeasures.map((measure) => ({
+        key: measure.key,
+        total: sumMeasure(items, measure.key),
+      })),
+    }),
+  );
+  const phaseValues = new Map(
+    byPhase.map((group) => [
+      group.key,
+      [
+        group.label,
+        group.items.length,
+        ...group.metrics.map(({ total }) => measureValue(total)),
+        group.difference,
+        group.completion,
+      ],
+    ]),
+  );
+  const statusValues = new Map(
+    byStatus.map((group) => [
+      group.key,
+      [
+        group.label,
+        group.total,
+        ...group.metrics.map(({ total }) => measureValue(total)),
+      ],
+    ]),
   );
   const scale = Math.max(
     1,
@@ -116,7 +200,7 @@ export function PlanningEffortSummary({
     ...byPerson.map((person) => person.planned.minutes),
   );
   const linkClass =
-    "inline-flex min-h-7 items-center gap-1 text-left font-medium hover:underline";
+    "inline-flex min-h-7 items-center gap-1 rounded-sm text-left font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring";
   return (
     <section aria-label="工数分析" className="flex min-w-0 flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
@@ -158,33 +242,54 @@ export function PlanningEffortSummary({
               tone: "danger",
             },
           ] as const
-        ).map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            disabled={!x.count}
-            onClick={() => onDrill({ issue: x.key })}
-            className="min-w-0 rounded-lg border px-3 py-2.5 text-left enabled:cursor-pointer enabled:hover:brightness-110"
-            style={{
-              background: `var(--status-${x.tone}-bg)`,
-              color: `var(--status-${x.tone}-fg)`,
-              borderColor: `var(--status-${x.tone}-border)`,
-            }}
-          >
-            <span className="flex items-center gap-1.5 text-xs">
-              <TriangleAlertIcon size={15} />
-              {x.label}
-            </span>
-            <strong className="block pt-1 text-xl tabular-nums">
-              {x.count} <small className="text-xs">件</small>
-            </strong>
-            {x.count > 0 && (
-              <span className="flex items-center gap-1 text-xs">
-                対象を確認 <ArrowRightIcon size={12} />
+        ).map((x) => {
+          const style = {
+            background: `var(--status-${x.tone}-bg)`,
+            color: `var(--status-${x.tone}-fg)`,
+            borderColor: `var(--status-${x.tone}-border)`,
+          };
+          const card =
+            "flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2.5 text-left";
+          const content = (
+            <>
+              <span className="flex items-center gap-1.5 text-xs">
+                <TriangleAlertIcon size={15} />
+                {x.label}
               </span>
-            )}
-          </button>
-        ))}
+              <strong className="block pt-1 text-xl tabular-nums">
+                {x.count} <small className="text-xs">件</small>
+              </strong>
+              {x.count > 0 && (
+                <span className="flex items-center gap-1 text-xs">
+                  対象を確認 <ArrowRightIcon size={12} />
+                </span>
+              )}
+            </>
+          );
+          return x.count > 0 ? (
+            <Link
+              key={x.key}
+              {...drillLink({ issue: x.key })}
+              className={cn(
+                card,
+                "hover:brightness-110 focus-visible:outline-2 focus-visible:outline-ring",
+              )}
+              style={style}
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={x.key}
+              type="button"
+              disabled
+              className={card}
+              style={style}
+            >
+              {content}
+            </button>
+          );
+        })}
       </div>
       {showReserves && (
         <details className="rounded-md border bg-card px-3 py-2 text-sm">
@@ -227,13 +332,10 @@ export function PlanningEffortSummary({
               : "条件に一致するタスクはありません"}
           </h3>
           {tasks.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => onDrill(needs ? { issue: "missing" } : {})}
-            >
-              見積表を開く <ArrowRightIcon />
+            <Button variant="outline" size="sm" className="mt-2" asChild>
+              <Link {...drillLink(needs ? { issue: "missing" } : {})}>
+                見積表を開く <ArrowRightIcon />
+              </Link>
             </Button>
           )}
         </div>
@@ -265,15 +367,15 @@ export function PlanningEffortSummary({
                     key={g.key}
                     className="grid grid-cols-[minmax(5rem,1fr)_minmax(8rem,2fr)] items-center gap-3 py-2"
                   >
-                    <button
+                    <Link
                       className={linkClass}
-                      onClick={() => onDrill({ phase: g.key })}
+                      {...drillLink({ phase: g.key })}
                     >
                       <PhaseDot
                         phase={phases.find((p) => String(p.id) === g.key)}
                       />
                       <span className="wrap-anywhere">{g.label}</span>
-                    </button>
+                    </Link>
                     <div className="grid gap-0.5">
                       {g.metrics.slice(0, 3).map((m) => (
                         <div
@@ -318,15 +420,15 @@ export function PlanningEffortSummary({
                 {byPerson.map((p) => (
                   <li className="py-2" key={p.key}>
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <button
+                      <Link
                         className={linkClass}
-                        onClick={() => onDrill({ assignee: p.key })}
+                        {...drillLink({ assignee: p.key })}
                       >
                         {p.key === "none"
                           ? "担当なし"
                           : userLabel(Number(p.key))}
                         <ArrowRightIcon size={12} />
-                      </button>
+                      </Link>
                       <span className="text-xs tabular-nums">
                         計画 {measureValue(p.planned)}
                         {p.planned.entered > 0 && p.planned.missing
@@ -380,115 +482,258 @@ export function PlanningEffortSummary({
             </section>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <h3 className="mb-2 font-semibold">工程サマリー</h3>
-            <div
-              className={styles.scroller}
-              role="region"
-              tabIndex={0}
-              aria-label="工程サマリーをスクロール"
-            >
-              <table className={styles.sheet}>
-                <thead>
-                  <tr>
-                    {[
-                      "工程",
-                      "タスク",
-                      ...effortMeasures.map((m) => m.label),
-                      "差（実績−計画）",
-                      "完了 / 全件",
-                    ].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {byPhase.map((g) => (
-                    <tr key={g.key}>
-                      <th scope="row">
-                        <button
-                          className={linkClass}
-                          onClick={() => onDrill({ phase: g.key })}
-                        >
-                          {g.label}
-                        </button>
-                      </th>
-                      <td>{g.items.length}</td>
-                      {g.metrics.map((m) => (
-                        <td key={m.key}>
-                          {measureValue(m.total)}
-                          {measureNote(m.total) && (
-                            <small className="block text-muted-foreground">
-                              {measureNote(m.total)}
-                            </small>
-                          )}
-                        </td>
-                      ))}
-                      <td>{effortDifference(g.items)}</td>
-                      <td>
-                        {g.items.filter((t) => t.status === "done").length} /{" "}
-                        {g.items.length}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EffortBreakdownGrid
+              projectId={projectId}
+              preference="planning-summary-by-phase"
+              label="工程サマリー"
+              scrollLabel="工程サマリーをスクロール"
+              heading={<h3 className="font-semibold">工程サマリー</h3>}
+              columns={phaseColumns}
+              scope={filter}
+              rows={byPhase}
+              values={phaseValues}
+              renderGroup={(row) => (
+                <Link className={linkClass} {...drillLink({ phase: row.key })}>
+                  {row.label}
+                </Link>
+              )}
+            />
           </div>
           <details className="rounded-md border p-2">
             <summary className="cursor-pointer text-sm font-medium">
               状態別の内訳
             </summary>
-            <div
-              className={styles.scroller}
-              role="region"
-              aria-label="状態別の内訳表"
-              tabIndex={0}
-            >
-              <table className={styles.sheet}>
-                <thead>
-                  <tr>
-                    {[
-                      "状態",
-                      "タスク",
-                      ...effortMeasures.map((m) => m.label),
-                    ].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from(
-                    groupEffortTasks(tasks, (t) => t.status ?? ""),
-                    ([s, items]) => (
-                      <tr key={s}>
-                        <th scope="row" aria-label={getTaskStatusLabel(s)}>
-                          <TaskStatusBadge status={s} />
-                        </th>
-                        <td>{items.length}</td>
-                        {effortMeasures.map((m) => {
-                          const x = sumMeasure(items, m.key);
-                          return (
-                            <td key={m.key}>
-                              {measureValue(x)}
-                              <small className="block text-muted-foreground">
-                                {measureNote(x)}
-                              </small>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <EffortBreakdownGrid
+              projectId={projectId}
+              preference="planning-summary-by-status"
+              label="状態別の内訳"
+              scrollLabel="状態別の内訳表"
+              columns={statusColumns}
+              scope={filter}
+              rows={byStatus}
+              values={statusValues}
+              renderGroup={(row) => <TaskStatusBadge status={row.key} />}
+            />
           </details>
         </>
       )}
     </section>
+  );
+}
+
+function EffortBreakdownGrid<
+  Column extends string,
+  Row extends {
+    key: string;
+    label: string;
+    metrics: { key: string; total: Parameters<typeof measureValue>[0] }[];
+  },
+>({
+  projectId,
+  preference,
+  label,
+  scrollLabel,
+  heading,
+  columns,
+  scope,
+  rows,
+  values,
+  renderGroup,
+}: {
+  projectId: number;
+  preference: string;
+  label: string;
+  scrollLabel: string;
+  heading?: ReactNode;
+  columns: readonly { key: Column; label: string }[];
+  scope: EffortFilter;
+  rows: Row[];
+  values: Map<string, GridValue[]>;
+  renderGroup: (row: Row) => ReactNode;
+}) {
+  const definitions = Object.fromEntries(
+    columns.map(({ key, label }) => [
+      key,
+      {
+        label,
+        width: key === "group" ? 192 : key === "total" ? 98 : 132,
+        required: key === "group",
+      },
+    ]),
+  ) as GridColumns<Column>;
+  const layout = useOrderedGridColumns(
+    projectId,
+    preference,
+    definitions,
+    columns[0].key,
+    columns[1].key,
+  );
+  const indexes = new Map(columns.map(({ key }, index) => [key, index]));
+  const value = (id: string, column: Column) => {
+    const index = indexes.get(column);
+    return index === undefined ? undefined : values.get(id)?.[index];
+  };
+  const rowIds = rows.map(({ key }) => key);
+  const { width, elementRef, measureRef } = useGridViewportWidth();
+  const grid = useTableGrid({
+    regionRef: elementRef,
+    rows: rowIds,
+    columns: layout.visible,
+    value: ({ id, column }) => value(id, column),
+    scope: JSON.stringify([scope, rowIds, layout.visible]),
+  });
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const offsets = new Map<Column, number>();
+  let fixedWidth = 0;
+  for (const column of pinned) {
+    const cellWidth = layout.widths[column.id];
+    if (fixedWidth + cellWidth > width - 120) break;
+    offsets.set(column.id, fixedWidth);
+    fixedWidth += cellWidth;
+  }
+
+  return (
+    <>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        {heading}
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <OrderedGridColumnSettings
+            {...layout}
+            widthLimited={width > 0 && offsets.size !== pinned.length}
+          />
+          <TableCopyButton
+            count={rows.length}
+            label={label + "をコピー"}
+            getRows={() => [
+              layout.visible.map((id) => definitions[id].label),
+              ...rows.map((row) =>
+                layout.visible.map((id) => value(row.key, id)),
+              ),
+            ]}
+          />
+        </div>
+      </div>
+      <GridCellContextMenu
+        className="contents"
+        grid={grid}
+        columnLabel={(key) => definitions[key].label}
+      >
+        <GridColumnContextMenu
+          {...layout}
+          viewport={{
+            ...grid.viewport,
+            ref: measureRef,
+            className: cn(
+              styles.scroller,
+              "[&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+            ),
+            role: "region",
+            tabIndex: 0,
+            "aria-label": scrollLabel,
+            style: { scrollPaddingInlineStart: fixedWidth },
+          }}
+        >
+          <table
+            role="grid"
+            aria-label={label}
+            aria-readonly="true"
+            className={cn(styles.sheet, "table-fixed")}
+            style={{
+              width: layout.visible.reduce(
+                (sum, id) => sum + layout.widths[id],
+                0,
+              ),
+            }}
+          >
+            <colgroup>
+              {layout.visible.map((id) => (
+                <col key={id} style={{ width: layout.widths[id] }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                {layout.columns
+                  .filter((column) => column.visible)
+                  .map(({ id, label, canMove }) => (
+                    <th
+                      key={id}
+                      scope="col"
+                      data-grid-column-header={id}
+                      style={{ insetInlineStart: offsets.get(id) }}
+                      {...(canMove ? drag.target(id) : {})}
+                    >
+                      <span
+                        className={cn(
+                          "block truncate",
+                          canMove && "cursor-grab",
+                        )}
+                        {...(canMove ? drag.handle(id, label) : {})}
+                      >
+                        {label}
+                      </span>
+                      <GridColumnResizeHandle
+                        label={label}
+                        width={layout.widths[id]}
+                        onPreview={(width) => layout.previewWidth(id, width)}
+                        onResize={(width) => layout.onWidth(id, width)}
+                        clamp={clampGridColumnWidth}
+                        autoSize
+                      />
+                    </th>
+                  ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  {layout.visible.map((id) => {
+                    if (id === "group") {
+                      return (
+                        <th
+                          key={id}
+                          {...grid.cell(row.key, id)}
+                          scope="row"
+                          aria-label={row.label}
+                          className={cn(
+                            "truncate",
+                            offsets.has(id) && "sticky z-1 bg-background",
+                          )}
+                          style={{ insetInlineStart: offsets.get(id) }}
+                        >
+                          {renderGroup(row)}
+                        </th>
+                      );
+                    }
+                    const metric = row.metrics.find(({ key }) => key === id);
+                    const note = metric && measureNote(metric.total);
+                    return (
+                      <td
+                        key={id}
+                        {...grid.cell(row.key, id)}
+                        className={cn(
+                          "truncate",
+                          offsets.has(id) && "sticky z-1 bg-background",
+                        )}
+                        style={{ insetInlineStart: offsets.get(id) }}
+                      >
+                        {value(row.key, id)}
+                        {note && (
+                          <small className="block truncate text-muted-foreground">
+                            {note}
+                          </small>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </GridColumnContextMenu>
+      </GridCellContextMenu>
+    </>
   );
 }

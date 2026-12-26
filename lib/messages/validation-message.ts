@@ -1,6 +1,7 @@
 export const VALIDATION_MESSAGES = {
   required: (label: string) => `${label}を入力してください。`,
   selectRequired: (label: string) => `${label}を選択してください。`,
+  webUrl: "http:// または https:// で始まるURLを入力してください。",
   email: "メールアドレスの形式で入力してください。",
   emailInvalid: "メールアドレスの形式が正しくありません。",
   minLength: (label: string, min: number) =>

@@ -12,7 +12,16 @@ const source = ts.transpileModule(
 ).outputText;
 const loaded = { exports: {} };
 new Function("module", "exports", source)(loaded, loaded.exports);
-const { restoredHref } = loaded.exports;
+const { restoredHref, trashKindFilter, TRASH_LABELS } = loaded.exports;
+
+test("ごみ箱は定義された種類だけをURLから復元する", () => {
+  for (const kind of Object.keys(TRASH_LABELS)) {
+    assert.equal(trashKindFilter(kind), kind);
+  }
+  for (const kind of ["all", "", "unknown", "constructor", "__proto__"]) {
+    assert.equal(trashKindFilter(kind), "all");
+  }
+});
 
 test("復元した要件は元の要件定義書を経由し、親がない場合はURLを作らない", () => {
   assert.equal(

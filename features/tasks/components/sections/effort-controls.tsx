@@ -1,11 +1,15 @@
-import { CalendarDaysIcon, ListFilterIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
+import { useRef, type ReactNode } from "react";
 import {
   GridFilterPopover,
+  immediateGridFilter,
   stagedGridFilter,
 } from "@/components/shared/grids/grid-filter-popover";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import {
+  AppliedFilters,
+  type AppliedFilter,
+} from "@/components/shared/filters/applied-filters";
 import { Input } from "@/components/ui/input";
 import type { PhaseRead, TaskRead } from "@/lib/api/generated/model";
 import {
@@ -49,15 +53,14 @@ export function EffortControls({
   phases,
   tasks,
   userLabel,
-  compact = false,
 }: {
   value: EffortFilter;
   onChange: (value: EffortFilter) => void;
   phases: PhaseRead[];
   tasks: TaskRead[];
   userLabel: (id?: number | null) => string;
-  compact?: boolean;
 }) {
+  const searchField = useRef<HTMLInputElement>(null);
   const update = (patch: Partial<EffortFilter>) =>
     onChange({ ...value, ...patch });
   const ids = Array.from(
@@ -74,7 +77,9 @@ export function EffortControls({
         className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground"
       />
       <Input
+        ref={searchField}
         type="search"
+        maxLength={200}
         className="h-8 pl-8"
         aria-label="タスクを検索"
         placeholder="タスク名・ID・担当者を検索"
@@ -107,11 +112,18 @@ export function EffortControls({
       ))}
     </>
   );
+  const issueLabels = {
+    missing: "見積未入力",
+    over: "実績が計画超過",
+  };
   const issueOptions = (
     <>
       <option value="">すべてのタスク</option>
-      <option value="missing">見積未入力</option>
-      <option value="over">実績が計画超過</option>
+      {Object.entries(issueLabels).map(([key, label]) => (
+        <option key={key} value={key}>
+          {label}
+        </option>
+      ))}
     </>
   );
   function choices(label: string, options: ReactNode) {
@@ -134,43 +146,74 @@ export function EffortControls({
   const phase = choices("工程で絞り込み", phaseOptions);
   const assignee = choices("担当者で絞り込み", assigneeOptions);
   const issue = choices("確認事項", issueOptions);
-  const reset = Object.values(value).some(Boolean) && (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => onChange(initialEffortFilter)}
-    >
-      <ListFilterIcon /> 条件を解除
-    </Button>
-  );
+  const filters: AppliedFilter[] = [];
+  if (value.search) {
+    filters.push({
+      key: "search",
+      label: `検索 ${value.search}`,
+      onRemove: () => update({ search: "" }),
+    });
+  }
+  if (value.phase) {
+    const name =
+      value.phase === "shared"
+        ? "共通作業"
+        : value.phase === "unclassified"
+          ? "未分類"
+          : (phases.find(({ id }) => String(id) === value.phase)?.name ??
+            "#" + value.phase);
+    filters.push({
+      key: "phase",
+      label: `工程 ${name}`,
+      onRemove: () => update({ phase: "" }),
+    });
+  }
+  if (value.assignee) {
+    const name =
+      value.assignee === "none"
+        ? "担当なし"
+        : userLabel(Number(value.assignee));
+    filters.push({
+      key: "assignee",
+      label: `担当者 ${name}`,
+      onRemove: () => update({ assignee: "" }),
+    });
+  }
+  if (value.issue) {
+    filters.push({
+      key: "issue",
+      label: issueLabels[value.issue],
+      onRemove: () => update({ issue: "" }),
+    });
+  }
+  if (value.from || value.to) {
+    filters.push({
+      key: "range",
+      label: `予定期間 ${value.from || "開始指定なし"} 〜 ${value.to || "終了指定なし"}`,
+      onRemove: () => update({ from: "", to: "" }),
+    });
+  }
 
-  if (compact) {
-    return (
+  return (
+    <div className="grid max-w-full min-w-0 gap-2">
       <GridToolbar>
         {search}
         <GridFilterPopover
-          count={
-            [
-              value.phase,
-              value.assignee,
-              value.issue,
-              value.from || value.to,
-            ].filter(Boolean).length
-          }
+          count={filters.length - Number(Boolean(value.search))}
           conditions={[
-            stagedGridFilter(
+            immediateGridFilter(
               "工程",
               value.phase,
               (phase) => update({ phase }),
               phase,
             ),
-            stagedGridFilter(
+            immediateGridFilter(
               "担当者",
               value.assignee,
               (assignee) => update({ assignee }),
               assignee,
             ),
-            stagedGridFilter<string>(
+            immediateGridFilter<string>(
               "確認事項",
               value.issue,
               (issue) => update({ issue: issue as EffortFilter["issue"] }),
@@ -189,8 +232,8 @@ export function EffortControls({
                       aria-label="期間の開始"
                       max={range.to || undefined}
                       value={range.from}
-                      onChange={(e) =>
-                        change({ ...range, from: e.target.value })
+                      onChange={(event) =>
+                        change({ ...range, from: event.target.value })
                       }
                     />
                   </label>
@@ -201,7 +244,9 @@ export function EffortControls({
                       aria-label="期間の終了"
                       min={range.from || undefined}
                       value={range.to}
-                      onChange={(e) => change({ ...range, to: e.target.value })}
+                      onChange={(event) =>
+                        change({ ...range, to: event.target.value })
+                      }
                     />
                   </label>
                 </div>
@@ -209,51 +254,12 @@ export function EffortControls({
             ),
           ]}
         />
-        {reset}
       </GridToolbar>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/25 p-2">
-      {search}
-      {phase(value.phase, (phase) => update({ phase }))}
-      {assignee(value.assignee, (assignee) => update({ assignee }))}
-      {issue(value.issue, (issue) =>
-        update({ issue: issue as EffortFilter["issue"] }),
-      )}
-      <details className="relative">
-        <summary className="flex h-8 cursor-pointer list-none items-center gap-1 rounded-md border bg-background px-2 text-sm">
-          <CalendarDaysIcon className="size-4" />{" "}
-          {value.from || value.to ? "期間指定中" : "全期間"}
-        </summary>
-        <div className="absolute right-0 z-20 mt-1 grid w-56 gap-2 rounded-lg border bg-popover p-3 text-sm shadow-lg">
-          <label>
-            予定期間の開始
-            <Input
-              type="date"
-              aria-label="期間の開始"
-              max={value.to || undefined}
-              value={value.from}
-              onChange={(e) => update({ from: e.target.value })}
-            />
-          </label>
-          <label>
-            予定期間の終了
-            <Input
-              type="date"
-              aria-label="期間の終了"
-              min={value.from || undefined}
-              value={value.to}
-              onChange={(e) => update({ to: e.target.value })}
-            />
-          </label>
-          {value.from && value.to && value.from > value.to && (
-            <p role="alert">終了は開始以降の日を選んでください。</p>
-          )}
-        </div>
-      </details>
-      {reset}
+      <AppliedFilters
+        filters={filters}
+        onReset={() => onChange(initialEffortFilter)}
+        returnFocus={() => searchField.current?.focus()}
+      />
     </div>
   );
 }

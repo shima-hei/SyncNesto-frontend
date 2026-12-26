@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, EyeIcon } from "lucide-react";
 import { PageHeader } from "@/components/shared/layout/page-header";
+import { SnapshotBoundary } from "@/components/shared/layout/snapshot-boundary";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
@@ -41,14 +43,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { canApproveRequirement } from "@/features/auth/utils/authorization";
 import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
@@ -61,8 +57,11 @@ import {
   displayDate,
 } from "@/features/artifact-releases/lib/display";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { publicationSearch } from "../lib/requirement-publication-navigation";
 import type {
   ArtifactSource,
+  PublicationSummary,
+  PublicFile,
   PublicationNodeRead,
   PublicationPreview,
   PublicationPreviewRequest,
@@ -88,6 +87,69 @@ import { GuestRequirementReviewRequest } from "@/features/guest-requirement-revi
 import { RequirementFormalApprovalDialog } from "@/features/requirements/components/forms/requirement-formal-approval-dialog";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const publicationColumns = listColumns<
+  PublicationSummary,
+  "title" | "created" | "state"
+>("page", {
+  title: {
+    label: "確認する内容",
+    width: 351,
+    required: true,
+    text: (p) => p.title,
+    render: (p) => (
+      <div className="whitespace-normal break-words">{p.title}</div>
+    ),
+  },
+  created: {
+    label: "保存日時",
+    width: 214,
+    text: (p) => displayDate(p.created_at),
+    sortBy: (p) => p.created_at,
+  },
+  state: {
+    label: "状態",
+    width: 153,
+    required: true,
+    text: (p) => publicationStateLabel(p.state ?? "prepared"),
+    render: (p) => (
+      <Badge variant="secondary">
+        {publicationStateLabel(p.state ?? "prepared")}
+      </Badge>
+    ),
+  },
+});
+const fileColumns = listColumns<PublicFile, "name" | "type" | "digest">("all", {
+  name: {
+    label: "ファイル名",
+    width: 270,
+    required: true,
+    text: (f) => f.filename,
+    render: (f) => (
+      <div className="whitespace-normal break-all">{f.filename}</div>
+    ),
+  },
+  type: {
+    label: "種類・容量",
+    width: 215,
+    text: (f) => f.content_type + " / " + displayBytes(f.byte_size),
+    render: (f) => (
+      <div className="whitespace-normal break-all">
+        {f.content_type} / {displayBytes(f.byte_size)}
+      </div>
+    ),
+  },
+  digest: {
+    label: "内容識別",
+    width: 296,
+    text: (f) => f.content_digest,
+    render: (f) => (
+      <code className="text-xs whitespace-normal break-all">
+        {f.content_digest}
+      </code>
+    ),
+  },
+});
 
 export function PublicationsPage({ projectId }: { projectId: number }) {
   const { user } = useAuth();
@@ -158,6 +220,7 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
         <Skeleton className="h-24" />
       ) : role.error ? (
         <DataLoadError
+          error={role.error}
           resourceName="権限"
           onRetry={() => window.location.reload()}
         />
@@ -190,8 +253,7 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
             projectId={projectId}
             source={source}
             onPrepared={(id) => {
-              const query = new URLSearchParams(params.toString());
-              query.set("publication", id);
+              const query = publicationSearch(params.toString(), id);
               router.replace(
                 `/projects/joined/${projectId}/artifact-publications?${query}`,
               );
@@ -208,7 +270,12 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
 function Workspace({ projectId }: { projectId: number }) {
   const cache = useQueryClient();
   const [release, setRelease] = useUrlFilterState("release", "");
-  const [publication, setPublication] = useUrlFilterState("publication", "");
+  const [publication] = useUrlFilterState("publication", "");
+  function setPublication(id: string) {
+    const url = new URL(window.location.href);
+    url.search = publicationSearch(url.search, id).toString();
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   const [page, setPage] = useUrlFilterState("page", 1);
   const [sourcePage, setSourcePage] = useState(1);
   const [preservationPage, setPreservationPage] = useState(1);
@@ -302,7 +369,7 @@ function Workspace({ projectId }: { projectId: number }) {
   };
   return (
     <>
-      <Alert>
+      <Alert role="note">
         <AlertTitle>固定した内容の公開を管理します</AlertTitle>
         <AlertDescription>
           保存しても相手の閲覧許可は発行されず、承認にもなりません。全文・設計例・テストデータ・添付を確認し、機密があれば元データを直して新しい固定版を作ってください。
@@ -323,6 +390,8 @@ function Workspace({ projectId }: { projectId: number }) {
                 <Skeleton className="h-9" />
               ) : sources.error ? (
                 <DataLoadError
+                  error={sources.error}
+                  isRetrying={sources.isFetching}
                   resourceName="固定版"
                   onRetry={() => void sources.refetch()}
                 />
@@ -405,6 +474,8 @@ function Workspace({ projectId }: { projectId: number }) {
                 </Select>
                 {preserved.error ? (
                   <DataLoadError
+                    error={preserved.error}
+                    isRetrying={preserved.isFetching}
                     resourceName="保全した添付構成"
                     onRetry={() => void preserved.refetch()}
                   />
@@ -427,6 +498,8 @@ function Workspace({ projectId }: { projectId: number }) {
           </FieldGroup>
           {selectedSource.error ? (
             <DataLoadError
+              error={selectedSource.error}
+              isRetrying={selectedSource.isFetching}
               resourceName="選択した固定版"
               onRetry={() => void selectedSource.refetch()}
             />
@@ -494,6 +567,8 @@ function Workspace({ projectId }: { projectId: number }) {
           <Skeleton className="h-24" />
         ) : listing.error ? (
           <DataLoadError
+            error={listing.error}
+            isRetrying={listing.isFetching}
             resourceName="公開準備版"
             onRetry={() => void listing.refetch()}
           />
@@ -508,43 +583,31 @@ function Workspace({ projectId }: { projectId: number }) {
           </Empty>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>確認する内容</TableHead>
-                  <TableHead>保存日時</TableHead>
-                  <TableHead>状態・操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {listing.data.items.map((p) => (
-                  <TableRow
-                    key={p.id}
-                    data-state={publication === p.id ? "selected" : undefined}
-                  >
-                    <TableCell className="max-w-96 whitespace-normal break-words">
-                      {p.title}
-                    </TableCell>
-                    <TableCell>{displayDate(p.created_at)}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary">
-                          {publicationStateLabel(p.state ?? "prepared")}
-                        </Badge>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={publication === p.id}
-                          onClick={() => setPublication(p.id)}
-                        >
-                          全文を確認
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId={projectId}
+              preference="artifact-publications"
+              label="公開内容一覧"
+              rows={listing.data.items}
+              {...publicationColumns}
+              identifier="title"
+              title="title"
+              pinnable="state"
+              getRowProps={(p) => ({
+                "data-state": publication === p.id ? "selected" : undefined,
+              })}
+              actionWidth={128}
+              rowActions={(p) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={publication === p.id}
+                  onClick={() => setPublication(p.id)}
+                >
+                  全文を確認
+                </Button>
+              )}
+              emptyMessage="公開内容はありません。"
+            />
             <DataPagination
               page={page}
               pageSize={20}
@@ -592,6 +655,10 @@ function Detail({
     gcTime: 0,
   });
   const originId = query.data?.internal_origin.release_id ?? "";
+  const releaseLink = useReturnLink(
+    `publication-origin:${projectId}:${identity}`,
+    query.isSuccess && !query.isFetching,
+  );
   const originRelease = useQuery({
     queryKey: ["publication-source", projectId, originId],
     queryFn: () => readRelease(projectId, originId),
@@ -603,6 +670,8 @@ function Detail({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="公開準備版"
         onRetry={() => void query.refetch()}
       />
@@ -613,6 +682,7 @@ function Detail({
     sourceKind === "specification" || sourceKind === "test_design";
   return (
     <section
+      data-return-focus-region=""
       className="flex min-w-0 flex-col gap-5"
       aria-label="選択した公開準備版"
     >
@@ -632,46 +702,34 @@ function Detail({
             : publicationStateLabel(query.data.state ?? "prepared")}
         </Badge>
       </div>
-      <PublicationContent
-        key={`${identity}:content`}
-        projectId={projectId}
-        publicationId={identity}
-        onReady={setFullContentReady}
-        onNodes={setPublicNodes}
-        onQuote={canQuote && !threadId ? setQuote : undefined}
-      />
+      <SnapshotBoundary>
+        <PublicationContent
+          key={`${identity}:content`}
+          projectId={projectId}
+          publicationId={identity}
+          onReady={setFullContentReady}
+          onNodes={setPublicNodes}
+          onQuote={canQuote && !threadId ? setQuote : undefined}
+        />
+      </SnapshotBoundary>
       <section
         className="flex min-w-0 flex-col gap-3"
         aria-label="公開する添付一覧"
       >
         <h3 className="text-base font-semibold">添付ファイル</h3>
         {content.files.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ファイル名</TableHead>
-                <TableHead>種類・容量</TableHead>
-                <TableHead>内容識別</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {content.files.map((f) => (
-                <TableRow key={f.id}>
-                  <TableCell className="max-w-80 whitespace-normal break-words">
-                    {f.filename}
-                  </TableCell>
-                  <TableCell>
-                    {f.content_type} / {displayBytes(f.byte_size)}
-                  </TableCell>
-                  <TableCell>
-                    <code className="break-all text-xs">
-                      {f.content_digest}
-                    </code>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <EntityListTable
+            projectId={projectId}
+            preference="publication-files"
+            label="公開する添付一覧"
+            sortParam="fileSort"
+            rows={content.files}
+            {...fileColumns}
+            identifier="name"
+            title="name"
+            pinnable="type"
+            emptyMessage="添付なし"
+          />
         ) : (
           <p className="text-sm text-muted-foreground">添付なし</p>
         )}
@@ -681,7 +739,7 @@ function Detail({
       </section>
       {!discussion && (
         <>
-          <Alert>
+          <Alert role="note">
             <AlertTitle>次に確認すること</AlertTitle>
             <AlertDescription>
               目的と受け入れ条件、設計・テストとの対応、機密情報の有無を確認してください。修正が必要なら元の内容から新しい固定版を作ります。確認後に相手と期限を指定します。
@@ -773,6 +831,8 @@ function Detail({
       ) : null}
       <Button asChild variant="outline">
         <Link
+          {...releaseLink}
+          className="scroll-my-2"
           href={`/projects/joined/${projectId}/artifact-releases?release=${origin.release_id}`}
         >
           対応する内部固定版へ戻る
