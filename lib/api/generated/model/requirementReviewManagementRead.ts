@@ -18,9 +18,6 @@ export interface RequirementReviewManagementRead {
   correction_total: number;
   open_correction_count: number;
   resolved_correction_count: number;
-  open_issue_count: number;
-  resolved_issue_count: number;
-  blocking_issue_count: number;
   open_qa_count?: number | null;
   blocking_qa_count?: number | null;
   resolved_qa_count?: number | null;

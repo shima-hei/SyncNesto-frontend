@@ -83,9 +83,6 @@ export function RequirementRelationsSection({
         .filter((relation) => relation.target_type === "section")
         .map((relation) => relation.target_id),
     ],
-    open_issue: relations
-      .filter((relation) => relation.target_type === "open_issue")
-      .map((relation) => relation.target_id),
     document: [
       String(documentId),
       ...relations

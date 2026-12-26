@@ -74,16 +74,6 @@ export const REQUIREMENT_MESSAGES = {
     deleteSuccess: "セクションを削除しました。",
     deleteError: "セクションの削除に失敗しました。",
   },
-  openIssue: {
-    createSuccess: "未決事項を追加しました。",
-    createError: "未決事項の追加に失敗しました。",
-    updateSuccess: "未決事項を更新しました。",
-    updateError: "未決事項の更新に失敗しました。",
-    deleteSuccess: "未決事項を削除しました。",
-    deleteError: "未決事項の削除に失敗しました。",
-    promoteSuccess: "未決事項を要件へ昇格しました。",
-    promoteError: "未決事項の昇格に失敗しました。",
-  },
   approval: {
     requestSuccess: "承認申請を作成しました。",
     requestError: "承認申請の作成に失敗しました。",

@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-import { useOpenIssues } from "../../hooks/use-open-issues";
 import { useRequirementDocuments } from "../../hooks/use-requirement-documents";
 import { useRequirementSections } from "../../hooks/use-requirement-sections";
 
@@ -57,10 +56,6 @@ export function RequirementRelationTargetSelectField({
     projectId,
     documentId,
   );
-  const { openIssues, isLoading: isOpenIssuesLoading } = useOpenIssues(
-    projectId,
-    documentId,
-  );
   const { documents, isFetching: isDocumentsFetching } =
     useRequirementDocuments(projectId, {
       page: 1,
@@ -77,14 +72,6 @@ export function RequirementRelationTargetSelectField({
       }));
     }
 
-    if (targetType === "open_issue") {
-      return openIssues.map((issue) => ({
-        value: String(issue.id),
-        title: issue.title,
-        subtitle: issue.issue_code,
-      }));
-    }
-
     if (targetType === "document") {
       return documents.map((document) => ({
         value: String(document.id),
@@ -94,7 +81,7 @@ export function RequirementRelationTargetSelectField({
     }
 
     return [];
-  }, [documents, openIssues, sections, targetType]);
+  }, [documents, sections, targetType]);
 
   const excludedIds = new Set(excludedTargetIds);
   const normalizedSearch = search.trim().toLowerCase();
@@ -115,11 +102,7 @@ export function RequirementRelationTargetSelectField({
     options.find((option) => option.value === value) ??
     getFallbackOption(value);
   const isLoading =
-    targetType === "section"
-      ? isSectionsLoading
-      : targetType === "open_issue"
-        ? isOpenIssuesLoading
-        : isDocumentsFetching;
+    targetType === "section" ? isSectionsLoading : isDocumentsFetching;
 
   return (
     <Field data-invalid={error ? true : undefined}>
