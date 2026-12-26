@@ -50,7 +50,7 @@ import {
   storePendingBoardMoves,
   type BoardMove,
 } from "../../lib/task-board-mutation";
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskBoardCard } from "../board/task-board-card";
 import type { TaskBoardDisplayFields } from "../board/task-board-display-settings";
 import { TaskDetailSheet } from "./task-detail-sheet";

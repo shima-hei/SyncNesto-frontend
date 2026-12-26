@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
-import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
+import { getTaskStatusLabel } from "@/lib/tasks/task-options";
 import type { TraceFacet } from "@/lib/api/generated/model";
 import { readRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet as readDetail } from "@/lib/api/generated/requirement-trace/requirement-trace";
 import { withOverviewOrigin } from "@/lib/navigation/overview-origin";

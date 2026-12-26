@@ -35,7 +35,7 @@ import {
 import { TaskHierarchyBadge } from "../shared/task-hierarchy-badge";
 import { effortBasisLabel } from "../../lib/task-effort";
 import { getTaskTypeLabel } from "../../constants/task-options";
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskListQuickEdit, TaskListDraftNotice } from "./task-list-quick-edit";
 import type { TaskListEditingController } from "../../hooks/use-task-list-editing";
 

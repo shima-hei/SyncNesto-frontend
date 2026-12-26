@@ -61,7 +61,7 @@ import type { TaskTreeRow } from "../../lib/task-tree";
 import { getTaskParentSummary } from "../../lib/task-list-scope";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useTaskTypes } from "../../hooks/use-task-types";
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { getTaskPhaseOptions } from "../../lib/task-phase-options";
 import { usePlanningPhases } from "../../hooks/use-planning-phases";

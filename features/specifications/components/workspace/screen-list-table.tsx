@@ -71,7 +71,7 @@ import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { useAuth } from "@/features/auth/providers/auth-provider";
-import { TaskAssignee } from "@/features/tasks/components/shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { getConflictCurrent } from "@/lib/api/conflict";
