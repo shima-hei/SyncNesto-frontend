@@ -528,27 +528,27 @@ function useDesignLocation(props: DesignBrowserProps) {
     dictionaryAll,
     pageSize,
     logical,
-    setBrowser,
     tableId,
     apiId,
     hops,
     direction,
     neighborhood,
-    namespace,
+    setBrowser,
+    detailHref,
     canEdit,
+    setPage,
+    setQ,
+    setSetId,
+    setNamespace,
+    namespace,
     order,
     setOrder,
     q,
     finishSearch,
-    setQ,
     canCreate,
-    setPage,
-    setNamespace,
-    setSetId,
     apiSort,
     databaseSort,
     showEmptyGroups,
-    detailHref,
     dictionaryQuery,
     dictionarySearch,
     dictionaryHref,
@@ -800,13 +800,13 @@ function useDesignCatalog(
     edgeList,
     diagram,
     groups,
-    graphKey,
+    graphAccessDenied,
     matches,
     sets,
-    graphAccessDenied,
+    referenceIds,
+    graphKey,
     selectedSet,
     groupStatus,
-    referenceIds,
     collections,
   } as const;
 }
@@ -928,16 +928,22 @@ function useDiagramSave(
     onVerify: verifyDiagramSave,
   };
 
-  return { place, routeSave, diagramSaveNotice, verifyDiagramSave } as const;
+  return { verifyDiagramSave, place, routeSave, diagramSaveNotice } as const;
 }
-function DesignBrowser(props: DesignBrowserProps) {
-  const location = useDesignLocation(props);
-  const historyView = useScreenHistory(location, props);
-  const catalog = useDesignCatalog(props, location, historyView);
-  const diagramSave = useDiagramSave(props, location, historyView, catalog);
-  const { kind, onNavigate, projectId, workspaceGuardRef, detail } = props;
+function useBrowserGuards(props: DesignBrowserProps) {
+  const { kind } = props;
+  const departure = useDesignDeparture(kind === "screen");
+
+  return { departure } as const;
+}
+function useDiagramSelection(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  guards: ReturnType<typeof useBrowserGuards>,
+) {
+  const { kind, projectId, onNavigate } = props;
   const {
-    setBrowser,
     tableId,
     view,
     detailId,
@@ -947,85 +953,18 @@ function DesignBrowser(props: DesignBrowserProps) {
     neighborhood,
     group,
     browserParams,
-    setId,
-    namespace,
-    screenView,
-    isScreen,
-    canEdit,
-    search,
-    state,
-    order,
-    schema,
-    page,
-    setOrder,
-    q,
-    finishSearch,
-    setQ,
-    canCreate,
-    setPage,
-    setNamespace,
-    setSetId,
-    apiSort,
-    databaseSort,
-    showEmptyGroups,
-    detailHref,
-    logical,
-    dictionaryAll,
-    pageSize,
-    dictionaryQuery,
-    dictionarySearch,
-    dictionaryHref,
+    setBrowser,
   } = location;
   const {
     nodes,
     edgeList,
     diagram,
     groups,
-    refresh,
-    cache,
-    graphKey,
+    graphAccessDenied,
     graph,
     matches,
-    sets,
-    graphAccessDenied,
-    selectedSet,
-    groupStatus,
-    referenceIds,
-    collections,
   } = catalog;
-  const {
-    screenSearchInput,
-    listPage,
-    listGroup,
-    listUnclassified,
-    diagramGroup,
-    screenId,
-    diagramExpanded,
-    setListPage,
-    lastList,
-    screenSearch,
-    changeScreenSearch,
-  } = historyView;
-  const { place, routeSave, diagramSaveNotice, verifyDiagramSave } =
-    diagramSave;
-  const router = useRouter();
-
-  const departure = useDesignDeparture(kind === "screen");
-
-  const setGroup = (group: string) => {
-    setEdge(undefined);
-    setSelected(new Set());
-    if (kind === "screen")
-      onNavigate({
-        group,
-        screen: "",
-        view: "diagram",
-        expanded: "",
-        unclassified: "",
-      });
-    else setBrowser({ group, page: "", table: "" }, true);
-  };
-
+  const { departure } = guards;
   const [multiSelected, setSelected] = useState<Set<number>>(new Set());
   const selected = multiSelected.size
     ? multiSelected
@@ -1061,148 +1000,18 @@ function DesignBrowser(props: DesignBrowserProps) {
   }>();
   const connectionRequest = useRef(0);
 
-  const [name, setName] = useState("");
-  const [screenAdding, setScreenAdding] = useState(false);
-  const [newScreenResult, setNewScreenResult] = useState<{
-    id: number;
-    title: string;
-  }>();
-
-  const screenAddingTrigger = useRef<HTMLElement | null>(null);
-  const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
-  const closeScreenAdd = () => {
-    setScreenAdding(false);
-    requestAnimationFrame(() =>
-      screenAddingTrigger.current?.focus({ preventScroll: true }),
-    );
-  };
-  const [creation, setCreation] = useState<{
-    x?: number;
-    y?: number;
-  } | null>(null);
-  const [batchCreate, setBatchCreate] = useState<{
-    setId: string;
-    namespace: string;
-    group: string;
-    label: string;
-  } | null>(null);
-  const [quickCreate, setQuickCreate] = useState(false);
-  const quickTrigger = useRef<HTMLButtonElement>(null);
-  const quickInput = useRef<HTMLInputElement>(null);
-  const creating = useRef(false);
-  const [createDetails, setCreateDetails] = useState(emptyCreateDetails);
-  const [lastCreated, setLastCreated] = useState<SpecificationRead>();
-  const createTrigger = useRef<HTMLButtonElement>(null);
-  const batchTrigger = useRef<HTMLButtonElement>(null);
-
-  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
-    projectId,
-    `explorer-open:${kind}`,
-    true,
-  );
-  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
-    "outline",
-  );
-  const [detailOutlineTarget, setDetailOutlineTarget] =
-    useState<HTMLDivElement | null>(null);
-  const [explorerView, setExplorerView] = useState<string>();
-  const explorerId = useId();
-  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
-  const explorerInput = useRef<HTMLInputElement>(null);
-  const explorerScrollArea = useRef<HTMLDivElement>(null);
-  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
-    projectId,
-    `explorer-scroll:${kind}`,
-    0,
-  );
-  const [maximized, setMaximized] = useState(false);
-
   const [relationSearch, setRelationSearch] = useState("");
   const [relationDirection, setRelationDirection] = useState("all");
 
-  const {
-    width: listViewportWidth,
-    elementRef: listScrollRegion,
-    measureRef: measureListViewport,
-  } = useGridViewportWidth();
-  const listSelectionWidth = 40;
-  const available = listViewportWidth - listSelectionWidth;
-  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
-    projectId,
-    "db-table-columns",
-    databaseListColumns,
-    "id",
-    "title",
-    { fill: { available, candidates: ["title"] } },
-  );
-  const apiListLayout = useOrderedGridColumns<
-    keyof typeof apiListColumnDefinitions
-  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
-    fill: { available, candidates: ["path", "title"] },
-  });
-  const dictionaryLayout = useOrderedGridColumns<
-    keyof typeof dictionaryColumnDefinitions
-  >(
-    projectId,
-    "db-dictionary-columns",
-    dictionaryColumnDefinitions,
-    null,
-    "physical",
-  );
-
-  const visibleDbColumns = dbListLayout.visible;
-  const [collectionEditor, setCollectionEditor] = useState<
-    CollectionRead | "group" | "api_set" | "db_model" | null
-  >(null);
-
-  const [standardDensity, setDensity] = useGridDensity(
-    projectId,
-    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
-  );
   const [right, setRight] = useState(
     kind === "database" && view === "diagram" && !detailId && Boolean(tableId),
   );
-  const hasExplorer = [
-    "tree",
-    "diagram",
-    "dictionary",
-    "list",
-    "output",
-  ].includes(view);
-  const explorerSize = useScreenPaneWidth(
-    projectId,
-    `explorer-width:${kind}`,
-    222,
-  );
-  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
-    projectId,
-    `explorer-query:${kind}`,
-    "",
-  );
-  useEffect(() => {
-    const panel = explorerScrollArea.current;
-    const navigation = panel?.firstElementChild;
-    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
-    const restore = () => {
-      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
-        return false;
-      panel.scrollTop = explorerScroll;
-      return true;
-    };
-    if (restore()) return;
-    const waitForContent = new ResizeObserver(() => {
-      if (restore()) waitForContent.disconnect();
-    });
-    waitForContent.observe(panel);
-    waitForContent.observe(navigation);
-    return () => waitForContent.disconnect();
-  }, [detailId, explorerScroll, kind]);
+
   const inspectorSize = useScreenPaneWidth(
     projectId,
     `inspector-width:${kind}`,
     300,
   );
-  const compactExplorerOpen = explorerView === view;
 
   const id =
     kind === "api" ? apiId : selected.size === 1 ? [...selected][0] : undefined;
@@ -1366,6 +1175,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     setRight(false);
     focusDiagramOrigin(inspectorEnter.current);
   }
+
   const select = (value: number, multiple = false) => {
     if (kind === "api") {
       if (apiId !== value) {
@@ -1404,6 +1214,821 @@ function DesignBrowser(props: DesignBrowserProps) {
     });
     return true;
   };
+
+  const setGroup = (group: string) => {
+    setEdge(undefined);
+    setSelected(new Set());
+    if (kind === "screen")
+      onNavigate({
+        group,
+        screen: "",
+        view: "diagram",
+        expanded: "",
+        unclassified: "",
+      });
+    else setBrowser({ group, page: "", table: "" }, true);
+  };
+
+  const tableInspectorEnabled = right && !groupedEr && kind === "database";
+  const rememberTable = useListReturnFocus(
+    inspectorScroll,
+    `table-inspector:${projectId}`,
+    view === "diagram" &&
+      tableInspectorEnabled &&
+      !graphAccessDenied &&
+      !!active &&
+      !edge &&
+      !newConnection &&
+      !graph.isFetching,
+  );
+
+  const reviewTargets = matches.filter(
+    (design) => selected.has(design.id) && design.status !== "approved",
+  );
+
+  function clearNodes() {
+    setSelected(new Set());
+  }
+  function clearEdge() {
+    setEdge(undefined);
+  }
+  function clearRelation() {
+    setEdge(undefined);
+    setNewConnection(undefined);
+  }
+  function toggleInspector() {
+    if (right) closeInspector();
+    else setRight(true);
+  }
+  return {
+    tableInspectorEnabled,
+    inspectorSize,
+    inspectorTitle,
+    edge,
+    newConnection,
+    active,
+    inspectorScroll,
+    restoreInspector,
+    closeInspector,
+    rememberTable,
+    inspectorTab,
+    setInspectorTab,
+    edgesForInspector,
+    relationSearch,
+    setRelationSearch,
+    relationDirection,
+    setRelationDirection,
+    relationList,
+    inspectorEdges,
+    edgeKey,
+    openEdge,
+    relationEnds,
+    beginDatabaseConnection,
+    setGroup,
+    erSummary,
+    useNearby,
+    relatedIds,
+    visibleEdges,
+    groupedEr,
+    summaryRelation,
+    clearRelation,
+    clearEdge,
+    rootId,
+    setSummaryRelation,
+    clearNodes,
+    right,
+    toggleInspector,
+    select,
+    reviewTargets,
+    selected,
+    registerErViewport,
+    openErGroup,
+  } as const;
+}
+function useRelationshipInspector(
+  catalog: ReturnType<typeof useDesignCatalog>,
+  location: ReturnType<typeof useDesignLocation>,
+  selection: ReturnType<typeof useDiagramSelection>,
+  guards: ReturnType<typeof useBrowserGuards>,
+  props: DesignBrowserProps,
+  diagramSave: ReturnType<typeof useDiagramSave>,
+) {
+  const { graphAccessDenied, sets, groups, nodes, refresh, referenceIds } =
+    catalog;
+  const {
+    view,
+    detailHref,
+    canEdit,
+    logical,
+    setPage,
+    setQ,
+    setSetId,
+    setNamespace,
+  } = location;
+  const {
+    tableInspectorEnabled,
+    inspectorSize,
+    inspectorTitle,
+    edge,
+    newConnection,
+    active,
+    inspectorScroll,
+    restoreInspector,
+    closeInspector,
+    rememberTable,
+    inspectorTab,
+    setInspectorTab,
+    edgesForInspector,
+    relationSearch,
+    setRelationSearch,
+    relationDirection,
+    setRelationDirection,
+    relationList,
+    inspectorEdges,
+    edgeKey,
+    openEdge,
+    relationEnds,
+    beginDatabaseConnection,
+    setGroup,
+  } = selection;
+  const { departure } = guards;
+  const { projectId, kind } = props;
+  const { verifyDiagramSave, place } = diagramSave;
+  const inspector = !graphAccessDenied &&
+    view === "diagram" &&
+    tableInspectorEnabled && (
+      <DesignInspectorPane
+        width={inspectorSize.width}
+        resizeLabel="インスペクターの幅"
+        onWidthChange={inspectorSize.setWidth}
+        aria-label="インスペクター"
+      >
+        <DesignInspectorContent
+          titleRef={inspectorTitle}
+          title={
+            edge || newConnection
+              ? "関係仕様"
+              : active
+                ? "テーブルの情報"
+                : "関連一覧"
+          }
+          scrollRef={inspectorScroll}
+          back={
+            (edge || newConnection) && (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label="設計プロパティに戻る"
+                onClick={() => {
+                  if (departure.allowInspector()) restoreInspector();
+                }}
+                disabled={departure.saving}
+              >
+                <ArrowLeftIcon />
+              </Button>
+            )
+          }
+          close={
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="インスペクターを閉じる"
+              onClick={closeInspector}
+              disabled={departure.saving}
+            >
+              <XIcon />
+            </Button>
+          }
+        >
+          {active && !edge && !newConnection && (
+            <>
+              <div className="space-y-1">
+                <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  {specificationCode(active)} · 第{active.version}版 ·{" "}
+                  <DesignStatusBadge status={active.status} />
+                </p>
+                <h3
+                  className="text-sm font-semibold wrap-anywhere"
+                  title={active.title}
+                >
+                  {active.title}
+                </h3>
+                <p
+                  className="truncate font-mono text-xs"
+                  title={active.identifier}
+                >
+                  {active.identifier}
+                </p>
+                <Button asChild size="sm" variant="outline">
+                  <Link
+                    href={detailHref(active.id)}
+                    data-list-return={String(active.id)}
+                    onNavigate={(event) => {
+                      if (!departure.allowInspector()) {
+                        event.preventDefault();
+                        return;
+                      }
+                      rememberTable(String(active.id));
+                    }}
+                  >
+                    テーブル詳細へ
+                  </Link>
+                </Button>
+              </div>
+              <Tabs
+                value={inspectorTab}
+                onValueChange={(value) => {
+                  if (!departure.allowInspector()) return;
+                  if (
+                    value === "overview" ||
+                    value === "relations" ||
+                    value === "review"
+                  )
+                    setInspectorTab(value);
+                }}
+                className="min-w-0"
+              >
+                <TabsList variant="line" aria-label="テーブル情報の表示">
+                  <TabsTrigger value="overview">概要</TabsTrigger>
+                  <TabsTrigger value="relations">
+                    関連 ({edgesForInspector.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="review">
+                    <DatabaseInspectorReviewLabel
+                      projectId={projectId}
+                      id={active.id}
+                    />
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </>
+          )}
+          {(!active ||
+            (inspectorTab === "relations" && !edge && !newConnection)) && (
+            <section className="space-y-2" aria-label="関連の一覧">
+              <Input
+                aria-label="関連を検索"
+                placeholder="関連名・テーブル名・カラム名"
+                value={relationSearch}
+                onChange={(event) => setRelationSearch(event.target.value)}
+              />
+              {active && (
+                <select
+                  className={selectClass}
+                  aria-label="関連の方向"
+                  value={relationDirection}
+                  onChange={(event) => setRelationDirection(event.target.value)}
+                >
+                  <option value="all">参照元・参照先</option>
+                  <option value="incoming">このテーブルを参照する</option>
+                  <option value="outgoing">このテーブルが参照する</option>
+                </select>
+              )}
+              <ul
+                ref={relationList}
+                className="max-h-48 divide-y overflow-auto"
+              >
+                {inspectorEdges.map((item) => (
+                  <li key={edgeKey(item)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto w-full min-w-0 justify-start px-1 py-1 text-left"
+                      aria-pressed={edge && edgeKey(item) === edgeKey(edge)}
+                      data-inspector-relation={edgeKey(item)}
+                      onClick={() => openEdge(item)}
+                    >
+                      <span
+                        className="min-w-0 truncate"
+                        title={`${item.name} ${relationEnds(item)}`}
+                      >
+                        {item.name ||
+                          (item.kind === "foreign_key"
+                            ? "外部キー"
+                            : "論理関連")}
+                        <span className="block truncate font-mono text-xs text-muted-foreground">
+                          {relationEnds(item)}
+                        </span>
+                      </span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              {!inspectorEdges.length && (
+                <p className="text-xs text-muted-foreground">
+                  該当する関連はありません。
+                </p>
+              )}
+            </section>
+          )}
+          {active && !edge && !newConnection && inspectorTab === "review" && (
+            <DatabaseInspectorReview
+              key={active.id}
+              projectId={projectId}
+              id={active.id}
+              detailHref={detailHref(active.id)}
+              canEdit={canEdit}
+              onDirty={departure.reportReview}
+              allowNavigate={departure.allowInspector}
+            />
+          )}
+          {(edge ||
+            newConnection ||
+            (active && inspectorTab === "overview")) && (
+            <>
+              {active ? (
+                <NodeInspector
+                  detailHref={detailHref(active.id)}
+                  key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
+                  projectId={projectId}
+                  node={active}
+                  model={
+                    sets.find((item) => item.id === active.collection_id)?.name
+                  }
+                  groups={groups}
+                  nodes={nodes}
+                  logical={logical}
+                  canEdit={canEdit}
+                  onSave={async () => {
+                    await refresh();
+                    restoreInspector();
+                  }}
+                  onMembershipSaved={async () => {
+                    await refresh();
+                    restoreInspector("edit-membership");
+                  }}
+                  onConnectionSaving={departure.reportSaving}
+                  onConnectionDirty={departure.reportConnection}
+                  onStartConnection={beginDatabaseConnection}
+                  edge={edge}
+                  newConnection={newConnection}
+                  onPlacement={
+                    referenceIds.has(active.id) || verifyDiagramSave
+                      ? undefined
+                      : () => {
+                          if (
+                            !active.placement?.hidden &&
+                            !window.confirm(
+                              "このテーブルを図の配置から解除しますか？",
+                            )
+                          )
+                            return;
+                          place.mutate([
+                            {
+                              specification_id: active.id,
+                              x: active.placement?.x ?? 38,
+                              y: active.placement?.y ?? 40,
+                              version: active.placement?.version ?? 0,
+                              hidden: !active.placement?.hidden,
+                            },
+                          ]);
+                        }
+                  }
+                  onReference={
+                    referenceIds.has(active.id)
+                      ? () => {
+                          setPage(1);
+                          setQ(active.title);
+                          setGroup(active.group_ids?.[0] ?? "");
+                          if (kind === "database") {
+                            setSetId(active.collection_id ?? "");
+                            setNamespace(active.subtype ?? "");
+                          }
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  図または一覧で設計を選択
+                </p>
+              )}
+            </>
+          )}
+        </DesignInspectorContent>
+      </DesignInspectorPane>
+    );
+
+  return { inspector } as const;
+}
+function useDiagramToolbar(
+  selection: ReturnType<typeof useDiagramSelection>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  location: ReturnType<typeof useDesignLocation>,
+  guards: ReturnType<typeof useBrowserGuards>,
+) {
+  const {
+    erSummary,
+    useNearby,
+    relatedIds,
+    visibleEdges,
+    groupedEr,
+    summaryRelation,
+    clearRelation,
+    clearEdge,
+    rootId,
+    setSummaryRelation,
+    clearNodes,
+    right,
+    toggleInspector,
+  } = selection;
+  const { diagram, graph, nodes, edgeList } = catalog;
+  const { logical, setBrowser, neighborhood, direction, hops } = location;
+  const { departure } = guards;
+  const visibleErNodes =
+    erSummary?.nodes ??
+    (useNearby ? diagram.filter((node) => relatedIds.has(node.id)) : diagram);
+  const erControls = {
+    context: (
+      <span role="status" className="min-w-0 text-xs text-muted-foreground">
+        {erSummary
+          ? `${erSummary.nodes.length}グループ · ${graph.data?.total ?? nodes.length}テーブル · ${erSummary.edges.length} グループ間関係`
+          : `${visibleErNodes.length}/${graph.data?.total ?? nodes.length}テーブル · ${visibleEdges.length}/${edgeList.length}接続`}
+        {groupedEr &&
+          summaryRelation &&
+          ` · 選択した関係 ${summaryRelation.name}`}
+      </span>
+    ),
+    filters: (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="ER図の表示条件"
+            title="ER図の表示条件"
+          >
+            <ListFilterIcon />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="grid w-60 gap-2">
+          <label className="grid gap-1 text-xs">
+            関係
+            <select
+              aria-label="関係"
+              className={selectClass}
+              value={logical ? "logical" : "foreign"}
+              disabled={departure.saving}
+              onChange={(event) => {
+                if (!departure.allowInspector()) return;
+                setBrowser({
+                  links: event.target.value === "logical" ? "logical" : "",
+                });
+                clearRelation();
+              }}
+            >
+              <option value="foreign">物理外部キー</option>
+              <option value="logical">論理関連</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs">
+            範囲
+            <select
+              aria-label="関係の表示範囲"
+              className={selectClass}
+              value={neighborhood ? "nearby" : "all"}
+              onChange={(event) => {
+                if (!departure.allowInspector()) return;
+                setBrowser({
+                  scope: event.target.value === "nearby" ? "nearby" : "",
+                });
+                clearEdge();
+              }}
+            >
+              <option value="all">全体</option>
+              <option value="nearby">選択テーブル周辺</option>
+            </select>
+          </label>
+          {neighborhood && (
+            <>
+              <select
+                className={selectClass}
+                aria-label="参照方向"
+                value={direction}
+                onChange={(event) => {
+                  if (!departure.allowInspector()) return;
+                  setBrowser({
+                    direction:
+                      event.target.value === "both" ? "" : event.target.value,
+                  });
+                  clearEdge();
+                }}
+              >
+                <option value="both">参照元と参照先</option>
+                <option value="incoming">参照元のみ</option>
+                <option value="outgoing">参照先のみ</option>
+              </select>
+              <select
+                className={selectClass}
+                aria-label="周辺の範囲"
+                value={hops}
+                onChange={(event) => {
+                  if (!departure.allowInspector()) return;
+                  setBrowser({
+                    hops: event.target.value === "2" ? "2" : "",
+                  });
+                  clearEdge();
+                }}
+              >
+                <option value="1">1段の関係</option>
+                <option value="2">2段の関係</option>
+              </select>
+              {!rootId && (
+                <span>図または一覧でテーブルを選択してください。</span>
+              )}
+            </>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (!departure.allowInspector()) return;
+              setSummaryRelation(undefined);
+              clearNodes();
+              clearRelation();
+
+              setBrowser(
+                {
+                  group: "",
+                  table: "",
+                  scope: "",
+                  erView: groupedEr ? "tables" : "",
+                },
+                true,
+              );
+            }}
+          >
+            {groupedEr ? "全テーブル表示" : "全体構成に戻る"}
+          </Button>
+        </PopoverContent>
+      </Popover>
+    ),
+    inspector: !groupedEr && (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="右ペイン"
+        aria-pressed={right}
+        onClick={() => toggleInspector()}
+      >
+        <PanelRightIcon />
+      </Button>
+    ),
+  };
+
+  return { visibleErNodes, erControls } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const catalog = useDesignCatalog(props, location, historyView);
+  const diagramSave = useDiagramSave(props, location, historyView, catalog);
+  const guards = useBrowserGuards(props);
+  const selection = useDiagramSelection(props, location, catalog, guards);
+  const inspectorView = useRelationshipInspector(
+    catalog,
+    location,
+    selection,
+    guards,
+    props,
+    diagramSave,
+  );
+  const diagramToolbar = useDiagramToolbar(
+    selection,
+    catalog,
+    location,
+    guards,
+  );
+  const { projectId, kind, workspaceGuardRef, detail, onNavigate } = props;
+  const {
+    view,
+    detailId,
+    setId,
+    namespace,
+    screenView,
+    isScreen,
+    canEdit,
+    group,
+    browserParams,
+    search,
+    state,
+    order,
+    schema,
+    page,
+    apiId,
+    setOrder,
+    tableId,
+    q,
+    finishSearch,
+    setQ,
+    canCreate,
+    setBrowser,
+    setPage,
+    setNamespace,
+    setSetId,
+    apiSort,
+    databaseSort,
+    showEmptyGroups,
+    detailHref,
+    dictionaryAll,
+    pageSize,
+    logical,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } = location;
+  const {
+    select,
+    groupedEr,
+    clearNodes,
+    clearRelation,
+    reviewTargets,
+    setGroup,
+    selected,
+    clearEdge,
+    erSummary,
+    visibleEdges,
+    useNearby,
+    registerErViewport,
+    openErGroup,
+    setSummaryRelation,
+    openEdge,
+    newConnection,
+    beginDatabaseConnection,
+    summaryRelation,
+    edge,
+  } = selection;
+  const {
+    refresh,
+    cache,
+    graphKey,
+    graph,
+    groups,
+    matches,
+    sets,
+    selectedSet,
+    groupStatus,
+    graphAccessDenied,
+    collections,
+    referenceIds,
+  } = catalog;
+  const { departure } = guards;
+  const {
+    screenSearchInput,
+    listPage,
+    listGroup,
+    listUnclassified,
+    diagramGroup,
+    screenId,
+    diagramExpanded,
+    setListPage,
+    lastList,
+    screenSearch,
+    changeScreenSearch,
+  } = historyView;
+  const { place, routeSave, diagramSaveNotice } = diagramSave;
+  const { inspector } = inspectorView;
+  const { visibleErNodes, erControls } = diagramToolbar;
+  const router = useRouter();
+
+  const [name, setName] = useState("");
+  const [screenAdding, setScreenAdding] = useState(false);
+  const [newScreenResult, setNewScreenResult] = useState<{
+    id: number;
+    title: string;
+  }>();
+
+  const screenAddingTrigger = useRef<HTMLElement | null>(null);
+  const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
+  const closeScreenAdd = () => {
+    setScreenAdding(false);
+    requestAnimationFrame(() =>
+      screenAddingTrigger.current?.focus({ preventScroll: true }),
+    );
+  };
+  const [creation, setCreation] = useState<{
+    x?: number;
+    y?: number;
+  } | null>(null);
+  const [batchCreate, setBatchCreate] = useState<{
+    setId: string;
+    namespace: string;
+    group: string;
+    label: string;
+  } | null>(null);
+  const [quickCreate, setQuickCreate] = useState(false);
+  const quickTrigger = useRef<HTMLButtonElement>(null);
+  const quickInput = useRef<HTMLInputElement>(null);
+  const creating = useRef(false);
+  const [createDetails, setCreateDetails] = useState(emptyCreateDetails);
+  const [lastCreated, setLastCreated] = useState<SpecificationRead>();
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const batchTrigger = useRef<HTMLButtonElement>(null);
+
+  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
+    projectId,
+    `explorer-open:${kind}`,
+    true,
+  );
+  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
+    "outline",
+  );
+  const [detailOutlineTarget, setDetailOutlineTarget] =
+    useState<HTMLDivElement | null>(null);
+  const [explorerView, setExplorerView] = useState<string>();
+  const explorerId = useId();
+  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
+  const explorerInput = useRef<HTMLInputElement>(null);
+  const explorerScrollArea = useRef<HTMLDivElement>(null);
+  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
+    projectId,
+    `explorer-scroll:${kind}`,
+    0,
+  );
+  const [maximized, setMaximized] = useState(false);
+
+  const {
+    width: listViewportWidth,
+    elementRef: listScrollRegion,
+    measureRef: measureListViewport,
+  } = useGridViewportWidth();
+  const listSelectionWidth = 40;
+  const available = listViewportWidth - listSelectionWidth;
+  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
+    projectId,
+    "db-table-columns",
+    databaseListColumns,
+    "id",
+    "title",
+    { fill: { available, candidates: ["title"] } },
+  );
+  const apiListLayout = useOrderedGridColumns<
+    keyof typeof apiListColumnDefinitions
+  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
+    fill: { available, candidates: ["path", "title"] },
+  });
+  const dictionaryLayout = useOrderedGridColumns<
+    keyof typeof dictionaryColumnDefinitions
+  >(
+    projectId,
+    "db-dictionary-columns",
+    dictionaryColumnDefinitions,
+    null,
+    "physical",
+  );
+
+  const visibleDbColumns = dbListLayout.visible;
+  const [collectionEditor, setCollectionEditor] = useState<
+    CollectionRead | "group" | "api_set" | "db_model" | null
+  >(null);
+
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
+  );
+
+  const hasExplorer = [
+    "tree",
+    "diagram",
+    "dictionary",
+    "list",
+    "output",
+  ].includes(view);
+  const explorerSize = useScreenPaneWidth(
+    projectId,
+    `explorer-width:${kind}`,
+    222,
+  );
+  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
+    projectId,
+    `explorer-query:${kind}`,
+    "",
+  );
+  useEffect(() => {
+    const panel = explorerScrollArea.current;
+    const navigation = panel?.firstElementChild;
+    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
+    const restore = () => {
+      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
+        return false;
+      panel.scrollTop = explorerScroll;
+      return true;
+    };
+    if (restore()) return;
+    const waitForContent = new ResizeObserver(() => {
+      if (restore()) waitForContent.disconnect();
+    });
+    waitForContent.observe(panel);
+    waitForContent.observe(navigation);
+    return () => waitForContent.disconnect();
+  }, [detailId, explorerScroll, kind]);
+
+  const compactExplorerOpen = explorerView === view;
+
   const selectFromExplorer = (value: number, multiple = false) => {
     if (!select(value, multiple) || multiple) return;
     const toggle = compactExplorerToggle.current;
@@ -1759,18 +2384,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     rows: listIds,
     scope: listSelectionKey,
   });
-  const tableInspectorEnabled = right && !groupedEr && kind === "database";
-  const rememberTable = useListReturnFocus(
-    inspectorScroll,
-    `table-inspector:${projectId}`,
-    view === "diagram" &&
-      tableInspectorEnabled &&
-      !graphAccessDenied &&
-      !!active &&
-      !edge &&
-      !newConnection &&
-      !graph.isFetching,
-  );
+
   const returnStateKey = useDesignListReturnKey(projectId, kind);
   const restoringGrid = useRef(false);
   useEffect(() => {
@@ -1890,10 +2504,6 @@ function DesignBrowser(props: DesignBrowserProps) {
       </td>
     );
   }
-
-  const reviewTargets = matches.filter(
-    (design) => selected.has(design.id) && design.status !== "approved",
-  );
 
   const dictionaryNode =
     matches.find((node) => node.id === tableId) ?? matches[0];
@@ -2252,9 +2862,9 @@ function DesignBrowser(props: DesignBrowserProps) {
               setCreateDetails(emptyCreateDetails);
               setName("");
               setExplorerView(undefined);
-              setSelected(new Set());
-              setEdge(undefined);
-              setNewConnection(undefined);
+              clearNodes();
+              clearRelation();
+
               if (detailId) {
                 onNavigate({ view: key, page: "", api: "", table: "" });
                 return;
@@ -2575,7 +3185,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                     onChange={(event) => {
                       setNamespace(event.target.value);
                       setPage(1);
-                      setSelected(new Set());
+                      clearNodes();
                     }}
                   />
                 </label>
@@ -2602,7 +3212,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                     onChange={(event) => {
                       setSetId(event.target.value);
                       setPage(1);
-                      setSelected(new Set());
+                      clearNodes();
                     }}
                   >
                     <option value="">すべて</option>
@@ -2727,405 +3337,7 @@ function DesignBrowser(props: DesignBrowserProps) {
       </div>
     </DiagramWorkspacePane>
   );
-  const visibleErNodes =
-    erSummary?.nodes ??
-    (useNearby ? diagram.filter((node) => relatedIds.has(node.id)) : diagram);
-  const erControls = {
-    context: (
-      <span role="status" className="min-w-0 text-xs text-muted-foreground">
-        {erSummary
-          ? `${erSummary.nodes.length}グループ · ${graph.data?.total ?? nodes.length}テーブル · ${erSummary.edges.length} グループ間関係`
-          : `${visibleErNodes.length}/${graph.data?.total ?? nodes.length}テーブル · ${visibleEdges.length}/${edgeList.length}接続`}
-        {groupedEr &&
-          summaryRelation &&
-          ` · 選択した関係 ${summaryRelation.name}`}
-      </span>
-    ),
-    filters: (
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="ER図の表示条件"
-            title="ER図の表示条件"
-          >
-            <ListFilterIcon />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="grid w-60 gap-2">
-          <label className="grid gap-1 text-xs">
-            関係
-            <select
-              aria-label="関係"
-              className={selectClass}
-              value={logical ? "logical" : "foreign"}
-              disabled={departure.saving}
-              onChange={(event) => {
-                if (!departure.allowInspector()) return;
-                setBrowser({
-                  links: event.target.value === "logical" ? "logical" : "",
-                });
-                setEdge(undefined);
-                setNewConnection(undefined);
-              }}
-            >
-              <option value="foreign">物理外部キー</option>
-              <option value="logical">論理関連</option>
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs">
-            範囲
-            <select
-              aria-label="関係の表示範囲"
-              className={selectClass}
-              value={neighborhood ? "nearby" : "all"}
-              onChange={(event) => {
-                if (!departure.allowInspector()) return;
-                setBrowser({
-                  scope: event.target.value === "nearby" ? "nearby" : "",
-                });
-                setEdge(undefined);
-              }}
-            >
-              <option value="all">全体</option>
-              <option value="nearby">選択テーブル周辺</option>
-            </select>
-          </label>
-          {neighborhood && (
-            <>
-              <select
-                className={selectClass}
-                aria-label="参照方向"
-                value={direction}
-                onChange={(event) => {
-                  if (!departure.allowInspector()) return;
-                  setBrowser({
-                    direction:
-                      event.target.value === "both" ? "" : event.target.value,
-                  });
-                  setEdge(undefined);
-                }}
-              >
-                <option value="both">参照元と参照先</option>
-                <option value="incoming">参照元のみ</option>
-                <option value="outgoing">参照先のみ</option>
-              </select>
-              <select
-                className={selectClass}
-                aria-label="周辺の範囲"
-                value={hops}
-                onChange={(event) => {
-                  if (!departure.allowInspector()) return;
-                  setBrowser({
-                    hops: event.target.value === "2" ? "2" : "",
-                  });
-                  setEdge(undefined);
-                }}
-              >
-                <option value="1">1段の関係</option>
-                <option value="2">2段の関係</option>
-              </select>
-              {!rootId && (
-                <span>図または一覧でテーブルを選択してください。</span>
-              )}
-            </>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (!departure.allowInspector()) return;
-              setSummaryRelation(undefined);
-              setSelected(new Set());
-              setEdge(undefined);
-              setNewConnection(undefined);
-              setBrowser(
-                {
-                  group: "",
-                  table: "",
-                  scope: "",
-                  erView: groupedEr ? "tables" : "",
-                },
-                true,
-              );
-            }}
-          >
-            {groupedEr ? "全テーブル表示" : "全体構成に戻る"}
-          </Button>
-        </PopoverContent>
-      </Popover>
-    ),
-    inspector: !groupedEr && (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="右ペイン"
-        aria-pressed={right}
-        onClick={() => (right ? closeInspector() : setRight(true))}
-      >
-        <PanelRightIcon />
-      </Button>
-    ),
-  };
-  const inspector = !graphAccessDenied &&
-    view === "diagram" &&
-    tableInspectorEnabled && (
-      <DesignInspectorPane
-        width={inspectorSize.width}
-        resizeLabel="インスペクターの幅"
-        onWidthChange={inspectorSize.setWidth}
-        aria-label="インスペクター"
-      >
-        <DesignInspectorContent
-          titleRef={inspectorTitle}
-          title={
-            edge || newConnection
-              ? "関係仕様"
-              : active
-                ? "テーブルの情報"
-                : "関連一覧"
-          }
-          scrollRef={inspectorScroll}
-          back={
-            (edge || newConnection) && (
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="設計プロパティに戻る"
-                onClick={() => {
-                  if (departure.allowInspector()) restoreInspector();
-                }}
-                disabled={departure.saving}
-              >
-                <ArrowLeftIcon />
-              </Button>
-            )
-          }
-          close={
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label="インスペクターを閉じる"
-              onClick={closeInspector}
-              disabled={departure.saving}
-            >
-              <XIcon />
-            </Button>
-          }
-        >
-          {active && !edge && !newConnection && (
-            <>
-              <div className="space-y-1">
-                <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  {specificationCode(active)} · 第{active.version}版 ·{" "}
-                  <DesignStatusBadge status={active.status} />
-                </p>
-                <h3
-                  className="text-sm font-semibold wrap-anywhere"
-                  title={active.title}
-                >
-                  {active.title}
-                </h3>
-                <p
-                  className="truncate font-mono text-xs"
-                  title={active.identifier}
-                >
-                  {active.identifier}
-                </p>
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={detailHref(active.id)}
-                    data-list-return={String(active.id)}
-                    onNavigate={(event) => {
-                      if (!departure.allowInspector()) {
-                        event.preventDefault();
-                        return;
-                      }
-                      rememberTable(String(active.id));
-                    }}
-                  >
-                    テーブル詳細へ
-                  </Link>
-                </Button>
-              </div>
-              <Tabs
-                value={inspectorTab}
-                onValueChange={(value) => {
-                  if (!departure.allowInspector()) return;
-                  if (
-                    value === "overview" ||
-                    value === "relations" ||
-                    value === "review"
-                  )
-                    setInspectorTab(value);
-                }}
-                className="min-w-0"
-              >
-                <TabsList variant="line" aria-label="テーブル情報の表示">
-                  <TabsTrigger value="overview">概要</TabsTrigger>
-                  <TabsTrigger value="relations">
-                    関連 ({edgesForInspector.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="review">
-                    <DatabaseInspectorReviewLabel
-                      projectId={projectId}
-                      id={active.id}
-                    />
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </>
-          )}
-          {(!active ||
-            (inspectorTab === "relations" && !edge && !newConnection)) && (
-            <section className="space-y-2" aria-label="関連の一覧">
-              <Input
-                aria-label="関連を検索"
-                placeholder="関連名・テーブル名・カラム名"
-                value={relationSearch}
-                onChange={(event) => setRelationSearch(event.target.value)}
-              />
-              {active && (
-                <select
-                  className={selectClass}
-                  aria-label="関連の方向"
-                  value={relationDirection}
-                  onChange={(event) => setRelationDirection(event.target.value)}
-                >
-                  <option value="all">参照元・参照先</option>
-                  <option value="incoming">このテーブルを参照する</option>
-                  <option value="outgoing">このテーブルが参照する</option>
-                </select>
-              )}
-              <ul
-                ref={relationList}
-                className="max-h-48 divide-y overflow-auto"
-              >
-                {inspectorEdges.map((item) => (
-                  <li key={edgeKey(item)}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-auto w-full min-w-0 justify-start px-1 py-1 text-left"
-                      aria-pressed={edge && edgeKey(item) === edgeKey(edge)}
-                      data-inspector-relation={edgeKey(item)}
-                      onClick={() => openEdge(item)}
-                    >
-                      <span
-                        className="min-w-0 truncate"
-                        title={`${item.name} ${relationEnds(item)}`}
-                      >
-                        {item.name ||
-                          (item.kind === "foreign_key"
-                            ? "外部キー"
-                            : "論理関連")}
-                        <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {relationEnds(item)}
-                        </span>
-                      </span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              {!inspectorEdges.length && (
-                <p className="text-xs text-muted-foreground">
-                  該当する関連はありません。
-                </p>
-              )}
-            </section>
-          )}
-          {active && !edge && !newConnection && inspectorTab === "review" && (
-            <DatabaseInspectorReview
-              key={active.id}
-              projectId={projectId}
-              id={active.id}
-              detailHref={detailHref(active.id)}
-              canEdit={canEdit}
-              onDirty={departure.reportReview}
-              allowNavigate={departure.allowInspector}
-            />
-          )}
-          {(edge ||
-            newConnection ||
-            (active && inspectorTab === "overview")) && (
-            <>
-              {active ? (
-                <NodeInspector
-                  detailHref={detailHref(active.id)}
-                  key={`${active.id}:${edge?.id ?? ""}:${active.version}:${newConnection?.request ?? ""}:${logical}`}
-                  projectId={projectId}
-                  node={active}
-                  model={
-                    sets.find((item) => item.id === active.collection_id)?.name
-                  }
-                  groups={groups}
-                  nodes={nodes}
-                  logical={logical}
-                  canEdit={canEdit}
-                  onSave={async () => {
-                    await refresh();
-                    restoreInspector();
-                  }}
-                  onMembershipSaved={async () => {
-                    await refresh();
-                    restoreInspector("edit-membership");
-                  }}
-                  onConnectionSaving={departure.reportSaving}
-                  onConnectionDirty={departure.reportConnection}
-                  onStartConnection={beginDatabaseConnection}
-                  edge={edge}
-                  newConnection={newConnection}
-                  onPlacement={
-                    referenceIds.has(active.id) || verifyDiagramSave
-                      ? undefined
-                      : () => {
-                          if (
-                            !active.placement?.hidden &&
-                            !window.confirm(
-                              "このテーブルを図の配置から解除しますか？",
-                            )
-                          )
-                            return;
-                          place.mutate([
-                            {
-                              specification_id: active.id,
-                              x: active.placement?.x ?? 38,
-                              y: active.placement?.y ?? 40,
-                              version: active.placement?.version ?? 0,
-                              hidden: !active.placement?.hidden,
-                            },
-                          ]);
-                        }
-                  }
-                  onReference={
-                    referenceIds.has(active.id)
-                      ? () => {
-                          setPage(1);
-                          setQ(active.title);
-                          setGroup(active.group_ids?.[0] ?? "");
-                          if (kind === "database") {
-                            setSetId(active.collection_id ?? "");
-                            setNamespace(active.subtype ?? "");
-                          }
-                        }
-                      : undefined
-                  }
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  図または一覧で設計を選択
-                </p>
-              )}
-            </>
-          )}
-        </DesignInspectorContent>
-      </DesignInspectorPane>
-    );
+
   const overlay = (
     <>
       {creation && canCreate && (
@@ -3292,8 +3504,8 @@ function DesignBrowser(props: DesignBrowserProps) {
             currentCount={matches.length}
             onPageChange={(value) => {
               resetListSelection();
-              setSelected(new Set());
-              setEdge(undefined);
+              clearNodes();
+              clearEdge();
               setPage(value);
             }}
           />
@@ -3450,7 +3662,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setSelected(new Set());
+                      clearNodes();
                       setBrowser(
                         {
                           group: "",
@@ -3693,8 +3905,8 @@ function DesignBrowser(props: DesignBrowserProps) {
                             ? undefined
                             : () => {
                                 if (!departure.allowInspector()) return;
-                                setSelected(new Set());
-                                setEdge(undefined);
+                                clearNodes();
+                                clearEdge();
                                 setBrowser({ table: "", scope: "" });
                               }
                       }
