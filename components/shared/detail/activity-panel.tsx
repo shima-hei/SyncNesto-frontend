@@ -40,7 +40,8 @@ export function ActivityPanel({
         <TabsList
           aria-label="アクティビティの種類"
           variant="line"
-          className="justify-start border-b"
+          wrap
+          className="justify-start border-b [&>[role=tab]]:flex-auto"
         >
           {hasCombined && <TabsTrigger value="all">すべて</TabsTrigger>}
           <TabsTrigger value="comments">コメント</TabsTrigger>

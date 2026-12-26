@@ -508,6 +508,7 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={(open) => !open && setDeleteDialogOpen(false)}
         resourceName="タスク"
         description="タスクを削除します。保持期限内はごみ箱から復元できます。"

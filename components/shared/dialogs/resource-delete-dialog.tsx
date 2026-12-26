@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 
 type ResourceDeleteDialogProps = {
@@ -8,6 +9,7 @@ type ResourceDeleteDialogProps = {
   resourceName: string;
   description?: string;
   isPending?: boolean;
+  returnFocus?: () => HTMLElement | null;
   onConfirm: () => Promise<void> | void;
 };
 
@@ -17,8 +19,18 @@ export function ResourceDeleteDialog({
   resourceName,
   description,
   isPending = false,
+  returnFocus,
   onConfirm,
 }: ResourceDeleteDialogProps) {
+  const opener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!open || returnFocus) return;
+    // メニューから開く場合は、消える項目の代わりに親ボタンを指定する。
+    const active = document.activeElement;
+    opener.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
+  }, [open, returnFocus]);
+
   return (
     <ConfirmDialog
       open={open}
@@ -31,6 +43,7 @@ export function ResourceDeleteDialog({
       confirmLabel="削除"
       destructive
       isPending={isPending}
+      returnFocus={returnFocus ?? (() => opener.current)}
       onConfirm={onConfirm}
     />
   );

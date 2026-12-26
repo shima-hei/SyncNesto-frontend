@@ -149,6 +149,7 @@ export function RequirementDetailPage({
     setEditing(false);
   };
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const actions = useRef<HTMLButtonElement>(null);
   const [selectedTargetAnchor, setSelectedTargetAnchor] =
     useState<RequirementCommentAnchor | null>(null);
   const [internalCommentRequest, setInternalCommentRequest] = useState(0);
@@ -382,6 +383,7 @@ export function RequirementDetailPage({
                       variant="ghost"
                       size="icon"
                       aria-label="要件の操作"
+                      ref={actions}
                     >
                       <EllipsisIcon aria-hidden />
                     </Button>
@@ -779,6 +781,7 @@ export function RequirementDetailPage({
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={setDeleteDialogOpen}
         resourceName="要件"
         description="関連する実現内容、コメント、レビューも利用できなくなります。保持期限内はごみ箱から復元できます。"
