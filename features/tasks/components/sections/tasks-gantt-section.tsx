@@ -701,10 +701,10 @@ function useGanttTasks(
     normallyVisible,
     datedTasks,
     milestones,
-    recentTask,
     parentTaskIds,
     summaries,
     descendantsOf,
+    recentTask,
   } as const;
 }
 function useGanttTargetFocus(
@@ -1003,6 +1003,9 @@ function useGanttDependencies(
     activateDependency,
     clearDependency,
     hasDependencyOrigin,
+    dependenciesByTask,
+    dependencySnapshot,
+    inspectedEdge,
     focusLayout,
     inspectedTaskIds,
     dependencyLocation,
@@ -1011,10 +1014,7 @@ function useGanttDependencies(
     dragRange,
     dependencyWarnings,
     jumpToDate,
-    dependenciesByTask,
     setDragRange,
-    inspectedEdge,
-    dependencySnapshot,
     temporaryRange,
     dependencies,
   } as const;
@@ -1074,33 +1074,19 @@ function useGanttCalendar(
     events,
   } as const;
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
-  const links = useGanttDependencies(view, props, model, reveal);
-  const calendar = useGanttCalendar(view, props, links, model);
+function useGanttInspector(
+  props: TasksGanttSectionProps,
+  links: ReturnType<typeof useGanttDependencies>,
+  view: ReturnType<typeof useGanttViewport>,
+  model: ReturnType<typeof useGanttTasks>,
+) {
   const {
     projectId,
     planning,
-    unscheduledGroup,
-    focusTaskId,
     phases,
-    canCreate,
-    isLoading,
-    displayUnit,
-    estimateStandard,
-    active = true,
-    visibilityScope,
-    effortUnit,
     canUpdate,
-    canReorder = true,
-    controls,
-    quickOpen,
-    onUnscheduledGroupChange,
-    setEffortUnit,
-    onMilestoneSelect,
+    estimateStandard,
+    effortUnit,
     canReorderPhases,
     onEstimate,
   } = props;
@@ -1109,71 +1095,23 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     activateDependency,
     clearDependency,
     hasDependencyOrigin,
-    focusLayout,
-    inspectedTaskIds,
-    dependencyLocation,
-    range,
-    setDependencyLocation,
-    visibleById,
-    dragRange,
-    dependencyWarnings,
-    jumpToDate,
     dependenciesByTask,
-    setDragRange,
-    inspectedEdge,
     dependencySnapshot,
-    temporaryRange,
-    dependencies,
+    inspectedEdge,
   } = links;
-  const {
-    focusChart,
-    scrollToCreate,
-    focusCreate,
-    focusedRow,
-    focusedGroup,
-    layoutReady,
-    focusDependency,
-    viewportWidth,
-    user,
-    chartRef,
-    mountedLayouts,
-    focusStart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
+  const { focusChart } = view;
   const {
     savedRecent,
     hierarchyById,
     incoming,
     planningRows,
-    tasks,
-    recentTask,
-    normallyVisible,
     parentTaskIds,
     summaries,
+    normallyVisible,
     descendantsOf,
   } = model;
-  const {
-    collapsedGroups,
-    setClosedGroups,
-    collapsed,
-    setClosedTasks,
-    revealTask,
-  } = reveal;
-  const {
-    affectedIds,
-    ganttGridStyle,
-    internal,
-    eventsQuery,
-    timelineWidth,
-    visibleMilestones,
-    events,
-  } = calendar;
+  const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
+
   const planningPath = `/projects/joined/${projectId}/planning`;
   const router = useRouter();
   const { withReturn } = useListNavigation(planningPath);
@@ -1186,96 +1124,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const [inspectorIntent, setInspectorIntent] = useState<InspectorIntent>();
 
   const [estimateRow, setEstimateRow] = useState<TaskRead>();
-  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-parent-own",
-    false,
-  );
-  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-show-actual",
-    false,
-  );
-  const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
-  const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
-  const createDirty = useRef(false);
-  const createTrigger = useRef<HTMLButtonElement | null>(null);
-  const onCreateDraftChange = (dirty: boolean) => {
-    createDirty.current = dirty;
-  };
+
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
-  const sheetGrid = useId();
-  const [savedSheetWidth, setSavedSheetWidth] =
-    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
-  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
-  const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
-    number | null
-  >(null);
-  const [highlightedDropDate, setHighlightedDropDate] = useState<string | null>(
-    null,
-  );
-
-  const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
-  const [legacyColumns] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-columns",
-    "",
-  );
-  const migratedColumns = useMemo(() => {
-    if (!legacyColumns) return "";
-    try {
-      const old = JSON.parse(legacyColumns);
-      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
-      return JSON.stringify({
-        phase: ganttColumnDefinitions.phase.width,
-        ...(old.status === "hidden" && { progress: "hidden" }),
-        ...old,
-      });
-    } catch {
-      return "";
-    }
-  }, [legacyColumns]);
-  const columns = useGridColumnPreferences(
-    projectId,
-    "gantt-columns-v2",
-    ganttColumnDefinitions,
-    migratedColumns,
-  );
-  const order = useGanttOrder(projectId);
-
-  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
-  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
-  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
-  const { batch, phaseTransfer } = planning;
-  const statuses = useBulkUpdateTasks(projectId);
-  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
-    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
-      toast.info("保存中の行が確定してから、一括変更を確認してください。");
-      return;
-    }
-    setPaste(edits);
-    setConfirmation(undefined);
-    setConfirmation(await batch.preview(edits.rows));
-  };
-  useEffect(() => {
-    if (!paste && !batch.isPending && !batch.unknown) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [paste, batch.isPending, batch.unknown]);
-
-  const [draggedRow, setDraggedRow] = useState<number>();
-  const [phaseDrag, setPhaseDrag] = useState<{
-    task: TaskRead;
-    destination: string | null;
-    count: number;
-    blocked?: string;
-  }>();
-  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
-    tasks: TaskRead[];
-    destination: string;
-    anchor: number;
-  }>();
 
   const finishInspectorIntent = (intent: InspectorIntent) => {
     setInspectorIntent(undefined);
@@ -1368,6 +1218,379 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     if (selectedTaskId === id) finishInspectorIntent(intent);
     else requestInspector(intent);
   };
+
+  const inspectorTask =
+    selectedTaskId == null
+      ? undefined
+      : savedRecent?.id === selectedTaskId &&
+          savedRecent.version >=
+            (hierarchyById.get(selectedTaskId)?.version ?? 0)
+        ? savedRecent
+        : (incoming.find((task) => task.id === selectedTaskId) ??
+          hierarchyById.get(selectedTaskId) ??
+          planningRows[selectedTaskId]?.baseline);
+
+  const inspector = (
+    <>
+      {" "}
+      {inspectorTask && (
+        <GanttTaskInspector
+          task={inspectorTask}
+          summary={
+            parentTaskIds.has(inspectorTask.id)
+              ? summaries.get(inspectorTask.id)
+              : undefined
+          }
+          phases={phases}
+          planning={planning}
+          editable={canUpdate && normallyVisible.has(inspectorTask.id)}
+          estimateEditable={
+            canUpdate &&
+            estimateStandard === "simple" &&
+            inspectorTask.estimated_basis === "own"
+          }
+          effortUnit={effortUnit}
+          usersById={usersById}
+          assigneeLabel={
+            inspectorTask.assignee_id
+              ? getTaskUserLabel(inspectorTask.assignee_id)
+              : "未割り当て"
+          }
+          detailHref={withReturn(
+            `/projects/joined/${projectId}/tasks/${inspectorTask.id}`,
+          )}
+          focus={inspectorFocus}
+          onClose={() => requestInspector({ kind: "close" })}
+          onDetail={(href) => guardInspector({ kind: "detail", href })}
+          related={
+            <GanttDependencyInspection
+              taskId={inspectorTask.id}
+              edges={dependenciesByTask.get(inspectorTask.id) ?? []}
+              tasks={dependencySnapshot}
+              selected={inspectedEdge}
+              normallyVisible={normallyVisible}
+              detailHref={withReturn(
+                `/projects/joined/${projectId}/tasks/${inspectorTask.id}#task-dependencies`,
+              )}
+              onDetail={(href) => guardInspector({ kind: "detail", href })}
+              onSelect={(edge) =>
+                activateDependency(edge.id, detailTrigger.current ?? undefined)
+              }
+              onLocate={(task, date) => {
+                if (window.matchMedia(GANTT_INSPECTOR_DESKTOP).matches)
+                  locateDependencyTask(task, date);
+                else requestInspector({ kind: "locate", task, date });
+              }}
+            />
+          }
+          advanced={
+            canUpdate &&
+            normallyVisible.has(inspectorTask.id) &&
+            !planning.rows[inspectorTask.id] ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <TaskEditableSection
+                  key={inspectorTask.id}
+                  task={inspectorTask}
+                  section="title"
+                  label="タスク名を編集"
+                  canUpdate
+                  presentation="popover"
+                >
+                  タスク名を編集
+                </TaskEditableSection>
+                <GanttParentEditor
+                  task={inspectorTask}
+                  descendants={descendantsOf(inspectorTask.id)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEstimateRow(inspectorTask)}
+                >
+                  工数見積を開く
+                </Button>
+              </div>
+            ) : undefined
+          }
+        />
+      )}
+    </>
+  );
+  const inspectorDialogs = (
+    <>
+      {" "}
+      <AlertDialog
+        open={Boolean(inspectorIntent)}
+        onOpenChange={(open) => {
+          if (!open) setInspectorIntent(undefined);
+        }}
+      >
+        <GanttUnsavedChanges
+          inspectorTask={inspectorTask}
+          planning={planning}
+          inspectorIntent={inspectorIntent}
+          finishInspectorIntent={finishInspectorIntent}
+        />
+      </AlertDialog>
+      <Sheet
+        open={Boolean(estimateRow)}
+        onOpenChange={(open) => {
+          if (!open) setEstimateRow(undefined);
+        }}
+      >
+        <InspectorSheetContent
+          preference="task-detail"
+          aria-describedby={undefined}
+        >
+          <SheetHeader>
+            <SheetTitle>工数見積</SheetTitle>
+          </SheetHeader>
+          {estimateRow && (
+            <div className="min-h-0 overflow-auto px-3">
+              <EstimatePanel
+                key={estimateRow.id}
+                active
+                projectId={projectId}
+                task={
+                  incoming.find((item) => item.id === estimateRow.id) ??
+                  estimateRow
+                }
+                initialMethod={estimateStandard}
+                canUpdate={canUpdate && !planning.rows[estimateRow.id]}
+                canConfirm={canUpdate && canReorderPhases}
+                onClose={() => setEstimateRow(undefined)}
+              />
+              {onEstimate && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setEstimateRow(undefined);
+                    onEstimate(estimateRow);
+                  }}
+                >
+                  見積ワークシートを開く
+                </Button>
+              )}
+            </div>
+          )}
+        </InspectorSheetContent>
+      </Sheet>
+    </>
+  );
+  return {
+    getTaskUserLabel,
+    usersById,
+    openTaskDetail,
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    guardInspector,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const detail = useGanttInspector(props, links, view, model);
+  const {
+    projectId,
+    planning,
+    unscheduledGroup,
+    focusTaskId,
+    phases,
+    canCreate,
+    isLoading,
+    displayUnit,
+    estimateStandard,
+    active = true,
+    visibilityScope,
+    effortUnit,
+    canUpdate,
+    canReorder = true,
+    controls,
+    quickOpen,
+    onUnscheduledGroupChange,
+    setEffortUnit,
+    onMilestoneSelect,
+    canReorderPhases,
+  } = props;
+  const {
+    focusChart,
+    scrollToCreate,
+    focusCreate,
+    focusedRow,
+    focusedGroup,
+    layoutReady,
+    focusDependency,
+    viewportWidth,
+    user,
+    chartRef,
+    mountedLayouts,
+    focusStart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    tasks,
+    hierarchyById,
+    recentTask,
+    normallyVisible,
+    parentTaskIds,
+    summaries,
+  } = model;
+  const {
+    collapsedGroups,
+    setClosedGroups,
+    collapsed,
+    setClosedTasks,
+    revealTask,
+  } = reveal;
+  const {
+    focusLayout,
+    inspectedTaskIds,
+    dependencyLocation,
+    range,
+    setDependencyLocation,
+    visibleById,
+    dragRange,
+    dependencyWarnings,
+    jumpToDate,
+    dependenciesByTask,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    clearDependency,
+    dependencies,
+  } = links;
+  const {
+    getTaskUserLabel,
+    usersById,
+    openTaskDetail,
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    guardInspector,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } = detail;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    internal,
+    eventsQuery,
+    timelineWidth,
+    visibleMilestones,
+    events,
+  } = calendar;
+
+  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-parent-own",
+    false,
+  );
+  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-show-actual",
+    false,
+  );
+  const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
+  const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
+  const createDirty = useRef(false);
+  const createTrigger = useRef<HTMLButtonElement | null>(null);
+  const onCreateDraftChange = (dirty: boolean) => {
+    createDirty.current = dirty;
+  };
+
+  const sheetGrid = useId();
+  const [savedSheetWidth, setSavedSheetWidth] =
+    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
+  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
+  const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
+    number | null
+  >(null);
+  const [highlightedDropDate, setHighlightedDropDate] = useState<string | null>(
+    null,
+  );
+
+  const [legacyColumns] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-columns",
+    "",
+  );
+  const migratedColumns = useMemo(() => {
+    if (!legacyColumns) return "";
+    try {
+      const old = JSON.parse(legacyColumns);
+      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
+      return JSON.stringify({
+        phase: ganttColumnDefinitions.phase.width,
+        ...(old.status === "hidden" && { progress: "hidden" }),
+        ...old,
+      });
+    } catch {
+      return "";
+    }
+  }, [legacyColumns]);
+  const columns = useGridColumnPreferences(
+    projectId,
+    "gantt-columns-v2",
+    ganttColumnDefinitions,
+    migratedColumns,
+  );
+  const order = useGanttOrder(projectId);
+
+  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
+  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
+  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
+  const { batch, phaseTransfer } = planning;
+  const statuses = useBulkUpdateTasks(projectId);
+  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
+    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
+      toast.info("保存中の行が確定してから、一括変更を確認してください。");
+      return;
+    }
+    setPaste(edits);
+    setConfirmation(undefined);
+    setConfirmation(await batch.preview(edits.rows));
+  };
+  useEffect(() => {
+    if (!paste && !batch.isPending && !batch.unknown) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [paste, batch.isPending, batch.unknown]);
+
+  const [draggedRow, setDraggedRow] = useState<number>();
+  const [phaseDrag, setPhaseDrag] = useState<{
+    task: TaskRead;
+    destination: string | null;
+    count: number;
+    blocked?: string;
+  }>();
+  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
+    tasks: TaskRead[];
+    destination: string;
+    anchor: number;
+  }>();
+
   const closeInlineCreate = () => {
     createDirty.current = false;
     setInlineCreate(undefined);
@@ -1386,17 +1609,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const [unscheduledLimits, setUnscheduledLimits] = useState<
     Record<string, number>
   >({});
-
-  const inspectorTask =
-    selectedTaskId == null
-      ? undefined
-      : savedRecent?.id === selectedTaskId &&
-          savedRecent.version >=
-            (hierarchyById.get(selectedTaskId)?.version ?? 0)
-        ? savedRecent
-        : (incoming.find((task) => task.id === selectedTaskId) ??
-          hierarchyById.get(selectedTaskId) ??
-          planningRows[selectedTaskId]?.baseline);
 
   const unscheduledTasks = useMemo(
     () => tasks.filter(isUnscheduledTask),
@@ -1514,6 +1726,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     return () => cancelAnimationFrame(frame);
   }, [
     focusDependency,
+    setDependencyLocation,
     dependencyLocation,
     displayUnit,
     isLoading,
@@ -2983,105 +3196,10 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
             </div>
           </div>
         </div>
-        {inspectorTask && (
-          <GanttTaskInspector
-            task={inspectorTask}
-            summary={
-              parentTaskIds.has(inspectorTask.id)
-                ? summaries.get(inspectorTask.id)
-                : undefined
-            }
-            phases={phases}
-            planning={planning}
-            editable={canUpdate && normallyVisible.has(inspectorTask.id)}
-            estimateEditable={
-              canUpdate &&
-              estimateStandard === "simple" &&
-              inspectorTask.estimated_basis === "own"
-            }
-            effortUnit={effortUnit}
-            usersById={usersById}
-            assigneeLabel={
-              inspectorTask.assignee_id
-                ? getTaskUserLabel(inspectorTask.assignee_id)
-                : "未割り当て"
-            }
-            detailHref={withReturn(
-              `/projects/joined/${projectId}/tasks/${inspectorTask.id}`,
-            )}
-            focus={inspectorFocus}
-            onClose={() => requestInspector({ kind: "close" })}
-            onDetail={(href) => guardInspector({ kind: "detail", href })}
-            related={
-              <GanttDependencyInspection
-                taskId={inspectorTask.id}
-                edges={dependenciesByTask.get(inspectorTask.id) ?? []}
-                tasks={dependencySnapshot}
-                selected={inspectedEdge}
-                normallyVisible={normallyVisible}
-                detailHref={withReturn(
-                  `/projects/joined/${projectId}/tasks/${inspectorTask.id}#task-dependencies`,
-                )}
-                onDetail={(href) => guardInspector({ kind: "detail", href })}
-                onSelect={(edge) =>
-                  activateDependency(
-                    edge.id,
-                    detailTrigger.current ?? undefined,
-                  )
-                }
-                onLocate={(task, date) => {
-                  if (window.matchMedia(GANTT_INSPECTOR_DESKTOP).matches)
-                    locateDependencyTask(task, date);
-                  else requestInspector({ kind: "locate", task, date });
-                }}
-              />
-            }
-            advanced={
-              canUpdate &&
-              normallyVisible.has(inspectorTask.id) &&
-              !planning.rows[inspectorTask.id] ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  <TaskEditableSection
-                    key={inspectorTask.id}
-                    task={inspectorTask}
-                    section="title"
-                    label="タスク名を編集"
-                    canUpdate
-                    presentation="popover"
-                  >
-                    タスク名を編集
-                  </TaskEditableSection>
-                  <GanttParentEditor
-                    task={inspectorTask}
-                    descendants={descendantsOf(inspectorTask.id)}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEstimateRow(inspectorTask)}
-                  >
-                    工数見積を開く
-                  </Button>
-                </div>
-              ) : undefined
-            }
-          />
-        )}
+        {inspector}
       </div>
-      <AlertDialog
-        open={Boolean(inspectorIntent)}
-        onOpenChange={(open) => {
-          if (!open) setInspectorIntent(undefined);
-        }}
-      >
-        <GanttUnsavedChanges
-          inspectorTask={inspectorTask}
-          planning={planning}
-          inspectorIntent={inspectorIntent}
-          finishInspectorIntent={finishInspectorIntent}
-        />
-      </AlertDialog>
+      {inspectorDialogs}
+
       {calendarTarget && (
         <CalendarEventDialog
           projectId={projectId}
@@ -3142,51 +3260,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           if (saved) setPaste(undefined);
         }}
       />
-      <Sheet
-        open={Boolean(estimateRow)}
-        onOpenChange={(open) => {
-          if (!open) setEstimateRow(undefined);
-        }}
-      >
-        <InspectorSheetContent
-          preference="task-detail"
-          aria-describedby={undefined}
-        >
-          <SheetHeader>
-            <SheetTitle>工数見積</SheetTitle>
-          </SheetHeader>
-          {estimateRow && (
-            <div className="min-h-0 overflow-auto px-3">
-              <EstimatePanel
-                key={estimateRow.id}
-                active
-                projectId={projectId}
-                task={
-                  incoming.find((item) => item.id === estimateRow.id) ??
-                  estimateRow
-                }
-                initialMethod={estimateStandard}
-                canUpdate={canUpdate && !planning.rows[estimateRow.id]}
-                canConfirm={canUpdate && canReorderPhases}
-                onClose={() => setEstimateRow(undefined)}
-              />
-              {onEstimate && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setEstimateRow(undefined);
-                    onEstimate(estimateRow);
-                  }}
-                >
-                  見積ワークシートを開く
-                </Button>
-              )}
-            </div>
-          )}
-        </InspectorSheetContent>
-      </Sheet>
     </div>
   );
 }
