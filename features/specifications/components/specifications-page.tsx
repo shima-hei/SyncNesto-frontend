@@ -519,18 +519,18 @@ function useDesignLocation(props: DesignBrowserProps) {
     screenView,
     browserParams,
     detailId,
-    setBrowser,
-    tableId,
-    view,
     setId,
     search,
     schema,
     state,
     page,
+    view,
     dictionaryAll,
     pageSize,
-    apiId,
     logical,
+    setBrowser,
+    tableId,
+    apiId,
     hops,
     direction,
     neighborhood,
@@ -676,15 +676,13 @@ function useScreenHistory(
     changeScreenSearch,
   } as const;
 }
-function DesignBrowser(props: DesignBrowserProps) {
-  const location = useDesignLocation(props);
-  const historyView = useScreenHistory(location, props);
-  const { kind, onNavigate, projectId, workspaceGuardRef, detail } = props;
+function useDesignCatalog(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  historyView: ReturnType<typeof useScreenHistory>,
+) {
+  const { projectId, kind } = props;
   const {
-    setBrowser,
-    tableId,
-    view,
-    detailId,
     setId,
     isScreen,
     group,
@@ -692,18 +690,273 @@ function DesignBrowser(props: DesignBrowserProps) {
     schema,
     state,
     page,
+    view,
     dictionaryAll,
     pageSize,
-    apiId,
+    detailId,
     logical,
+  } = location;
+  const { diagramGroup, screenId, collapsed } = historyView;
+  const cache = useQueryClient();
+
+  const [previewNodes] = useScreenViewPreference<boolean>(
+    projectId,
+    "preview",
+    false,
+  );
+
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: designKey(projectId) }),
+      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
+    ]);
+  };
+  const { collections, groupStatus, groups, sets, selectedSet } =
+    useDesignCollections(projectId, kind, setId);
+  const graphKey = [
+    ...designKey(projectId),
+    kind,
+    isScreen ? diagramGroup : group,
+    setId,
+    isScreen ? null : search,
+    schema,
+    state,
+    isScreen ? null : page,
+    isScreen || view === "diagram",
+    dictionaryAll,
+    screenId,
+    isScreen && !collapsed && previewNodes,
+  ] as const;
+  const graph = useQuery({
+    queryKey: graphKey,
+    queryFn: ({ signal }) => {
+      const params = {
+        kind,
+        group_id:
+          group === "unclassified"
+            ? undefined
+            : screenId
+              ? undefined
+              : (isScreen ? diagramGroup : group) || undefined,
+        unclassified: group === "unclassified" || undefined,
+        screen_id: screenId,
+        thumbnails: isScreen && !collapsed && previewNodes,
+        collection_id: setId || undefined,
+        include_references: isScreen || view === "diagram",
+        q: isScreen ? undefined : search,
+        namespace: kind === "database" ? schema : undefined,
+        state:
+          !isScreen && Object.hasOwn(statusLabels, state)
+            ? (state as DesignNode["status"])
+            : undefined,
+        page: isScreen ? 1 : page,
+        page_size: pageSize,
+        dictionary_columns: dictionaryAll || undefined,
+      };
+      return isScreen || view === "diagram"
+        ? readDesignGraph(projectId, params, signal)
+        : readDesignDiagram(projectId, params, { signal });
+    },
+    retry: false,
+    enabled: isScreen || (!detailId && view !== "output"),
+  });
+  const graphAccessDenied =
+    graph.error instanceof ApiError && [401, 403].includes(graph.error.status);
+
+  const nodes = graph.data?.nodes ?? [];
+  const outsidePage = new Set(graph.data?.reference_ids ?? []);
+  const matches = nodes.filter(
+    (node) =>
+      !outsidePage.has(node.id) &&
+      (!group ||
+        (group === "unclassified"
+          ? !node.group_ids?.length
+          : node.group_ids?.includes(group))) &&
+      (!setId || node.collection_id === setId),
+  );
+  const matchingIds = new Set(matches.map((node) => node.id));
+  const edgeList = (graph.data?.edges ?? []).filter(
+    (item) =>
+      (kind !== "database" ||
+        item.kind === (logical ? "logical" : "foreign_key")) &&
+      (matchingIds.has(item.source_id) || matchingIds.has(item.target_id)),
+  );
+  const referenceIds = new Set(
+    edgeList
+      .flatMap((item) => [item.source_id, item.target_id])
+      .filter((value) => !matchingIds.has(value)),
+  );
+  const diagram = nodes.filter(
+    (node) =>
+      !node.placement?.hidden &&
+      (matchingIds.has(node.id) || referenceIds.has(node.id)),
+  );
+
+  return {
+    cache,
+    refresh,
+    graph,
+    nodes,
+    edgeList,
+    diagram,
+    groups,
+    graphKey,
+    matches,
+    sets,
+    graphAccessDenied,
+    selectedSet,
+    groupStatus,
+    referenceIds,
+    collections,
+  } as const;
+}
+function useDiagramSave(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  historyView: ReturnType<typeof useScreenHistory>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+) {
+  const { projectId, kind } = props;
+  const { group, isScreen } = location;
+  const { screenId, diagramGroup } = historyView;
+  const { cache, refresh, graph } = catalog;
+  const place = useMutation({
+    mutationFn: async (positions: PlacementInput[]) => {
+      const saved = await savePlacements(projectId, {
+        group_id:
+          group === "unclassified"
+            ? undefined
+            : screenId
+              ? null
+              : (isScreen ? diagramGroup : group) || null,
+        screen_id: screenId,
+        placements: positions,
+      });
+      await cache.invalidateQueries({
+        queryKey: [...designKey(projectId), kind],
+      });
+      return saved;
+    },
+  });
+  const routeSave = useMutation({
+    mutationFn: ({
+      edge,
+      route,
+    }: {
+      edge: DesignEdge;
+      route: ManualRoute | null;
+    }) =>
+      saveScreenEdgePlacement(projectId, {
+        group_id:
+          group === "unclassified"
+            ? undefined
+            : screenId
+              ? null
+              : (isScreen ? diagramGroup : group) || null,
+        screen_id: screenId,
+        source_id: edge.source_id,
+        transition_id: edge.id,
+        version: edge.route_placement?.version ?? 0,
+        route,
+      }),
+    onSuccess: refresh,
+    onError: () => void graph.refetch(),
+  });
+  const latestIsPlacement = place.submittedAt >= routeSave.submittedAt;
+  const latestDiagramSave = latestIsPlacement ? place : routeSave;
+  const { reset: resetDiagramSave } = latestDiagramSave;
+  const [verifiedDiagramSave, setVerifiedDiagramSave] = useState(false);
+  const diagramSaveState = latestDiagramSave.isPending
+    ? "pending"
+    : latestDiagramSave.isError
+      ? mutationFailure(latestDiagramSave.error)
+      : latestDiagramSave.isSuccess || verifiedDiagramSave
+        ? "success"
+        : "idle";
+  const verifyDiagramSave =
+    diagramSaveState === "unknown" || diagramSaveState === "conflict"
+      ? async () => {
+          const latest = await graph.refetch();
+          if (!latest.isSuccess) return null;
+          const placements = place.variables;
+          const route = routeSave.variables;
+          const applyWasConfirmed = latestIsPlacement
+            ? Boolean(
+                placements?.length &&
+                placements.every((input) => {
+                  const saved = latest.data.nodes.find(
+                    (node) => node.id === input.specification_id,
+                  )?.placement;
+                  return (
+                    saved?.x === input.x &&
+                    saved.y === input.y &&
+                    Boolean(saved.hidden) === Boolean(input.hidden)
+                  );
+                }),
+              )
+            : Boolean(
+                route &&
+                latest.data.edges.some(
+                  (edge) =>
+                    edge.id === route.edge.id &&
+                    edge.source_id === route.edge.source_id &&
+                    hashKey([edge.route_placement?.route ?? null]) ===
+                      hashKey([route.route]),
+                ),
+              );
+          resetDiagramSave();
+          setVerifiedDiagramSave(applyWasConfirmed);
+          return {
+            applyWasConfirmed,
+            kind: latestIsPlacement
+              ? ("placement" as const)
+              : ("route" as const),
+          };
+        }
+      : undefined;
+  useEffect(() => {
+    if (diagramSaveState !== "success") return;
+    const timer = window.setTimeout(() => {
+      setVerifiedDiagramSave(false);
+      resetDiagramSave();
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [diagramSaveState, resetDiagramSave]);
+  const diagramSaveNotice = {
+    state: diagramSaveState,
+    verifying: graph.isFetching,
+    onVerify: verifyDiagramSave,
+  };
+
+  return { place, routeSave, diagramSaveNotice, verifyDiagramSave } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const catalog = useDesignCatalog(props, location, historyView);
+  const diagramSave = useDiagramSave(props, location, historyView, catalog);
+  const { kind, onNavigate, projectId, workspaceGuardRef, detail } = props;
+  const {
+    setBrowser,
+    tableId,
+    view,
+    detailId,
+    apiId,
     hops,
     direction,
     neighborhood,
+    group,
     browserParams,
+    setId,
     namespace,
     screenView,
+    isScreen,
     canEdit,
+    search,
+    state,
     order,
+    schema,
+    page,
     setOrder,
     q,
     finishSearch,
@@ -716,26 +969,46 @@ function DesignBrowser(props: DesignBrowserProps) {
     databaseSort,
     showEmptyGroups,
     detailHref,
+    logical,
+    dictionaryAll,
+    pageSize,
     dictionaryQuery,
     dictionarySearch,
     dictionaryHref,
   } = location;
   const {
-    diagramGroup,
-    screenId,
-    collapsed,
+    nodes,
+    edgeList,
+    diagram,
+    groups,
+    refresh,
+    cache,
+    graphKey,
+    graph,
+    matches,
+    sets,
+    graphAccessDenied,
+    selectedSet,
+    groupStatus,
+    referenceIds,
+    collections,
+  } = catalog;
+  const {
     screenSearchInput,
     listPage,
     listGroup,
     listUnclassified,
+    diagramGroup,
+    screenId,
     diagramExpanded,
     setListPage,
     lastList,
     screenSearch,
     changeScreenSearch,
   } = historyView;
+  const { place, routeSave, diagramSaveNotice, verifyDiagramSave } =
+    diagramSave;
   const router = useRouter();
-  const cache = useQueryClient();
 
   const departure = useDesignDeparture(kind === "screen");
 
@@ -847,12 +1120,6 @@ function DesignBrowser(props: DesignBrowserProps) {
   const [relationSearch, setRelationSearch] = useState("");
   const [relationDirection, setRelationDirection] = useState("all");
 
-  const [previewNodes] = useScreenViewPreference<boolean>(
-    projectId,
-    "preview",
-    false,
-  );
-
   const {
     width: listViewportWidth,
     elementRef: listScrollRegion,
@@ -937,93 +1204,9 @@ function DesignBrowser(props: DesignBrowserProps) {
   );
   const compactExplorerOpen = explorerView === view;
 
-  const refresh = async () => {
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: designKey(projectId) }),
-      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
-    ]);
-  };
-  const { collections, groupStatus, groups, sets, selectedSet } =
-    useDesignCollections(projectId, kind, setId);
-  const graphKey = [
-    ...designKey(projectId),
-    kind,
-    isScreen ? diagramGroup : group,
-    setId,
-    isScreen ? null : search,
-    schema,
-    state,
-    isScreen ? null : page,
-    isScreen || view === "diagram",
-    dictionaryAll,
-    screenId,
-    isScreen && !collapsed && previewNodes,
-  ] as const;
-  const graph = useQuery({
-    queryKey: graphKey,
-    queryFn: ({ signal }) => {
-      const params = {
-        kind,
-        group_id:
-          group === "unclassified"
-            ? undefined
-            : screenId
-              ? undefined
-              : (isScreen ? diagramGroup : group) || undefined,
-        unclassified: group === "unclassified" || undefined,
-        screen_id: screenId,
-        thumbnails: isScreen && !collapsed && previewNodes,
-        collection_id: setId || undefined,
-        include_references: isScreen || view === "diagram",
-        q: isScreen ? undefined : search,
-        namespace: kind === "database" ? schema : undefined,
-        state:
-          !isScreen && Object.hasOwn(statusLabels, state)
-            ? (state as DesignNode["status"])
-            : undefined,
-        page: isScreen ? 1 : page,
-        page_size: pageSize,
-        dictionary_columns: dictionaryAll || undefined,
-      };
-      return isScreen || view === "diagram"
-        ? readDesignGraph(projectId, params, signal)
-        : readDesignDiagram(projectId, params, { signal });
-    },
-    retry: false,
-    enabled: isScreen || (!detailId && view !== "output"),
-  });
-  const graphAccessDenied =
-    graph.error instanceof ApiError && [401, 403].includes(graph.error.status);
   const id =
     kind === "api" ? apiId : selected.size === 1 ? [...selected][0] : undefined;
-  const nodes = graph.data?.nodes ?? [];
-  const outsidePage = new Set(graph.data?.reference_ids ?? []);
-  const matches = nodes.filter(
-    (node) =>
-      !outsidePage.has(node.id) &&
-      (!group ||
-        (group === "unclassified"
-          ? !node.group_ids?.length
-          : node.group_ids?.includes(group))) &&
-      (!setId || node.collection_id === setId),
-  );
-  const matchingIds = new Set(matches.map((node) => node.id));
-  const edgeList = (graph.data?.edges ?? []).filter(
-    (item) =>
-      (kind !== "database" ||
-        item.kind === (logical ? "logical" : "foreign_key")) &&
-      (matchingIds.has(item.source_id) || matchingIds.has(item.target_id)),
-  );
-  const referenceIds = new Set(
-    edgeList
-      .flatMap((item) => [item.source_id, item.target_id])
-      .filter((value) => !matchingIds.has(value)),
-  );
-  const diagram = nodes.filter(
-    (node) =>
-      !node.placement?.hidden &&
-      (matchingIds.has(node.id) || referenceIds.has(node.id)),
-  );
+
   const active = nodes.find((node) => node.id === (edge?.source_id ?? id));
   const rootId = tableId ?? id;
   const relatedIds = new Set(rootId ? [rootId] : []);
@@ -1229,113 +1412,7 @@ function DesignBrowser(props: DesignBrowserProps) {
       toggle.focus();
     }
   };
-  const place = useMutation({
-    mutationFn: async (positions: PlacementInput[]) => {
-      const saved = await savePlacements(projectId, {
-        group_id:
-          group === "unclassified"
-            ? undefined
-            : screenId
-              ? null
-              : (isScreen ? diagramGroup : group) || null,
-        screen_id: screenId,
-        placements: positions,
-      });
-      await cache.invalidateQueries({
-        queryKey: [...designKey(projectId), kind],
-      });
-      return saved;
-    },
-  });
-  const routeSave = useMutation({
-    mutationFn: ({
-      edge,
-      route,
-    }: {
-      edge: DesignEdge;
-      route: ManualRoute | null;
-    }) =>
-      saveScreenEdgePlacement(projectId, {
-        group_id:
-          group === "unclassified"
-            ? undefined
-            : screenId
-              ? null
-              : (isScreen ? diagramGroup : group) || null,
-        screen_id: screenId,
-        source_id: edge.source_id,
-        transition_id: edge.id,
-        version: edge.route_placement?.version ?? 0,
-        route,
-      }),
-    onSuccess: refresh,
-    onError: () => void graph.refetch(),
-  });
-  const latestIsPlacement = place.submittedAt >= routeSave.submittedAt;
-  const latestDiagramSave = latestIsPlacement ? place : routeSave;
-  const { reset: resetDiagramSave } = latestDiagramSave;
-  const [verifiedDiagramSave, setVerifiedDiagramSave] = useState(false);
-  const diagramSaveState = latestDiagramSave.isPending
-    ? "pending"
-    : latestDiagramSave.isError
-      ? mutationFailure(latestDiagramSave.error)
-      : latestDiagramSave.isSuccess || verifiedDiagramSave
-        ? "success"
-        : "idle";
-  const verifyDiagramSave =
-    diagramSaveState === "unknown" || diagramSaveState === "conflict"
-      ? async () => {
-          const latest = await graph.refetch();
-          if (!latest.isSuccess) return null;
-          const placements = place.variables;
-          const route = routeSave.variables;
-          const applyWasConfirmed = latestIsPlacement
-            ? Boolean(
-                placements?.length &&
-                placements.every((input) => {
-                  const saved = latest.data.nodes.find(
-                    (node) => node.id === input.specification_id,
-                  )?.placement;
-                  return (
-                    saved?.x === input.x &&
-                    saved.y === input.y &&
-                    Boolean(saved.hidden) === Boolean(input.hidden)
-                  );
-                }),
-              )
-            : Boolean(
-                route &&
-                latest.data.edges.some(
-                  (edge) =>
-                    edge.id === route.edge.id &&
-                    edge.source_id === route.edge.source_id &&
-                    hashKey([edge.route_placement?.route ?? null]) ===
-                      hashKey([route.route]),
-                ),
-              );
-          resetDiagramSave();
-          setVerifiedDiagramSave(applyWasConfirmed);
-          return {
-            applyWasConfirmed,
-            kind: latestIsPlacement
-              ? ("placement" as const)
-              : ("route" as const),
-          };
-        }
-      : undefined;
-  useEffect(() => {
-    if (diagramSaveState !== "success") return;
-    const timer = window.setTimeout(() => {
-      setVerifiedDiagramSave(false);
-      resetDiagramSave();
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [diagramSaveState, resetDiagramSave]);
-  const diagramSaveNotice = {
-    state: diagramSaveState,
-    verifying: graph.isFetching,
-    onVerify: verifyDiagramSave,
-  };
+
   function createDesignDraft(
     title: string,
     context = { setId, namespace },
