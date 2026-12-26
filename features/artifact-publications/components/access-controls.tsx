@@ -56,6 +56,7 @@ import {
 } from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { PaginatedEmptyState } from "@/components/shared/navigation/paginated-empty-state";
 import { displayDate } from "@/features/artifact-releases/lib/display";
 import type {
   GuestParticipationRead,
@@ -1048,6 +1049,14 @@ export function GuestParticipationsPanel({
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
+      ) : page > 1 && !query.data.items.length ? (
+        <PaginatedEmptyState
+          page={page}
+          total={query.data.total}
+          message="登録された外部参加資格はありません。"
+          isFetching={query.isFetching}
+          onPageChange={setPage}
+        />
       ) : (
         <>
           <EntityListTable
@@ -1273,9 +1282,13 @@ function ParticipationGrants({
   if (!query.data) return <Skeleton className="h-16" />;
   if (!query.data.items.length)
     return (
-      <p className="text-sm text-muted-foreground">
-        共有された資料はありません。
-      </p>
+      <PaginatedEmptyState
+        page={page}
+        total={query.data.total}
+        message="共有された資料はありません。"
+        isFetching={query.isFetching}
+        onPageChange={onPageChange}
+      />
     );
   return (
     <div ref={root} className="grid min-w-0 gap-3">

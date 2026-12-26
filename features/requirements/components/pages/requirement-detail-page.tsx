@@ -477,6 +477,7 @@ export function RequirementDetailPage({
                       </Button>
                     </div>
                     <RequirementInlineEditor
+                      key={`${projectId}:${requirement.id}`}
                       projectId={projectId}
                       documentId={documentId}
                       requirement={requirement}

@@ -15,7 +15,7 @@ import { useListNavigation } from "@/hooks/use-list-navigation";
 import Link from "next/link";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
-import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
+import { RequirementDraftRestoreDialog } from "./requirement-draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
@@ -40,7 +40,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/providers/auth-provider";
-import { getConflictFields } from "@/lib/api/conflict";
+import {
+  compareRequirementEdit,
+  requirementDraft,
+} from "../../lib/requirement-edit";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { cn } from "@/lib/utils";
 import type { UserSummary } from "@/lib/api/generated/model";
@@ -68,6 +71,8 @@ type RequirementFormProps = {
   initialOwner?: UserSummary | null;
   draftScope?: string;
   draftResourceId?: number | null;
+  sourceVersion?: number;
+  conflictVersion?: number;
   className?: string;
   isPending: boolean;
   error?: Error | null;
@@ -88,6 +93,8 @@ export function RequirementForm({
   initialOwner,
   draftScope,
   draftResourceId = null,
+  sourceVersion,
+  conflictVersion,
   className,
   isPending,
   error,
@@ -120,11 +127,12 @@ export function RequirementForm({
   const [errors, setErrors] = useState<RequirementFormErrors>({});
   const { user } = useAuth();
   const [cleanValues, setCleanValues] = useState(initialValues);
+  const draftValues = requirementDraft(cleanValues, values, sourceVersion);
   const draft = useFormDraft({
     userId: user?.id ?? null,
     scope: draftScope ?? "",
-    values,
-    initialValues: cleanValues,
+    values: draftValues,
+    initialValues: requirementDraft(cleanValues, cleanValues, sourceVersion),
     serverDraft: draftScope
       ? {
           enabled: true,
@@ -153,13 +161,8 @@ export function RequirementForm({
     "要件にはまだ保存されていません。移動すると、下書きに反映されていない入力が失われます。",
     isPending,
   );
-  const conflictFields = conflictValues
-    ? getConflictFields({
-        original: initialValues as unknown as Record<string, unknown>,
-        local: values as unknown as Record<string, unknown>,
-        current: conflictValues as unknown as Record<string, unknown>,
-      })
-    : [];
+  const conflict =
+    conflictValues && compareRequirementEdit(conflictValues, draftValues);
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
@@ -621,17 +624,23 @@ export function RequirementForm({
         </StickyFormActions>
       </form>
 
-      {conflictValues && onCloseConflict && onResolveConflict ? (
+      {conflict && conflictValues && onCloseConflict && onResolveConflict ? (
         <ConflictResolutionDialog
+          key={conflictVersion}
           open
-          fields={conflictFields}
-          localValues={values}
+          requireChoice
+          description={
+            conflict.fields.length
+              ? "両方で編集した項目を選んでください。自分が編集していない項目は最新の内容を残します。"
+              : "自分が編集していない項目は最新の内容を残します。"
+          }
+          fields={conflict.fields}
+          localValues={conflict.local}
           currentValues={conflictValues}
           fieldLabels={REQUIREMENT_CONFLICT_FIELD_LABELS}
           isPending={isPending}
           onOpenChange={(open) => !open && onCloseConflict()}
           onResolve={async (resolvedValues) => {
-            setValues(resolvedValues);
             await onResolveConflict(resolvedValues);
             guard.markSaved();
             draft.clearDraft();
@@ -639,11 +648,10 @@ export function RequirementForm({
         />
       ) : null}
       <ConfirmDialog {...guard.dialogProps} confirmLabel="保存せずに移動" />
-      <DraftRestoreDialog
-        open={Boolean(draftScope && draft.pendingDraft)}
-        updatedAt={draft.pendingDraft?.updatedAt}
-        onRestore={draft.restoreDraft}
-        onDiscard={draft.discardDraft}
+      <RequirementDraftRestoreDialog
+        draft={draft}
+        current={mode === "update" ? initialValues : undefined}
+        fieldLabels={REQUIREMENT_CONFLICT_FIELD_LABELS}
       />
     </>
   );

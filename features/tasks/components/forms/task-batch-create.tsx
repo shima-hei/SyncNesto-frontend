@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -228,7 +229,7 @@ export function TaskBatchCreate({
             を作成します。1回につき20件まで。
           </SheetDescription>
         </SheetHeader>
-        <div className="grid min-h-0 gap-4 overflow-y-auto p-4">
+        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
           <Field>
             <FieldLabel htmlFor="task-batch-delimiter">区切り文字</FieldLabel>
             <select
@@ -289,31 +290,6 @@ export function TaskBatchCreate({
               {error}
             </p>
           )}
-          {!hasResults && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="justify-self-start"
-              disabled={pending}
-              onClick={() => {
-                try {
-                  setDuplicateChoice("");
-                  setPlan(planTaskBatch(text, delimiter));
-                  setError("");
-                } catch (cause) {
-                  setPlan(undefined);
-                  setError(
-                    cause instanceof Error
-                      ? cause.message
-                      : "内容を確認してください。",
-                  );
-                }
-              }}
-            >
-              登録内容を確認
-            </Button>
-          )}
           {plan && (
             <>
               <div className="grid gap-2 text-sm">
@@ -367,14 +343,26 @@ export function TaskBatchCreate({
                     <p className="font-medium wrap-anywhere">
                       {row.line}行目 · {row.title}
                     </p>
-                    {row.description && (
-                      <p
-                        className="line-clamp-2 whitespace-pre-wrap wrap-anywhere text-muted-foreground"
-                        title={row.description}
-                      >
-                        {row.description}
-                      </p>
-                    )}
+                    {row.description &&
+                      (row.description.length > 80 ||
+                      row.description.includes("\n") ? (
+                        <details className="group text-muted-foreground">
+                          <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+                            <span className="sr-only">{row.line}行目の</span>
+                            説明
+                            <span className="line-clamp-2 whitespace-pre-wrap wrap-anywhere group-open:hidden">
+                              {row.description}
+                            </span>
+                          </summary>
+                          <p className="whitespace-pre-wrap wrap-anywhere">
+                            {row.description}
+                          </p>
+                        </details>
+                      ) : (
+                        <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                          {row.description}
+                        </p>
+                      ))}
                     <p
                       className={
                         results[row.line]?.state === "failed"
@@ -392,56 +380,86 @@ export function TaskBatchCreate({
                   </li>
                 ))}
               </ul>
-              <p role="status" className="text-sm text-muted-foreground">
-                {pending
-                  ? "登録中…"
-                  : decide
-                    ? "重複する行の扱いを選択してください。"
-                    : `登録済み ${Object.values(results).filter((row) => row.state === "saved").length} / ${targets.length}件`}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  onClick={() => void register()}
-                  disabled={
-                    pending ||
-                    decide ||
-                    hasUnknown ||
-                    targets.every((row) => results[row.line]?.state === "saved")
-                  }
-                >
-                  {hasResults
-                    ? "未登録から再開"
-                    : decide
-                      ? "登録"
-                      : `${targets.length}件を登録`}
-                </Button>
-                {hasResults && !pending && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      hasUnknown
-                        ? setConfirmReconciliation(true)
-                        : editRemaining()
-                    }
-                  >
-                    {hasUnknown ? "照合して作業を再開" : "未登録の表を編集"}
-                  </Button>
-                )}
-                {hasUnknown && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setOpen(false)}
-                  >
-                    閉じて一覧で確認
-                  </Button>
-                )}
-              </div>
             </>
           )}
         </div>
+        <SheetFooter className="shrink-0 border-t p-3">
+          {plan && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {pending
+                ? "登録中…"
+                : decide
+                  ? "重複する行の扱いを選択してください。"
+                  : `登録済み ${Object.values(results).filter((row) => row.state === "saved").length} / ${targets.length}件`}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => setOpen(false)}
+            >
+              {hasUnknown
+                ? "閉じて一覧で確認"
+                : hasResults
+                  ? "閉じる"
+                  : "キャンセル"}
+            </Button>
+            {!hasResults && (
+              <Button
+                type="button"
+                variant={plan ? "outline" : "default"}
+                disabled={pending}
+                onClick={() => {
+                  try {
+                    setDuplicateChoice("");
+                    setPlan(planTaskBatch(text, delimiter));
+                    setError("");
+                  } catch (cause) {
+                    setPlan(undefined);
+                    setError(
+                      cause instanceof Error
+                        ? cause.message
+                        : "内容を確認してください。",
+                    );
+                  }
+                }}
+              >
+                登録内容を確認
+              </Button>
+            )}
+            {hasResults && !pending && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  hasUnknown ? setConfirmReconciliation(true) : editRemaining()
+                }
+              >
+                {hasUnknown ? "照合して作業を再開" : "未登録の表を編集"}
+              </Button>
+            )}
+            {plan && (
+              <Button
+                type="button"
+                onClick={() => void register()}
+                disabled={
+                  pending ||
+                  decide ||
+                  hasUnknown ||
+                  targets.every((row) => results[row.line]?.state === "saved")
+                }
+              >
+                {hasResults
+                  ? "未登録から再開"
+                  : decide
+                    ? "登録"
+                    : `${targets.length}件を登録`}
+              </Button>
+            )}
+          </div>
+        </SheetFooter>
       </InspectorSheetContent>
       <ConfirmDialog
         open={confirmReconciliation}

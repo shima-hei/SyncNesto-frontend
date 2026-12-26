@@ -5,6 +5,7 @@ import { statusToneClasses } from "@/components/shared/display/status-badge";
 import { CaseStatusBadge } from "../shared/case-status-badge";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -36,6 +37,13 @@ import {
   type AppliedFilter,
 } from "@/components/shared/filters/applied-filters";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { ListOrderControl } from "@/components/shared/grids/list-order-control";
+import {
+  orderList,
+  parseListOrder,
+  type ListOrder,
+} from "@/lib/tables/list-order";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import {
@@ -181,8 +189,25 @@ function caseCellValue(row: TestCaseRead, key: CaseListColumn) {
   }
 }
 
+const caseOrderFields = (Object.keys(caseColumns) as CaseListColumn[])
+  .filter((key) => key !== "actions")
+  .map((key) => ({
+    key,
+    label: caseColumns[key].label,
+    read(row: TestCaseRead) {
+      if (key === "status")
+        return caseStatusItems.findIndex((status) => status.key === row.status);
+      if (key === "pattern") {
+        const { pattern_table, pattern } = sourceOf(row);
+        return pattern ? `${pattern_table?.name ?? ""} ${pattern.code}` : "";
+      }
+      return caseCellValue(row, key) ?? "";
+    },
+  }));
+
 function CaseListGrid({
   scope,
+  order,
   detailList,
   visibleCases,
   columns,
@@ -193,6 +218,7 @@ function CaseListGrid({
   openDetail,
 }: {
   scope: string;
+  order?: ListOrder;
   detailList: RefObject<HTMLDivElement | null>;
   visibleCases: TestCaseRead[];
   columns: ReturnType<typeof useOrderedGridColumns<CaseListColumn>>;
@@ -288,6 +314,13 @@ function CaseListGrid({
                     key={column.id}
                     scope="col"
                     data-grid-column-header={column.id}
+                    aria-sort={
+                      order?.key === column.id
+                        ? order.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
                     aria-label={column.label}
                     style={{ left: fixedOffsets.get(column.id) }}
                     className={cn(
@@ -297,12 +330,17 @@ function CaseListGrid({
                     {...dragColumn.target(column.id)}
                   >
                     <span
-                      className="block truncate"
+                      className="flex min-w-0 items-center gap-1"
                       {...(column.canMove
                         ? dragColumn.handle(column.id, column.label)
                         : {})}
                     >
-                      {column.label}
+                      <span className="truncate">{column.label}</span>
+                      {order?.key === column.id && (
+                        <span aria-hidden="true">
+                          {order.direction === "asc" ? "↑" : "↓"}
+                        </span>
+                      )}
                     </span>
                     <GridColumnResizeHandle
                       label={column.label}
@@ -437,10 +475,12 @@ export function CasesSection({
   const issueLinks = useQuery({
     queryKey: ["design-issues", projectId, designId],
     queryFn: () => listDesignIssues(projectId, designId),
+    retry: false,
   });
   const currentDesign = useQuery({
     queryKey: ["test-design-current", projectId, designId],
     queryFn: () => readDesign(projectId, designId),
+    retry: false,
   });
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<string | null>(null);
@@ -448,15 +488,6 @@ export function CasesSection({
   const searchField = useRef<HTMLInputElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const inWorkspace = selected !== null;
-  useEffect(() => {
-    const table = detailList.current;
-    if (inWorkspace || !table) return;
-    const measure = () => setViewportWidth(table.clientWidth);
-    const resize = new ResizeObserver(measure);
-    measure();
-    resize.observe(table);
-    return () => resize.disconnect();
-  }, [inWorkspace, query.isPending, query.isError]);
   const runHeading = useRef<HTMLHeadingElement>(null);
   const accessNotice = useRef<HTMLElement>(null);
   const checkedStatus = useRef<string | null>(null);
@@ -475,11 +506,18 @@ export function CasesSection({
   const conflictTitle = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const queryFromUrl = params.get("caseQuery") ?? "";
+  const requestedSort = params.get("caseSort") ?? "";
+  const order = useMemo(
+    () => parseListOrder(requestedSort, caseOrderFields),
+    [requestedSort],
+  );
+  const sort = order ? requestedSort : "";
   const [filter, setFilter] = useListSearchInput(queryFromUrl);
   const targetItem = params.get("caseItem") ?? "";
-  const targetFilter =
-    currentDesign.data?.items.find((item) => item.id === targetItem)
-      ?.target_feature ?? "";
+  const targetFilter = currentDesign.isSuccess
+    ? (currentDesign.data.items.find((item) => item.id === targetItem)
+        ?.target_feature ?? "")
+    : "";
   const statusFilter =
     caseStatusItems.find(({ key }) => key === params.get("caseStatus"))?.key ??
     "";
@@ -487,12 +525,32 @@ export function CasesSection({
   const unlinkedNg = params.get("unlinkedNg") === "1";
   const activeOnly = params.get("activeOnly") === "1";
   const issueTaskId = positiveCaseParameter(params.get("issueTask"));
+  // A missing dependency is not an empty result. Do not freeze a partial run
+  // queue or expose a stale selection while resolving the active filters.
+  const needsIssues = Boolean(issueTaskId || unlinkedNg);
+  const checkingFilters =
+    (!!targetItem && currentDesign.isPending) ||
+    (needsIssues && issueLinks.isPending);
+  const ready =
+    query.isSuccess &&
+    (!targetItem || currentDesign.isSuccess) &&
+    (!needsIssues || issueLinks.isSuccess);
+  useEffect(() => {
+    const table = detailList.current;
+    if (!ready || inWorkspace || !table) return;
+    const measure = () => setViewportWidth(table.clientWidth);
+    const resize = new ResizeObserver(measure);
+    measure();
+    resize.observe(table);
+    return () => resize.disconnect();
+  }, [inWorkspace, ready]);
   const page =
     filter !== queryFromUrl
       ? 0
       : (positiveCaseParameter(params.get("casePage")) ?? 1) - 1;
   const filters: CaseFilters = {
     query: filter,
+    sort,
     targetItem,
     status: statusFilter,
     activeOnly,
@@ -552,7 +610,9 @@ export function CasesSection({
         ? "対象 " + targetFilter
         : currentDesign.isPending
           ? "対象を確認中"
-          : "対象が見つかりません",
+          : currentDesign.isError
+            ? "対象を確認できません"
+            : "対象が見つかりません",
       onRemove: () => changeFilters({ targetItem: "" }),
     });
   if (statusFilter)
@@ -593,14 +653,14 @@ export function CasesSection({
     query.error instanceof ApiError && [403, 404].includes(query.error.status);
   const cases = accessLost ? [] : (query.data ?? []);
   const issueCountByCase = new Map<string, number>();
-  for (const link of issueLinks.data ?? []) {
+  for (const link of issueLinks.isSuccess ? issueLinks.data : []) {
     issueCountByCase.set(
       link.case_id,
       (issueCountByCase.get(link.case_id) ?? 0) + 1,
     );
   }
   const targetByItem = new Map(
-    (currentDesign.data?.items ?? []).map((item) => [
+    (currentDesign.isSuccess ? currentDesign.data.items : []).map((item) => [
       item.id,
       item.target_feature,
     ]),
@@ -615,7 +675,14 @@ export function CasesSection({
         .filter(Boolean),
     ),
   ].sort();
-  const filtered = cases.filter(
+  // Keep API order by default. Sort the full result before paging. The run
+  // queue captures IDs at entry and must not reorder when a status changes.
+  const orderedCases = useMemo(
+    () =>
+      orderList(accessLost ? [] : (query.data ?? []), caseOrderFields, order),
+    [accessLost, query.data, order],
+  );
+  const filtered = orderedCases.filter(
     (c) =>
       (!activeOnly || c.active) &&
       (!onlyStale || c.stale) &&
@@ -773,11 +840,6 @@ export function CasesSection({
     });
   }
 
-  // Wait for filters that depend on another request before fixing the run order.
-  const ready =
-    query.isSuccess &&
-    (!targetItem || !currentDesign.isPending) &&
-    (!(issueTaskId || unlinkedNg) || !issueLinks.isPending);
   const [appliedId, setAppliedId] = useState<string | null>(null);
   if (ready && !pending && requestedId !== appliedId) {
     setAppliedId(requestedId);
@@ -1204,7 +1266,7 @@ export function CasesSection({
                   Issue {issueCountByCase.get(c.id)}件
                 </span>
               )}
-              {issueLinks.data !== undefined &&
+              {issueLinks.isSuccess &&
                 c.status === "failed" &&
                 !issueCountByCase.has(c.id) && (
                   <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1 text-[var(--status-warning-fg)]">
@@ -1298,21 +1360,20 @@ export function CasesSection({
         <>
           {recovery}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">
-              現在の生成対象 {cases.filter((c) => c.active).length}件 /
-              過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
-              設計変更の影響あり {cases.filter((c) => c.stale).length}件
-            </span>
+            {query.isSuccess && (
+              <span className="text-sm">
+                現在の生成対象 {cases.filter((c) => c.active).length}件 /
+                過去の結果を保持 {cases.filter((c) => !c.active).length}件 /
+                設計変更の影響あり {cases.filter((c) => c.stale).length}件
+              </span>
+            )}
             {permissions.execute && (
               <Button
                 type="button"
                 size="sm"
                 ref={startButton}
                 disabled={
-                  blocked ||
-                  query.isPending ||
-                  !!query.error ||
-                  !filtered.some((row) => row.active)
+                  blocked || !ready || !filtered.some((row) => row.active)
                 }
                 onClick={() => {
                   detailTrigger.current = null;
@@ -1329,7 +1390,7 @@ export function CasesSection({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <GridToolbar label="テストケースの検索と表示設定">
             <Input
               ref={searchField}
               aria-label="ケース検索"
@@ -1341,7 +1402,7 @@ export function CasesSection({
             {targets.length > 0 && (
               <select
                 aria-label="対象画面・機能で絞り込み"
-                className="rounded-md border bg-background p-2 text-sm"
+                className="min-w-0 max-w-full rounded-md border bg-background p-2 text-sm"
                 value={targetFilter}
                 onChange={(e) => {
                   const target = e.target.value;
@@ -1401,6 +1462,12 @@ export function CasesSection({
             </label>
             {!query.isPending && !query.error && (
               <>
+                <ListOrderControl
+                  fields={caseOrderFields}
+                  order={order}
+                  onChange={(value) => changeFilters({ sort: value })}
+                  allowDefault
+                />
                 <OrderedGridColumnSettings
                   {...columns}
                   widthLimited={fixedOffsets.size !== pinnedColumns.length}
@@ -1411,7 +1478,7 @@ export function CasesSection({
                 />
               </>
             )}
-            {!query.isPending && !query.error && (
+            {ready && (
               <TableCopyButton
                 count={visibleCases.length}
                 label="表示中のケースをコピー"
@@ -1435,13 +1502,13 @@ export function CasesSection({
                 ]}
               />
             )}
-          </div>
+          </GridToolbar>
           <AppliedFilters
             filters={selectedFilters}
             returnFocus={() =>
               searchField.current?.focus({ preventScroll: true })
             }
-            onReset={() => replaceFilters({})}
+            onReset={() => replaceFilters({ sort })}
           />
           {ready &&
             requestedId &&
@@ -1450,20 +1517,36 @@ export function CasesSection({
                 指定したケースはこの設計書で確認できません。ケース一覧から選び直してください。
               </p>
             )}
-          {query.isPending && <p>テストケースを読み込み中…</p>}
+          {query.isPending && <p role="status">テストケースを読み込み中…</p>}
           {!recovery && loadError}
-          {issueLinks.error && (
-            <p role="alert">
-              関連Issueを読み込めませんでした。Issue未登録の判定はできません。
-            </p>
+          {query.isSuccess && checkingFilters && (
+            <p role="status">絞り込み条件を確認中…</p>
           )}
-          {!query.isPending && !query.error && (
+          {currentDesign.isError && (
+            <DataLoadError
+              resourceName="対象画面・機能"
+              error={currentDesign.error}
+              isRetrying={currentDesign.isFetching}
+              onRetry={() => void currentDesign.refetch()}
+            />
+          )}
+          {issueLinks.isError && (
+            <DataLoadError
+              resourceName="関連Issue"
+              error={issueLinks.error}
+              isRetrying={issueLinks.isFetching}
+              onRetry={() => void issueLinks.refetch()}
+            />
+          )}
+          {ready && (
             <CaseListGrid
+              order={order}
               scope={JSON.stringify([
                 projectId,
                 designId,
                 preference,
                 currentPage,
+                sort,
                 filter,
                 targetFilter,
                 statusFilter,
@@ -1485,14 +1568,14 @@ export function CasesSection({
               renderListCell={renderListCell}
             />
           )}
-          {!query.isPending && !query.error && !filtered.length && (
+          {ready && !filtered.length && (
             <p className="text-sm text-muted-foreground">
               {cases.length
                 ? "条件に一致するテストケースはありません。絞り込み条件を確認してください。"
                 : "テストケースはまだありません。テスト項目を保存すると自動で生成されます。パターン表の紐付けは任意です。"}
             </p>
           )}
-          {!query.isPending && !query.error && filtered.length > 0 && (
+          {ready && filtered.length > 0 && (
             <DataPagination
               page={currentPage + 1}
               pageSize={casePageSize}
