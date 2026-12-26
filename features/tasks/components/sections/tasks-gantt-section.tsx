@@ -2198,7 +2198,7 @@ export function TasksGanttSection({
               ref={gridHeader}
               role="row"
               aria-rowindex={1}
-              className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-muted-foreground"
+              className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-foreground"
               style={ganttGridStyle}
             >
               <div
@@ -2208,7 +2208,7 @@ export function TasksGanttSection({
                   GANTT_COLUMNS,
                 )}
               >
-                <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px] text-muted-foreground">
+                <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px]">
                   <span className="inline-flex items-center gap-1">
                     <span
                       aria-hidden="true"
@@ -2229,7 +2229,7 @@ export function TasksGanttSection({
                     自己予定
                   </span>
                   {showActual && <span>実績期間</span>}
-                  <span className="text-destructive">│ 今日</span>
+                  <span className="text-[var(--status-danger-fg)]">│ 今日</span>
                   <span>土日・休日</span>
                   <span className="ml-auto tabular-nums">
                     {gridRows.length}件表示
@@ -2544,7 +2544,7 @@ export function TasksGanttSection({
                                   className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
                                 />
                                 <span className="truncate">{group.label}</span>
-                                <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
+                                <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
                                   {group.tasks.length}件
                                 </span>
                               </button>
