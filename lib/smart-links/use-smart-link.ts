@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { resolveSmartLinksSearchSmartLinksResolvePost } from "@/lib/api/generated/search/search";
 import type { SmartLinkRead } from "@/lib/api/generated/model/smartLinkRead";
 import type { SmartLinkReference } from "@/lib/api/generated/model/smartLinkReference";

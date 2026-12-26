@@ -14,7 +14,7 @@ import { createPortal } from "react-dom";
 import { useInspectorContent } from "./use-inspector-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useTenant } from "@/lib/tenants/providers/tenant-provider";
 import { CommentPaneResizeHandle } from "@/components/shared/comments/comment-pane-resize";
 import { protectComposition, useWorkPaneWidth } from "./use-work-pane-width";
 import { InspectorSheetContent } from "./inspector-sheet-content";

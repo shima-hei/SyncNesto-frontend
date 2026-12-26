@@ -21,7 +21,7 @@ const { getTaskCommentPermissions } = await load(
   "../features/tasks/lib/task-comment-permissions.ts",
 );
 const { getSelectableRequirementStatusOptions } = await load(
-  "../features/requirements/constants/requirement-options.ts",
+  "../lib/requirements/requirement-labels.ts",
 );
 
 test("task comments can be edited by the author and deleted by the author or a project admin", () => {

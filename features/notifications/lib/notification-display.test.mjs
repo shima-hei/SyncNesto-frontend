@@ -5,7 +5,7 @@ import {
   notificationDateGroup,
   notificationHref,
   notificationMessage,
-} from "./notification-display.ts";
+} from "../../../lib/notifications/notification-display.ts";
 import { formatRelativeDate } from "../../../lib/format/date.ts";
 
 const item = {

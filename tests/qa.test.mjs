@@ -24,7 +24,7 @@ const { qaCreatePayload, qaUpdatePayload } = load(
   "../features/qa/lib/qa-payload.ts",
 );
 const { notificationHref, notificationMessage } = load(
-  "../features/notifications/lib/notification-display.ts",
+  "../lib/notifications/notification-display.ts",
 );
 
 const values = {

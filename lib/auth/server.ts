@@ -3,7 +3,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { isSystemAdmin } from "@/features/auth/utils/authorization";
+import { isSystemAdmin } from "@/lib/auth/utils/authorization";
 import type { CurrentUserRead } from "@/lib/api/generated/model";
 import { AUTH_ERROR_CODES } from "@/lib/auth/session-events";
 import { CSRF_COOKIE_NAME } from "@/lib/security/csrf";

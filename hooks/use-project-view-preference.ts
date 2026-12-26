@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { demoViewPrefix } from "@/lib/demo/session";
 import {
   getTenantSelectionSnapshot,

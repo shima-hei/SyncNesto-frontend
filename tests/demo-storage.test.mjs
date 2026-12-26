@@ -102,7 +102,7 @@ test("案件一覧は選択組織別、システム管理一覧は組織未所�
     {
       react: { useSyncExternalStore: (_, snapshot) => snapshot() },
       "@/lib/demo/session": demo,
-      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+      "@/lib/auth/providers/auth-provider": { useAuth: () => ({ user }) },
       "@/lib/api/tenant-context": { getTenantSelectionSnapshot: () => tenant },
     },
   );
@@ -139,7 +139,7 @@ test("表示設定は別組織・別デモと分離し、通常利用時だけ�
     {
       react: { useSyncExternalStore: (_, snapshot) => snapshot() },
       "@/lib/demo/session": demo,
-      "@/features/auth/providers/auth-provider": { useAuth: () => ({ user }) },
+      "@/lib/auth/providers/auth-provider": { useAuth: () => ({ user }) },
       "@/lib/api/tenant-context": { getTenantSelectionSnapshot: () => tenant },
     },
   );

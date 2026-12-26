@@ -6,7 +6,7 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useNotifications } from "@/features/notifications/hooks/use-notifications";
+import { useNotifications } from "@/lib/notifications/hooks/use-notifications";
 
 import { NotificationList } from "./notification-list";
 
