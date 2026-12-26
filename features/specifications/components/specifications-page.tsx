@@ -2204,12 +2204,12 @@ function useDesignCreation(
     setCreation,
     layoutAddingTrigger,
     allowCreateDeparture,
+    quickAddRow,
     cancelCreation,
     createButtons,
     lastCreated,
     quickCreate,
     startAt,
-    quickAddRow,
   } as const;
 }
 function useDesignCreationDialogs(
@@ -2685,55 +2685,16 @@ function useScreenPanel(
   }
   return { renderScreen } as const;
 }
-function DesignBrowser(props: DesignBrowserProps) {
-  const location = useDesignLocation(props);
-  const historyView = useScreenHistory(location, props);
-  const catalog = useDesignCatalog(props, location, historyView);
-  const diagramSave = useDiagramSave(props, location, historyView, catalog);
-  const guards = useBrowserGuards(props);
-  const selection = useDiagramSelection(props, location, catalog, guards);
-  const inspectorView = useRelationshipInspector(
-    catalog,
-    location,
-    selection,
-    guards,
-    props,
-    diagramSave,
-  );
-  const diagramToolbar = useDiagramToolbar(
-    selection,
-    catalog,
-    location,
-    guards,
-  );
-  const creationFlow = useDesignCreation(
-    location,
-    props,
-    selection,
-    catalog,
-    guards,
-  );
-  const creationDialogs = useDesignCreationDialogs(
-    props,
-    creationFlow,
-    location,
-    catalog,
-    guards,
-  );
-  const screenPanel = useScreenPanel(
-    location,
-    historyView,
-    props,
-    guards,
-    creationFlow,
-    catalog,
-    diagramSave,
-  );
-  const { projectId, kind, workspaceGuardRef, onNavigate, detail } = props;
+function useCatalogGrid(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  guards: ReturnType<typeof useBrowserGuards>,
+) {
+  const { projectId, kind } = props;
   const {
     view,
-    detailId,
-    isScreen,
     search,
     state,
     browserParams,
@@ -2743,105 +2704,17 @@ function DesignBrowser(props: DesignBrowserProps) {
     schema,
     page,
     canEdit,
+    detailId,
     apiId,
     setOrder,
     tableId,
     q,
     namespace,
-    finishSearch,
-    setQ,
-    setBrowser,
-    canCreate,
-    setPage,
-    setNamespace,
-    setSetId,
-    apiSort,
-    databaseSort,
-    showEmptyGroups,
-    detailHref,
-    dictionaryAll,
-    pageSize,
-    logical,
-    dictionaryQuery,
-    dictionarySearch,
-    dictionaryHref,
   } = location;
-  const {
-    select,
-    clearNodes,
-    clearRelation,
-    reviewTargets,
-    setGroup,
-    selected,
-    clearEdge,
-    groupedEr,
-    erSummary,
-    visibleEdges,
-    useNearby,
-    registerErViewport,
-    openErGroup,
-    setSummaryRelation,
-    openEdge,
-    newConnection,
-    beginDatabaseConnection,
-    summaryRelation,
-    edge,
-  } = selection;
+  const { cache, graphKey, graph, groups, matches, sets, selectedSet } =
+    catalog;
+  const { allowCreateDeparture } = creationFlow;
   const { departure } = guards;
-  const {
-    allowCreateDeparture,
-    cancelCreation,
-    createButtons,
-    router,
-    lastCreated,
-    creation,
-    quickCreate,
-    create,
-    startAt,
-    quickAddRow,
-  } = creationFlow;
-  const {
-    cache,
-    graphKey,
-    graph,
-    groups,
-    matches,
-    sets,
-    selectedSet,
-    refresh,
-    graphAccessDenied,
-    groupStatus,
-    collections,
-    referenceIds,
-  } = catalog;
-  const { renderScreen } = screenPanel;
-  const { inspector } = inspectorView;
-  const { overlay } = creationDialogs;
-  const { place, diagramSaveNotice, routeSave } = diagramSave;
-  const { visibleErNodes, erControls } = diagramToolbar;
-
-  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
-    projectId,
-    `explorer-open:${kind}`,
-    true,
-  );
-  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
-    "outline",
-  );
-  const [detailOutlineTarget, setDetailOutlineTarget] =
-    useState<HTMLDivElement | null>(null);
-  const [explorerView, setExplorerView] = useState<string>();
-  const explorerId = useId();
-  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
-  const explorerInput = useRef<HTMLInputElement>(null);
-  const explorerScrollArea = useRef<HTMLDivElement>(null);
-  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
-    projectId,
-    `explorer-scroll:${kind}`,
-    0,
-  );
-  const [maximized, setMaximized] = useState(false);
-
   const {
     width: listViewportWidth,
     elementRef: listScrollRegion,
@@ -2873,67 +2746,10 @@ function DesignBrowser(props: DesignBrowserProps) {
   );
 
   const visibleDbColumns = dbListLayout.visible;
-  const [collectionEditor, setCollectionEditor] = useState<
-    CollectionRead | "group" | "api_set" | "db_model" | null
-  >(null);
 
   const [standardDensity, setDensity] = useGridDensity(
     projectId,
     view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
-  );
-
-  const hasExplorer = [
-    "tree",
-    "diagram",
-    "dictionary",
-    "list",
-    "output",
-  ].includes(view);
-  const explorerSize = useScreenPaneWidth(
-    projectId,
-    `explorer-width:${kind}`,
-    222,
-  );
-  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
-    projectId,
-    `explorer-query:${kind}`,
-    "",
-  );
-  useEffect(() => {
-    const panel = explorerScrollArea.current;
-    const navigation = panel?.firstElementChild;
-    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
-    const restore = () => {
-      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
-        return false;
-      panel.scrollTop = explorerScroll;
-      return true;
-    };
-    if (restore()) return;
-    const waitForContent = new ResizeObserver(() => {
-      if (restore()) waitForContent.disconnect();
-    });
-    waitForContent.observe(panel);
-    waitForContent.observe(navigation);
-    return () => waitForContent.disconnect();
-  }, [detailId, explorerScroll, kind]);
-
-  const compactExplorerOpen = explorerView === view;
-
-  const selectFromExplorer = (value: number, multiple = false) => {
-    if (!select(value, multiple) || multiple) return;
-    const toggle = compactExplorerToggle.current;
-    if (toggle?.getClientRects().length) {
-      setExplorerView(undefined);
-      toggle.focus();
-    }
-  };
-
-  const allowWorkspaceDeparture = useWorkspaceDeparture(
-    isScreen,
-    workspaceGuardRef,
-    departure.allowWorkspace,
-    allowCreateDeparture,
   );
 
   async function reflectSavedTitles(saved: SpecificationRead[]) {
@@ -3253,6 +3069,74 @@ function DesignBrowser(props: DesignBrowserProps) {
     { key: "namespace", label: namespace ? `スキーマ：${namespace}` : "" },
     { key: "state", label: statusLabels[state as DesignNode["status"]] ?? "" },
   ].filter((filter) => filter.label);
+
+  return {
+    rowsSelected,
+    listNodes,
+    listCopyRows,
+    resetListSelection,
+    groupedList,
+    apiListLayout,
+    listPinningLimited,
+    dbListLayout,
+    standardDensity,
+    setDensity,
+    listIds,
+    paste,
+    listGrid,
+    appliedCatalogFilters,
+    withColumnMenu,
+    columnLabels,
+    listColumns,
+    visibleDbColumns,
+    measureListViewport,
+    listPinId,
+    listPinTitle,
+    listSelectionWidth,
+    sortTitle,
+    sorted,
+    groupLabel,
+    rememberGrid,
+    reflectSavedTitle,
+    listCheckbox,
+    dictionaryNode,
+    dictionaryLayout,
+  } as const;
+}
+function useCatalogActions(
+  grid: ReturnType<typeof useCatalogGrid>,
+  location: ReturnType<typeof useDesignLocation>,
+  props: DesignBrowserProps,
+  catalog: ReturnType<typeof useDesignCatalog>,
+) {
+  const {
+    rowsSelected,
+    listNodes,
+    listCopyRows,
+    resetListSelection,
+    groupedList,
+    apiListLayout,
+    listPinningLimited,
+    dbListLayout,
+    standardDensity,
+    setDensity,
+    listIds,
+  } = grid;
+  const {
+    canEdit,
+    q,
+    finishSearch,
+    setQ,
+    view,
+    apiId,
+    group,
+    setId,
+    namespace,
+    state,
+    setBrowser,
+  } = location;
+  const { projectId, kind } = props;
+  const { groups, refresh, sets } = catalog;
   const listBulkActions = (
     <GridBulkBar
       count={rowsSelected.selected.length}
@@ -3304,6 +3188,822 @@ function DesignBrowser(props: DesignBrowserProps) {
       }}
     />
   );
+
+  function renderListActions() {
+    return (
+      <>
+        {" "}
+        {view === "list" && !apiId && (
+          <GridSelectionToolbar
+            selected={rowsSelected.selected.length > 0}
+            search={
+              <>
+                <div className="min-w-0 flex-1">{searchInput}</div>
+                <GridFilterPanel
+                  count={
+                    [group, setId, namespace, state].filter(Boolean).length
+                  }
+                  value={{ group, set: setId, namespace, state }}
+                  initial={{
+                    group: "",
+                    set: "",
+                    namespace: "",
+                    state: "",
+                  }}
+                  onChange={(filter) => {
+                    resetListSelection();
+                    setBrowser(
+                      { ...filter, page: "", table: "" },
+                      filter.namespace === namespace,
+                    );
+                  }}
+                  render={(current, update) => (
+                    <>
+                      <label className="grid gap-1 text-xs">
+                        機能グループ
+                        <select
+                          className={selectClass}
+                          value={current.group}
+                          onChange={(event) =>
+                            update({
+                              ...current,
+                              group: event.target.value,
+                            })
+                          }
+                        >
+                          <option value="">すべて</option>
+                          {orderedGroups(groups).map(({ item, depth }) => (
+                            <option key={item.id} value={item.id}>
+                              {`　`.repeat(depth)}
+                              {item.name}
+                            </option>
+                          ))}
+                          <option value="unclassified">未分類</option>
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        {kind === "api" ? "API仕様セット" : "DBモデル"}
+                        <select
+                          className={selectClass}
+                          value={current.set}
+                          onChange={(event) =>
+                            update({
+                              ...current,
+                              set: event.target.value,
+                            })
+                          }
+                        >
+                          <option value="">すべて</option>
+                          {sets.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {kind === "database" && (
+                        <label className="grid gap-1 text-xs">
+                          スキーマ
+                          <Input
+                            value={current.namespace}
+                            maxLength={63}
+                            placeholder="すべてのスキーマ"
+                            onChange={(event) =>
+                              update({
+                                ...current,
+                                namespace: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                      )}
+                      <label className="grid gap-1 text-xs">
+                        レビュー・承認状態
+                        <select
+                          className={selectClass}
+                          value={current.state}
+                          onChange={(event) =>
+                            update({
+                              ...current,
+                              state: event.target.value,
+                            })
+                          }
+                        >
+                          <option value="">すべて</option>
+                          {Object.entries(statusLabels).map(([id, label]) => (
+                            <option key={id} value={id}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  )}
+                />
+              </>
+            }
+            selection={listBulkActions}
+          >
+            <Button
+              size="sm"
+              variant={groupedList ? "secondary" : "outline"}
+              aria-pressed={groupedList}
+              onClick={() => {
+                resetListSelection();
+                setBrowser({ grouped: groupedList ? "" : "1" }, true);
+              }}
+            >
+              グループ化
+            </Button>
+            {kind === "api" ? (
+              <OrderedGridColumnSettings
+                {...apiListLayout}
+                widthLimited={listPinningLimited}
+              />
+            ) : (
+              <OrderedGridColumnSettings
+                {...dbListLayout}
+                widthLimited={listPinningLimited}
+              />
+            )}
+            <GridDensityButton
+              standard={standardDensity}
+              onChange={setDensity}
+            />
+            <TableCopyButton
+              count={listIds.length}
+              getRows={() => listCopyRows(listIds)}
+              trigger={DesignListCopyMenu}
+            />
+          </GridSelectionToolbar>
+        )}
+      </>
+    );
+  }
+  return { listBulkActions, renderListActions } as const;
+}
+function useCatalogResults(
+  props: DesignBrowserProps,
+  grid: ReturnType<typeof useCatalogGrid>,
+  location: ReturnType<typeof useDesignLocation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  listActions: ReturnType<typeof useCatalogActions>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+) {
+  const { kind, projectId } = props;
+  const {
+    paste,
+    listGrid,
+    apiListLayout,
+    appliedCatalogFilters,
+    resetListSelection,
+    withColumnMenu,
+    columnLabels,
+    listColumns,
+    standardDensity,
+    visibleDbColumns,
+    dbListLayout,
+    measureListViewport,
+    listPinId,
+    listPinTitle,
+    listSelectionWidth,
+    groupedList,
+    listIds,
+    rowsSelected,
+    sortTitle,
+    sorted,
+    groupLabel,
+    rememberGrid,
+    reflectSavedTitle,
+    listCheckbox,
+  } = grid;
+  const { detailHref, view, apiId, setBrowser, canEdit, order } = location;
+  const { graph, sets } = catalog;
+  const { listBulkActions } = listActions;
+  const { quickAddRow } = creationFlow;
+  function renderResults() {
+    if (kind === "screen") return null;
+    return (
+      <>
+        <GridPastePreview
+          description="選択範囲の名称を更新します。空欄は変更しません。"
+          rows={paste.rows}
+          pending={paste.pending}
+          onClose={paste.close}
+          restoreFocus={listGrid.restorePasteFocus}
+          onApply={() => void paste.apply()}
+          partialSave={
+            paste.rows && paste.rows.length > 1
+              ? {
+                  unit: "行",
+                  accepted: paste.allowPartial,
+                  onChange: paste.setAllowPartial,
+                }
+              : undefined
+          }
+        />
+        {paste.status && (
+          <p role="status" className="text-sm wrap-anywhere">
+            {paste.status}
+            {paste.protectedItem !== undefined && (
+              <Link
+                className="ms-2 text-primary underline"
+                href={detailHref(paste.protectedItem)}
+              >
+                この設計の詳細を開く
+              </Link>
+            )}
+          </p>
+        )}
+        {paste.comparison && (
+          <GridChangeComparison comparison={paste.comparison} />
+        )}
+        {paste.unknown !== undefined && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              const result = await graph.refetch();
+              if (
+                !result.isError &&
+                window.confirm("対象の名称を一覧で照合しましたか？")
+              )
+                paste.finishReconciliation();
+            }}
+          >
+            一覧を再取得して照合
+          </Button>
+        )}
+        {kind === "api" && view !== "list" && (
+          <div className="flex justify-end">
+            <OrderedGridColumnSettings {...apiListLayout} />
+          </div>
+        )}
+        {(view !== "list" || Boolean(apiId)) && listBulkActions}
+        <GridBulkBar
+          count={0}
+          hideIdle
+          afterActions={
+            view === "list" && appliedCatalogFilters.length > 0
+              ? appliedCatalogFilters.map(({ key, label }) => (
+                  <GridFilterChip
+                    key={key}
+                    label={label}
+                    onClear={() => {
+                      resetListSelection();
+                      setBrowser({ [key]: "", page: "", table: "" }, true);
+                    }}
+                  />
+                ))
+              : undefined
+          }
+        />
+        <GridCellContextMenu
+          wrapGrid={withColumnMenu}
+          grid={listGrid}
+          columnLabel={(_, index) => columnLabels[index]}
+          beforeCopy={({ cell }) => (
+            <>
+              <GridContextMenuItem
+                onSelect={() => {
+                  const anchor = cell
+                    ?.closest("tr")
+                    ?.querySelector<HTMLAnchorElement>("a");
+                  anchor?.click();
+                }}
+              >
+                詳細を開く
+              </GridContextMenuItem>
+            </>
+          )}
+          afterCopy={({ address, cell }) => (
+            <>
+              {canEdit && address.column === "title" && (
+                <GridContextMenuItem
+                  afterClose
+                  onSelect={() =>
+                    cell
+                      ?.querySelector<HTMLButtonElement>("[data-grid-edit]")
+                      ?.click()
+                  }
+                >
+                  名称を変更
+                </GridContextMenuItem>
+              )}
+            </>
+          )}
+        >
+          <DesignResults
+            columnIds={["selection", ...listColumns]}
+            standardDensity={view === "list" ? standardDensity : undefined}
+            footer={quickAddRow(listColumns.length)}
+            onMoveColumn={(from, to) => {
+              if (kind === "api") {
+                const first = apiListLayout.visible[from - 1];
+                const next = apiListLayout.visible[to - 1];
+                if (first && next) apiListLayout.moveColumn(first, next);
+              } else {
+                const first = visibleDbColumns[from - 1];
+                const next = visibleDbColumns[to - 1];
+                if (first && next) dbListLayout.moveColumn(first, next);
+              }
+            }}
+            canMoveColumn={(index) =>
+              kind === "api"
+                ? !!apiListLayout.columns.find(
+                    ({ id }) => id === apiListLayout.visible[index - 1],
+                  )?.canMove
+                : !!dbListLayout.columns.find(
+                    ({ id }) => id === visibleDbColumns[index - 1],
+                  )?.canMove
+            }
+            resize={(index) => {
+              if (kind === "api") {
+                const column = apiListLayout.visible[index - 1];
+                if (!column) return;
+                return {
+                  label: apiListColumnDefinitions[column].label,
+                  onResize: (width) => apiListLayout.onWidth(column, width),
+                  onPreview: (width) =>
+                    apiListLayout.previewWidth(column, width),
+                };
+              }
+              const column = visibleDbColumns[index - 1];
+              if (!column) return;
+              return {
+                label: databaseListColumns[column].label,
+                onResize: (width) => dbListLayout.onWidth(column, width),
+                onPreview: (width) => dbListLayout.previewWidth(column, width),
+              };
+            }}
+            viewport={{
+              ...listGrid.viewport,
+              ref: measureListViewport,
+            }}
+            pinSelection
+            pinId={listPinId}
+            pinTitle={listPinTitle}
+            label={kind === "api" ? "API一覧の表" : "テーブル一覧の表"}
+            widths={
+              kind === "api"
+                ? [
+                    listSelectionWidth,
+                    ...apiListLayout.visible.map(
+                      (key) => apiListLayout.widths[key],
+                    ),
+                  ]
+                : [
+                    listSelectionWidth,
+                    ...visibleDbColumns.map((key) => dbListLayout.widths[key]),
+                  ]
+            }
+            sortedColumn={{
+              index: 1 + listColumns.indexOf("title"),
+              order: groupedList
+                ? "other"
+                : order === "ascending"
+                  ? "ascending"
+                  : "descending",
+            }}
+            headers={[
+              <Checkbox
+                key="selected"
+                aria-label="表示行をまとめて選択"
+                disabled={!listIds.length}
+                checked={
+                  rowsSelected.hasAll
+                    ? true
+                    : rowsSelected.selected.length
+                      ? "indeterminate"
+                      : false
+                }
+                onCheckedChange={(value) =>
+                  rowsSelected.selectAll(value === true)
+                }
+              />,
+              ...(kind === "api"
+                ? apiListLayout.visible.map((key) =>
+                    key === "title"
+                      ? sortTitle(apiListColumnDefinitions.title.label)
+                      : apiListColumnDefinitions[key].label,
+                  )
+                : visibleDbColumns.map((key) =>
+                    key === "title"
+                      ? sortTitle(databaseListColumns.title.label)
+                      : databaseListColumns[key].label,
+                  )),
+            ]}
+          >
+            {sorted.map((node, index) => {
+              const heading =
+                groupedList &&
+                (index === 0 ||
+                  groupLabel(sorted[index - 1]) !== groupLabel(node)) ? (
+                  <tr className="bg-muted/60">
+                    <th
+                      colSpan={listColumns.length + 1}
+                      className="border-b px-2 py-1 text-xs font-medium"
+                    >
+                      {groupLabel(node)}
+                    </th>
+                  </tr>
+                ) : null;
+              const collectionName =
+                sets.find((item) => item.id === node.collection_id)?.name ??
+                "未所属";
+              const editableTitle =
+                canEdit && (kind === "api" || view === "list");
+              const pastedTitle =
+                editableTitle && paste.single?.id === node.id
+                  ? paste.single
+                  : undefined;
+              const titleCell = (
+                <div className="flex min-w-0 flex-wrap items-start gap-1">
+                  {!pastedTitle && (
+                    <Link
+                      href={detailHref(node.id)}
+                      prefetch={false}
+                      onNavigate={(event) => rememberGrid(event, node.id)}
+                      className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <ResultText value={node.title} wide />
+                    </Link>
+                  )}
+                  {editableTitle && (
+                    <GridTitleEditor
+                      maxLength={200}
+                      saveTitle={(title, version) =>
+                        saveDesignTitle(projectId, node.id, title, version)
+                      }
+                      readTitle={() => readSpecification(projectId, node.id)}
+                      node={{ ...node, project_id: projectId }}
+                      pasteEdit={pastedTitle}
+                      onPasteClose={paste.closeSingle}
+                      onSave={reflectSavedTitle}
+                      onTab={(backward) =>
+                        listGrid.moveFocusByTab(
+                          { id: node.id, column: "title" },
+                          backward,
+                        )
+                      }
+                    />
+                  )}
+                </div>
+              );
+              if (kind === "api") {
+                const apiCells = {
+                  id: (
+                    <DesignResultLink
+                      node={node}
+                      href={detailHref(node.id)}
+                      onNavigate={(event) => rememberGrid(event, node.id)}
+                    />
+                  ),
+                  title: titleCell,
+                  method: <>{node.subtype || "未確定"}</>,
+                  path: (
+                    <>
+                      <ResultText value={node.identifier} wide />
+                    </>
+                  ),
+                  collection: (
+                    <>
+                      <ResultText value={collectionName} />
+                    </>
+                  ),
+                  groups: <ResultText value={groupLabel(node)} />,
+                  status: <DesignStatusBadge status={node.status} />,
+                };
+                return (
+                  <Fragment key={node.id}>
+                    {heading}
+                    <tr>
+                      {listCheckbox(node)}
+                      {apiListLayout.visible.map((key) => (
+                        <td
+                          key={key}
+                          {...listGrid.cell(
+                            node.id,
+                            key,
+                            key === "title"
+                              ? {
+                                  editControl: "[data-grid-edit]",
+                                  activateControl: "a",
+                                }
+                              : undefined,
+                          )}
+                          className={cn(
+                            "min-w-0",
+                            (key === "method" || key === "path") &&
+                              "font-mono text-xs",
+                          )}
+                        >
+                          {apiCells[key]}
+                        </td>
+                      ))}
+                    </tr>
+                  </Fragment>
+                );
+              }
+              const cells = {
+                id: (
+                  <DesignResultLink
+                    node={node}
+                    href={detailHref(node.id)}
+                    onNavigate={(event) => rememberGrid(event, node.id)}
+                  />
+                ),
+                title: titleCell,
+                physical: (
+                  <code className="text-xs">
+                    <ResultText value={node.identifier} />
+                  </code>
+                ),
+                schema: (
+                  <code className="text-xs">
+                    <ResultText value={node.subtype} />
+                  </code>
+                ),
+                model: <ResultText value={collectionName} />,
+                groups: <ResultText value={groupLabel(node)} />,
+                columns: node.column_count ?? "—",
+                foreignKeys: node.foreign_key_count ?? "—",
+                logical: node.logical_relation_count ?? "—",
+                status: <DesignStatusBadge status={node.status} />,
+                updated: (
+                  <time
+                    className="block truncate text-xs text-muted-foreground"
+                    dateTime={node.updated_at}
+                    title={formatDateTime(node.updated_at)}
+                  >
+                    {formatDateTime(node.updated_at)}
+                  </time>
+                ),
+              };
+              return (
+                <Fragment key={node.id}>
+                  {heading}
+                  <tr>
+                    {listCheckbox(node)}
+                    {visibleDbColumns.map((key) => (
+                      <td
+                        key={key}
+                        {...listGrid.cell(
+                          node.id,
+                          key,
+                          key === "title"
+                            ? {
+                                editControl: "[data-grid-edit]",
+                                activateControl: "a",
+                              }
+                            : undefined,
+                        )}
+                      >
+                        {cells[key]}
+                      </td>
+                    ))}
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </DesignResults>
+        </GridCellContextMenu>
+        {!sorted.length && (
+          <p className="p-3 text-sm text-muted-foreground">
+            表示する設計はありません。
+          </p>
+        )}
+      </>
+    );
+  }
+  return { renderResults } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const catalog = useDesignCatalog(props, location, historyView);
+  const diagramSave = useDiagramSave(props, location, historyView, catalog);
+  const guards = useBrowserGuards(props);
+  const selection = useDiagramSelection(props, location, catalog, guards);
+  const inspectorView = useRelationshipInspector(
+    catalog,
+    location,
+    selection,
+    guards,
+    props,
+    diagramSave,
+  );
+  const diagramToolbar = useDiagramToolbar(
+    selection,
+    catalog,
+    location,
+    guards,
+  );
+  const creationFlow = useDesignCreation(
+    location,
+    props,
+    selection,
+    catalog,
+    guards,
+  );
+  const creationDialogs = useDesignCreationDialogs(
+    props,
+    creationFlow,
+    location,
+    catalog,
+    guards,
+  );
+  const screenPanel = useScreenPanel(
+    location,
+    historyView,
+    props,
+    guards,
+    creationFlow,
+    catalog,
+    diagramSave,
+  );
+  const grid = useCatalogGrid(props, location, catalog, creationFlow, guards);
+  const listActions = useCatalogActions(grid, location, props, catalog);
+  const results = useCatalogResults(
+    props,
+    grid,
+    location,
+    catalog,
+    listActions,
+    creationFlow,
+  );
+  const { projectId, kind, workspaceGuardRef, onNavigate, detail } = props;
+  const {
+    view,
+    detailId,
+    isScreen,
+    apiId,
+    setBrowser,
+    tableId,
+    canEdit,
+    canCreate,
+    group,
+    setPage,
+    namespace,
+    setNamespace,
+    setId,
+    setSetId,
+    apiSort,
+    databaseSort,
+    showEmptyGroups,
+    schema,
+    detailHref,
+    dictionaryAll,
+    pageSize,
+    page,
+    browserParams,
+    q,
+    state,
+    logical,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } = location;
+  const {
+    select,
+    clearNodes,
+    clearRelation,
+    reviewTargets,
+    setGroup,
+    selected,
+    clearEdge,
+    groupedEr,
+    erSummary,
+    visibleEdges,
+    useNearby,
+    registerErViewport,
+    openErGroup,
+    setSummaryRelation,
+    openEdge,
+    newConnection,
+    beginDatabaseConnection,
+    summaryRelation,
+    edge,
+  } = selection;
+  const { departure } = guards;
+  const {
+    allowCreateDeparture,
+    cancelCreation,
+    createButtons,
+    router,
+    lastCreated,
+    creation,
+    quickCreate,
+    create,
+    startAt,
+  } = creationFlow;
+  const { renderScreen } = screenPanel;
+  const {
+    graphAccessDenied,
+    graph,
+    groups,
+    sets,
+    groupStatus,
+    matches,
+    refresh,
+    selectedSet,
+    collections,
+    referenceIds,
+  } = catalog;
+  const {
+    dictionaryNode,
+    resetListSelection,
+    dictionaryLayout,
+    standardDensity,
+    setDensity,
+  } = grid;
+  const { inspector } = inspectorView;
+  const { overlay } = creationDialogs;
+  const { place, diagramSaveNotice, routeSave } = diagramSave;
+  const { renderListActions } = listActions;
+  const { visibleErNodes, erControls } = diagramToolbar;
+  const { renderResults } = results;
+
+  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
+    projectId,
+    `explorer-open:${kind}`,
+    true,
+  );
+  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
+    "outline",
+  );
+  const [detailOutlineTarget, setDetailOutlineTarget] =
+    useState<HTMLDivElement | null>(null);
+  const [explorerView, setExplorerView] = useState<string>();
+  const explorerId = useId();
+  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
+  const explorerInput = useRef<HTMLInputElement>(null);
+  const explorerScrollArea = useRef<HTMLDivElement>(null);
+  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
+    projectId,
+    `explorer-scroll:${kind}`,
+    0,
+  );
+  const [maximized, setMaximized] = useState(false);
+
+  const [collectionEditor, setCollectionEditor] = useState<
+    CollectionRead | "group" | "api_set" | "db_model" | null
+  >(null);
+
+  const hasExplorer = [
+    "tree",
+    "diagram",
+    "dictionary",
+    "list",
+    "output",
+  ].includes(view);
+  const explorerSize = useScreenPaneWidth(
+    projectId,
+    `explorer-width:${kind}`,
+    222,
+  );
+  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
+    projectId,
+    `explorer-query:${kind}`,
+    "",
+  );
+  useEffect(() => {
+    const panel = explorerScrollArea.current;
+    const navigation = panel?.firstElementChild;
+    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
+    const restore = () => {
+      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
+        return false;
+      panel.scrollTop = explorerScroll;
+      return true;
+    };
+    if (restore()) return;
+    const waitForContent = new ResizeObserver(() => {
+      if (restore()) waitForContent.disconnect();
+    });
+    waitForContent.observe(panel);
+    waitForContent.observe(navigation);
+    return () => waitForContent.disconnect();
+  }, [detailId, explorerScroll, kind]);
+
+  const compactExplorerOpen = explorerView === view;
+
+  const selectFromExplorer = (value: number, multiple = false) => {
+    if (!select(value, multiple) || multiple) return;
+    const toggle = compactExplorerToggle.current;
+    if (toggle?.getClientRects().length) {
+      setExplorerView(undefined);
+      toggle.focus();
+    }
+  };
+
+  const allowWorkspaceDeparture = useWorkspaceDeparture(
+    isScreen,
+    workspaceGuardRef,
+    departure.allowWorkspace,
+    allowCreateDeparture,
+  );
+
   if (kind === "screen") {
     return renderScreen();
   }
@@ -3956,155 +4656,7 @@ function DesignBrowser(props: DesignBrowserProps) {
               </div>
             ) : (
               <>
-                {view === "list" && !apiId && (
-                  <GridSelectionToolbar
-                    selected={rowsSelected.selected.length > 0}
-                    search={
-                      <>
-                        <div className="min-w-0 flex-1">{searchInput}</div>
-                        <GridFilterPanel
-                          count={
-                            [group, setId, namespace, state].filter(Boolean)
-                              .length
-                          }
-                          value={{ group, set: setId, namespace, state }}
-                          initial={{
-                            group: "",
-                            set: "",
-                            namespace: "",
-                            state: "",
-                          }}
-                          onChange={(filter) => {
-                            resetListSelection();
-                            setBrowser(
-                              { ...filter, page: "", table: "" },
-                              filter.namespace === namespace,
-                            );
-                          }}
-                          render={(current, update) => (
-                            <>
-                              <label className="grid gap-1 text-xs">
-                                機能グループ
-                                <select
-                                  className={selectClass}
-                                  value={current.group}
-                                  onChange={(event) =>
-                                    update({
-                                      ...current,
-                                      group: event.target.value,
-                                    })
-                                  }
-                                >
-                                  <option value="">すべて</option>
-                                  {orderedGroups(groups).map(
-                                    ({ item, depth }) => (
-                                      <option key={item.id} value={item.id}>
-                                        {`　`.repeat(depth)}
-                                        {item.name}
-                                      </option>
-                                    ),
-                                  )}
-                                  <option value="unclassified">未分類</option>
-                                </select>
-                              </label>
-                              <label className="grid gap-1 text-xs">
-                                {kind === "api" ? "API仕様セット" : "DBモデル"}
-                                <select
-                                  className={selectClass}
-                                  value={current.set}
-                                  onChange={(event) =>
-                                    update({
-                                      ...current,
-                                      set: event.target.value,
-                                    })
-                                  }
-                                >
-                                  <option value="">すべて</option>
-                                  {sets.map((item) => (
-                                    <option key={item.id} value={item.id}>
-                                      {item.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                              {kind === "database" && (
-                                <label className="grid gap-1 text-xs">
-                                  スキーマ
-                                  <Input
-                                    value={current.namespace}
-                                    maxLength={63}
-                                    placeholder="すべてのスキーマ"
-                                    onChange={(event) =>
-                                      update({
-                                        ...current,
-                                        namespace: event.target.value,
-                                      })
-                                    }
-                                  />
-                                </label>
-                              )}
-                              <label className="grid gap-1 text-xs">
-                                レビュー・承認状態
-                                <select
-                                  className={selectClass}
-                                  value={current.state}
-                                  onChange={(event) =>
-                                    update({
-                                      ...current,
-                                      state: event.target.value,
-                                    })
-                                  }
-                                >
-                                  <option value="">すべて</option>
-                                  {Object.entries(statusLabels).map(
-                                    ([id, label]) => (
-                                      <option key={id} value={id}>
-                                        {label}
-                                      </option>
-                                    ),
-                                  )}
-                                </select>
-                              </label>
-                            </>
-                          )}
-                        />
-                      </>
-                    }
-                    selection={listBulkActions}
-                  >
-                    <Button
-                      size="sm"
-                      variant={groupedList ? "secondary" : "outline"}
-                      aria-pressed={groupedList}
-                      onClick={() => {
-                        resetListSelection();
-                        setBrowser({ grouped: groupedList ? "" : "1" }, true);
-                      }}
-                    >
-                      グループ化
-                    </Button>
-                    {kind === "api" ? (
-                      <OrderedGridColumnSettings
-                        {...apiListLayout}
-                        widthLimited={listPinningLimited}
-                      />
-                    ) : (
-                      <OrderedGridColumnSettings
-                        {...dbListLayout}
-                        widthLimited={listPinningLimited}
-                      />
-                    )}
-                    <GridDensityButton
-                      standard={standardDensity}
-                      onChange={setDensity}
-                    />
-                    <TableCopyButton
-                      count={listIds.length}
-                      getRows={() => listCopyRows(listIds)}
-                      trigger={DesignListCopyMenu}
-                    />
-                  </GridSelectionToolbar>
-                )}
+                {renderListActions()}
 
                 {view === "dictionary" && (
                   <div
@@ -4282,431 +4834,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                     )}
                   </>
                 ) : (
-                  <>
-                    <GridPastePreview
-                      description="選択範囲の名称を更新します。空欄は変更しません。"
-                      rows={paste.rows}
-                      pending={paste.pending}
-                      onClose={paste.close}
-                      restoreFocus={listGrid.restorePasteFocus}
-                      onApply={() => void paste.apply()}
-                      partialSave={
-                        paste.rows && paste.rows.length > 1
-                          ? {
-                              unit: "行",
-                              accepted: paste.allowPartial,
-                              onChange: paste.setAllowPartial,
-                            }
-                          : undefined
-                      }
-                    />
-                    {paste.status && (
-                      <p role="status" className="text-sm wrap-anywhere">
-                        {paste.status}
-                        {paste.protectedItem !== undefined && (
-                          <Link
-                            className="ms-2 text-primary underline"
-                            href={detailHref(paste.protectedItem)}
-                          >
-                            この設計の詳細を開く
-                          </Link>
-                        )}
-                      </p>
-                    )}
-                    {paste.comparison && (
-                      <GridChangeComparison comparison={paste.comparison} />
-                    )}
-                    {paste.unknown !== undefined && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          const result = await graph.refetch();
-                          if (
-                            !result.isError &&
-                            window.confirm("対象の名称を一覧で照合しましたか？")
-                          )
-                            paste.finishReconciliation();
-                        }}
-                      >
-                        一覧を再取得して照合
-                      </Button>
-                    )}
-                    {kind === "api" && view !== "list" && (
-                      <div className="flex justify-end">
-                        <OrderedGridColumnSettings {...apiListLayout} />
-                      </div>
-                    )}
-                    {(view !== "list" || Boolean(apiId)) && listBulkActions}
-                    <GridBulkBar
-                      count={0}
-                      hideIdle
-                      afterActions={
-                        view === "list" && appliedCatalogFilters.length > 0
-                          ? appliedCatalogFilters.map(({ key, label }) => (
-                              <GridFilterChip
-                                key={key}
-                                label={label}
-                                onClear={() => {
-                                  resetListSelection();
-                                  setBrowser(
-                                    { [key]: "", page: "", table: "" },
-                                    true,
-                                  );
-                                }}
-                              />
-                            ))
-                          : undefined
-                      }
-                    />
-                    <GridCellContextMenu
-                      wrapGrid={withColumnMenu}
-                      grid={listGrid}
-                      columnLabel={(_, index) => columnLabels[index]}
-                      beforeCopy={({ cell }) => (
-                        <>
-                          <GridContextMenuItem
-                            onSelect={() => {
-                              const anchor = cell
-                                ?.closest("tr")
-                                ?.querySelector<HTMLAnchorElement>("a");
-                              anchor?.click();
-                            }}
-                          >
-                            詳細を開く
-                          </GridContextMenuItem>
-                        </>
-                      )}
-                      afterCopy={({ address, cell }) => (
-                        <>
-                          {canEdit && address.column === "title" && (
-                            <GridContextMenuItem
-                              afterClose
-                              onSelect={() =>
-                                cell
-                                  ?.querySelector<HTMLButtonElement>(
-                                    "[data-grid-edit]",
-                                  )
-                                  ?.click()
-                              }
-                            >
-                              名称を変更
-                            </GridContextMenuItem>
-                          )}
-                        </>
-                      )}
-                    >
-                      <DesignResults
-                        columnIds={["selection", ...listColumns]}
-                        standardDensity={
-                          view === "list" ? standardDensity : undefined
-                        }
-                        footer={quickAddRow(listColumns.length)}
-                        onMoveColumn={(from, to) => {
-                          if (kind === "api") {
-                            const first = apiListLayout.visible[from - 1];
-                            const next = apiListLayout.visible[to - 1];
-                            if (first && next)
-                              apiListLayout.moveColumn(first, next);
-                          } else {
-                            const first = visibleDbColumns[from - 1];
-                            const next = visibleDbColumns[to - 1];
-                            if (first && next)
-                              dbListLayout.moveColumn(first, next);
-                          }
-                        }}
-                        canMoveColumn={(index) =>
-                          kind === "api"
-                            ? !!apiListLayout.columns.find(
-                                ({ id }) =>
-                                  id === apiListLayout.visible[index - 1],
-                              )?.canMove
-                            : !!dbListLayout.columns.find(
-                                ({ id }) => id === visibleDbColumns[index - 1],
-                              )?.canMove
-                        }
-                        resize={(index) => {
-                          if (kind === "api") {
-                            const column = apiListLayout.visible[index - 1];
-                            if (!column) return;
-                            return {
-                              label: apiListColumnDefinitions[column].label,
-                              onResize: (width) =>
-                                apiListLayout.onWidth(column, width),
-                              onPreview: (width) =>
-                                apiListLayout.previewWidth(column, width),
-                            };
-                          }
-                          const column = visibleDbColumns[index - 1];
-                          if (!column) return;
-                          return {
-                            label: databaseListColumns[column].label,
-                            onResize: (width) =>
-                              dbListLayout.onWidth(column, width),
-                            onPreview: (width) =>
-                              dbListLayout.previewWidth(column, width),
-                          };
-                        }}
-                        viewport={{
-                          ...listGrid.viewport,
-                          ref: measureListViewport,
-                        }}
-                        pinSelection
-                        pinId={listPinId}
-                        pinTitle={listPinTitle}
-                        label={
-                          kind === "api" ? "API一覧の表" : "テーブル一覧の表"
-                        }
-                        widths={
-                          kind === "api"
-                            ? [
-                                listSelectionWidth,
-                                ...apiListLayout.visible.map(
-                                  (key) => apiListLayout.widths[key],
-                                ),
-                              ]
-                            : [
-                                listSelectionWidth,
-                                ...visibleDbColumns.map(
-                                  (key) => dbListLayout.widths[key],
-                                ),
-                              ]
-                        }
-                        sortedColumn={{
-                          index: 1 + listColumns.indexOf("title"),
-                          order: groupedList
-                            ? "other"
-                            : order === "ascending"
-                              ? "ascending"
-                              : "descending",
-                        }}
-                        headers={[
-                          <Checkbox
-                            key="selected"
-                            aria-label="表示行をまとめて選択"
-                            disabled={!listIds.length}
-                            checked={
-                              rowsSelected.hasAll
-                                ? true
-                                : rowsSelected.selected.length
-                                  ? "indeterminate"
-                                  : false
-                            }
-                            onCheckedChange={(value) =>
-                              rowsSelected.selectAll(value === true)
-                            }
-                          />,
-                          ...(kind === "api"
-                            ? apiListLayout.visible.map((key) =>
-                                key === "title"
-                                  ? sortTitle(
-                                      apiListColumnDefinitions.title.label,
-                                    )
-                                  : apiListColumnDefinitions[key].label,
-                              )
-                            : visibleDbColumns.map((key) =>
-                                key === "title"
-                                  ? sortTitle(databaseListColumns.title.label)
-                                  : databaseListColumns[key].label,
-                              )),
-                        ]}
-                      >
-                        {sorted.map((node, index) => {
-                          const heading =
-                            groupedList &&
-                            (index === 0 ||
-                              groupLabel(sorted[index - 1]) !==
-                                groupLabel(node)) ? (
-                              <tr className="bg-muted/60">
-                                <th
-                                  colSpan={listColumns.length + 1}
-                                  className="border-b px-2 py-1 text-xs font-medium"
-                                >
-                                  {groupLabel(node)}
-                                </th>
-                              </tr>
-                            ) : null;
-                          const collectionName =
-                            sets.find((item) => item.id === node.collection_id)
-                              ?.name ?? "未所属";
-                          const editableTitle =
-                            canEdit && (kind === "api" || view === "list");
-                          const pastedTitle =
-                            editableTitle && paste.single?.id === node.id
-                              ? paste.single
-                              : undefined;
-                          const titleCell = (
-                            <div className="flex min-w-0 flex-wrap items-start gap-1">
-                              {!pastedTitle && (
-                                <Link
-                                  href={detailHref(node.id)}
-                                  prefetch={false}
-                                  onNavigate={(event) =>
-                                    rememberGrid(event, node.id)
-                                  }
-                                  className="min-w-0 flex-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                >
-                                  <ResultText value={node.title} wide />
-                                </Link>
-                              )}
-                              {editableTitle && (
-                                <GridTitleEditor
-                                  maxLength={200}
-                                  saveTitle={(title, version) =>
-                                    saveDesignTitle(
-                                      projectId,
-                                      node.id,
-                                      title,
-                                      version,
-                                    )
-                                  }
-                                  readTitle={() =>
-                                    readSpecification(projectId, node.id)
-                                  }
-                                  node={{ ...node, project_id: projectId }}
-                                  pasteEdit={pastedTitle}
-                                  onPasteClose={paste.closeSingle}
-                                  onSave={reflectSavedTitle}
-                                  onTab={(backward) =>
-                                    listGrid.moveFocusByTab(
-                                      { id: node.id, column: "title" },
-                                      backward,
-                                    )
-                                  }
-                                />
-                              )}
-                            </div>
-                          );
-                          if (kind === "api") {
-                            const apiCells = {
-                              id: (
-                                <DesignResultLink
-                                  node={node}
-                                  href={detailHref(node.id)}
-                                  onNavigate={(event) =>
-                                    rememberGrid(event, node.id)
-                                  }
-                                />
-                              ),
-                              title: titleCell,
-                              method: <>{node.subtype || "未確定"}</>,
-                              path: (
-                                <>
-                                  <ResultText value={node.identifier} wide />
-                                </>
-                              ),
-                              collection: (
-                                <>
-                                  <ResultText value={collectionName} />
-                                </>
-                              ),
-                              groups: <ResultText value={groupLabel(node)} />,
-                              status: (
-                                <DesignStatusBadge status={node.status} />
-                              ),
-                            };
-                            return (
-                              <Fragment key={node.id}>
-                                {heading}
-                                <tr>
-                                  {listCheckbox(node)}
-                                  {apiListLayout.visible.map((key) => (
-                                    <td
-                                      key={key}
-                                      {...listGrid.cell(
-                                        node.id,
-                                        key,
-                                        key === "title"
-                                          ? {
-                                              editControl: "[data-grid-edit]",
-                                              activateControl: "a",
-                                            }
-                                          : undefined,
-                                      )}
-                                      className={cn(
-                                        "min-w-0",
-                                        (key === "method" || key === "path") &&
-                                          "font-mono text-xs",
-                                      )}
-                                    >
-                                      {apiCells[key]}
-                                    </td>
-                                  ))}
-                                </tr>
-                              </Fragment>
-                            );
-                          }
-                          const cells = {
-                            id: (
-                              <DesignResultLink
-                                node={node}
-                                href={detailHref(node.id)}
-                                onNavigate={(event) =>
-                                  rememberGrid(event, node.id)
-                                }
-                              />
-                            ),
-                            title: titleCell,
-                            physical: (
-                              <code className="text-xs">
-                                <ResultText value={node.identifier} />
-                              </code>
-                            ),
-                            schema: (
-                              <code className="text-xs">
-                                <ResultText value={node.subtype} />
-                              </code>
-                            ),
-                            model: <ResultText value={collectionName} />,
-                            groups: <ResultText value={groupLabel(node)} />,
-                            columns: node.column_count ?? "—",
-                            foreignKeys: node.foreign_key_count ?? "—",
-                            logical: node.logical_relation_count ?? "—",
-                            status: <DesignStatusBadge status={node.status} />,
-                            updated: (
-                              <time
-                                className="block truncate text-xs text-muted-foreground"
-                                dateTime={node.updated_at}
-                                title={formatDateTime(node.updated_at)}
-                              >
-                                {formatDateTime(node.updated_at)}
-                              </time>
-                            ),
-                          };
-                          return (
-                            <Fragment key={node.id}>
-                              {heading}
-                              <tr>
-                                {listCheckbox(node)}
-                                {visibleDbColumns.map((key) => (
-                                  <td
-                                    key={key}
-                                    {...listGrid.cell(
-                                      node.id,
-                                      key,
-                                      key === "title"
-                                        ? {
-                                            editControl: "[data-grid-edit]",
-                                            activateControl: "a",
-                                          }
-                                        : undefined,
-                                    )}
-                                  >
-                                    {cells[key]}
-                                  </td>
-                                ))}
-                              </tr>
-                            </Fragment>
-                          );
-                        })}
-                      </DesignResults>
-                    </GridCellContextMenu>
-                    {!sorted.length && (
-                      <p className="p-3 text-sm text-muted-foreground">
-                        表示する設計はありません。
-                      </p>
-                    )}
-                  </>
+                  renderResults()
                 )}
               </>
             )}
