@@ -531,5 +531,5 @@ export function getGanttRetention(
     if (group) retained.add(group.index);
   }
 
-  return { retained } as const;
+  return retained;
 }

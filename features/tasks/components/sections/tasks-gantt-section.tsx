@@ -40,7 +40,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const creation = useGanttCreation(props, view, model, reveal, detail);
   const rows = useGanttRows(creation, model, props, links);
   const sheet = useGanttSheet(props, view, rows);
-  const actionsBar = renderGanttToolbar(
+  const toolbar = renderGanttToolbar(
     props,
     sheet,
     calendar,
@@ -71,7 +71,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     detail,
     model,
   );
-  const retention = getGanttRetention(
+  const retained = getGanttRetention(
     view,
     ordering,
     props,
@@ -80,7 +80,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     windowing,
     creation,
   );
-  const heading = renderGanttHeading(
+  const headerRow = renderGanttHeading(
     view,
     calendar,
     sheet,
@@ -90,7 +90,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     creation,
     links,
   );
-  const backdrop = renderTimelineLayers(
+  const layers = renderTimelineLayers(
     windowing,
     calendar,
     links,
@@ -99,7 +99,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     editing,
     detail,
   );
-  const auxiliary = getGanttAuxiliaryRenderer(
+  const renderAuxiliary = getGanttAuxiliaryRenderer(
     view,
     props,
     calendar,
@@ -119,7 +119,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     dropUnscheduledTask,
     setHighlightedDropDate,
   } = creation;
-  const { toolbar } = actionsBar;
   const { bulkActions, gridViewport, editDialogs } = editing;
   const { dependencyBanner, range } = links;
   const { syncViewport, captureFocus, handleChartKey, rowBody, scroll } = view;
@@ -127,13 +126,9 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const { logicalRows } = rows;
   const { timelineWidth, ganttGridStyle, visibleMilestones, calendarDialog } =
     calendar;
-  const { headerRow } = heading;
   const { tasks } = model;
-  const { layers } = backdrop;
   const { totalHeight, positioned } = windowing;
-  const { retained } = retention;
 
-  const { renderAuxiliary } = auxiliary;
   const { inspector, inspectorDialogs } = detail;
 
   if (isLoading) {

@@ -389,7 +389,7 @@ export function renderGanttToolbar(
       </Popover>
     </div>
   );
-  return { toolbar } as const;
+  return toolbar;
 }
 
 export function renderGanttHeading(
@@ -545,5 +545,5 @@ export function renderGanttHeading(
       </DragLayer>
     </div>
   );
-  return { headerRow } as const;
+  return headerRow;
 }

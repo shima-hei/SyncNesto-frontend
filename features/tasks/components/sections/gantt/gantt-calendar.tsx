@@ -180,5 +180,5 @@ export function renderTimelineLayers(
       </div>
     </>
   );
-  return { layers } as const;
+  return layers;
 }

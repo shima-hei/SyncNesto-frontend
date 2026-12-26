@@ -229,5 +229,5 @@ export function getGanttAuxiliaryRenderer(
     }
     return content;
   };
-  return { renderAuxiliary } as const;
+  return renderAuxiliary;
 }
