@@ -391,18 +391,7 @@ export function SpecificationsWorkspace({
   );
 }
 
-function DesignBrowser({
-  projectId,
-  kind,
-  initialGroup,
-  initialView,
-  expanded,
-  unclassified,
-  focusScreen,
-  detail,
-  onNavigate,
-  workspaceGuardRef,
-}: {
+type DesignBrowserProps = {
   projectId: number;
   kind: Kind;
   initialGroup: string;
@@ -413,13 +402,12 @@ function DesignBrowser({
   detail?: DesignDetail;
   onNavigate: (updates: Record<string, string>) => void;
   workspaceGuardRef: MutableRefObject<(() => boolean) | null>;
-}) {
-  const router = useRouter();
-  const cache = useQueryClient();
+};
+function useDesignLocation(props: DesignBrowserProps) {
+  const { detail, projectId, initialGroup, kind, initialView } = props;
   const detailId = detail?.id;
   const { canCreate, canEdit } = useDesignAccess(projectId, detail);
   const browserParams = useSearchParams();
-  const departure = useDesignDeparture(kind === "screen");
 
   const setBrowser = (updates: Record<string, string>, push = false) => {
     const next = new URLSearchParams(window.location.search);
@@ -433,19 +421,6 @@ function DesignBrowser({
   };
   const group = initialGroup;
 
-  const setGroup = (group: string) => {
-    setEdge(undefined);
-    setSelected(new Set());
-    if (kind === "screen")
-      onNavigate({
-        group,
-        screen: "",
-        view: "diagram",
-        expanded: "",
-        unclassified: "",
-      });
-    else setBrowser({ group, page: "", table: "" }, true);
-  };
   const setId = browserParams.get("set") ?? "";
   const setSetId = (set: string) =>
     setBrowser({ set, page: "", table: "" }, true);
@@ -466,108 +441,12 @@ function DesignBrowser({
   const page = designPage(browserParams.get("page"));
   const setPage = (value: number) =>
     setBrowser({ page: value === 1 ? "" : String(value), table: "" }, true);
-  const [multiSelected, setSelected] = useState<Set<number>>(new Set());
-  const selected = multiSelected.size
-    ? multiSelected
-    : kind === "database" && tableId
-      ? new Set([tableId])
-      : multiSelected;
-  const erViewportCapture = useRef<(() => () => void) | null>(null);
-  const registerErViewport = useCallback(
-    (capture: (() => () => void) | null) => {
-      erViewportCapture.current = capture;
-    },
-    [],
-  );
-  const inspectorEnter = useRef<HTMLElement | SVGElement>(null);
-  const inspectorTitle = useRef<HTMLHeadingElement>(null);
-  const inspectorScroll = useRef<HTMLDivElement>(null);
-  const relationList = useRef<HTMLUListElement>(null);
-  const [inspectorTab, setInspectorTab] = useState<
-    "overview" | "relations" | "review"
-  >("overview");
 
-  const relationReturn = useRef<{
-    focus: HTMLElement | SVGElement | null;
-    focusKey?: string;
-    restore?: () => void;
-    scroll?: number;
-    listScroll?: number;
-  }>(undefined);
-  const [edge, setEdge] = useState<DesignEdge>();
-  const [newConnection, setNewConnection] = useState<{
-    targetId?: number;
-    request: number;
-  }>();
-  const connectionRequest = useRef(0);
-
-  const [name, setName] = useState("");
-  const [screenAdding, setScreenAdding] = useState(false);
-  const [newScreenResult, setNewScreenResult] = useState<{
-    id: number;
-    title: string;
-  }>();
-
-  const screenAddingTrigger = useRef<HTMLElement | null>(null);
-  const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
-  const closeScreenAdd = () => {
-    setScreenAdding(false);
-    requestAnimationFrame(() =>
-      screenAddingTrigger.current?.focus({ preventScroll: true }),
-    );
-  };
-  const [creation, setCreation] = useState<{
-    x?: number;
-    y?: number;
-  } | null>(null);
-  const [batchCreate, setBatchCreate] = useState<{
-    setId: string;
-    namespace: string;
-    group: string;
-    label: string;
-  } | null>(null);
-  const [quickCreate, setQuickCreate] = useState(false);
-  const quickTrigger = useRef<HTMLButtonElement>(null);
-  const quickInput = useRef<HTMLInputElement>(null);
-  const creating = useRef(false);
-  const [createDetails, setCreateDetails] = useState(emptyCreateDetails);
-  const [lastCreated, setLastCreated] = useState<SpecificationRead>();
-  const createTrigger = useRef<HTMLButtonElement>(null);
-  const batchTrigger = useRef<HTMLButtonElement>(null);
-
-  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
-    projectId,
-    `explorer-open:${kind}`,
-    true,
-  );
-  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
-    "outline",
-  );
-  const [detailOutlineTarget, setDetailOutlineTarget] =
-    useState<HTMLDivElement | null>(null);
-  const [explorerView, setExplorerView] = useState<string>();
-  const explorerId = useId();
-  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
-  const explorerInput = useRef<HTMLInputElement>(null);
-  const explorerScrollArea = useRef<HTMLDivElement>(null);
-  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
-    projectId,
-    `explorer-scroll:${kind}`,
-    0,
-  );
-  const [maximized, setMaximized] = useState(false);
   const logical = browserParams.get("links") === "logical";
   const neighborhood = browserParams.get("scope") === "nearby";
   const direction = browserParams.get("direction") ?? "both";
   const hops = browserParams.get("hops") === "2" ? 2 : 1;
-  const [relationSearch, setRelationSearch] = useState("");
-  const [relationDirection, setRelationDirection] = useState("all");
 
-  const [previewNodes] = useScreenViewPreference<boolean>(
-    projectId,
-    "preview",
-    false,
-  );
   const classification = browserParams.get("apiClassification");
   const apiSort =
     classification === "tag" ||
@@ -584,93 +463,15 @@ function DesignBrowser({
       : "ascending";
   const setOrder = (next: string) =>
     setBrowser({ designSort: next === "ascending" ? "" : next }, true);
-  const {
-    width: listViewportWidth,
-    elementRef: listScrollRegion,
-    measureRef: measureListViewport,
-  } = useGridViewportWidth();
-  const listSelectionWidth = 40;
-  const available = listViewportWidth - listSelectionWidth;
-  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
-    projectId,
-    "db-table-columns",
-    databaseListColumns,
-    "id",
-    "title",
-    { fill: { available, candidates: ["title"] } },
-  );
-  const apiListLayout = useOrderedGridColumns<
-    keyof typeof apiListColumnDefinitions
-  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
-    fill: { available, candidates: ["path", "title"] },
-  });
-  const dictionaryLayout = useOrderedGridColumns<
-    keyof typeof dictionaryColumnDefinitions
-  >(
-    projectId,
-    "db-dictionary-columns",
-    dictionaryColumnDefinitions,
-    null,
-    "physical",
-  );
+
   const dictionaryQuery = browserParams.get("columnQuery") ?? "";
   const dictionarySearch = useDeferredValue(dictionaryQuery);
-  const visibleDbColumns = dbListLayout.visible;
-  const [collectionEditor, setCollectionEditor] = useState<
-    CollectionRead | "group" | "api_set" | "db_model" | null
-  >(null);
+
   const view =
     kind === "api" && (!initialView || initialView === "tree")
       ? "list"
       : initialView || "diagram";
-  const [standardDensity, setDensity] = useGridDensity(
-    projectId,
-    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
-  );
-  const [right, setRight] = useState(
-    kind === "database" && view === "diagram" && !detailId && Boolean(tableId),
-  );
-  const hasExplorer = [
-    "tree",
-    "diagram",
-    "dictionary",
-    "list",
-    "output",
-  ].includes(view);
-  const explorerSize = useScreenPaneWidth(
-    projectId,
-    `explorer-width:${kind}`,
-    222,
-  );
-  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
-    projectId,
-    `explorer-query:${kind}`,
-    "",
-  );
-  useEffect(() => {
-    const panel = explorerScrollArea.current;
-    const navigation = panel?.firstElementChild;
-    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
-    const restore = () => {
-      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
-        return false;
-      panel.scrollTop = explorerScroll;
-      return true;
-    };
-    if (restore()) return;
-    const waitForContent = new ResizeObserver(() => {
-      if (restore()) waitForContent.disconnect();
-    });
-    waitForContent.observe(panel);
-    waitForContent.observe(navigation);
-    return () => waitForContent.disconnect();
-  }, [detailId, explorerScroll, kind]);
-  const inspectorSize = useScreenPaneWidth(
-    projectId,
-    `inspector-width:${kind}`,
-    300,
-  );
-  const compactExplorerOpen = explorerView === view;
+
   const dictionaryAll =
     kind === "database" &&
     view === "dictionary" &&
@@ -683,6 +484,83 @@ function DesignBrowser({
       ? view
       : "diagram";
   const screenGraph = isScreen && screenView === "diagram";
+
+  const detailHref = (id: number, columnId?: string) =>
+    designDetailHref(
+      projectId,
+      id,
+      view,
+      browserParams,
+      columnId
+        ? { tab: "columns", focus: `content/columns/${columnId}/physical_name` }
+        : undefined,
+    );
+  const dictionaryHref = (node: DesignNode, column?: string) => {
+    const context = new URLSearchParams(browserParams);
+    context.set("table", String(node.id));
+    return designDetailHref(
+      projectId,
+      node.id,
+      view,
+      context,
+      column
+        ? { tab: "columns", focus: `content/columns/${column}/physical_name` }
+        : undefined,
+    );
+  };
+
+  function finishSearch() {
+    searching.current = false;
+  }
+  return {
+    screenGraph,
+    group,
+    isScreen,
+    screenView,
+    browserParams,
+    detailId,
+    setBrowser,
+    tableId,
+    view,
+    setId,
+    search,
+    schema,
+    state,
+    page,
+    dictionaryAll,
+    pageSize,
+    apiId,
+    logical,
+    hops,
+    direction,
+    neighborhood,
+    namespace,
+    canEdit,
+    order,
+    setOrder,
+    q,
+    finishSearch,
+    setQ,
+    canCreate,
+    setPage,
+    setNamespace,
+    setSetId,
+    apiSort,
+    databaseSort,
+    showEmptyGroups,
+    detailHref,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } as const;
+}
+function useScreenHistory(
+  location: ReturnType<typeof useDesignLocation>,
+  props: DesignBrowserProps,
+) {
+  const { screenGraph, group, isScreen, screenView, browserParams, detailId } =
+    location;
+  const { focusScreen, expanded, unclassified, projectId } = props;
   const [lastDiagram, setLastDiagram] = useState({
     group: "",
     screen: undefined as number | undefined,
@@ -773,6 +651,292 @@ function DesignBrowser({
     screenSearchLocation,
     screenView,
   ]);
+
+  function changeScreenSearch(value: string) {
+    setScreenSearchEdit({
+      location: screenSearchLocation,
+      value,
+    });
+    setListPage(1);
+    setScreenSearch(value);
+  }
+
+  return {
+    diagramGroup,
+    screenId,
+    collapsed,
+    screenSearchInput,
+    listPage,
+    listGroup,
+    listUnclassified,
+    diagramExpanded,
+    setListPage,
+    lastList,
+    screenSearch,
+    changeScreenSearch,
+  } as const;
+}
+function DesignBrowser(props: DesignBrowserProps) {
+  const location = useDesignLocation(props);
+  const historyView = useScreenHistory(location, props);
+  const { kind, onNavigate, projectId, workspaceGuardRef, detail } = props;
+  const {
+    setBrowser,
+    tableId,
+    view,
+    detailId,
+    setId,
+    isScreen,
+    group,
+    search,
+    schema,
+    state,
+    page,
+    dictionaryAll,
+    pageSize,
+    apiId,
+    logical,
+    hops,
+    direction,
+    neighborhood,
+    browserParams,
+    namespace,
+    screenView,
+    canEdit,
+    order,
+    setOrder,
+    q,
+    finishSearch,
+    setQ,
+    canCreate,
+    setPage,
+    setNamespace,
+    setSetId,
+    apiSort,
+    databaseSort,
+    showEmptyGroups,
+    detailHref,
+    dictionaryQuery,
+    dictionarySearch,
+    dictionaryHref,
+  } = location;
+  const {
+    diagramGroup,
+    screenId,
+    collapsed,
+    screenSearchInput,
+    listPage,
+    listGroup,
+    listUnclassified,
+    diagramExpanded,
+    setListPage,
+    lastList,
+    screenSearch,
+    changeScreenSearch,
+  } = historyView;
+  const router = useRouter();
+  const cache = useQueryClient();
+
+  const departure = useDesignDeparture(kind === "screen");
+
+  const setGroup = (group: string) => {
+    setEdge(undefined);
+    setSelected(new Set());
+    if (kind === "screen")
+      onNavigate({
+        group,
+        screen: "",
+        view: "diagram",
+        expanded: "",
+        unclassified: "",
+      });
+    else setBrowser({ group, page: "", table: "" }, true);
+  };
+
+  const [multiSelected, setSelected] = useState<Set<number>>(new Set());
+  const selected = multiSelected.size
+    ? multiSelected
+    : kind === "database" && tableId
+      ? new Set([tableId])
+      : multiSelected;
+  const erViewportCapture = useRef<(() => () => void) | null>(null);
+  const registerErViewport = useCallback(
+    (capture: (() => () => void) | null) => {
+      erViewportCapture.current = capture;
+    },
+    [],
+  );
+  const inspectorEnter = useRef<HTMLElement | SVGElement>(null);
+  const inspectorTitle = useRef<HTMLHeadingElement>(null);
+  const inspectorScroll = useRef<HTMLDivElement>(null);
+  const relationList = useRef<HTMLUListElement>(null);
+  const [inspectorTab, setInspectorTab] = useState<
+    "overview" | "relations" | "review"
+  >("overview");
+
+  const relationReturn = useRef<{
+    focus: HTMLElement | SVGElement | null;
+    focusKey?: string;
+    restore?: () => void;
+    scroll?: number;
+    listScroll?: number;
+  }>(undefined);
+  const [edge, setEdge] = useState<DesignEdge>();
+  const [newConnection, setNewConnection] = useState<{
+    targetId?: number;
+    request: number;
+  }>();
+  const connectionRequest = useRef(0);
+
+  const [name, setName] = useState("");
+  const [screenAdding, setScreenAdding] = useState(false);
+  const [newScreenResult, setNewScreenResult] = useState<{
+    id: number;
+    title: string;
+  }>();
+
+  const screenAddingTrigger = useRef<HTMLElement | null>(null);
+  const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
+  const closeScreenAdd = () => {
+    setScreenAdding(false);
+    requestAnimationFrame(() =>
+      screenAddingTrigger.current?.focus({ preventScroll: true }),
+    );
+  };
+  const [creation, setCreation] = useState<{
+    x?: number;
+    y?: number;
+  } | null>(null);
+  const [batchCreate, setBatchCreate] = useState<{
+    setId: string;
+    namespace: string;
+    group: string;
+    label: string;
+  } | null>(null);
+  const [quickCreate, setQuickCreate] = useState(false);
+  const quickTrigger = useRef<HTMLButtonElement>(null);
+  const quickInput = useRef<HTMLInputElement>(null);
+  const creating = useRef(false);
+  const [createDetails, setCreateDetails] = useState(emptyCreateDetails);
+  const [lastCreated, setLastCreated] = useState<SpecificationRead>();
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const batchTrigger = useRef<HTMLButtonElement>(null);
+
+  const [left, setOtherLeft] = useScreenViewPreference<boolean>(
+    projectId,
+    `explorer-open:${kind}`,
+    true,
+  );
+  const [detailNavMode, setDetailNavMode] = useState<"outline" | "tree">(
+    "outline",
+  );
+  const [detailOutlineTarget, setDetailOutlineTarget] =
+    useState<HTMLDivElement | null>(null);
+  const [explorerView, setExplorerView] = useState<string>();
+  const explorerId = useId();
+  const compactExplorerToggle = useRef<HTMLButtonElement>(null);
+  const explorerInput = useRef<HTMLInputElement>(null);
+  const explorerScrollArea = useRef<HTMLDivElement>(null);
+  const [explorerScroll, setExplorerScroll] = useScreenViewPreference<number>(
+    projectId,
+    `explorer-scroll:${kind}`,
+    0,
+  );
+  const [maximized, setMaximized] = useState(false);
+
+  const [relationSearch, setRelationSearch] = useState("");
+  const [relationDirection, setRelationDirection] = useState("all");
+
+  const [previewNodes] = useScreenViewPreference<boolean>(
+    projectId,
+    "preview",
+    false,
+  );
+
+  const {
+    width: listViewportWidth,
+    elementRef: listScrollRegion,
+    measureRef: measureListViewport,
+  } = useGridViewportWidth();
+  const listSelectionWidth = 40;
+  const available = listViewportWidth - listSelectionWidth;
+  const dbListLayout = useOrderedGridColumns<keyof typeof databaseListColumns>(
+    projectId,
+    "db-table-columns",
+    databaseListColumns,
+    "id",
+    "title",
+    { fill: { available, candidates: ["title"] } },
+  );
+  const apiListLayout = useOrderedGridColumns<
+    keyof typeof apiListColumnDefinitions
+  >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
+    fill: { available, candidates: ["path", "title"] },
+  });
+  const dictionaryLayout = useOrderedGridColumns<
+    keyof typeof dictionaryColumnDefinitions
+  >(
+    projectId,
+    "db-dictionary-columns",
+    dictionaryColumnDefinitions,
+    null,
+    "physical",
+  );
+
+  const visibleDbColumns = dbListLayout.visible;
+  const [collectionEditor, setCollectionEditor] = useState<
+    CollectionRead | "group" | "api_set" | "db_model" | null
+  >(null);
+
+  const [standardDensity, setDensity] = useGridDensity(
+    projectId,
+    view === "dictionary" ? "db-dictionary" : `design-${kind}-list`,
+  );
+  const [right, setRight] = useState(
+    kind === "database" && view === "diagram" && !detailId && Boolean(tableId),
+  );
+  const hasExplorer = [
+    "tree",
+    "diagram",
+    "dictionary",
+    "list",
+    "output",
+  ].includes(view);
+  const explorerSize = useScreenPaneWidth(
+    projectId,
+    `explorer-width:${kind}`,
+    222,
+  );
+  const [explorerQuery, setExplorerQuery] = useScreenViewPreference<string>(
+    projectId,
+    `explorer-query:${kind}`,
+    "",
+  );
+  useEffect(() => {
+    const panel = explorerScrollArea.current;
+    const navigation = panel?.firstElementChild;
+    if (!panel || !navigation || panel.scrollTop === explorerScroll) return;
+    const restore = () => {
+      if (panel.scrollHeight - panel.clientHeight < explorerScroll)
+        return false;
+      panel.scrollTop = explorerScroll;
+      return true;
+    };
+    if (restore()) return;
+    const waitForContent = new ResizeObserver(() => {
+      if (restore()) waitForContent.disconnect();
+    });
+    waitForContent.observe(panel);
+    waitForContent.observe(navigation);
+    return () => waitForContent.disconnect();
+  }, [detailId, explorerScroll, kind]);
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    `inspector-width:${kind}`,
+    300,
+  );
+  const compactExplorerOpen = explorerView === view;
+
   const refresh = async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: designKey(projectId) }),
@@ -1653,29 +1817,7 @@ function DesignBrowser({
   const reviewTargets = matches.filter(
     (design) => selected.has(design.id) && design.status !== "approved",
   );
-  const detailHref = (id: number, columnId?: string) =>
-    designDetailHref(
-      projectId,
-      id,
-      view,
-      browserParams,
-      columnId
-        ? { tab: "columns", focus: `content/columns/${columnId}/physical_name` }
-        : undefined,
-    );
-  const dictionaryHref = (node: DesignNode, column?: string) => {
-    const context = new URLSearchParams(browserParams);
-    context.set("table", String(node.id));
-    return designDetailHref(
-      projectId,
-      node.id,
-      view,
-      context,
-      column
-        ? { tab: "columns", focus: `content/columns/${column}/physical_name` }
-        : undefined,
-    );
-  };
+
   const dictionaryNode =
     matches.find((node) => node.id === tableId) ?? matches[0];
   const appliedCatalogFilters = [
@@ -1732,16 +1874,15 @@ function DesignBrowser({
       }
       value={q}
       maxLength={200}
-      onBlur={() => {
-        searching.current = false;
-      }}
+      onBlur={finishSearch}
+
       onChange={(event) => {
         resetListSelection();
         setQ(event.target.value);
       }}
     />
   );
-  if (isScreen) {
+  if (kind === "screen") {
     const screenListParams = new URLSearchParams(browserParams);
     screenListParams.set("q", screenSearchInput);
     screenListParams.set("page", String(listPage));
@@ -1817,11 +1958,11 @@ function DesignBrowser({
           )
         }
         renderAlternate={(diagramReturn) =>
-          detailId ? (
+          detail?.id ? (
             <div className="min-h-0 min-w-0 flex-1 overflow-auto px-3">
               <SpecificationPage
                 projectId={projectId}
-                id={detailId}
+                id={detail?.id}
                 routeRole={detail.role}
                 workspaceActions={diagramReturn}
                 onGuard={departure.registerInline}
@@ -1846,14 +1987,8 @@ function DesignBrowser({
                     unclassified={listUnclassified}
                     search={screenSearch}
                     searchValue={screenSearchInput}
-                    onSearch={(value) => {
-                      setScreenSearchEdit({
-                        location: screenSearchLocation,
-                        value,
-                      });
-                      setListPage(1);
-                      setScreenSearch(value);
-                    }}
+                    onSearch={changeScreenSearch}
+
                     page={listPage}
                     onPage={setListPage}
                     onCreate={newScreen}
@@ -3156,10 +3291,10 @@ function DesignBrowser({
           />
         )}
 
-        {detailId ? (
+        {detail?.id ? (
           <SpecificationPage
             projectId={projectId}
-            id={detailId}
+            id={detail?.id}
             routeRole={detail.role}
             workspaceActions={explorerActions}
             outlinePane={detailOutlinePane}
