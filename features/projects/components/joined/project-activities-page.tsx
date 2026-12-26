@@ -7,16 +7,11 @@ import { formatDateTime } from "@/lib/format/date";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import type { ProjectActivity } from "@/lib/api/generated/model";
-import { listRequirementChangeLogsProjectsProjectIdChangeLogsGet } from "@/lib/api/generated/requirements/requirements";
 import {
-  needsRequirementTarget,
-  requirementTarget,
-  requirementTargetRange,
-  requirementTargets,
-} from "../../lib/activity-requirements";
-
+  useActivityTargets,
+  activityDestination,
+} from "../../hooks/use-activity-targets";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -26,10 +21,7 @@ import {
   useListProjectActivitiesProjectsProjectIdActivitiesGet,
 } from "@/lib/api/generated/projects/projects";
 
-import {
-  activityDescription,
-  activityHref,
-} from "../../lib/project-overview-links";
+import { activityDescription } from "../../lib/project-overview-links";
 
 const PAGE_SIZE = 20;
 
@@ -40,29 +32,26 @@ function ActivityLink({
 }: {
   projectId: number;
   item: ProjectActivity;
-  targets: ReturnType<typeof requirementTargets> | undefined;
+  targets: ReturnType<typeof useActivityTargets>;
 }) {
   const title =
     item.title === item.code ? item.code : item.code + " " + item.title;
-  const ambiguous = needsRequirementTarget(item);
-  if (ambiguous && !targets) {
+  const { href, fallback } = activityDestination(projectId, item, targets);
+  if (!href) {
     return (
       <span aria-busy="true" className="w-full">
         {title}
       </span>
     );
   }
-  const type =
-    ambiguous && targets ? requirementTarget(item, targets) : undefined;
-  const href = activityHref(projectId, item);
   return (
     <Link
-      href={type === "requirement" ? href + "/items/" + item.target_id : href}
+      href={href}
       prefetch={false}
       className="w-full rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
     >
       {title}
-      {ambiguous && !type && "（定義書を開く）"}
+      {fallback && "（定義書を開く）"}
     </Link>
   );
 }
@@ -91,26 +80,11 @@ export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
     },
   );
 
-  const range = requirementTargetRange(query.data?.items ?? []);
-  const targets = useQuery({
-    queryKey: [
-      "activity-requirement-targets",
-      tenant?.id,
-      user?.id,
-      projectId,
-      range,
-    ],
-    enabled: Boolean(range && tenant && user && query.isSuccess),
-    retry: false,
-    queryFn: async ({ signal }) =>
-      requirementTargets(
-        await listRequirementChangeLogsProjectsProjectIdChangeLogsGet(
-          projectId,
-          range,
-          { signal },
-        ),
-      ),
-  });
+  const targets = useActivityTargets(
+    projectId,
+    query.data?.items ?? [],
+    query.isSuccess,
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -152,7 +126,7 @@ export function ProjectActivitiesPage({ projectId }: { projectId: number }) {
                     <ActivityLink
                       projectId={projectId}
                       item={item}
-                      targets={targets.isError ? [] : targets.data}
+                      targets={targets}
                     />
                   }
                 />
