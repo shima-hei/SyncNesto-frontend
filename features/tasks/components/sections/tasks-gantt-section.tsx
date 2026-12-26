@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  closedPhaseKeys,
+  closedTaskIds,
+} from "@/features/tasks/lib/planning-view";
+import {
   useCallback,
   useEffect,
   useId,
@@ -255,24 +259,8 @@ export function TasksGanttSection({
   const planningPath = `/projects/joined/${projectId}/planning`;
   const router = useRouter();
   const { withReturn } = useListNavigation(planningPath);
-  const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-closed-groups",
-    "",
-  );
-  const [closedTasks, setClosedTasks] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-closed-tasks",
-    "",
-  );
-  const collapsedGroups = useMemo(
-    () => new Set(closedGroups.split(",").filter(Boolean)),
-    [closedGroups],
-  );
-  const collapsed = useMemo(
-    () => new Set(closedTasks.split(",").filter(Boolean).map(Number)),
-    [closedTasks],
-  );
+  const { setClosedGroups, setClosedTasks, collapsedGroups, collapsed } =
+    useGanttCollapse(projectId);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [inspectorFocus, setInspectorFocus] = useState<{
     field: GanttInspectorSection;
@@ -2210,7 +2198,7 @@ export function TasksGanttSection({
               ref={gridHeader}
               role="row"
               aria-rowindex={1}
-              className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-muted-foreground"
+              className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-foreground"
               style={ganttGridStyle}
             >
               <div
@@ -2220,7 +2208,7 @@ export function TasksGanttSection({
                   GANTT_COLUMNS,
                 )}
               >
-                <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px] text-muted-foreground">
+                <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px]">
                   <span className="inline-flex items-center gap-1">
                     <span
                       aria-hidden="true"
@@ -2241,7 +2229,7 @@ export function TasksGanttSection({
                     自己予定
                   </span>
                   {showActual && <span>実績期間</span>}
-                  <span className="text-destructive">│ 今日</span>
+                  <span className="text-[var(--status-danger-fg)]">│ 今日</span>
                   <span>土日・休日</span>
                   <span className="ml-auto tabular-nums">
                     {gridRows.length}件表示
@@ -2556,7 +2544,7 @@ export function TasksGanttSection({
                                   className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
                                 />
                                 <span className="truncate">{group.label}</span>
-                                <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
+                                <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
                                   {group.tasks.length}件
                                 </span>
                               </button>
@@ -2709,56 +2697,12 @@ export function TasksGanttSection({
           if (!open) setInspectorIntent(undefined);
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>編集中の変更があります</AlertDialogTitle>
-            <AlertDialogDescription>
-              続行する前に変更を保存するか、入力を取り消してください。
-            </AlertDialogDescription>
-            {inspectorTask && planning.rows[inspectorTask.id]?.message && (
-              <p className="text-xs text-destructive" role="status">
-                {planning.rows[inspectorTask.id].message}
-              </p>
-            )}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>編集を続ける</AlertDialogCancel>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                !inspectorTask ||
-                planning.rows[inspectorTask.id]?.status === "pending" ||
-                planning.rows[inspectorTask.id]?.status === "unknown"
-              }
-              onClick={() => {
-                if (!inspectorTask || !inspectorIntent) return;
-                planning.discard(inspectorTask.id);
-                finishInspectorIntent(inspectorIntent);
-              }}
-            >
-              破棄して続行
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                !inspectorTask ||
-                ["pending", "unknown", "conflict"].includes(
-                  planning.rows[inspectorTask.id]?.status ?? "",
-                )
-              }
-              onClick={async () => {
-                if (!inspectorTask || !inspectorIntent) return;
-                if (
-                  await planning.save(inspectorTask, { inlineFeedback: true })
-                )
-                  finishInspectorIntent(inspectorIntent);
-              }}
-            >
-              保存して続行
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <GanttUnsavedChanges
+          inspectorTask={inspectorTask}
+          planning={planning}
+          inspectorIntent={inspectorIntent}
+          finishInspectorIntent={finishInspectorIntent}
+        />
       </AlertDialog>
       {calendarTarget && (
         <CalendarEventDialog
@@ -2866,5 +2810,88 @@ export function TasksGanttSection({
         </InspectorSheetContent>
       </Sheet>
     </div>
+  );
+}
+
+function useGanttCollapse(projectId: number) {
+  const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-groups",
+    "",
+  );
+  const [closedTasks, setClosedTasks] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-tasks",
+    "",
+  );
+  const collapsedGroups = useMemo(
+    () => closedPhaseKeys(closedGroups),
+    [closedGroups],
+  );
+  const collapsed = useMemo(() => closedTaskIds(closedTasks), [closedTasks]);
+
+  return { setClosedGroups, setClosedTasks, collapsedGroups, collapsed };
+}
+
+function GanttUnsavedChanges({
+  inspectorTask,
+  planning,
+  inspectorIntent,
+  finishInspectorIntent,
+}: {
+  inspectorTask: TaskRead | undefined;
+  planning: TaskPlanningController;
+  inspectorIntent: InspectorIntent | undefined;
+  finishInspectorIntent: (intent: InspectorIntent) => void;
+}) {
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>編集中の変更があります</AlertDialogTitle>
+        <AlertDialogDescription>
+          続行する前に変更を保存するか、入力を取り消してください。
+        </AlertDialogDescription>
+        {inspectorTask && planning.rows[inspectorTask.id]?.message && (
+          <p className="text-xs text-destructive" role="status">
+            {planning.rows[inspectorTask.id].message}
+          </p>
+        )}
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>編集を続ける</AlertDialogCancel>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={
+            !inspectorTask ||
+            planning.rows[inspectorTask.id]?.status === "pending" ||
+            planning.rows[inspectorTask.id]?.status === "unknown"
+          }
+          onClick={() => {
+            if (!inspectorTask || !inspectorIntent) return;
+            planning.discard(inspectorTask.id);
+            finishInspectorIntent(inspectorIntent);
+          }}
+        >
+          破棄して続行
+        </Button>
+        <Button
+          type="button"
+          disabled={
+            !inspectorTask ||
+            ["pending", "unknown", "conflict"].includes(
+              planning.rows[inspectorTask.id]?.status ?? "",
+            )
+          }
+          onClick={async () => {
+            if (!inspectorTask || !inspectorIntent) return;
+            if (await planning.save(inspectorTask, { inlineFeedback: true }))
+              finishInspectorIntent(inspectorIntent);
+          }}
+        >
+          保存して続行
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { canvasExtent } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -285,28 +286,14 @@ export function DesignCanvas({
   const [connection, setConnection] = useState<
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
-  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    !sharedViewport && !historical ? projectId : 0,
-    `zoom:${viewScope}`,
-    1,
+  const { legacyZoom, setZoom, saveScroll } = useCanvasViewport(
+    projectId,
+    sharedViewport,
+    historical,
+    viewScope,
+    screenDiagram,
+    viewport,
   );
-  const [localZoom, setLocalZoom] = useState(1);
-  const legacyZoom = historical
-    ? localZoom
-    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
-  const setZoom = historical ? setLocalZoom : saveZoom;
-  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    !sharedViewport && !historical ? projectId : 0,
-    `pan:${viewScope}`,
-    "0,0",
-  );
-  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    const [left, top] = savedScroll.split(",").map(Number);
-    if (Number.isFinite(left) && Number.isFinite(top))
-      viewport.current?.scrollTo(left, top);
-  }, [savedScroll]);
-  useEffect(() => () => clearTimeout(releaseScroll.current), []);
   const [routeDraft, setRouteDraft] = useState<{
     key: string;
     route: ManualRoute;
@@ -508,14 +495,7 @@ export function DesignCanvas({
     },
     [offset, positions, arrangement],
   );
-  const width = Math.max(
-    780,
-    ...nodes.map((node) => point(node.id).x + sizes.get(node.id)!.width + 52),
-  );
-  const height = Math.max(
-    520,
-    ...nodes.map((node) => point(node.id).y + sizes.get(node.id)!.height + 88),
-  );
+  const { width, height } = canvasExtent(nodes, point, sizes);
   const placementInputs = (entries: Iterable<[number, Position]>) => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
     return Array.from(entries, ([specification_id, { x, y }]) => ({
@@ -1633,11 +1613,7 @@ export function DesignCanvas({
           !sharedViewport && !historical
             ? (event) => {
                 const area = event.currentTarget;
-                clearTimeout(releaseScroll.current);
-                releaseScroll.current = setTimeout(
-                  () => setSavedScroll(`${area.scrollLeft},${area.scrollTop}`),
-                  150,
-                );
+                saveScroll(area);
               }
             : undefined
         }
@@ -2285,53 +2261,11 @@ export function DesignCanvas({
                       </button>
                     )}
                   {!!node.field_labels?.length && (
-                    <ul
-                      data-er-detail={
-                        databaseWorkspace
-                          ? zoom < 0.6
-                            ? "name"
-                            : zoom < 1
-                              ? "keys"
-                              : "columns"
-                          : undefined
-                      }
-                      className="overflow-hidden border-t px-2 py-1 font-mono text-xs leading-4"
-                      style={
-                        databaseWorkspace
-                          ? {
-                              height:
-                                Math.min(3, node.field_labels.length) * 16 + 9,
-                            }
-                          : undefined
-                      }
-                    >
-                      {!databaseWorkspace || zoom >= 1 ? (
-                        node.field_labels.slice(0, 3).map((field, index) => (
-                          <li key={index} className="truncate" title={field}>
-                            {field}
-                          </li>
-                        ))
-                      ) : zoom >= 0.6 ? (
-                        <>
-                          {node.field_labels
-                            .filter((field) => / · (PK|FK)( · |$)/.test(field))
-                            .slice(0, 2)
-                            .map((field, index) => (
-                              <li
-                                key={index}
-                                className="truncate"
-                                title={field}
-                              >
-                                {field}
-                              </li>
-                            ))}
-                          <li>
-                            {node.column_count ?? 0}カラム · FK{" "}
-                            {node.foreign_key_count ?? 0}件
-                          </li>
-                        </>
-                      ) : null}
-                    </ul>
+                    <DatabaseNodeFields
+                      databaseWorkspace={databaseWorkspace}
+                      zoom={zoom}
+                      node={node}
+                    />
                   )}
                 </div>
               );
@@ -2769,5 +2703,101 @@ export function DesignCanvas({
     >
       {canvas}
     </GridContextMenu>
+  );
+}
+
+function useCanvasViewport(
+  projectId: number,
+  sharedViewport: boolean,
+  historical: boolean,
+  viewScope: string,
+  screenDiagram: boolean,
+  viewport: React.RefObject<HTMLDivElement | null>,
+) {
+  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
+    !sharedViewport && !historical ? projectId : 0,
+    `zoom:${viewScope}`,
+    1,
+  );
+  const [localZoom, setLocalZoom] = useState(1);
+  const legacyZoom = historical
+    ? localZoom
+    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
+  const setZoom = historical ? setLocalZoom : saveZoom;
+  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
+    !sharedViewport && !historical ? projectId : 0,
+    `pan:${viewScope}`,
+    "0,0",
+  );
+  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const [left, top] = savedScroll.split(",").map(Number);
+    if (Number.isFinite(left) && Number.isFinite(top))
+      viewport.current?.scrollTo(left, top);
+  }, [savedScroll, viewport]);
+  useEffect(() => () => clearTimeout(releaseScroll.current), []);
+
+  function saveScroll(area: HTMLElement) {
+    clearTimeout(releaseScroll.current);
+    releaseScroll.current = setTimeout(
+      () => setSavedScroll(`${area.scrollLeft},${area.scrollTop}`),
+      150,
+    );
+  }
+  return { legacyZoom, setZoom, saveScroll };
+}
+
+function DatabaseNodeFields({
+  databaseWorkspace,
+  zoom,
+  node,
+}: {
+  databaseWorkspace: boolean;
+  zoom: number;
+  node: DiagramNode;
+}) {
+  if (!node.field_labels?.length) return null;
+  return (
+    <ul
+      data-er-detail={
+        databaseWorkspace
+          ? zoom < 0.6
+            ? "name"
+            : zoom < 1
+              ? "keys"
+              : "columns"
+          : undefined
+      }
+      className="overflow-hidden border-t px-2 py-1 font-mono text-xs leading-4"
+      style={
+        databaseWorkspace
+          ? {
+              height: Math.min(3, node.field_labels.length) * 16 + 9,
+            }
+          : undefined
+      }
+    >
+      {!databaseWorkspace || zoom >= 1 ? (
+        node.field_labels.slice(0, 3).map((field, index) => (
+          <li key={index} className="truncate" title={field}>
+            {field}
+          </li>
+        ))
+      ) : zoom >= 0.6 ? (
+        <>
+          {node.field_labels
+            .filter((field) => / · (PK|FK)( · |$)/.test(field))
+            .slice(0, 2)
+            .map((field, index) => (
+              <li key={index} className="truncate" title={field}>
+                {field}
+              </li>
+            ))}
+          <li>
+            {node.column_count ?? 0}カラム · FK {node.foreign_key_count ?? 0}件
+          </li>
+        </>
+      ) : null}
+    </ul>
   );
 }

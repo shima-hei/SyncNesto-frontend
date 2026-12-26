@@ -5,7 +5,7 @@ import { SendIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/display/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { CommentIconButton } from "./comment-thread-actions";
 
 export function CommentComposer({ children }: { children: ReactNode }) {

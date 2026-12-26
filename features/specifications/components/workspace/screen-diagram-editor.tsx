@@ -1,5 +1,6 @@
 "use client";
 
+import { diagramScope } from "@/features/specifications/lib/design-view";
 import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 import {
   useCallback,
@@ -208,10 +209,7 @@ export function ScreenDiagramEditor({
   dialogs?: ReactNode;
   groupStatus?: ReactNode;
 }) {
-  const collapsed = !groupId && !screenId && !expanded;
-  const contextKey = screenId
-    ? `screen:${screenId}`
-    : groupId || (collapsed ? "overview" : "all");
+  const { collapsed, contextKey } = diagramScope(groupId, screenId, expanded);
   const selectionReturnKey = useProjectViewKey(
     projectId,
     `diagram-return:${contextKey}`,
@@ -246,31 +244,14 @@ export function ScreenDiagramEditor({
     "diagram-trackpad",
     false,
   );
-  const [desktopTree, setDesktopTree] = useScreenViewPreference<
-    "default" | "open" | "closed"
-  >(projectId, "workspace-tree", "default");
-  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
-  const compactTree = useSyncExternalStore(
-    subscribeCompactTree,
-    () => window.matchMedia(compactTreeQuery).matches,
-    () => false,
-  );
-  const [overlayOpen, setOverlayOpen] = useState(false);
-  const treeChoice = compactTree
-    ? overlayOpen
-      ? "open"
-      : "closed"
-    : desktopTree;
-  function setTreeChoice(choice: "open" | "closed") {
-    if (compactTree) setOverlayOpen(choice === "open");
-    else setDesktopTree(choice);
-  }
-  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
-  const inspectorSize = useScreenPaneWidth(
-    projectId,
-    "diagram-inspector-width",
-    294,
-  );
+  const {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  } = useDiagramPanes(projectId);
   const [storedMode, setMode] = useState<Mode>("select");
   const mode =
     storedMode === "connect" && (collapsed || !canEdit) ? "select" : storedMode;
@@ -1886,36 +1867,12 @@ export function ScreenDiagramEditor({
           </Dialog>
         )}
         {choice && (
-          <Dialog
-            open
-            onOpenChange={(open) => {
-              if (!open) setChoice(undefined);
-            }}
-          >
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>表示するグループを選択</DialogTitle>
-                <DialogDescription>{choice.title}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-1">
-                {groups
-                  .filter((item) => choice.group_ids?.includes(item.id))
-                  .map((item) => (
-                    <Button
-                      key={item.id}
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        focusFromTree(choice, item.id, false, item.id);
-                        setChoice(undefined);
-                      }}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-              </div>
-            </DialogContent>
-          </Dialog>
+          <DiagramGroupChoice
+            choice={choice}
+            groups={groups}
+            setChoice={setChoice}
+            focusFromTree={focusFromTree}
+          />
         )}
         {sourceChoice && (
           <Dialog
@@ -2515,5 +2472,92 @@ function TargetReview({
         </Dialog>
       )}
     </>
+  );
+}
+
+function useDiagramPanes(projectId: number) {
+  const [desktopTree, setDesktopTree] = useScreenViewPreference<
+    "default" | "open" | "closed"
+  >(projectId, "workspace-tree", "default");
+  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
+  const compactTree = useSyncExternalStore(
+    subscribeCompactTree,
+    () => window.matchMedia(compactTreeQuery).matches,
+    () => false,
+  );
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const treeChoice = compactTree
+    ? overlayOpen
+      ? "open"
+      : "closed"
+    : desktopTree;
+  function setTreeChoice(choice: "open" | "closed") {
+    if (compactTree) setOverlayOpen(choice === "open");
+    else setDesktopTree(choice);
+  }
+  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    "diagram-inspector-width",
+    294,
+  );
+
+  return {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  };
+}
+
+function DiagramGroupChoice({
+  choice,
+  groups,
+  setChoice,
+  focusFromTree,
+}: {
+  choice: TreeScreen;
+  groups: CollectionRead[];
+  setChoice: (choice: undefined) => void;
+  focusFromTree: (
+    node: TreeScreen,
+    group: string,
+    multiple: boolean,
+    forcedGroup: string,
+  ) => void;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setChoice(undefined);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>表示するグループを選択</DialogTitle>
+          <DialogDescription>{choice.title}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-1">
+          {groups
+            .filter((item) => choice.group_ids?.includes(item.id))
+            .map((item) => (
+              <Button
+                key={item.id}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  focusFromTree(choice, item.id, false, item.id);
+                  setChoice(undefined);
+                }}
+              >
+                {item.name}
+              </Button>
+            ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

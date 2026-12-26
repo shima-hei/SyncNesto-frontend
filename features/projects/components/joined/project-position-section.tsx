@@ -3,7 +3,7 @@ import Link from "next/link";
 import { RatioMeter } from "@/components/shared/display/ratio-meter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getMilestoneStatusLabel } from "@/features/tasks/constants/task-options";
+import { getMilestoneStatusLabel } from "@/lib/tasks/task-options";
 import type {
   MilestoneRead,
   PhaseListItem,

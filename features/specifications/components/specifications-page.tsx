@@ -1,5 +1,6 @@
 "use client";
 
+import { designPage } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
@@ -413,10 +414,7 @@ function DesignBrowser({
   const router = useRouter();
   const cache = useQueryClient();
   const detailId = detail?.id;
-  const listRole = useCurrentProjectRole(projectId, !detail);
-  const { currentProjectRole } = detail?.role ?? listRole;
-  const canCreate = canCreateDocument(currentProjectRole);
-  const canEdit = canUpdateDocument(currentProjectRole);
+  const { canCreate, canEdit } = useDesignAccess(projectId, detail);
   const browserParams = useSearchParams();
   const inlineGuard = useRef<(() => boolean) | null>(null);
   const listGuard = useRef<(() => boolean) | null>(null);
@@ -468,10 +466,7 @@ function DesignBrowser({
   const tableId = Number(browserParams.get("table")) || undefined;
   const schema = useDeferredValue(namespace);
   const search = useDeferredValue(q);
-  const page = Math.min(
-    100_000,
-    Math.max(1, Math.trunc(Number(browserParams.get("page")) || 1)),
-  );
+  const page = designPage(browserParams.get("page"));
   const setPage = (value: number) =>
     setBrowser({ page: value === 1 ? "" : String(value), table: "" }, true);
   const [multiSelected, setSelected] = useState<Set<number>>(new Set());
@@ -796,21 +791,8 @@ function DesignBrowser({
       cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
     ]);
   };
-  const collections = useQuery({
-    queryKey: [...designKey(projectId), "collections"],
-    queryFn: () => readDesignCollections(projectId),
-  });
-  const groupStatus =
-    collections.isError || collections.isPending ? (
-      <DesignTreeStatus query={collections} />
-    ) : null;
-  const groups =
-    collections.data?.filter((item) => item.kind === "group") ?? [];
-  const sets =
-    collections.data?.filter(
-      (item) => item.kind === (kind === "api" ? "api_set" : "db_model"),
-    ) ?? [];
-  const selectedSet = sets.find((item) => item.id === setId);
+  const { collections, groupStatus, groups, sets, selectedSet } =
+    useDesignCollections(projectId, kind, setId);
   const graphKey = [
     ...designKey(projectId),
     kind,
@@ -2997,48 +2979,10 @@ function DesignBrowser({
                   placeholder="名称"
                 />
                 {kind === "api" && (
-                  <>
-                    <label className="grid gap-1 text-sm">
-                      HTTPメソッド
-                      <select
-                        className={selectClass}
-                        value={createDetails.method}
-                        onChange={(event) =>
-                          setCreateDetails({
-                            ...createDetails,
-                            method: event.target.value as DraftMethod | "",
-                          })
-                        }
-                      >
-                        <option value="">未定</option>
-                        {draftMethods.map((method) => (
-                          <option key={method} value={method}>
-                            {method}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                      APIパス
-                      <Input
-                        value={createDetails.path}
-                        maxLength={512}
-                        placeholder="/items"
-                        required={Boolean(createDetails.method)}
-                        onChange={(event) =>
-                          setCreateDetails({
-                            ...createDetails,
-                            path: event.target.value,
-                          })
-                        }
-                      />
-                    </label>
-                    {createDetails.path.trim() && !createDetails.method && (
-                      <p role="status" className="text-xs">
-                        パスとメソッドを一緒に入力してください。
-                      </p>
-                    )}
-                  </>
+                  <ApiCreationFields
+                    createDetails={createDetails}
+                    setCreateDetails={setCreateDetails}
+                  />
                 )}
                 {kind === "database" && (
                   <label className="grid gap-1 text-sm">
@@ -5121,5 +5065,87 @@ function NodeInspector({
         </Button>
       )}
     </div>
+  );
+}
+
+function useDesignAccess(projectId: number, detail: DesignDetail | undefined) {
+  const listRole = useCurrentProjectRole(projectId, !detail);
+  const { currentProjectRole } = detail?.role ?? listRole;
+  const canCreate = canCreateDocument(currentProjectRole);
+  const canEdit = canUpdateDocument(currentProjectRole);
+
+  return { canCreate, canEdit };
+}
+
+function useDesignCollections(projectId: number, kind: Kind, setId: string) {
+  const collections = useQuery({
+    queryKey: [...designKey(projectId), "collections"],
+    queryFn: () => readDesignCollections(projectId),
+  });
+  const groupStatus =
+    collections.isError || collections.isPending ? (
+      <DesignTreeStatus query={collections} />
+    ) : null;
+  const groups =
+    collections.data?.filter((item) => item.kind === "group") ?? [];
+  const sets =
+    collections.data?.filter(
+      (item) => item.kind === (kind === "api" ? "api_set" : "db_model"),
+    ) ?? [];
+  const selectedSet = sets.find((item) => item.id === setId);
+
+  return { collections, groupStatus, groups, sets, selectedSet };
+}
+
+function ApiCreationFields({
+  createDetails,
+  setCreateDetails,
+}: {
+  createDetails: typeof emptyCreateDetails;
+  setCreateDetails: (value: typeof emptyCreateDetails) => void;
+}) {
+  return (
+    <>
+      <label className="grid gap-1 text-sm">
+        HTTPメソッド
+        <select
+          className={selectClass}
+          value={createDetails.method}
+          onChange={(event) =>
+            setCreateDetails({
+              ...createDetails,
+              method: event.target.value as DraftMethod | "",
+            })
+          }
+        >
+          <option value="">未定</option>
+          {draftMethods.map((method) => (
+            <option key={method} value={method}>
+              {method}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">
+        APIパス
+        <Input
+          value={createDetails.path}
+          maxLength={512}
+          placeholder="/items"
+          required={Boolean(createDetails.method)}
+          onChange={(event) =>
+            setCreateDetails({
+              ...createDetails,
+              path: event.target.value,
+            })
+          }
+        />
+      </label>
+      {createDetails.path.trim() && !createDetails.method && (
+        <p role="status" className="text-xs">
+          パスとメソッドを一緒に入力してください。
+        </p>
+      )}
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type CSSProperties } from "react";
 import { XIcon } from "lucide-react";
 import { SheetClose, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { cn } from "@/lib/utils";
 import {
   CommentPaneResizeHandle,

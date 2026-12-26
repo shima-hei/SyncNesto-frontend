@@ -61,7 +61,7 @@ import { useTenant } from "@/features/tenants/providers/tenant-provider";
 import {
   REQUIREMENT_STATUS_OPTIONS,
   getRequirementStatusLabel,
-} from "@/features/requirements/constants/requirement-options";
+} from "@/lib/requirements/requirement-labels";
 import { readRequirementTraceProjectsProjectIdRequirementTraceGet as readTrace } from "@/lib/api/generated/requirement-trace/requirement-trace";
 import { listRequirementDocumentsProjectsProjectIdRequirementDocumentsGet as readDocuments } from "@/lib/api/generated/requirements/requirements";
 import type { TraceFacet } from "@/lib/api/generated/model";

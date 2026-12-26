@@ -1,5 +1,6 @@
 "use client";
 
+import { caseWindow } from "@/features/test-designs/lib/grid-window";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { statusToneClasses } from "@/components/shared/display/status-badge";
 import { CaseStatusBadge } from "../shared/case-status-badge";
@@ -467,21 +468,11 @@ export function CasesSection({
   );
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
-  const query = useQuery({
-    queryKey: ["test-design-cases", projectId, designId, version],
-    queryFn: () => listCases(projectId, designId),
-    retry: false,
-  });
-  const issueLinks = useQuery({
-    queryKey: ["design-issues", projectId, designId],
-    queryFn: () => listDesignIssues(projectId, designId),
-    retry: false,
-  });
-  const currentDesign = useQuery({
-    queryKey: ["test-design-current", projectId, designId],
-    queryFn: () => readDesign(projectId, designId),
-    retry: false,
-  });
+  const { query, issueLinks, currentDesign } = useCaseSources(
+    projectId,
+    designId,
+    version,
+  );
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<string | null>(null);
   const detailList = useRef<HTMLDivElement | null>(null);
@@ -700,13 +691,10 @@ export function CasesSection({
         filter,
       ),
   );
-  const currentPage = Math.min(
+  const { currentPage, visibleCases } = caseWindow(
+    filtered,
     page,
-    Math.max(0, Math.ceil(filtered.length / casePageSize) - 1),
-  );
-  const visibleCases = filtered.slice(
-    currentPage * casePageSize,
-    (currentPage + 1) * casePageSize,
+    casePageSize,
   );
   const detailHref = (id: string) =>
     listHref +
@@ -1192,38 +1180,7 @@ export function CasesSection({
         );
       case "impact":
         return (
-          <>
-            {!c.active || c.stale ? (
-              <button
-                type="button"
-                className={
-                  c.stale
-                    ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                }
-                title={
-                  !c.active
-                    ? "生成元が削除・無効になっています"
-                    : "元のテスト設計が変更されています。再確認してください"
-                }
-                disabled={blocked}
-                onClick={() => {
-                  void openReview(c);
-                }}
-              >
-                {c.stale ? (
-                  <>
-                    <TriangleAlertIcon className="size-3" aria-hidden="true" />
-                    影響あり
-                  </>
-                ) : (
-                  "生成元なし"
-                )}
-              </button>
-            ) : (
-              "－"
-            )}
-          </>
+          <CaseSourceStatus c={c} blocked={blocked} openReview={openReview} />
         );
       case "actions":
         return (
@@ -2075,7 +2032,11 @@ function CaseSpecification({
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-2 text-sm">
         <dt className="font-medium">実行者</dt>
         <dd>
-          <UserDisplay name={value.executed_by_name} emptyLabel="実行者不明" />
+          <UserDisplay
+            name={value.executed_by_name}
+            src={value.executed_by_avatar_url}
+            emptyLabel="実行者不明"
+          />
         </dd>
         <dt className="font-medium">実行日時</dt>
         <dd>
@@ -2193,5 +2154,70 @@ function CaseForm({
         </div>
       </FieldGroup>
     </form>
+  );
+}
+
+function useCaseSources(projectId: number, designId: number, version: number) {
+  const query = useQuery({
+    queryKey: ["test-design-cases", projectId, designId, version],
+    queryFn: () => listCases(projectId, designId),
+    retry: false,
+  });
+  const issueLinks = useQuery({
+    queryKey: ["design-issues", projectId, designId],
+    queryFn: () => listDesignIssues(projectId, designId),
+    retry: false,
+  });
+  const currentDesign = useQuery({
+    queryKey: ["test-design-current", projectId, designId],
+    queryFn: () => readDesign(projectId, designId),
+    retry: false,
+  });
+
+  return { query, issueLinks, currentDesign };
+}
+
+function CaseSourceStatus({
+  c,
+  blocked,
+  openReview,
+}: {
+  c: TestCaseRead;
+  blocked: boolean;
+  openReview: (c: TestCaseRead) => Promise<void>;
+}) {
+  return (
+    <>
+      {!c.active || c.stale ? (
+        <button
+          type="button"
+          className={
+            c.stale
+              ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          }
+          title={
+            !c.active
+              ? "生成元が削除・無効になっています"
+              : "元のテスト設計が変更されています。再確認してください"
+          }
+          disabled={blocked}
+          onClick={() => {
+            void openReview(c);
+          }}
+        >
+          {c.stale ? (
+            <>
+              <TriangleAlertIcon className="size-3" aria-hidden="true" />
+              影響あり
+            </>
+          ) : (
+            "生成元なし"
+          )}
+        </button>
+      ) : (
+        "－"
+      )}
+    </>
   );
 }

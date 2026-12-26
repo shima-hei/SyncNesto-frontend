@@ -24,7 +24,7 @@ export function DueChartSection({ work }: { work: HomeWork }) {
 
   return (
     <Card className="h-full">
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="@container/due flex flex-col gap-3">
         <h2 className="flex min-h-7 items-center text-base font-semibold">
           今日と7日先までの期限
         </h2>
@@ -49,7 +49,7 @@ export function DueChartSection({ work }: { work: HomeWork }) {
           </div>
         ) : (
           <>
-            <ul className="grid grid-cols-9 gap-1">
+            <ul className="grid grid-cols-2 gap-1 @min-[8rem]/due:grid-cols-3 @min-[22rem]/due:grid-cols-9">
               {columns.map((column, index) => (
                 <li
                   key={column.key}
@@ -65,7 +65,7 @@ export function DueChartSection({ work }: { work: HomeWork }) {
                   >
                     <span
                       className={cn(
-                        "tabular-nums",
+                        "max-w-full tabular-nums [overflow-wrap:anywhere]",
                         column.count > 0 &&
                           "text-sm font-semibold text-foreground",
                       )}

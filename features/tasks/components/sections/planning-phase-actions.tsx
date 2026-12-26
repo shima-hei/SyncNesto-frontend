@@ -1,5 +1,6 @@
 "use client";
 
+import { phaseVisibility } from "@/features/tasks/lib/planning-view";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -177,44 +178,21 @@ export function PlanningPhaseActions({
     null,
   );
   const phaseHref = useViewDetailHref("phaseDetail");
-  const restoredKey = useRef<string | undefined>(undefined);
+
   const nameFocus = useRef<{
     editor: Element | null;
     key: PhaseEditorKey;
     next?: number;
   } | null>(null);
   const lastOperation = useRef(0);
-  const storageKey =
-    canManage && userId !== undefined
-      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
-      : undefined;
-  const loadedPhases = phases.data;
-  useEffect(() => {
-    if (
-      !active ||
-      !storageKey ||
-      !loadedPhases ||
-      restoredKey.current === storageKey
-    )
-      return;
-    const frame = requestAnimationFrame(() => {
-      restoredKey.current = storageKey;
-      const saves = readPhaseNameSaves(storageKey);
-      if (!saves.length) return;
-      setNameEditors((current) => {
-        const editors = new Map(current);
-        for (const save of saves) {
-          const key = save.phaseId ?? "new";
-          const phase = loadedPhases.find((item) => item.id === save.phaseId);
-          if (!editors.has(key) && (phase || save.phaseId === null)) {
-            editors.set(key, { phase: phase ?? null, restoredSave: save });
-          }
-        }
-        return editors;
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [active, loadedPhases, storageKey]);
+  const { storageKey } = usePhaseNameRecovery(
+    projectId,
+    userId,
+    active,
+    canManage,
+    phases,
+    setNameEditors,
+  );
   useLayoutEffect(() => {
     const request = nameFocus.current;
     if (!request || nameEditors.has(request.key)) return;
@@ -235,12 +213,11 @@ export function PlanningPhaseActions({
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
   const newNameEditor = nameEditors.get("new");
-  const activePhases = allPhases.filter((phase) => !phase.archived_at);
-  const visiblePhases = showArchived
-    ? allPhases
-    : allPhases.filter(
-        (phase) => !phase.archived_at || nameEditors.has(phase.id),
-      );
+  const { activePhases, visiblePhases } = phaseVisibility(
+    allPhases,
+    showArchived,
+    nameEditors,
+  );
   const linkedPhase =
     active && linkedId
       ? allPhases.find((phase) => phase.id === linkedId)
@@ -702,45 +679,11 @@ export function PlanningPhaseActions({
       ) : null}
       {phases.data && (
         <>
-          <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
-            {[
-              {
-                label: "有効な工程",
-                value: activePhases.length + "件",
-                Icon: LayersIcon,
-                tone: "info",
-              },
-              {
-                label: "タスク",
-                value: tasks ? tasks.length + "件" : "—",
-                Icon: ClipboardListIcon,
-                tone: "resolved",
-              },
-              {
-                label: "見積工数",
-                value: metric(tasks ?? [], "estimated"),
-                Icon: TimerIcon,
-                tone: "progress",
-              },
-              {
-                label: "実績工数",
-                value: metric(tasks ?? [], "actual"),
-                Icon: Clock3Icon,
-                tone: "success",
-              },
-            ].map(({ label, value, Icon, tone }) => (
-              <div key={label} className="flex items-center gap-2 px-3">
-                <Icon
-                  className="size-5"
-                  style={{ color: `var(--status-${tone}-chart)` }}
-                />
-                <div>
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="font-semibold tabular-nums">{value}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
+          <PhaseTotals
+            activePhases={activePhases}
+            tasks={tasks}
+            metric={metric}
+          />
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
               <GridCellContextMenu
@@ -1276,5 +1219,103 @@ export function PlanningPhaseActions({
         />
       ) : null}
     </section>
+  );
+}
+
+function usePhaseNameRecovery(
+  projectId: number,
+  userId: number | undefined,
+  active: boolean,
+  canManage: boolean,
+  phases: ReturnType<typeof usePlanningPhases>,
+  setNameEditors: React.Dispatch<
+    React.SetStateAction<Map<PhaseEditorKey, PhaseNameEditor>>
+  >,
+) {
+  const restoredKey = useRef<string | undefined>(undefined);
+  const storageKey =
+    canManage && userId !== undefined
+      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
+      : undefined;
+  const loadedPhases = phases.data;
+  useEffect(() => {
+    if (
+      !active ||
+      !storageKey ||
+      !loadedPhases ||
+      restoredKey.current === storageKey
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      restoredKey.current = storageKey;
+      const saves = readPhaseNameSaves(storageKey);
+      if (!saves.length) return;
+      setNameEditors((current) => {
+        const editors = new Map(current);
+        for (const save of saves) {
+          const key = save.phaseId ?? "new";
+          const phase = loadedPhases.find((item) => item.id === save.phaseId);
+          if (!editors.has(key) && (phase || save.phaseId === null)) {
+            editors.set(key, { phase: phase ?? null, restoredSave: save });
+          }
+        }
+        return editors;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, loadedPhases, storageKey, setNameEditors]);
+
+  return { storageKey };
+}
+
+function PhaseTotals({
+  activePhases,
+  tasks,
+  metric,
+}: {
+  activePhases: PhaseIdentity[];
+  tasks: TaskRead[] | undefined;
+  metric: (members: TaskRead[], key: "estimated" | "actual") => React.ReactNode;
+}) {
+  return (
+    <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
+      {[
+        {
+          label: "有効な工程",
+          value: activePhases.length + "件",
+          Icon: LayersIcon,
+          tone: "info",
+        },
+        {
+          label: "タスク",
+          value: tasks ? tasks.length + "件" : "—",
+          Icon: ClipboardListIcon,
+          tone: "resolved",
+        },
+        {
+          label: "見積工数",
+          value: metric(tasks ?? [], "estimated"),
+          Icon: TimerIcon,
+          tone: "progress",
+        },
+        {
+          label: "実績工数",
+          value: metric(tasks ?? [], "actual"),
+          Icon: Clock3Icon,
+          tone: "success",
+        },
+      ].map(({ label, value, Icon, tone }) => (
+        <div key={label} className="flex items-center gap-2 px-3">
+          <Icon
+            className="size-5"
+            style={{ color: `var(--status-${tone}-chart)` }}
+          />
+          <div>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }

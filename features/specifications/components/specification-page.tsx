@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultDesignTab } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -418,77 +419,30 @@ function DesignEditor({
           : kindLabels[row.kind];
   const cache = useQueryClient();
   const { user } = useAuth();
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [conflict, setConflict] = useState<SpecificationRead | null>(null);
-  const initial = initialValues(row.kind, row);
-  const current = draft?.values ?? initial;
-  const original = draft?.original ?? initial;
-  const dirty = JSON.stringify(current) !== JSON.stringify(original);
+  const {
+    draft,
+    setDraft,
+    conflict,
+    setConflict,
+    initial,
+    current,
+    original,
+    dirty,
+  } = useDesignDraft(row);
   const successorId =
     row.content.type === "api" ? row.content.superseded_by_id : undefined;
-  const defaultTab =
-    row.kind === "screen" && ["in_review", "approved"].includes(row.status)
-      ? "spec"
-      : row.content.type === "api" && row.content.provisional
-        ? "usage"
-        : "content";
-  const rawTab =
-    params.get("tab") ??
-    (params.get("focus")
-      ? detailsTab(row.kind, params.get("focus")!)
-      : defaultTab);
-  const tabs =
-    row.kind === "screen"
-      ? screenTabs
-      : row.kind === "api"
-        ? [...designTabs.api, ["usage", "利用元・要求"] as const]
-        : designTabs.database;
-  const specSection =
-    row.kind === "screen" &&
-    ["basic", "fields", "events", "states"].includes(rawTab)
-      ? rawTab
-      : undefined;
-  const supplementary = ["links", "impact", "review", "history"].includes(
-    rawTab,
-  )
-    ? rawTab
-    : null;
-  const retainedTab = params.get("section");
-  const candidateTab = supplementary ? (retainedTab ?? defaultTab) : rawTab;
-  const tab =
-    row.kind === "api" && ["request", "responses"].includes(candidateTab)
-      ? "contract"
-      : specSection
-        ? "spec"
-        : tabs.some(([key]) => key === candidateTab) && candidateTab !== "links"
-          ? candidateTab
-          : "content";
-  const selectedTab =
-    supplementary === "links" && row.kind === "screen" ? "links" : tab;
-  const contractPart = candidateTab === "responses" ? "responses" : "request";
-  const retainedSection =
-    row.kind === "api" && tab === "contract" ? contractPart : tab;
-  const tabList = useRef<HTMLDivElement>(null);
-  const detailTrigger = useRef<HTMLButtonElement>(null);
-  const { width: detailWidth, measureRef: measureDetail } =
-    useGridViewportWidth();
-  useLayoutEffect(() => {
-    const list = tabList.current;
-    if (!list) return;
-    const revealActive = () => {
-      const active = list.querySelector('[aria-selected="true"]');
-      if (!active || list.scrollWidth <= list.clientWidth) return;
-      const strip = list.getBoundingClientRect();
-      const item = active.getBoundingClientRect();
-      if (item.left < strip.left) list.scrollLeft += item.left - strip.left;
-      else if (item.right > strip.right)
-        list.scrollLeft += item.right - strip.right;
-    };
-    revealActive();
-    const resize = new ResizeObserver(revealActive);
-    resize.observe(list);
-    return () => resize.disconnect();
-  }, [selectedTab]);
+  const {
+    tabs,
+    specSection,
+    supplementary,
+    tab,
+    selectedTab,
+    retainedSection,
+    tabList,
+    detailTrigger,
+    detailWidth,
+    measureDetail,
+  } = useEditorTabs(row, params);
   const [treeOpen, setTreeOpen] = useState<boolean>();
   const [specEditing, setSpecEditing] = useState(false);
   const [definitionEditing, setDefinitionEditing] = useState(false);
@@ -542,24 +496,16 @@ function DesignEditor({
       : undefined;
   const [deleting, setDeleting] = useState(false);
   const [approving, setApproving] = useState(false);
-  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
-  const [groupDraft, setGroupDraft] = useState<{
-    ids: string[];
-    version: number;
-  }>();
-  const memberships = useQuery({
-    queryKey: [...designKey(projectId), "memberships", row.id],
-    queryFn: () => readMemberships(projectId, row.id),
-    enabled: row.kind === "screen",
-  });
-  const collections = useQuery({
-    queryKey: [...designKey(projectId), "collections"],
-    queryFn: () => readDesignCollections(projectId),
-    enabled: row.kind === "screen",
-  });
-  const groups =
-    collections.data?.filter((item) => item.kind === "group") ?? [];
-  const selectedGroups = groupDraft?.ids ?? memberships.data?.group_ids ?? [];
+  const {
+    groupPickerOpen,
+    setGroupPickerOpen,
+    groupDraft,
+    setGroupDraft,
+    memberships,
+    collections,
+    groups,
+    selectedGroups,
+  } = useDesignGroupPicker(projectId, row);
   const drafts = useFormDraft<Draft>({
     userId: canEdit ? user?.id : undefined,
     scope: createDraftScope(
@@ -1637,29 +1583,7 @@ function DesignEditor({
                           }}
                         />
                       ) : key === "pending" ? (
-                        <div className="space-y-1 text-sm">
-                          <p>
-                            処理未定義　
-                            {current.content.type === "screen"
-                              ? (current.content.actions?.filter(
-                                  (event) => !event.steps?.length,
-                                ).length ?? 0)
-                              : 0}
-                            件
-                          </p>
-                          <p>
-                            関連イベントのないボタン　
-                            {current.content.type === "screen"
-                              ? (current.content.artboards
-                                  ?.flatMap((board) => board.components ?? [])
-                                  .filter(
-                                    (item) =>
-                                      item.kind === "button" && !item.event_id,
-                                  ).length ?? 0)
-                              : 0}
-                            件
-                          </p>
-                        </div>
+                        <ScreenReviewCounts current={current} />
                       ) : (
                         details(key, !canEdit || !specEditing)
                       )}
@@ -2546,6 +2470,164 @@ function FixedScreenSpecification({
             </section>
           ))}
       </div>
+    </div>
+  );
+}
+
+function useDesignDraft(row: SpecificationRead) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [conflict, setConflict] = useState<SpecificationRead | null>(null);
+  const initial = initialValues(row.kind, row);
+  const current = draft?.values ?? initial;
+  const original = draft?.original ?? initial;
+  const dirty = JSON.stringify(current) !== JSON.stringify(original);
+
+  return {
+    draft,
+    setDraft,
+    conflict,
+    setConflict,
+    initial,
+    current,
+    original,
+    dirty,
+  };
+}
+
+function useEditorTabs(
+  row: SpecificationRead,
+  params: ReturnType<typeof useSearchParams>,
+) {
+  const defaultTab = defaultDesignTab(
+    row.kind,
+    row.status,
+    row.content.type === "api" && !!row.content.provisional,
+  );
+  const rawTab =
+    params.get("tab") ??
+    (params.get("focus")
+      ? detailsTab(row.kind, params.get("focus")!)
+      : defaultTab);
+  const tabs =
+    row.kind === "screen"
+      ? screenTabs
+      : row.kind === "api"
+        ? [...designTabs.api, ["usage", "利用元・要求"] as const]
+        : designTabs.database;
+  const specSection =
+    row.kind === "screen" &&
+    ["basic", "fields", "events", "states"].includes(rawTab)
+      ? rawTab
+      : undefined;
+  const supplementary = ["links", "impact", "review", "history"].includes(
+    rawTab,
+  )
+    ? rawTab
+    : null;
+  const retainedTab = params.get("section");
+  const candidateTab = supplementary ? (retainedTab ?? defaultTab) : rawTab;
+  const tab =
+    row.kind === "api" && ["request", "responses"].includes(candidateTab)
+      ? "contract"
+      : specSection
+        ? "spec"
+        : tabs.some(([key]) => key === candidateTab) && candidateTab !== "links"
+          ? candidateTab
+          : "content";
+  const selectedTab =
+    supplementary === "links" && row.kind === "screen" ? "links" : tab;
+  const contractPart = candidateTab === "responses" ? "responses" : "request";
+  const retainedSection =
+    row.kind === "api" && tab === "contract" ? contractPart : tab;
+  const tabList = useRef<HTMLDivElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const { width: detailWidth, measureRef: measureDetail } =
+    useGridViewportWidth();
+  useLayoutEffect(() => {
+    const list = tabList.current;
+    if (!list) return;
+    const revealActive = () => {
+      const active = list.querySelector('[aria-selected="true"]');
+      if (!active || list.scrollWidth <= list.clientWidth) return;
+      const strip = list.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.left < strip.left) list.scrollLeft += item.left - strip.left;
+      else if (item.right > strip.right)
+        list.scrollLeft += item.right - strip.right;
+    };
+    revealActive();
+    const resize = new ResizeObserver(revealActive);
+    resize.observe(list);
+    return () => resize.disconnect();
+  }, [selectedTab]);
+
+  return {
+    tabs,
+    specSection,
+    supplementary,
+    tab,
+    selectedTab,
+    retainedSection,
+    tabList,
+    detailTrigger,
+    detailWidth,
+    measureDetail,
+  };
+}
+
+function useDesignGroupPicker(projectId: number, row: SpecificationRead) {
+  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+  const [groupDraft, setGroupDraft] = useState<{
+    ids: string[];
+    version: number;
+  }>();
+  const memberships = useQuery({
+    queryKey: [...designKey(projectId), "memberships", row.id],
+    queryFn: () => readMemberships(projectId, row.id),
+    enabled: row.kind === "screen",
+  });
+  const collections = useQuery({
+    queryKey: [...designKey(projectId), "collections"],
+    queryFn: () => readDesignCollections(projectId),
+    enabled: row.kind === "screen",
+  });
+  const groups =
+    collections.data?.filter((item) => item.kind === "group") ?? [];
+  const selectedGroups = groupDraft?.ids ?? memberships.data?.group_ids ?? [];
+
+  return {
+    groupPickerOpen,
+    setGroupPickerOpen,
+    groupDraft,
+    setGroupDraft,
+    memberships,
+    collections,
+    groups,
+    selectedGroups,
+  };
+}
+
+function ScreenReviewCounts({ current }: { current: Values }) {
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        処理未定義　
+        {current.content.type === "screen"
+          ? (current.content.actions?.filter((event) => !event.steps?.length)
+              .length ?? 0)
+          : 0}
+        件
+      </p>
+      <p>
+        関連イベントのないボタン　
+        {current.content.type === "screen"
+          ? (current.content.artboards
+              ?.flatMap((board) => board.components ?? [])
+              .filter((item) => item.kind === "button" && !item.event_id)
+              .length ?? 0)
+          : 0}
+        件
+      </p>
     </div>
   );
 }

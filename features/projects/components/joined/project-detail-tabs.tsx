@@ -9,10 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ProjectActivity } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
 
+import { activityDescription } from "../../lib/project-overview-links";
 import {
-  activityDescription,
-  activityHref,
-} from "../../lib/project-overview-links";
+  useActivityTargets,
+  activityDestination,
+} from "../../hooks/use-activity-targets";
 import { ProjectObjectivesCard } from "./project-objectives-card";
 import { RequirementTrace } from "./requirement-trace";
 
@@ -108,6 +109,9 @@ export function ProjectRecentActivities({
   projectId: number;
   items: ProjectActivity[];
 }) {
+  const rowClass =
+    "grid gap-x-4 gap-y-1 px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring @min-[40rem]/overview:grid-cols-[8rem_8rem_minmax(0,1fr)] @min-[40rem]/overview:items-baseline";
+  const targets = useActivityTargets(projectId, items);
   if (items.length === 0)
     return (
       <p className="text-sm text-muted-foreground">最近の変更はありません。</p>
@@ -120,7 +124,7 @@ export function ProjectRecentActivities({
           asChild
           variant="ghost"
           size="sm"
-          className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
+          className="ml-auto h-auto min-h-7 max-w-full shrink whitespace-normal"
         >
           <Link href={`/projects/joined/${projectId}/activities`}>
             すべて表示
@@ -128,14 +132,14 @@ export function ProjectRecentActivities({
         </Button>
       </div>
       <ul className="mt-1 divide-y border-y">
-        {items.map((item, index) => (
-          <li
-            key={`${item.kind}:${item.target_id}:${item.occurred_at}:${index}`}
-          >
-            <Link
-              href={activityHref(projectId, item)}
-              className="grid gap-x-4 gap-y-1 px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring @min-[40rem]/overview:grid-cols-[8rem_8rem_minmax(0,1fr)] @min-[40rem]/overview:items-baseline"
-            >
+        {items.map((item, index) => {
+          const { href, fallback } = activityDestination(
+            projectId,
+            item,
+            targets,
+          );
+          const body = (
+            <>
               <time
                 dateTime={item.occurred_at}
                 className="text-xs text-muted-foreground"
@@ -152,9 +156,25 @@ export function ProjectRecentActivities({
                 ) : null}
                 {activityDescription(item)}
               </span>
-            </Link>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li
+              key={`${item.kind}:${item.target_id}:${item.occurred_at}:${index}`}
+            >
+              {href ? (
+                <Link href={href} className={rowClass}>
+                  {body}
+                  {fallback && "（定義書を開く）"}
+                </Link>
+              ) : (
+                <span aria-busy="true" className={rowClass}>
+                  {body}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

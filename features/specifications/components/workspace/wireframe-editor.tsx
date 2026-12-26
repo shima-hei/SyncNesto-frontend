@@ -1,5 +1,6 @@
 "use client";
 
+import { wireframePreview } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import {
   useId,
@@ -301,28 +302,17 @@ export function WireframeEditor({
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [embeddedPreview, previewWidth, designPreview?.fitRequest]);
-  const [preview, setPreview] = useState(initialPreview);
-  const [previewState, setPreviewState] = useState("");
-  const [previewAudience, setPreviewAudience] = useState("");
-  const stateNames = [
-    ...new Set(states.flatMap((item) => (item.name ? [item.name] : []))),
-  ];
-  const audiences = new Map(
-    states.flatMap((item) =>
-      item.audience
-        ? [[item.audience_id ?? item.audience, item.audience] as const]
-        : [],
-    ),
-  );
-  const previewRules = preview
-    ? states.filter(
-        (rule) =>
-          (rule.name || rule.audience) &&
-          (!rule.name || rule.name === previewState) &&
-          (!rule.audience ||
-            (rule.audience_id ?? rule.audience) === previewAudience),
-      )
-    : [];
+  const {
+    preview,
+    setPreview,
+    previewState,
+    setPreviewState,
+    previewAudience,
+    setPreviewAudience,
+    stateNames,
+    audiences,
+    previewRules,
+  } = useWireframePreview(states, initialPreview);
   const [layersOpen, setLayersOpen] = useScreenViewPreference<boolean>(
     projectId ?? 0,
     "wireframe-layers",
@@ -1602,112 +1592,13 @@ export function WireframeEditor({
                       ))}
                     </div>
                     {inspectorView === "appearance" && (
-                      <>
-                        {partPlacement?.part_pin && (
-                          <p className="rounded-md bg-muted px-2 py-1 font-medium">
-                            共通部品 {partPlacement.name} · 配置版{" "}
-                            {partPlacement.part_pin.version}
-                          </p>
-                        )}
-                        <Input
-                          aria-label="要素の名前"
-                          value={active.name ?? ""}
-                          readOnly={readOnly || active.locked}
-                          onChange={(event) =>
-                            update({ ...active, name: event.target.value })
-                          }
-                        />
-                        <div className="grid grid-cols-2 gap-1">
-                          {(
-                            [
-                              "x",
-                              "y",
-                              "width",
-                              "height",
-                              "gap",
-                              "padding",
-                              "columns",
-                              "column_span",
-                            ] as const
-                          ).map((key) => (
-                            <label key={key} className="space-y-1">
-                              {
-                                {
-                                  x: "X",
-                                  y: "Y",
-                                  width: "幅",
-                                  height: "高さ",
-                                  gap: "間隔",
-                                  padding: "余白",
-                                  columns: "列数",
-                                  column_span: "列の占有数",
-                                }[key]
-                              }
-                              <Input
-                                type="number"
-                                readOnly={readOnly || active.locked}
-                                value={active[key] ?? ""}
-                                min={0}
-                                onChange={(event) =>
-                                  update({
-                                    ...active,
-                                    [key]: Number(event.target.value),
-                                  })
-                                }
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        {active.kind === "container" && (
-                          <label className="flex flex-col gap-1">
-                            レイアウト
-                            <select
-                              className={selectStyle}
-                              disabled={readOnly}
-                              value={active.layout ?? "free"}
-                              onChange={(event) =>
-                                update({
-                                  ...active,
-                                  layout: event.target.value as Layout,
-                                })
-                              }
-                            >
-                              {Object.entries(layouts).map(([key, value]) => (
-                                <option value={key} key={key}>
-                                  {value}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
-                        <label className="flex flex-col gap-1">
-                          コンテナ
-                          <select
-                            className={selectStyle}
-                            disabled={readOnly}
-                            value={active.parent_id ?? ""}
-                            onChange={(event) =>
-                              update({
-                                ...active,
-                                parent_id: event.target.value || null,
-                              })
-                            }
-                          >
-                            <option value="">アートボード直下</option>
-                            {components
-                              .filter(
-                                (item) =>
-                                  item.kind === "container" &&
-                                  item.id !== active.id,
-                              )
-                              .map((item) => (
-                                <option key={item.id} value={item.id}>
-                                  {item.name}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                      </>
+                      <WireframeElementProperties
+                        partPlacement={partPlacement}
+                        active={active}
+                        readOnly={readOnly}
+                        update={update}
+                        components={components}
+                      />
                     )}
                     {inspectorView === "field" && (
                       <>
@@ -2047,5 +1938,148 @@ export function WireframeEditor({
     </div>
   ) : (
     panel
+  );
+}
+
+function useWireframePreview(states: ScreenState[], initialPreview: boolean) {
+  const [preview, setPreview] = useState(initialPreview);
+  const [previewState, setPreviewState] = useState("");
+  const [previewAudience, setPreviewAudience] = useState("");
+  const { stateNames, audiences, previewRules } = wireframePreview(
+    states,
+    preview,
+    previewState,
+    previewAudience,
+  );
+
+  return {
+    preview,
+    setPreview,
+    previewState,
+    setPreviewState,
+    previewAudience,
+    setPreviewAudience,
+    stateNames,
+    audiences,
+    previewRules,
+  };
+}
+
+function WireframeElementProperties({
+  partPlacement,
+  active,
+  readOnly,
+  update,
+  components,
+}: {
+  partPlacement: WireframeComponent | undefined;
+  active: WireframeComponent;
+  readOnly: boolean;
+  update: (value: WireframeComponent) => void;
+  components: WireframeComponent[];
+}) {
+  return (
+    <>
+      {partPlacement?.part_pin && (
+        <p className="rounded-md bg-muted px-2 py-1 font-medium">
+          共通部品 {partPlacement.name} · 配置版{" "}
+          {partPlacement.part_pin.version}
+        </p>
+      )}
+      <Input
+        aria-label="要素の名前"
+        value={active.name ?? ""}
+        readOnly={readOnly || active.locked}
+        onChange={(event) => update({ ...active, name: event.target.value })}
+      />
+      <div className="grid grid-cols-2 gap-1">
+        {(
+          [
+            "x",
+            "y",
+            "width",
+            "height",
+            "gap",
+            "padding",
+            "columns",
+            "column_span",
+          ] as const
+        ).map((key) => (
+          <label key={key} className="space-y-1">
+            {
+              {
+                x: "X",
+                y: "Y",
+                width: "幅",
+                height: "高さ",
+                gap: "間隔",
+                padding: "余白",
+                columns: "列数",
+                column_span: "列の占有数",
+              }[key]
+            }
+            <Input
+              type="number"
+              readOnly={readOnly || active.locked}
+              value={active[key] ?? ""}
+              min={0}
+              onChange={(event) =>
+                update({
+                  ...active,
+                  [key]: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+        ))}
+      </div>
+      {active.kind === "container" && (
+        <label className="flex flex-col gap-1">
+          レイアウト
+          <select
+            className={selectStyle}
+            disabled={readOnly}
+            value={active.layout ?? "free"}
+            onChange={(event) =>
+              update({
+                ...active,
+                layout: event.target.value as Layout,
+              })
+            }
+          >
+            {Object.entries(layouts).map(([key, value]) => (
+              <option value={key} key={key}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="flex flex-col gap-1">
+        コンテナ
+        <select
+          className={selectStyle}
+          disabled={readOnly}
+          value={active.parent_id ?? ""}
+          onChange={(event) =>
+            update({
+              ...active,
+              parent_id: event.target.value || null,
+            })
+          }
+        >
+          <option value="">アートボード直下</option>
+          {components
+            .filter(
+              (item) => item.kind === "container" && item.id !== active.id,
+            )
+            .map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+        </select>
+      </label>
+    </>
   );
 }

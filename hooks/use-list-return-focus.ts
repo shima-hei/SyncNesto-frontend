@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, type RefObject } from "react";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { getApiTenant } from "@/lib/api/tenant-context";
 
 // A returned link can move as the preceding tables finish loading.

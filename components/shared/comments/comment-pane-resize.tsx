@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { demoViewPrefix } from "@/lib/demo/session";
 
 const commentWidths = { initial: 400, min: 320, max: 560 };

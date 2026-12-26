@@ -1,15 +1,12 @@
 "use client";
 
+import { RequirementItemReviewBadge } from "@/components/shared/display/requirement-review-badge";
 import Link from "next/link";
-import {
-  StatusIndicator,
-  type IndicatorTone,
-} from "@/components/shared/display/status-badge";
+import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { Button } from "@/components/ui/button";
 import { RequirementVerdict } from "@/features/projects/components/joined/requirement-verdict";
 import type { useRequirementVerdicts } from "@/features/projects/hooks/use-requirement-verdicts";
 import type {
-  RequirementItemWorkflowState,
   RequirementRead,
   RequirementWorkflowRead,
 } from "@/lib/api/generated/model";
@@ -22,14 +19,6 @@ const authoringLabels = {
   excluded: "対象外",
 };
 
-const reviewLabels = {
-  not_reviewed: "未確認",
-  changes_requested: "要修正",
-  confirmed: "確認済み",
-  changed: "変更あり",
-  restricted: "閲覧制限",
-};
-
 const approvalLabels = {
   not_approved: "未承認",
   approved: "承認済み版に含まれる",
@@ -37,41 +26,10 @@ const approvalLabels = {
   restricted: "閲覧制限",
 };
 
-const reviewTones: Record<
-  RequirementItemWorkflowState["review"],
-  IndicatorTone
-> = {
-  not_reviewed: "neutral",
-  changes_requested: "warning",
-  confirmed: "success",
-  changed: "changed",
-  restricted: "neutral",
-};
-
-export function getRequirementItemReviewLabel(
-  review: RequirementItemWorkflowState["review"],
-  pending = false,
-) {
-  return review === "not_reviewed" && pending
-    ? "確認待ち"
-    : reviewLabels[review];
-}
-
-export function RequirementItemReviewBadge({
-  review,
-  pending = false,
-}: {
-  review: RequirementItemWorkflowState["review"];
-  pending?: boolean;
-}) {
-  const waiting = review === "not_reviewed" && pending;
-  return (
-    <StatusIndicator tone={waiting ? "info" : reviewTones[review]}>
-      {getRequirementItemReviewLabel(review, pending)}
-    </StatusIndicator>
-  );
-}
-
+export {
+  RequirementItemReviewBadge,
+  getRequirementItemReviewLabel,
+} from "@/components/shared/display/requirement-review-badge";
 export function RequirementItemWorkflow({
   projectId,
   requirement,

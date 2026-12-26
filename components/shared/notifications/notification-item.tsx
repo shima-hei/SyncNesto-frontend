@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   notificationHref,
   notificationMessage,
-} from "@/features/notifications/lib/notification-display";
+} from "@/lib/notifications/notification-display";
 import { NotificationTarget } from "./notification-target";
 import type { NotificationRead } from "@/lib/api/generated/model";
 import { formatDateTime, formatRelativeDate } from "@/lib/format/date";

@@ -2,8 +2,8 @@
 
 import { useId } from "react";
 import { useResizablePaneWidth } from "@/components/shared/comments/comment-pane-resize";
-import { useAuth } from "@/features/auth/providers/auth-provider";
-import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
+import { useTenant } from "@/lib/tenants/providers/tenant-provider";
 
 export function useWorkPaneWidth(
   projectId: number,

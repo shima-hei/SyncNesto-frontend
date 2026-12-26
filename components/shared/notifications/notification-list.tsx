@@ -6,8 +6,8 @@ import { EmptyState } from "@/components/shared/feedback/empty-state";
 import {
   notificationDateGroup,
   notificationHref,
-} from "@/features/notifications/lib/notification-display";
-import { useNotificationMutations } from "@/features/notifications/hooks/use-notifications";
+} from "@/lib/notifications/notification-display";
+import { useNotificationMutations } from "@/lib/notifications/hooks/use-notifications";
 import type { NotificationRead } from "@/lib/api/generated/model";
 
 import { NotificationItem } from "./notification-item";

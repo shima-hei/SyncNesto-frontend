@@ -1,5 +1,6 @@
 "use client";
 
+import { screenListOrder } from "@/features/specifications/lib/design-view";
 import { guardCellComposition } from "@/lib/tables/cell-composition";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
@@ -70,7 +71,7 @@ import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { useAuth } from "@/features/auth/providers/auth-provider";
-import { TaskAssignee } from "@/features/tasks/components/shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { getConflictCurrent } from "@/lib/api/conflict";
@@ -294,81 +295,29 @@ export function ScreenListTable({
     projectId,
     "design-screen-list",
   );
-  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+  const {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  } = useScreenListFilters(
     projectId,
-    "list-sort",
-    "id",
+    params,
+    unclassified,
+    searchValue,
+    page,
+    onPage,
   );
-  const [preferredDirection, setDirection] = useScreenViewPreference<
-    "asc" | "desc"
-  >(projectId, "list-direction", "asc");
-  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
-    projectId,
-    "list-grouped",
-    false,
-  );
-  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
-  const direction = params.has("screenDirection")
-    ? params.get("screenDirection") === "desc"
-      ? "desc"
-      : "asc"
-    : preferredDirection;
-  const grouped = params.has("grouped")
-    ? params.get("grouped") === "1"
-    : preferredGrouping;
-  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
-    projectId,
-    "list-kind",
-    "",
-  );
-  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
-    projectId,
-    "list-status",
-    "",
-  );
-  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
-    projectId,
-    "list-assignee",
-    "",
-  );
-  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
-    projectId,
-    "list-filter-group",
-    "",
-  );
-  const historyFilters = params.get("screenFilters");
-  const filterValue: ScreenListFilterValues =
-    historyFilters === null
-      ? {
-          screenKind: preferredKind,
-          status: preferredStatus,
-          assignee: preferredAssignee,
-          group: preferredGroup,
-          unclassified,
-        }
-      : readScreenListFilters(historyFilters, unclassified);
-  const { screenKind, status, assignee, group: filterGroup } = filterValue;
-  const currentLocation: Record<string, string> = {
-    q: searchValue,
-    page: String(page),
-    screenSort: sort,
-    screenDirection: direction,
-    grouped: grouped ? "1" : "0",
-    screenFilters: encodeScreenListFilters(filterValue),
-  };
-  function applyFilters(next: ScreenListFilterValues) {
-    writeScreenListHistory(currentLocation, {
-      page: "1",
-      screenFilters: encodeScreenListFilters(next),
-      unclassified: next.unclassified ? "1" : null,
-    });
-    setScreenKind(next.screenKind);
-    setStatus(next.status);
-    setAssignee(next.assignee);
-    setFilterGroup(next.group);
-    onPage(1);
-  }
-  const clearFilters = () => applyFilters(emptyScreenListFilters);
   const [serialized, setSerialized] = useScreenViewPreference<string>(
     projectId,
     "list-columns",
@@ -459,23 +408,13 @@ export function ScreenListTable({
     screen_kind: (screenKind || undefined) as Filters["screen_kind"],
     assignee_id: assignee ? Number(assignee) : undefined,
   };
-  const listing = useQuery({
-    queryKey: [...designKey(projectId), "screen-list", filters],
-    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
-    retry: false,
-    enabled: active,
-  });
-  const members = useQuery({
-    queryKey: [...designKey(projectId), "screen-list-members"],
-    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
-    enabled: active && canEdit,
-  });
-  const refresh = async () => {
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: designKey(projectId) }),
-      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
-    ]);
-  };
+  const { listing, members, refresh } = useScreenListData(
+    projectId,
+    filters,
+    active,
+    canEdit,
+    cache,
+  );
   const save = useMutation({
     mutationFn: () => saveScreenListEdits(projectId, batch),
     onSuccess: async (result) => {
@@ -2604,35 +2543,177 @@ export function ScreenListTable({
             }}
           />
         )}
-        <Dialog
-          open={copyFallback !== undefined}
-          onOpenChange={(open) => {
-            if (!open) setCopyFallback(undefined);
-          }}
-        >
-          <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>手動でコピー</DialogTitle>
-              <DialogDescription>
-                選択されたテキストを Ctrl/⌘+C でコピーしてください。
-              </DialogDescription>
-            </DialogHeader>
-            <Textarea
-              aria-label="コピーする内容"
-              className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
-              readOnly
-              value={copyFallback ?? ""}
-              rows={6}
-              autoFocus
-              onFocus={(event) => event.target.select()}
-            />
-            <DialogFooter>
-              <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ManualCopyDialog
+          copyFallback={copyFallback}
+          setCopyFallback={setCopyFallback}
+        />
       </section>
       {paste?.mode === "range" && pasteComponent}
     </div>
+  );
+}
+
+function useScreenListFilters(
+  projectId: number,
+  params: ReturnType<typeof useSearchParams>,
+  unclassified: boolean,
+  searchValue: string,
+  page: number,
+  onPage: (page: number) => void,
+) {
+  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+    projectId,
+    "list-sort",
+    "id",
+  );
+  const [preferredDirection, setDirection] = useScreenViewPreference<
+    "asc" | "desc"
+  >(projectId, "list-direction", "asc");
+  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
+    projectId,
+    "list-grouped",
+    false,
+  );
+  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
+  const { direction, grouped } = screenListOrder(
+    params,
+    preferredDirection,
+    preferredGrouping,
+  );
+  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
+    projectId,
+    "list-kind",
+    "",
+  );
+  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
+    projectId,
+    "list-status",
+    "",
+  );
+  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
+    projectId,
+    "list-assignee",
+    "",
+  );
+  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
+    projectId,
+    "list-filter-group",
+    "",
+  );
+  const historyFilters = params.get("screenFilters");
+  const filterValue: ScreenListFilterValues =
+    historyFilters === null
+      ? {
+          screenKind: preferredKind,
+          status: preferredStatus,
+          assignee: preferredAssignee,
+          group: preferredGroup,
+          unclassified,
+        }
+      : readScreenListFilters(historyFilters, unclassified);
+  const { screenKind, status, assignee, group: filterGroup } = filterValue;
+  const currentLocation: Record<string, string> = {
+    q: searchValue,
+    page: String(page),
+    screenSort: sort,
+    screenDirection: direction,
+    grouped: grouped ? "1" : "0",
+    screenFilters: encodeScreenListFilters(filterValue),
+  };
+  function applyFilters(next: ScreenListFilterValues) {
+    writeScreenListHistory(currentLocation, {
+      page: "1",
+      screenFilters: encodeScreenListFilters(next),
+      unclassified: next.unclassified ? "1" : null,
+    });
+    setScreenKind(next.screenKind);
+    setStatus(next.status);
+    setAssignee(next.assignee);
+    setFilterGroup(next.group);
+    onPage(1);
+  }
+  const clearFilters = () => applyFilters(emptyScreenListFilters);
+
+  return {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  };
+}
+
+function useScreenListData(
+  projectId: number,
+  filters: Filters,
+  active: boolean,
+  canEdit: boolean,
+  cache: ReturnType<typeof useQueryClient>,
+) {
+  const listing = useQuery({
+    queryKey: [...designKey(projectId), "screen-list", filters],
+    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
+    retry: false,
+    enabled: active,
+  });
+  const members = useQuery({
+    queryKey: [...designKey(projectId), "screen-list-members"],
+    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
+    enabled: active && canEdit,
+  });
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: designKey(projectId) }),
+      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
+    ]);
+  };
+
+  return { listing, members, refresh };
+}
+
+function ManualCopyDialog({
+  copyFallback,
+  setCopyFallback,
+}: {
+  copyFallback: string | undefined;
+  setCopyFallback: (value: undefined) => void;
+}) {
+  return (
+    <Dialog
+      open={copyFallback !== undefined}
+      onOpenChange={(open) => {
+        if (!open) setCopyFallback(undefined);
+      }}
+    >
+      <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>手動でコピー</DialogTitle>
+          <DialogDescription>
+            選択されたテキストを Ctrl/⌘+C でコピーしてください。
+          </DialogDescription>
+        </DialogHeader>
+        <Textarea
+          aria-label="コピーする内容"
+          className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
+          readOnly
+          value={copyFallback ?? ""}
+          rows={6}
+          autoFocus
+          onFocus={(event) => event.target.select()}
+        />
+        <DialogFooter>
+          <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

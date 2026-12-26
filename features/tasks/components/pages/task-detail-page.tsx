@@ -60,7 +60,7 @@ import {
   planningRowAnchor,
 } from "../../lib/planning-route";
 import { TaskEditableSection } from "../forms/task-editable-section";
-import { TaskAssignee } from "../shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskRequirementEditor } from "../forms/task-requirement-editor";
 import { TaskDependenciesSection } from "../sections/task-dependencies-section";
 import { TaskDescriptionSection } from "../sections/task-description-section";

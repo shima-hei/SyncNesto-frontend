@@ -1,5 +1,6 @@
 import type { ChangeLogDiffRow } from "@/lib/change-log/diff";
 import { ActivityTimelineItem } from "@/components/shared/detail/activity-timeline-item";
+import { UserDisplay } from "@/components/shared/display/user-avatar";
 
 export type ChangeLogValueDisplayMode = "created" | "updated" | "deleted";
 
@@ -126,8 +127,10 @@ export function ChangeLogCard({
             変更項目: {updatedFieldLabels.join("、")}
           </p>
         ) : null}
-        <span className="text-xs text-muted-foreground">
-          {actorLabel} / {changedAtLabel}
+        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          <UserDisplay name={actorLabel} src={actorAvatarUrl} />
+          <span aria-hidden="true">/</span>
+          <span>{changedAtLabel}</span>
         </span>
         {reason ? (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">
