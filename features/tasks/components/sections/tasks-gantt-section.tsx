@@ -298,7 +298,7 @@ function useGanttPositions(
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [inlineCreate]);
+  }, [inlineCreate, inputRow]);
   const compact = mountedLayouts.active === "compact";
   const { positioned, totalHeight, taskPositions } = useMemo(() => {
     const { positioned, totalHeight } = positionGanttRows(logicalRows, (row) =>
@@ -326,7 +326,7 @@ function useGanttPositions(
       syncViewport(region);
       return true;
     },
-    [taskPositions, chartRef, syncViewport],
+    [taskPositions, chartRef, syncViewport, rowBody, gridHeader],
   );
   return { positioned, totalHeight, taskPositions, revealGridRow };
 }
@@ -536,15 +536,15 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     [chartRef, displayUnit],
   );
   return {
+    layoutReady,
+    showRecent,
+    focusTitle,
     user,
     readOrigin,
     restoreOrigin,
     containsTarget,
     focusChart,
     scrollToCreate,
-    layoutReady,
-    showRecent,
-    focusTitle,
     focusCreate,
     focusedRow,
     focusedGroup,
@@ -562,27 +562,237 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     inputRow,
   } as const;
 }
+function useGanttReveal(
+  props: TasksGanttSectionProps,
+  view: ReturnType<typeof useGanttViewport>,
+) {
+  const { projectId, visibilityScope, isLoading } = props;
+  const { layoutReady, showRecent } = view;
+  const { setClosedGroups, setClosedTasks, collapsedGroups, collapsed } =
+    useGanttCollapse(projectId);
+
+  const [recent, setRecent] = useState<{
+    task: TaskRead;
+    scope: string;
+    focusRow: boolean;
+  }>();
+
+  const revealed = recent?.scope === visibilityScope ? recent : undefined;
+  useEffect(() => {
+    if (!revealed || isLoading || !layoutReady) return;
+    const frame = requestAnimationFrame(() => {
+      showRecent(revealed.task.id, revealed.focusRow);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showRecent, revealed, isLoading, layoutReady]);
+  const revealTask = (task: TaskRead, focusRow = false) => {
+    const groupKey = getPlanningPhaseKey(task);
+    if (collapsedGroups.has(groupKey))
+      setClosedGroups(
+        [...collapsedGroups].filter((key) => key !== groupKey).join(","),
+      );
+    if (task.parent_task_id && collapsed.has(task.parent_task_id))
+      setClosedTasks(
+        [...collapsed].filter((id) => id !== task.parent_task_id).join(","),
+      );
+    setRecent({ task, scope: visibilityScope, focusRow });
+  };
+
+  return {
+    revealed,
+    collapsed,
+    collapsedGroups,
+    setClosedTasks,
+    setClosedGroups,
+    revealTask,
+  } as const;
+}
+function useGanttTasks(
+  props: TasksGanttSectionProps,
+  reveal: ReturnType<typeof useGanttReveal>,
+) {
+  const { gantt, planning, hierarchyTasks, rangeTasks } = props;
+  const { revealed } = reveal;
+  const incoming = gantt?.tasks ?? EMPTY_TASKS;
+  const recentTask = revealed?.task;
+  const savedRecent = planning.lastSaved?.task;
+  const pinnedTask =
+    savedRecent && savedRecent.id === recentTask?.id ? savedRecent : recentTask;
+  const planningRows = planning.rows;
+  const withDraft = useCallback(
+    (task: TaskRead) =>
+      planningRows[task.id]
+        ? overlayPlanningTask(
+            task,
+            displayedPlanningValues(planningRows[task.id], task),
+          )
+        : task,
+    [planningRows],
+  );
+  const tasks = useMemo(
+    () =>
+      (pinnedTask && !incoming.some((task) => task.id === pinnedTask.id)
+        ? [...incoming, pinnedTask]
+        : incoming
+      ).map(withDraft),
+    [incoming, pinnedTask, withDraft],
+  );
+  const hierarchy = useMemo(
+    () => hierarchyTasks?.map(withDraft) ?? tasks,
+    [hierarchyTasks, tasks, withDraft],
+  );
+  const summaries = useMemo(() => summarizeGanttTree(hierarchy), [hierarchy]);
+  const hierarchyById = useMemo(
+    () => new Map(hierarchy.map((task) => [task.id, task])),
+    [hierarchy],
+  );
+
+  const descendantsOf = (taskId: number) => {
+    const children = new Map<number, number[]>();
+    for (const item of hierarchy) {
+      if (item.parent_task_id == null) continue;
+      const ids = children.get(item.parent_task_id) ?? [];
+      ids.push(item.id);
+      children.set(item.parent_task_id, ids);
+    }
+    const seen = new Set([taskId]);
+    const stack = [...(children.get(taskId) ?? [])];
+    while (stack.length) {
+      const next = stack.pop()!;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      stack.push(...(children.get(next) ?? []));
+    }
+    return [...seen];
+  };
+
+  const normallyVisible = useMemo(
+    () => new Set(tasks.map(({ id }) => id)),
+    [tasks],
+  );
+
+  const milestones = gantt?.milestones ?? EMPTY_MILESTONES;
+  const datedTasks = useMemo(
+    () =>
+      (rangeTasks?.map(withDraft) ?? tasks).filter(
+        (task) => !isUnscheduledTask(task),
+      ),
+    [rangeTasks, tasks, withDraft],
+  );
+
+  const parentTaskIds = useMemo(
+    () =>
+      new Set(
+        hierarchy.flatMap((task) => [
+          ...(task.parent_task_id == null ? [] : [task.parent_task_id]),
+          ...(task.has_children ? [task.id] : []),
+        ]),
+      ),
+    [hierarchy],
+  );
+
+  return {
+    hierarchyById,
+    savedRecent,
+    incoming,
+    planningRows,
+    withDraft,
+    tasks,
+    normallyVisible,
+    datedTasks,
+    milestones,
+    recentTask,
+    parentTaskIds,
+    summaries,
+    descendantsOf,
+  } as const;
+}
+function useGanttTargetFocus(
+  props: TasksGanttSectionProps,
+  model: ReturnType<typeof useGanttTasks>,
+  reveal: ReturnType<typeof useGanttReveal>,
+  view: ReturnType<typeof useGanttViewport>,
+) {
+  const { focusTaskId, active = true, isLoading } = props;
+  const { hierarchyById } = model;
+  const { collapsed, collapsedGroups, setClosedTasks, setClosedGroups } =
+    reveal;
+  const { layoutReady, focusTitle } = view;
+  const target =
+    focusTaskId && active ? hierarchyById.get(focusTaskId) : undefined;
+  const targetGroup = target ? getPlanningPhaseKey(target) : undefined;
+  const targetParents = new Set<number>();
+  let parentId = target?.parent_task_id;
+  while (parentId && !targetParents.has(parentId)) {
+    targetParents.add(parentId);
+    parentId = hierarchyById.get(parentId)?.parent_task_id;
+  }
+  const closedTargetAncestors = [...collapsed].filter((id) =>
+    targetParents.has(id),
+  );
+  const openTasksForTarget = closedTargetAncestors.length
+    ? [...collapsed].filter((id) => !targetParents.has(id)).join(",")
+    : undefined;
+  const openGroupForTarget =
+    targetGroup && collapsedGroups.has(targetGroup)
+      ? [...collapsedGroups].filter((key) => key !== targetGroup).join(",")
+      : undefined;
+  const lastFocusedTask = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!focusTaskId || !active) {
+      lastFocusedTask.current = undefined;
+      return;
+    }
+    if (
+      !targetGroup ||
+      isLoading ||
+      !layoutReady ||
+      lastFocusedTask.current === focusTaskId
+    )
+      return;
+    if (openTasksForTarget !== undefined) setClosedTasks(openTasksForTarget);
+    if (openGroupForTarget !== undefined) setClosedGroups(openGroupForTarget);
+    if (openTasksForTarget !== undefined || openGroupForTarget !== undefined)
+      return;
+    const frame = requestAnimationFrame(() => {
+      if (focusTitle(focusTaskId)) lastFocusedTask.current = focusTaskId;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    active,
+    focusTitle,
+    focusTaskId,
+    isLoading,
+    layoutReady,
+    openGroupForTarget,
+    openTasksForTarget,
+    setClosedGroups,
+    setClosedTasks,
+    targetGroup,
+  ]);
+}
 export function TasksGanttSection(props: TasksGanttSectionProps) {
   const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
   const {
     projectId,
     planning,
-    visibilityScope,
-    isLoading,
     gantt,
-    hierarchyTasks,
-    focusTaskId,
-    active = true,
     dependencyTasks,
-    rangeTasks,
     unscheduledGroup,
+    visibilityScope,
     displayUnit,
     displayStart,
     displayEnd,
     onRangeChange,
+    isLoading,
+    focusTaskId,
     phases,
     canCreate,
     estimateStandard,
+    active = true,
     effortUnit,
     canUpdate,
     canReorder = true,
@@ -601,12 +811,10 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     containsTarget,
     focusChart,
     scrollToCreate,
-    layoutReady,
-    showRecent,
-    focusTitle,
     focusCreate,
     focusedRow,
     focusedGroup,
+    layoutReady,
     focusDependency,
     viewportWidth,
     chartRef,
@@ -620,11 +828,32 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     scroll,
     inputRow,
   } = view;
+  const {
+    savedRecent,
+    hierarchyById,
+    incoming,
+    planningRows,
+    withDraft,
+    tasks,
+    normallyVisible,
+    datedTasks,
+    milestones,
+    recentTask,
+    parentTaskIds,
+    summaries,
+    descendantsOf,
+  } = model;
+  const {
+    collapsed,
+    collapsedGroups,
+    setClosedGroups,
+    setClosedTasks,
+    revealTask,
+  } = reveal;
   const planningPath = `/projects/joined/${projectId}/planning`;
   const router = useRouter();
   const { withReturn } = useListNavigation(planningPath);
-  const { setClosedGroups, setClosedTasks, collapsedGroups, collapsed } =
-    useGanttCollapse(projectId);
+
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [inspectorFocus, setInspectorFocus] = useState<{
     field: GanttInspectorSection;
@@ -879,68 +1108,11 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   }, [scrollToCreate, inlineCreate]);
 
   const unscheduledTrigger = useRef<HTMLButtonElement>(null);
-  const [recent, setRecent] = useState<{
-    task: TaskRead;
-    scope: string;
-    focusRow: boolean;
-  }>();
+
   const [unscheduledLimits, setUnscheduledLimits] = useState<
     Record<string, number>
   >({});
-  const revealed = recent?.scope === visibilityScope ? recent : undefined;
-  useEffect(() => {
-    if (!revealed || isLoading || !layoutReady) return;
-    const frame = requestAnimationFrame(() => {
-      showRecent(revealed.task.id, revealed.focusRow);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [showRecent, revealed, isLoading, layoutReady]);
-  const revealTask = (task: TaskRead, focusRow = false) => {
-    const groupKey = getPlanningPhaseKey(task);
-    if (collapsedGroups.has(groupKey))
-      setClosedGroups(
-        [...collapsedGroups].filter((key) => key !== groupKey).join(","),
-      );
-    if (task.parent_task_id && collapsed.has(task.parent_task_id))
-      setClosedTasks(
-        [...collapsed].filter((id) => id !== task.parent_task_id).join(","),
-      );
-    setRecent({ task, scope: visibilityScope, focusRow });
-  };
 
-  const incoming = gantt?.tasks ?? EMPTY_TASKS;
-  const recentTask = revealed?.task;
-  const savedRecent = planning.lastSaved?.task;
-  const pinnedTask =
-    savedRecent && savedRecent.id === recentTask?.id ? savedRecent : recentTask;
-  const planningRows = planning.rows;
-  const withDraft = useCallback(
-    (task: TaskRead) =>
-      planningRows[task.id]
-        ? overlayPlanningTask(
-            task,
-            displayedPlanningValues(planningRows[task.id], task),
-          )
-        : task,
-    [planningRows],
-  );
-  const tasks = useMemo(
-    () =>
-      (pinnedTask && !incoming.some((task) => task.id === pinnedTask.id)
-        ? [...incoming, pinnedTask]
-        : incoming
-      ).map(withDraft),
-    [incoming, pinnedTask, withDraft],
-  );
-  const hierarchy = useMemo(
-    () => hierarchyTasks?.map(withDraft) ?? tasks,
-    [hierarchyTasks, tasks, withDraft],
-  );
-  const summaries = useMemo(() => summarizeGanttTree(hierarchy), [hierarchy]);
-  const hierarchyById = useMemo(
-    () => new Map(hierarchy.map((task) => [task.id, task])),
-    [hierarchy],
-  );
   const inspectorTask =
     selectedTaskId == null
       ? undefined
@@ -951,76 +1123,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
         : (incoming.find((task) => task.id === selectedTaskId) ??
           hierarchyById.get(selectedTaskId) ??
           planningRows[selectedTaskId]?.baseline);
-  const target =
-    focusTaskId && active ? hierarchyById.get(focusTaskId) : undefined;
-  const targetGroup = target ? getPlanningPhaseKey(target) : undefined;
-  const targetParents = new Set<number>();
-  let parentId = target?.parent_task_id;
-  while (parentId && !targetParents.has(parentId)) {
-    targetParents.add(parentId);
-    parentId = hierarchyById.get(parentId)?.parent_task_id;
-  }
-  const closedTargetAncestors = [...collapsed].filter((id) =>
-    targetParents.has(id),
-  );
-  const openTasksForTarget = closedTargetAncestors.length
-    ? [...collapsed].filter((id) => !targetParents.has(id)).join(",")
-    : undefined;
-  const openGroupForTarget =
-    targetGroup && collapsedGroups.has(targetGroup)
-      ? [...collapsedGroups].filter((key) => key !== targetGroup).join(",")
-      : undefined;
-  const lastFocusedTask = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (!focusTaskId || !active) {
-      lastFocusedTask.current = undefined;
-      return;
-    }
-    if (
-      !targetGroup ||
-      isLoading ||
-      !layoutReady ||
-      lastFocusedTask.current === focusTaskId
-    )
-      return;
-    if (openTasksForTarget !== undefined) setClosedTasks(openTasksForTarget);
-    if (openGroupForTarget !== undefined) setClosedGroups(openGroupForTarget);
-    if (openTasksForTarget !== undefined || openGroupForTarget !== undefined)
-      return;
-    const frame = requestAnimationFrame(() => {
-      if (focusTitle(focusTaskId)) lastFocusedTask.current = focusTaskId;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [
-    active,
-    focusTitle,
-    focusTaskId,
-    isLoading,
-    layoutReady,
-    openGroupForTarget,
-    openTasksForTarget,
-    setClosedGroups,
-    setClosedTasks,
-    targetGroup,
-  ]);
-  const descendantsOf = (taskId: number) => {
-    const children = new Map<number, number[]>();
-    for (const item of hierarchy) {
-      if (item.parent_task_id == null) continue;
-      const ids = children.get(item.parent_task_id) ?? [];
-      ids.push(item.id);
-      children.set(item.parent_task_id, ids);
-    }
-    const seen = new Set([taskId]);
-    const stack = [...(children.get(taskId) ?? [])];
-    while (stack.length) {
-      const next = stack.pop()!;
-      if (seen.has(next)) continue;
-      seen.add(next);
-      stack.push(...(children.get(next) ?? []));
-    }
-    return [...seen];
-  };
+
   const dependencies = gantt?.dependencies ?? EMPTY_DEPENDENCIES;
   const dependenciesByTask = useMemo(() => {
     const result = new Map<number, TaskDependencyRead[]>();
@@ -1066,10 +1169,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     () => getGanttDependencyWarnings(dependencySnapshot.values(), dependencies),
     [dependencySnapshot, dependencies],
   );
-  const normallyVisible = useMemo(
-    () => new Set(tasks.map(({ id }) => id)),
-    [tasks],
-  );
+
   const focusLayout = useMemo(() => {
     if (!inspectedTaskIds) return { tasks, collapsed, collapsedGroups };
     const shown = [...tasks];
@@ -1106,14 +1206,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     hierarchyById,
     normallyVisible,
   ]);
-  const milestones = gantt?.milestones ?? EMPTY_MILESTONES;
-  const datedTasks = useMemo(
-    () =>
-      (rangeTasks?.map(withDraft) ?? tasks).filter(
-        (task) => !isUnscheduledTask(task),
-      ),
-    [rangeTasks, tasks, withDraft],
-  );
+
   const unscheduledTasks = useMemo(
     () => tasks.filter(isUnscheduledTask),
     [tasks],
@@ -1210,16 +1303,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       }),
     [milestones, range],
   );
-  const parentTaskIds = useMemo(
-    () =>
-      new Set(
-        hierarchy.flatMap((task) => [
-          ...(task.parent_task_id == null ? [] : [task.parent_task_id]),
-          ...(task.has_children ? [task.id] : []),
-        ]),
-      ),
-    [hierarchy],
-  );
+
   const startInlineCreate = (target: InlineGanttCreateTarget) => {
     createDirty.current = false;
     setInlineCreate(target);
