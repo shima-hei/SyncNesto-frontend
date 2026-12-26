@@ -539,10 +539,10 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     layoutReady,
     showRecent,
     focusTitle,
-    user,
     readOrigin,
     restoreOrigin,
     containsTarget,
+    user,
     focusChart,
     scrollToCreate,
     focusCreate,
@@ -693,8 +693,8 @@ function useGanttTasks(
 
   return {
     hierarchyById,
-    savedRecent,
     incoming,
+    savedRecent,
     planningRows,
     withDraft,
     tasks,
@@ -771,95 +771,34 @@ function useGanttTargetFocus(
     targetGroup,
   ]);
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
+function useGanttDependencies(
+  view: ReturnType<typeof useGanttViewport>,
+  props: TasksGanttSectionProps,
+  model: ReturnType<typeof useGanttTasks>,
+  reveal: ReturnType<typeof useGanttReveal>,
+) {
+  const { readOrigin, restoreOrigin, containsTarget } = view;
   const {
-    projectId,
-    planning,
     gantt,
     dependencyTasks,
-    unscheduledGroup,
     visibilityScope,
     displayUnit,
     displayStart,
     displayEnd,
     onRangeChange,
-    isLoading,
-    focusTaskId,
-    phases,
-    canCreate,
-    estimateStandard,
-    active = true,
-    effortUnit,
-    canUpdate,
-    canReorder = true,
-    controls,
-    quickOpen,
-    onUnscheduledGroupChange,
-    setEffortUnit,
-    onMilestoneSelect,
-    canReorderPhases,
-    onEstimate,
   } = props;
   const {
-    user,
-    readOrigin,
-    restoreOrigin,
-    containsTarget,
-    focusChart,
-    scrollToCreate,
-    focusCreate,
-    focusedRow,
-    focusedGroup,
-    layoutReady,
-    focusDependency,
-    viewportWidth,
-    chartRef,
-    mountedLayouts,
-    focusStart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    savedRecent,
-    hierarchyById,
     incoming,
+    savedRecent,
     planningRows,
     withDraft,
     tasks,
     normallyVisible,
+    hierarchyById,
     datedTasks,
     milestones,
-    recentTask,
-    parentTaskIds,
-    summaries,
-    descendantsOf,
   } = model;
-  const {
-    collapsed,
-    collapsedGroups,
-    setClosedGroups,
-    setClosedTasks,
-    revealTask,
-  } = reveal;
-  const planningPath = `/projects/joined/${projectId}/planning`;
-  const router = useRouter();
-  const { withReturn } = useListNavigation(planningPath);
-
-  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
-  const [inspectorFocus, setInspectorFocus] = useState<{
-    field: GanttInspectorSection;
-    request: number;
-  }>({ field: "heading", request: 0 });
-  const [inspectorIntent, setInspectorIntent] = useState<InspectorIntent>();
+  const { collapsed, collapsedGroups } = reveal;
   const [dependencyEdgeId, setDependencyEdgeId] = useState<number>();
   const [dependencyReveals, setDependencyReveals] = useState<readonly number[]>(
     [],
@@ -875,102 +814,11 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   }>();
   const dependencyOrigin = useRef<ChartOrigin>(null);
 
-  const [estimateRow, setEstimateRow] = useState<TaskRead>();
-  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-parent-own",
-    false,
-  );
-  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-show-actual",
-    false,
-  );
-  const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
-  const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
-  const createDirty = useRef(false);
-  const createTrigger = useRef<HTMLButtonElement | null>(null);
-  const onCreateDraftChange = (dirty: boolean) => {
-    createDirty.current = dirty;
-  };
-  const detailTrigger = useRef<HTMLButtonElement | null>(null);
-  const sheetGrid = useId();
-  const [savedSheetWidth, setSavedSheetWidth] =
-    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
-  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
-  const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
-    number | null
-  >(null);
-  const [highlightedDropDate, setHighlightedDropDate] = useState<string | null>(
-    null,
-  );
   const [dragRange, setDragRange] = useState<DateRange | null>(null);
-  const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
-  const [legacyColumns] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-columns",
-    "",
-  );
-  const migratedColumns = useMemo(() => {
-    if (!legacyColumns) return "";
-    try {
-      const old = JSON.parse(legacyColumns);
-      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
-      return JSON.stringify({
-        phase: ganttColumnDefinitions.phase.width,
-        ...(old.status === "hidden" && { progress: "hidden" }),
-        ...old,
-      });
-    } catch {
-      return "";
-    }
-  }, [legacyColumns]);
-  const columns = useGridColumnPreferences(
-    projectId,
-    "gantt-columns-v2",
-    ganttColumnDefinitions,
-    migratedColumns,
-  );
-  const order = useGanttOrder(projectId);
-
-  const internal = user?.user_type === "internal";
-  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
-  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
-  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
-  const { batch, phaseTransfer } = planning;
-  const statuses = useBulkUpdateTasks(projectId);
-  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
-    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
-      toast.info("保存中の行が確定してから、一括変更を確認してください。");
-      return;
-    }
-    setPaste(edits);
-    setConfirmation(undefined);
-    setConfirmation(await batch.preview(edits.rows));
-  };
-  useEffect(() => {
-    if (!paste && !batch.isPending && !batch.unknown) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [paste, batch.isPending, batch.unknown]);
-
-  const [draggedRow, setDraggedRow] = useState<number>();
-  const [phaseDrag, setPhaseDrag] = useState<{
-    task: TaskRead;
-    destination: string | null;
-    count: number;
-    blocked?: string;
-  }>();
-  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
-    tasks: TaskRead[];
-    destination: string;
-    anchor: number;
-  }>();
 
   const activateDependency = (id: number, trigger?: HTMLElement) => {
     if (!dependencyOrigin.current)
-      dependencyOrigin.current = readOrigin(trigger ?? detailTrigger.current);
+      dependencyOrigin.current = readOrigin(trigger);
 
     setDependencyEdgeId(id);
   };
@@ -1006,6 +854,429 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     document.addEventListener("keydown", dismiss, true);
     return () => document.removeEventListener("keydown", dismiss, true);
   }, [containsTarget, clearDependency, dependencyEdgeId]);
+
+  const hasDependencyOrigin = () => dependencyOrigin.current !== null;
+  const dependencies = gantt?.dependencies ?? EMPTY_DEPENDENCIES;
+  const dependenciesByTask = useMemo(() => {
+    const result = new Map<number, TaskDependencyRead[]>();
+    for (const edge of dependencies) {
+      for (const id of [edge.predecessor_task_id, edge.successor_task_id]) {
+        const entries = result.get(id);
+        if (entries) entries.push(edge);
+        else result.set(id, [edge]);
+      }
+    }
+    return result;
+  }, [dependencies]);
+  const inspectedEdge = dependencies.find(
+    (edge) => edge.id === dependencyEdgeId,
+  );
+  const inspectedTaskIds = useMemo(
+    () =>
+      inspectedEdge
+        ? new Set([
+            inspectedEdge.predecessor_task_id,
+            inspectedEdge.successor_task_id,
+          ])
+        : undefined,
+    [inspectedEdge],
+  );
+  const dependencySnapshot = useMemo(() => {
+    const snapshot = new Map(dependencyTasks?.map((task) => [task.id, task]));
+    for (const task of incoming) {
+      const previous = snapshot.get(task.id);
+      if (!previous || previous.version <= task.version)
+        snapshot.set(task.id, task);
+    }
+    const saved = savedRecent && snapshot.get(savedRecent.id);
+    if (savedRecent && saved && saved.version < savedRecent.version)
+      snapshot.set(savedRecent.id, savedRecent);
+    for (const row of Object.values(planningRows)) {
+      const task = snapshot.get(row.baseline.id);
+      if (task) snapshot.set(task.id, withDraft(task));
+    }
+    return snapshot;
+  }, [dependencyTasks, incoming, savedRecent, planningRows, withDraft]);
+  const dependencyWarnings = useMemo(
+    () => getGanttDependencyWarnings(dependencySnapshot.values(), dependencies),
+    [dependencySnapshot, dependencies],
+  );
+
+  const focusLayout = useMemo(() => {
+    if (!inspectedTaskIds) return { tasks, collapsed, collapsedGroups };
+    const shown = [...tasks];
+    const visible = new Set(normallyVisible);
+    const openTasks = new Set(collapsed);
+    const openGroups = new Set(collapsedGroups);
+    for (const endpoint of inspectedTaskIds) {
+      if (!visible.has(endpoint) && !dependencyReveals.includes(endpoint))
+        continue;
+      const visited = new Set<number>();
+      let item = dependencySnapshot.get(endpoint);
+      while (item && !visited.has(item.id)) {
+        visited.add(item.id);
+        if (!visible.has(item.id)) {
+          shown.push(item);
+          visible.add(item.id);
+        }
+        openGroups.delete(getPlanningPhaseKey(item));
+        if (item.id !== endpoint) openTasks.delete(item.id);
+        item = item.parent_task_id
+          ? (dependencySnapshot.get(item.parent_task_id) ??
+            hierarchyById.get(item.parent_task_id))
+          : undefined;
+      }
+    }
+    return { tasks: shown, collapsed: openTasks, collapsedGroups: openGroups };
+  }, [
+    tasks,
+    collapsed,
+    collapsedGroups,
+    inspectedTaskIds,
+    dependencyReveals,
+    dependencySnapshot,
+    hierarchyById,
+    normallyVisible,
+  ]);
+
+  const rangeContextChanged =
+    dependencyRange &&
+    (dependencyRange.scope !== visibilityScope ||
+      dependencyRange.unit !== displayUnit);
+  if (rangeContextChanged) setDependencyRange(undefined);
+  const temporaryRange = rangeContextChanged
+    ? undefined
+    : dependencyRange?.range;
+  const range = useMemo(
+    () =>
+      dragRange ??
+      temporaryRange ??
+      getGanttDisplayRange(
+        getDateRange(datedTasks, milestones),
+        displayStart,
+        displayEnd,
+        getTodayGanttRange(displayUnit),
+      ),
+    [
+      dragRange,
+      temporaryRange,
+      datedTasks,
+      milestones,
+      displayStart,
+      displayEnd,
+      displayUnit,
+    ],
+  );
+  const rangeFromDate = (date: string) => {
+    const start = new Date(date);
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + getInclusiveDays(range) - 1);
+    return { start, end };
+  };
+  const jumpToDate = (date: string) => {
+    const next = rangeFromDate(date);
+    setDependencyRange(undefined);
+    onRangeChange({ startDate: date, endDate: toCalendarDateInput(next.end) });
+  };
+  const locateDependencyTask = (task: TaskRead, date?: string | null) => {
+    if (!normallyVisible.has(task.id))
+      setDependencyReveals((current) =>
+        current.includes(task.id) ? current : [...current, task.id],
+      );
+    if (date && (new Date(date) < range.start || new Date(date) > range.end))
+      setDependencyRange({
+        scope: visibilityScope,
+        unit: displayUnit,
+        range: rangeFromDate(date),
+      });
+    setDependencyLocation({ id: task.id, date });
+  };
+
+  const visibleById = useMemo(
+    () => new Map(focusLayout.tasks.map((task) => [task.id, task])),
+    [focusLayout.tasks],
+  );
+
+  return {
+    range,
+    locateDependencyTask,
+    activateDependency,
+    clearDependency,
+    hasDependencyOrigin,
+    focusLayout,
+    inspectedTaskIds,
+    dependencyLocation,
+    setDependencyLocation,
+    visibleById,
+    dragRange,
+    dependencyWarnings,
+    jumpToDate,
+    dependenciesByTask,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    dependencies,
+  } as const;
+}
+function useGanttCalendar(
+  view: ReturnType<typeof useGanttViewport>,
+  props: TasksGanttSectionProps,
+  links: ReturnType<typeof useGanttDependencies>,
+  model: ReturnType<typeof useGanttTasks>,
+) {
+  const { user } = view;
+  const { projectId, isLoading, displayUnit } = props;
+  const { range } = links;
+  const { milestones } = model;
+  const internal = user?.user_type === "internal";
+
+  const eventsQuery = useListEventsProjectsProjectIdGanttEventsGet(
+    projectId,
+    {
+      start: toCalendarDateInput(range.start),
+      end: toCalendarDateInput(range.end),
+    },
+    { query: { enabled: internal && !isLoading, retry: false } },
+  );
+  const events = eventsQuery.data ?? EMPTY_EVENTS;
+  const assumptions = useListAssumptionsProjectsProjectIdGanttAssumptionsGet(
+    projectId,
+    { query: { enabled: internal && !isLoading, retry: false } },
+  );
+  const today = toCalendarDateInput(toCalendarDate(new Date()));
+  const affectedIds = new Set(
+    (assumptions.data ?? [])
+      .filter((item) => isOverdueAssumption(item, today))
+      .flatMap((item) => item.task_ids ?? []),
+  );
+  const visibleMilestones = useMemo(
+    () =>
+      milestones.filter((milestone) => {
+        const date = new Date(milestone.target_date);
+        return date >= range.start && date <= range.end;
+      }),
+    [milestones, range],
+  );
+
+  const timelineWidth = getTimelineWidth(range, displayUnit);
+  const ganttGridStyle = {
+    gridTemplateColumns: `var(--gantt-task-width) minmax(${timelineWidth}px, 1fr)`,
+  };
+
+  return {
+    affectedIds,
+    ganttGridStyle,
+    internal,
+    eventsQuery,
+    timelineWidth,
+    visibleMilestones,
+    events,
+  } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const {
+    projectId,
+    planning,
+    unscheduledGroup,
+    focusTaskId,
+    phases,
+    canCreate,
+    isLoading,
+    displayUnit,
+    estimateStandard,
+    active = true,
+    visibilityScope,
+    effortUnit,
+    canUpdate,
+    canReorder = true,
+    controls,
+    quickOpen,
+    onUnscheduledGroupChange,
+    setEffortUnit,
+    onMilestoneSelect,
+    canReorderPhases,
+    onEstimate,
+  } = props;
+  const {
+    locateDependencyTask,
+    activateDependency,
+    clearDependency,
+    hasDependencyOrigin,
+    focusLayout,
+    inspectedTaskIds,
+    dependencyLocation,
+    range,
+    setDependencyLocation,
+    visibleById,
+    dragRange,
+    dependencyWarnings,
+    jumpToDate,
+    dependenciesByTask,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    dependencies,
+  } = links;
+  const {
+    focusChart,
+    scrollToCreate,
+    focusCreate,
+    focusedRow,
+    focusedGroup,
+    layoutReady,
+    focusDependency,
+    viewportWidth,
+    user,
+    chartRef,
+    mountedLayouts,
+    focusStart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    savedRecent,
+    hierarchyById,
+    incoming,
+    planningRows,
+    tasks,
+    recentTask,
+    normallyVisible,
+    parentTaskIds,
+    summaries,
+    descendantsOf,
+  } = model;
+  const {
+    collapsedGroups,
+    setClosedGroups,
+    collapsed,
+    setClosedTasks,
+    revealTask,
+  } = reveal;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    internal,
+    eventsQuery,
+    timelineWidth,
+    visibleMilestones,
+    events,
+  } = calendar;
+  const planningPath = `/projects/joined/${projectId}/planning`;
+  const router = useRouter();
+  const { withReturn } = useListNavigation(planningPath);
+
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
+  const [inspectorFocus, setInspectorFocus] = useState<{
+    field: GanttInspectorSection;
+    request: number;
+  }>({ field: "heading", request: 0 });
+  const [inspectorIntent, setInspectorIntent] = useState<InspectorIntent>();
+
+  const [estimateRow, setEstimateRow] = useState<TaskRead>();
+  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-parent-own",
+    false,
+  );
+  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-show-actual",
+    false,
+  );
+  const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
+  const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
+  const createDirty = useRef(false);
+  const createTrigger = useRef<HTMLButtonElement | null>(null);
+  const onCreateDraftChange = (dirty: boolean) => {
+    createDirty.current = dirty;
+  };
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  const sheetGrid = useId();
+  const [savedSheetWidth, setSavedSheetWidth] =
+    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
+  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
+  const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
+    number | null
+  >(null);
+  const [highlightedDropDate, setHighlightedDropDate] = useState<string | null>(
+    null,
+  );
+
+  const { usersById, getTaskUserLabel } = useTaskUserMap(projectId);
+  const [legacyColumns] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-columns",
+    "",
+  );
+  const migratedColumns = useMemo(() => {
+    if (!legacyColumns) return "";
+    try {
+      const old = JSON.parse(legacyColumns);
+      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
+      return JSON.stringify({
+        phase: ganttColumnDefinitions.phase.width,
+        ...(old.status === "hidden" && { progress: "hidden" }),
+        ...old,
+      });
+    } catch {
+      return "";
+    }
+  }, [legacyColumns]);
+  const columns = useGridColumnPreferences(
+    projectId,
+    "gantt-columns-v2",
+    ganttColumnDefinitions,
+    migratedColumns,
+  );
+  const order = useGanttOrder(projectId);
+
+  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
+  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
+  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
+  const { batch, phaseTransfer } = planning;
+  const statuses = useBulkUpdateTasks(projectId);
+  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
+    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
+      toast.info("保存中の行が確定してから、一括変更を確認してください。");
+      return;
+    }
+    setPaste(edits);
+    setConfirmation(undefined);
+    setConfirmation(await batch.preview(edits.rows));
+  };
+  useEffect(() => {
+    if (!paste && !batch.isPending && !batch.unknown) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [paste, batch.isPending, batch.unknown]);
+
+  const [draggedRow, setDraggedRow] = useState<number>();
+  const [phaseDrag, setPhaseDrag] = useState<{
+    task: TaskRead;
+    destination: string | null;
+    count: number;
+    blocked?: string;
+  }>();
+  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
+    tasks: TaskRead[];
+    destination: string;
+    anchor: number;
+  }>();
+
   const finishInspectorIntent = (intent: InspectorIntent) => {
     setInspectorIntent(undefined);
     if (intent.kind === "detail") {
@@ -1015,7 +1286,10 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       locateDependencyTask(intent.task, intent.date);
     } else if (intent.kind === "task") {
       if (intent.dependencyId !== undefined)
-        activateDependency(intent.dependencyId, intent.trigger);
+        activateDependency(
+          intent.dependencyId,
+          intent.trigger ?? detailTrigger.current ?? undefined,
+        );
       else if (intent.field !== "dependencies" && intent.id !== selectedTaskId)
         clearDependency(false);
       if (intent.trigger) detailTrigger.current = intent.trigger;
@@ -1026,7 +1300,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       }));
     } else {
       setSelectedTaskId(null);
-      const restoreDependency = dependencyOrigin.current !== null;
+      const restoreDependency = hasDependencyOrigin();
       clearDependency(restoreDependency);
       if (restoreDependency) return;
       requestAnimationFrame(() => {
@@ -1124,89 +1398,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           hierarchyById.get(selectedTaskId) ??
           planningRows[selectedTaskId]?.baseline);
 
-  const dependencies = gantt?.dependencies ?? EMPTY_DEPENDENCIES;
-  const dependenciesByTask = useMemo(() => {
-    const result = new Map<number, TaskDependencyRead[]>();
-    for (const edge of dependencies) {
-      for (const id of [edge.predecessor_task_id, edge.successor_task_id]) {
-        const entries = result.get(id);
-        if (entries) entries.push(edge);
-        else result.set(id, [edge]);
-      }
-    }
-    return result;
-  }, [dependencies]);
-  const inspectedEdge = dependencies.find(
-    (edge) => edge.id === dependencyEdgeId,
-  );
-  const inspectedTaskIds = useMemo(
-    () =>
-      inspectedEdge
-        ? new Set([
-            inspectedEdge.predecessor_task_id,
-            inspectedEdge.successor_task_id,
-          ])
-        : undefined,
-    [inspectedEdge],
-  );
-  const dependencySnapshot = useMemo(() => {
-    const snapshot = new Map(dependencyTasks?.map((task) => [task.id, task]));
-    for (const task of incoming) {
-      const previous = snapshot.get(task.id);
-      if (!previous || previous.version <= task.version)
-        snapshot.set(task.id, task);
-    }
-    const saved = savedRecent && snapshot.get(savedRecent.id);
-    if (savedRecent && saved && saved.version < savedRecent.version)
-      snapshot.set(savedRecent.id, savedRecent);
-    for (const row of Object.values(planningRows)) {
-      const task = snapshot.get(row.baseline.id);
-      if (task) snapshot.set(task.id, withDraft(task));
-    }
-    return snapshot;
-  }, [dependencyTasks, incoming, savedRecent, planningRows, withDraft]);
-  const dependencyWarnings = useMemo(
-    () => getGanttDependencyWarnings(dependencySnapshot.values(), dependencies),
-    [dependencySnapshot, dependencies],
-  );
-
-  const focusLayout = useMemo(() => {
-    if (!inspectedTaskIds) return { tasks, collapsed, collapsedGroups };
-    const shown = [...tasks];
-    const visible = new Set(normallyVisible);
-    const openTasks = new Set(collapsed);
-    const openGroups = new Set(collapsedGroups);
-    for (const endpoint of inspectedTaskIds) {
-      if (!visible.has(endpoint) && !dependencyReveals.includes(endpoint))
-        continue;
-      const visited = new Set<number>();
-      let item = dependencySnapshot.get(endpoint);
-      while (item && !visited.has(item.id)) {
-        visited.add(item.id);
-        if (!visible.has(item.id)) {
-          shown.push(item);
-          visible.add(item.id);
-        }
-        openGroups.delete(getPlanningPhaseKey(item));
-        if (item.id !== endpoint) openTasks.delete(item.id);
-        item = item.parent_task_id
-          ? (dependencySnapshot.get(item.parent_task_id) ??
-            hierarchyById.get(item.parent_task_id))
-          : undefined;
-      }
-    }
-    return { tasks: shown, collapsed: openTasks, collapsedGroups: openGroups };
-  }, [
-    tasks,
-    collapsed,
-    collapsedGroups,
-    inspectedTaskIds,
-    dependencyReveals,
-    dependencySnapshot,
-    hierarchyById,
-    normallyVisible,
-  ]);
-
   const unscheduledTasks = useMemo(
     () => tasks.filter(isUnscheduledTask),
     [tasks],
@@ -1224,85 +1415,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const panelTasks = unscheduledGroup
     ? (unscheduledByPhase.get(unscheduledGroup) ?? EMPTY_TASKS)
     : EMPTY_TASKS;
-  const rangeContextChanged =
-    dependencyRange &&
-    (dependencyRange.scope !== visibilityScope ||
-      dependencyRange.unit !== displayUnit);
-  if (rangeContextChanged) setDependencyRange(undefined);
-  const temporaryRange = rangeContextChanged
-    ? undefined
-    : dependencyRange?.range;
-  const range = useMemo(
-    () =>
-      dragRange ??
-      temporaryRange ??
-      getGanttDisplayRange(
-        getDateRange(datedTasks, milestones),
-        displayStart,
-        displayEnd,
-        getTodayGanttRange(displayUnit),
-      ),
-    [
-      dragRange,
-      temporaryRange,
-      datedTasks,
-      milestones,
-      displayStart,
-      displayEnd,
-      displayUnit,
-    ],
-  );
-  const rangeFromDate = (date: string) => {
-    const start = new Date(date);
-    const end = new Date(start);
-    end.setUTCDate(end.getUTCDate() + getInclusiveDays(range) - 1);
-    return { start, end };
-  };
-  const jumpToDate = (date: string) => {
-    const next = rangeFromDate(date);
-    setDependencyRange(undefined);
-    onRangeChange({ startDate: date, endDate: toCalendarDateInput(next.end) });
-  };
-  const locateDependencyTask = (task: TaskRead, date?: string | null) => {
-    if (!normallyVisible.has(task.id))
-      setDependencyReveals((current) =>
-        current.includes(task.id) ? current : [...current, task.id],
-      );
-    if (date && (new Date(date) < range.start || new Date(date) > range.end))
-      setDependencyRange({
-        scope: visibilityScope,
-        unit: displayUnit,
-        range: rangeFromDate(date),
-      });
-    setDependencyLocation({ id: task.id, date });
-  };
-  const eventsQuery = useListEventsProjectsProjectIdGanttEventsGet(
-    projectId,
-    {
-      start: toCalendarDateInput(range.start),
-      end: toCalendarDateInput(range.end),
-    },
-    { query: { enabled: internal && !isLoading, retry: false } },
-  );
-  const events = eventsQuery.data ?? EMPTY_EVENTS;
-  const assumptions = useListAssumptionsProjectsProjectIdGanttAssumptionsGet(
-    projectId,
-    { query: { enabled: internal && !isLoading, retry: false } },
-  );
-  const today = toCalendarDateInput(toCalendarDate(new Date()));
-  const affectedIds = new Set(
-    (assumptions.data ?? [])
-      .filter((item) => isOverdueAssumption(item, today))
-      .flatMap((item) => item.task_ids ?? []),
-  );
-  const visibleMilestones = useMemo(
-    () =>
-      milestones.filter((milestone) => {
-        const date = new Date(milestone.target_date);
-        return date >= range.start && date <= range.end;
-      }),
-    [milestones, range],
-  );
 
   const startInlineCreate = (target: InlineGanttCreateTarget) => {
     createDirty.current = false;
@@ -1342,10 +1454,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     if (inlineCreate && createDirty.current) setSwitchCreate(target);
     else startInlineCreate(target);
   };
-  const visibleById = useMemo(
-    () => new Map(focusLayout.tasks.map((task) => [task.id, task])),
-    [focusLayout.tasks],
-  );
+
   const selectedAnchorId =
     inlineCreate?.anchorId ?? recentTask?.id ?? focusTaskId;
   const { groups, logicalRows, gridRows } = useMemo(
@@ -1616,10 +1725,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     const saved = await planning.commit(task, { phaseAssignment: destination });
     if (saved) revealTask(saved, true);
   };
-  const timelineWidth = getTimelineWidth(range, displayUnit);
-  const ganttGridStyle = {
-    gridTemplateColumns: `var(--gantt-task-width) minmax(${timelineWidth}px, 1fr)`,
-  };
+
   const dropUnscheduledTask = (
     task: TaskRead,
     dropDate: Date,
@@ -2917,7 +3023,12 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                   `/projects/joined/${projectId}/tasks/${inspectorTask.id}#task-dependencies`,
                 )}
                 onDetail={(href) => guardInspector({ kind: "detail", href })}
-                onSelect={(edge) => activateDependency(edge.id)}
+                onSelect={(edge) =>
+                  activateDependency(
+                    edge.id,
+                    detailTrigger.current ?? undefined,
+                  )
+                }
                 onLocate={(task, date) => {
                   if (window.matchMedia(GANTT_INSPECTOR_DESKTOP).matches)
                     locateDependencyTask(task, date);
