@@ -17,6 +17,16 @@ export const REQUIREMENT_STATUS_OPTIONS = [
   { value: "deprecated", label: "廃止" },
 ] as const;
 
+/** 承認権限がない人には「承認済み」を出さない。承認済みの要件では現在値として残す。 */
+export const getSelectableRequirementStatusOptions = (
+  canApprove: boolean,
+  savedStatus: string,
+) =>
+  REQUIREMENT_STATUS_OPTIONS.filter(
+    ({ value }) =>
+      value !== "approved" || canApprove || savedStatus === "approved",
+  );
+
 export const REQUIREMENT_PRIORITY_OPTIONS = [
   { value: "must", label: "Must" },
   { value: "should", label: "Should" },
