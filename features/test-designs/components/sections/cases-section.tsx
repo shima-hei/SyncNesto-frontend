@@ -1180,38 +1180,7 @@ export function CasesSection({
         );
       case "impact":
         return (
-          <>
-            {!c.active || c.stale ? (
-              <button
-                type="button"
-                className={
-                  c.stale
-                    ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                }
-                title={
-                  !c.active
-                    ? "生成元が削除・無効になっています"
-                    : "元のテスト設計が変更されています。再確認してください"
-                }
-                disabled={blocked}
-                onClick={() => {
-                  void openReview(c);
-                }}
-              >
-                {c.stale ? (
-                  <>
-                    <TriangleAlertIcon className="size-3" aria-hidden="true" />
-                    影響あり
-                  </>
-                ) : (
-                  "生成元なし"
-                )}
-              </button>
-            ) : (
-              "－"
-            )}
-          </>
+          <CaseSourceStatus c={c} blocked={blocked} openReview={openReview} />
         );
       case "actions":
         return (
@@ -2202,4 +2171,49 @@ function useCaseSources(projectId: number, designId: number, version: number) {
   });
 
   return { query, issueLinks, currentDesign };
+}
+
+function CaseSourceStatus({
+  c,
+  blocked,
+  openReview,
+}: {
+  c: TestCaseRead;
+  blocked: boolean;
+  openReview: (c: TestCaseRead) => Promise<void>;
+}) {
+  return (
+    <>
+      {!c.active || c.stale ? (
+        <button
+          type="button"
+          className={
+            c.stale
+              ? "inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs text-[var(--status-warning-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              : "rounded border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          }
+          title={
+            !c.active
+              ? "生成元が削除・無効になっています"
+              : "元のテスト設計が変更されています。再確認してください"
+          }
+          disabled={blocked}
+          onClick={() => {
+            void openReview(c);
+          }}
+        >
+          {c.stale ? (
+            <>
+              <TriangleAlertIcon className="size-3" aria-hidden="true" />
+              影響あり
+            </>
+          ) : (
+            "生成元なし"
+          )}
+        </button>
+      ) : (
+        "－"
+      )}
+    </>
+  );
 }

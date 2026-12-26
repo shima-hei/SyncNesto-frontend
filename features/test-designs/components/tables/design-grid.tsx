@@ -1096,34 +1096,12 @@ function GridBody({
                 widthLimited={frozenColumns < requested}
               />
             )}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  className="ml-auto @min-[51rem]/tools:ml-0"
-                  aria-label="キーボード操作・ヘルプ"
-                >
-                  <HelpCircleIcon />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 text-xs">
-                {" "}
-                <p className="pt-1">
-                  {view &&
-                    "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
-                  {dataLength}行{" "}
-                  {appendRow && "· 末尾の空行へ入力すると項目を作成"} · ドラッグ
-                  / Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
-                  Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 ·
-                  Ctrl/⌘＋C/X/V/Z · Escで編集取消
-                  {sheet === "items" &&
-                    " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
-                  {sheet === "matrix" &&
-                    " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
-                </p>
-              </PopoverContent>
-            </Popover>
+            <GridKeyboardHelp
+              view={!!view}
+              dataLength={dataLength}
+              appendRow={appendRow}
+              sheet={sheet}
+            />
           </div>
           <div className="flex h-10 min-w-0 items-center gap-1 overflow-x-auto px-1 whitespace-nowrap [scrollbar-width:thin] @min-[32rem]/tools:gap-2 [&>*]:shrink-0">
             <span className="sr-only">書式</span>
@@ -1961,4 +1939,45 @@ function useGridSelection(
     anchor,
     active,
   };
+}
+
+function GridKeyboardHelp({
+  view,
+  dataLength,
+  appendRow,
+  sheet,
+}: {
+  view: boolean;
+  dataLength: number;
+  appendRow: boolean;
+  sheet: string;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="ml-auto @min-[51rem]/tools:ml-0"
+          aria-label="キーボード操作・ヘルプ"
+        >
+          <HelpCircleIcon />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 text-xs">
+        {" "}
+        <p className="pt-1">
+          {view &&
+            "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
+          {dataLength}行 {appendRow && "· 末尾の空行へ入力すると項目を作成"} ·
+          ドラッグ / Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
+          Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 · Ctrl/⌘＋C/X/V/Z ·
+          Escで編集取消
+          {sheet === "items" && " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
+          {sheet === "matrix" &&
+            " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
 }

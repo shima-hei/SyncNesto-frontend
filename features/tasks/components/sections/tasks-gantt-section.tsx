@@ -2697,56 +2697,12 @@ export function TasksGanttSection({
           if (!open) setInspectorIntent(undefined);
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>編集中の変更があります</AlertDialogTitle>
-            <AlertDialogDescription>
-              続行する前に変更を保存するか、入力を取り消してください。
-            </AlertDialogDescription>
-            {inspectorTask && planning.rows[inspectorTask.id]?.message && (
-              <p className="text-xs text-destructive" role="status">
-                {planning.rows[inspectorTask.id].message}
-              </p>
-            )}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>編集を続ける</AlertDialogCancel>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                !inspectorTask ||
-                planning.rows[inspectorTask.id]?.status === "pending" ||
-                planning.rows[inspectorTask.id]?.status === "unknown"
-              }
-              onClick={() => {
-                if (!inspectorTask || !inspectorIntent) return;
-                planning.discard(inspectorTask.id);
-                finishInspectorIntent(inspectorIntent);
-              }}
-            >
-              破棄して続行
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                !inspectorTask ||
-                ["pending", "unknown", "conflict"].includes(
-                  planning.rows[inspectorTask.id]?.status ?? "",
-                )
-              }
-              onClick={async () => {
-                if (!inspectorTask || !inspectorIntent) return;
-                if (
-                  await planning.save(inspectorTask, { inlineFeedback: true })
-                )
-                  finishInspectorIntent(inspectorIntent);
-              }}
-            >
-              保存して続行
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <GanttUnsavedChanges
+          inspectorTask={inspectorTask}
+          planning={planning}
+          inspectorIntent={inspectorIntent}
+          finishInspectorIntent={finishInspectorIntent}
+        />
       </AlertDialog>
       {calendarTarget && (
         <CalendarEventDialog
@@ -2875,4 +2831,67 @@ function useGanttCollapse(projectId: number) {
   const collapsed = useMemo(() => closedTaskIds(closedTasks), [closedTasks]);
 
   return { setClosedGroups, setClosedTasks, collapsedGroups, collapsed };
+}
+
+function GanttUnsavedChanges({
+  inspectorTask,
+  planning,
+  inspectorIntent,
+  finishInspectorIntent,
+}: {
+  inspectorTask: TaskRead | undefined;
+  planning: TaskPlanningController;
+  inspectorIntent: InspectorIntent | undefined;
+  finishInspectorIntent: (intent: InspectorIntent) => void;
+}) {
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>編集中の変更があります</AlertDialogTitle>
+        <AlertDialogDescription>
+          続行する前に変更を保存するか、入力を取り消してください。
+        </AlertDialogDescription>
+        {inspectorTask && planning.rows[inspectorTask.id]?.message && (
+          <p className="text-xs text-destructive" role="status">
+            {planning.rows[inspectorTask.id].message}
+          </p>
+        )}
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>編集を続ける</AlertDialogCancel>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={
+            !inspectorTask ||
+            planning.rows[inspectorTask.id]?.status === "pending" ||
+            planning.rows[inspectorTask.id]?.status === "unknown"
+          }
+          onClick={() => {
+            if (!inspectorTask || !inspectorIntent) return;
+            planning.discard(inspectorTask.id);
+            finishInspectorIntent(inspectorIntent);
+          }}
+        >
+          破棄して続行
+        </Button>
+        <Button
+          type="button"
+          disabled={
+            !inspectorTask ||
+            ["pending", "unknown", "conflict"].includes(
+              planning.rows[inspectorTask.id]?.status ?? "",
+            )
+          }
+          onClick={async () => {
+            if (!inspectorTask || !inspectorIntent) return;
+            if (await planning.save(inspectorTask, { inlineFeedback: true }))
+              finishInspectorIntent(inspectorIntent);
+          }}
+        >
+          保存して続行
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  );
 }

@@ -679,45 +679,11 @@ export function PlanningPhaseActions({
       ) : null}
       {phases.data && (
         <>
-          <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
-            {[
-              {
-                label: "有効な工程",
-                value: activePhases.length + "件",
-                Icon: LayersIcon,
-                tone: "info",
-              },
-              {
-                label: "タスク",
-                value: tasks ? tasks.length + "件" : "—",
-                Icon: ClipboardListIcon,
-                tone: "resolved",
-              },
-              {
-                label: "見積工数",
-                value: metric(tasks ?? [], "estimated"),
-                Icon: TimerIcon,
-                tone: "progress",
-              },
-              {
-                label: "実績工数",
-                value: metric(tasks ?? [], "actual"),
-                Icon: Clock3Icon,
-                tone: "success",
-              },
-            ].map(({ label, value, Icon, tone }) => (
-              <div key={label} className="flex items-center gap-2 px-3">
-                <Icon
-                  className="size-5"
-                  style={{ color: `var(--status-${tone}-chart)` }}
-                />
-                <div>
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="font-semibold tabular-nums">{value}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
+          <PhaseTotals
+            activePhases={activePhases}
+            tasks={tasks}
+            metric={metric}
+          />
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
               <GridCellContextMenu
@@ -1297,7 +1263,59 @@ function usePhaseNameRecovery(
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, loadedPhases, storageKey]);
+  }, [active, loadedPhases, storageKey, setNameEditors]);
 
   return { storageKey };
+}
+
+function PhaseTotals({
+  activePhases,
+  tasks,
+  metric,
+}: {
+  activePhases: PhaseIdentity[];
+  tasks: TaskRead[] | undefined;
+  metric: (members: TaskRead[], key: "estimated" | "actual") => React.ReactNode;
+}) {
+  return (
+    <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
+      {[
+        {
+          label: "有効な工程",
+          value: activePhases.length + "件",
+          Icon: LayersIcon,
+          tone: "info",
+        },
+        {
+          label: "タスク",
+          value: tasks ? tasks.length + "件" : "—",
+          Icon: ClipboardListIcon,
+          tone: "resolved",
+        },
+        {
+          label: "見積工数",
+          value: metric(tasks ?? [], "estimated"),
+          Icon: TimerIcon,
+          tone: "progress",
+        },
+        {
+          label: "実績工数",
+          value: metric(tasks ?? [], "actual"),
+          Icon: Clock3Icon,
+          tone: "success",
+        },
+      ].map(({ label, value, Icon, tone }) => (
+        <div key={label} className="flex items-center gap-2 px-3">
+          <Icon
+            className="size-5"
+            style={{ color: `var(--status-${tone}-chart)` }}
+          />
+          <div>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        </div>
+      ))}
+    </dl>
+  );
 }

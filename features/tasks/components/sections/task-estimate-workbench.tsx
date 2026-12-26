@@ -454,45 +454,7 @@ export function TaskEstimateWorkbench({
           allTasks={allTasks}
         />
       )}
-      <Dialog
-        open={!!sheet.conversion}
-        onOpenChange={(open) => {
-          if (!open) sheet.cancelConversion();
-        }}
-      >
-        {sheet.conversion && (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>表示方式で再見積</DialogTitle>
-              <DialogDescription>
-                {sheet.conversion.title} の入力方式を変更します。
-              </DialogDescription>
-            </DialogHeader>
-            <div className="rounded-md border p-3 text-sm">
-              <div>
-                保存済み　
-                {estimateMethodLabels[sheet.conversion.base.current.method!]}　
-                {formatEstimateHours(sheet.conversion.base.current.minutes)}
-              </div>
-              <div>
-                再見積　{estimateMethodLabels[sheet.conversion.values.method]}
-              </div>
-            </div>
-            <p className="text-sm">
-              {sheet.conversion.values.optimistic
-                ? "記録済みの3点を引き継ぎ、選択方式で試算します。"
-                : "この方式で使用する値を一覧に入力してください。"}
-              「変更を保存」で新しい改訂を追加します。過去の改訂・基準見積・計画は保持されます。
-            </p>
-            <DialogFooter>
-              <Button variant="outline" onClick={sheet.cancelConversion}>
-                キャンセル
-              </Button>
-              <Button onClick={sheet.confirmConversion}>一覧で再入力</Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
+      <EstimateConversionDialog sheet={sheet} />
       <GridPastePreview
         title="見積の貼り付けを確認"
         description="一覧の未保存の入力に反映します。「変更を保存」で確定します。"
@@ -1172,4 +1134,52 @@ function useEstimateData(projectId: number, ids: number[], active: boolean) {
   );
 
   return { worksheet, standard };
+}
+
+function EstimateConversionDialog({
+  sheet,
+}: {
+  sheet: ReturnType<typeof useEstimateWorksheet>;
+}) {
+  return (
+    <Dialog
+      open={!!sheet.conversion}
+      onOpenChange={(open) => {
+        if (!open) sheet.cancelConversion();
+      }}
+    >
+      {sheet.conversion && (
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>表示方式で再見積</DialogTitle>
+            <DialogDescription>
+              {sheet.conversion.title} の入力方式を変更します。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border p-3 text-sm">
+            <div>
+              保存済み　
+              {estimateMethodLabels[sheet.conversion.base.current.method!]}　
+              {formatEstimateHours(sheet.conversion.base.current.minutes)}
+            </div>
+            <div>
+              再見積　{estimateMethodLabels[sheet.conversion.values.method]}
+            </div>
+          </div>
+          <p className="text-sm">
+            {sheet.conversion.values.optimistic
+              ? "記録済みの3点を引き継ぎ、選択方式で試算します。"
+              : "この方式で使用する値を一覧に入力してください。"}
+            「変更を保存」で新しい改訂を追加します。過去の改訂・基準見積・計画は保持されます。
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={sheet.cancelConversion}>
+              キャンセル
+            </Button>
+            <Button onClick={sheet.confirmConversion}>一覧で再入力</Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
+    </Dialog>
+  );
 }
