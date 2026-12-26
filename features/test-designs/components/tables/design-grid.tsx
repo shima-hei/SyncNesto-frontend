@@ -1,5 +1,6 @@
 "use client";
 
+import { clampCell } from "@/features/test-designs/lib/grid-window";
 import {
   useEffect,
   useLayoutEffect,
@@ -315,10 +316,8 @@ function GridBody({
   const [hasSelection, setHasSelection] = useState(!!focusRowId);
   const [anchorState, setAnchor] = useState<Point>(initialPoint);
   const [activeState, setActive] = useState<Point>(initialPoint);
-  const clampPoint = (point: Point): Point => ({
-    row: Math.max(0, Math.min(rows.length - 1, point.row)),
-    col: Math.max(0, Math.min(columns.length - 1, point.col)),
-  });
+  const clampPoint = (point: Point): Point =>
+    clampCell(point, rows.length, columns.length);
   const anchor = clampPoint(anchorState);
   const active = clampPoint(activeState);
   const focusedOnMount = useRef(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { phaseVisibility } from "@/features/tasks/lib/planning-view";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -235,12 +236,11 @@ export function PlanningPhaseActions({
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
   const newNameEditor = nameEditors.get("new");
-  const activePhases = allPhases.filter((phase) => !phase.archived_at);
-  const visiblePhases = showArchived
-    ? allPhases
-    : allPhases.filter(
-        (phase) => !phase.archived_at || nameEditors.has(phase.id),
-      );
+  const { activePhases, visiblePhases } = phaseVisibility(
+    allPhases,
+    showArchived,
+    nameEditors,
+  );
   const linkedPhase =
     active && linkedId
       ? allPhases.find((phase) => phase.id === linkedId)

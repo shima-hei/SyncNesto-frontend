@@ -57,3 +57,27 @@ test("同名の利用者区分を識別子で区別する", () => {
     [states[1]],
   );
 });
+const planning = await load("../features/tasks/lib/planning-view.ts");
+const grid = await load("../features/test-designs/lib/grid-window.ts");
+test("閉じた工程とタスクを別々に扱い、編集中の廃止工程は表示する", () => {
+  assert.deepEqual([...planning.closedPhaseKeys("shared,,2")], ["shared", "2"]);
+  assert.deepEqual([...planning.closedTaskIds("1,2,1,")], [1, 2]);
+  const phases = [{ id: 1 }, { id: 2, archived_at: "2026-01-01" }];
+  assert.deepEqual(
+    planning.phaseVisibility(phases, false, new Map([[2, {}]])),
+    { activePhases: phases.slice(0, 1), visiblePhases: phases },
+  );
+});
+test("見積の直リンクとケース絞り込み後の最終ページ", () => {
+  const rows = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  assert.equal(planning.estimatePage(rows, null, 3, 2), 2);
+  assert.equal(planning.estimatePage([], 9, null, 2), 1);
+  assert.deepEqual(grid.caseWindow(rows, 9, 2), {
+    currentPage: 1,
+    visibleCases: [rows[2]],
+  });
+  assert.deepEqual(grid.clampCell({ row: 5, col: -2 }, 2, 0), {
+    row: 1,
+    col: 0,
+  });
+});

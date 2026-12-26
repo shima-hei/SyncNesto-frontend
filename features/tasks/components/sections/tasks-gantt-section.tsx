@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  closedPhaseKeys,
+  closedTaskIds,
+} from "@/features/tasks/lib/planning-view";
+import {
   useCallback,
   useEffect,
   useId,
@@ -266,13 +270,10 @@ export function TasksGanttSection({
     "",
   );
   const collapsedGroups = useMemo(
-    () => new Set(closedGroups.split(",").filter(Boolean)),
+    () => closedPhaseKeys(closedGroups),
     [closedGroups],
   );
-  const collapsed = useMemo(
-    () => new Set(closedTasks.split(",").filter(Boolean).map(Number)),
-    [closedTasks],
-  );
+  const collapsed = useMemo(() => closedTaskIds(closedTasks), [closedTasks]);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [inspectorFocus, setInspectorFocus] = useState<{
     field: GanttInspectorSection;

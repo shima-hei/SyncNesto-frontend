@@ -1,5 +1,6 @@
 "use client";
 
+import { estimatePage } from "@/features/tasks/lib/planning-view";
 import Link from "next/link";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { useListNavigation } from "@/hooks/use-list-navigation";
@@ -187,16 +188,7 @@ export function TaskEstimateWorkbench({
     return orderedTasks;
   });
   const highlightedId = currentId ?? linkedId;
-  const page = Math.min(
-    requestedPage ??
-      Math.max(
-        1,
-        Math.floor(
-          ordered.findIndex((task) => task.id === highlightedId) / PAGE,
-        ) + 1,
-      ),
-    Math.max(1, Math.ceil(ordered.length / PAGE)),
-  );
+  const page = estimatePage(ordered, requestedPage, highlightedId, PAGE);
   const visible = ordered.slice((page - 1) * PAGE, page * PAGE);
   const pageGroups = groupEffortTasks(visible, phaseKey);
   const copied = visible.filter((task) => !collapsed.includes(phaseKey(task)));

@@ -1,5 +1,6 @@
 "use client";
 
+import { caseWindow } from "@/features/test-designs/lib/grid-window";
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { statusToneClasses } from "@/components/shared/display/status-badge";
 import { CaseStatusBadge } from "../shared/case-status-badge";
@@ -700,13 +701,10 @@ export function CasesSection({
         filter,
       ),
   );
-  const currentPage = Math.min(
+  const { currentPage, visibleCases } = caseWindow(
+    filtered,
     page,
-    Math.max(0, Math.ceil(filtered.length / casePageSize) - 1),
-  );
-  const visibleCases = filtered.slice(
-    currentPage * casePageSize,
-    (currentPage + 1) * casePageSize,
+    casePageSize,
   );
   const detailHref = (id: string) =>
     listHref +
