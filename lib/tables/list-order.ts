@@ -4,8 +4,12 @@ export function parseListOrder(
   value: string,
   fields: readonly { key: string }[],
 ): ListOrder | undefined {
-  const [key, direction, ...rest] = value.split("_");
-  if (rest.length || !fields.some((field) => field.key === key)) return;
+  // Column IDs such as target_feature are stable keys, including underscores.
+  const separator = value.lastIndexOf("_");
+  if (separator <= 0) return;
+  const key = value.slice(0, separator);
+  const direction = value.slice(separator + 1);
+  if (!fields.some((field) => field.key === key)) return;
   if (direction === "asc" || direction === "desc") return { key, direction };
 }
 

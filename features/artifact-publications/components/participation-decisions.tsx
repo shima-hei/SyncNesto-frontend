@@ -4,7 +4,7 @@ import { guestHistoryKey } from "../lib/guest-history";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
-import { EmptyState } from "@/components/shared/feedback/empty-state";
+import { PaginatedEmptyState } from "@/components/shared/navigation/paginated-empty-state";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EntityListTable } from "@/components/shared/grids/entity-list-table";
@@ -94,7 +94,15 @@ export function ParticipationDecisions({
     );
   if (!query.data) return <Skeleton className="h-16" />;
   if (!query.data.items.length)
-    return <EmptyState message="閲覧できる判断依頼はありません。" />;
+    return (
+      <PaginatedEmptyState
+        page={page}
+        total={query.data.total}
+        message="閲覧できる判断依頼はありません。"
+        isFetching={query.isFetching}
+        onPageChange={onPageChange}
+      />
+    );
   return (
     <div ref={root} className="grid min-w-0 gap-3">
       <EntityListTable

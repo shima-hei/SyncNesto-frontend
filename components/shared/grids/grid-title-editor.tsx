@@ -75,6 +75,8 @@ export function GridTitleEditor<Saved extends Title>({
   node,
   pasteEdit,
   onPasteClose,
+  onEditingChange,
+  onSavingChange,
   onSave,
   onTab,
 }: {
@@ -86,6 +88,8 @@ export function GridTitleEditor<Saved extends Title>({
   saveTitle: (title: string, version: number) => Promise<Saved>;
   pasteEdit?: { before: string; after: string; version: number };
   onPasteClose?: () => void;
+  onEditingChange?: (editing: boolean) => void;
+  onSavingChange?: (pending: boolean) => void;
   onSave: (row: Saved) => Promise<void>;
   onTab: (backward: boolean) => void;
 }) {
@@ -111,6 +115,7 @@ export function GridTitleEditor<Saved extends Title>({
   const focusTrigger = () => trigger.current?.focus({ preventScroll: true });
   const close = (focus?: () => void) => {
     setDraft(undefined);
+    onEditingChange?.(false);
     if (pasteEdit) onPasteClose?.();
     setCheckedTitle(undefined);
     if (focus) requestAnimationFrame(focus);
@@ -133,6 +138,7 @@ export function GridTitleEditor<Saved extends Title>({
     },
     onSettled: () => {
       inFlight.current = false;
+      onSavingChange?.(false);
     },
   });
   const failure =
@@ -147,6 +153,7 @@ export function GridTitleEditor<Saved extends Title>({
     if (inFlight.current || failure === "unknown" || failure === "conflict")
       return;
     inFlight.current = true;
+    onSavingChange?.(true);
     save.mutate(returnFocus);
   };
   const check = useMutation({
@@ -193,6 +200,7 @@ export function GridTitleEditor<Saved extends Title>({
             aria-label={`${node.title}の名前を編集`}
             onClick={() => {
               save.reset();
+              onEditingChange?.(true);
               setDraft({
                 value: node.title,
                 version: node.version,

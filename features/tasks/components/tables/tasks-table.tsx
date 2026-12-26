@@ -95,7 +95,7 @@ export function TasksTable({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="@container/tasks-table flex min-w-0 flex-col gap-2">
       {returnDialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">

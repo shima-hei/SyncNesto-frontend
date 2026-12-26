@@ -21,6 +21,10 @@ import {
   writeStoredDraft,
 } from "@/lib/draft/draft-storage";
 import { getDraftSession, isCurrentDraftSession } from "@/lib/demo/session";
+import {
+  sameDraftContent,
+  type LocalDraftReason,
+} from "@/lib/draft/form-draft-sync";
 
 type UseFormDraftOptions<TValues> = {
   userId: number | null | undefined;
@@ -43,7 +47,11 @@ export const useFormDraft = <TValues>({
   serverDraft,
   onRestore,
 }: UseFormDraftOptions<TValues>) => {
-  const [handledDraftKey, setHandledDraftKey] = useState<string | null>(null);
+  const [handled, setHandled] = useState<{
+    key: string;
+    localOnly?: LocalDraftReason;
+  }>();
+  const handledDraftKey = handled?.key;
   const serializedValues = useMemo(() => JSON.stringify(values), [values]);
   const serializedInitialValues = useMemo(
     () => JSON.stringify(initialValues),
@@ -60,7 +68,6 @@ export const useFormDraft = <TValues>({
     serverDraft,
   );
   const currentServerDraft = server.draft;
-  const sync = server.sync;
   const resourceType = serverDraft?.resourceType;
   const resourceId = serverDraft?.resourceId;
   const projectId = serverDraft?.projectId;
@@ -86,7 +93,34 @@ export const useFormDraft = <TValues>({
     userId,
   ]);
 
+  // The local copy has no server version. Never use a different draft's
+  // version for autosave or deletion, even after the dialog closes.
+  const localOnly: LocalDraftReason | undefined =
+    handled?.key === draftKey
+      ? handled.localOnly
+      : server.unverified
+        ? "unverified"
+        : pendingDraft &&
+            currentServerDraft &&
+            !sameDraftContent(pendingDraft.values, currentServerDraft.content)
+          ? "different"
+          : undefined;
+  const sync = localOnly ? undefined : server.sync;
+  const markHandled = useCallback(() => {
+    setHandled((previous) =>
+      previous?.key === draftKey ? previous : { key: draftKey, localOnly },
+    );
+  }, [draftKey, localOnly]);
   const hasChanges = serializedValues !== serializedInitialValues;
+  // A reconnect can finish before the first debounced write. Never adopt
+  // a server version that arrived after editing began without a baseline.
+  if (
+    server.unverified &&
+    !pendingDraft &&
+    hasChanges &&
+    handledDraftKey !== draftKey
+  )
+    setHandled({ key: draftKey, localOnly: "unverified" });
   const writeLocal = useCallback(() => {
     if (
       !userId ||
@@ -105,10 +139,10 @@ export const useFormDraft = <TValues>({
     } catch {
       setStorageError(true);
     }
-    setHandledDraftKey(draftKey);
+    markHandled();
     return snapshot;
   }, [
-    draftKey,
+    markHandled,
     draftSession,
     hasChanges,
     pendingDraft,
@@ -159,13 +193,17 @@ export const useFormDraft = <TValues>({
     userId,
   ]);
 
+  const restoreSelectedDraft = useCallback(
+    (selected: TValues) => {
+      if (!pendingDraft) return;
+      onRestore(selected);
+      markHandled();
+    },
+    [markHandled, onRestore, pendingDraft],
+  );
   const restoreDraft = useCallback(() => {
-    if (!pendingDraft) {
-      return;
-    }
-    onRestore(pendingDraft.values);
-    setHandledDraftKey(draftKey);
-  }, [draftKey, onRestore, pendingDraft]);
+    if (pendingDraft) restoreSelectedDraft(pendingDraft.values);
+  }, [pendingDraft, restoreSelectedDraft]);
 
   const clearDraft = useCallback(() => {
     if (
@@ -182,13 +220,23 @@ export const useFormDraft = <TValues>({
     } catch {
       setStorageError(true);
     }
-    setHandledDraftKey(draftKey);
+    markHandled();
     void sync?.enqueue(currentServerDraft, null);
-  }, [currentServerDraft, draftKey, draftSession, tenant, scope, sync, userId]);
+  }, [
+    currentServerDraft,
+    markHandled,
+    draftSession,
+    tenant,
+    scope,
+    sync,
+    userId,
+  ]);
 
   return {
     pendingDraft,
+    localOnly,
     restoreDraft,
+    restoreSelectedDraft,
     flushLocalDraft,
     discardDraft: clearDraft,
     clearDraft,

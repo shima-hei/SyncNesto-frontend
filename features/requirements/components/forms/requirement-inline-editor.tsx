@@ -22,11 +22,8 @@ export function RequirementInlineEditor({
   const [initial] = useState(requirement);
   const { id, version } = initial;
   const mutation = useUpdateRequirement(projectId, id);
-  const save = async (
-    values: RequirementFormValues,
-    expectedVersion: number,
-  ) => {
-    await mutation.updateRequirement(values, expectedVersion);
+  const save = async (values: RequirementFormValues, base: RequirementRead) => {
+    await mutation.updateRequirement(values, base);
     onSaved();
   };
 
@@ -45,6 +42,8 @@ export function RequirementInlineEditor({
         id,
       )}
       draftResourceId={id}
+      sourceVersion={version}
+      conflictVersion={mutation.conflictCurrent?.version}
       isPending={mutation.isPending}
       error={mutation.error}
       conflictValues={
@@ -55,10 +54,10 @@ export function RequirementInlineEditor({
       onCloseConflict={mutation.resetConflict}
       onResolveConflict={(values) =>
         mutation.conflictCurrent
-          ? save(values, mutation.conflictCurrent.version)
+          ? save(values, mutation.conflictCurrent)
           : Promise.resolve()
       }
-      onSubmit={(values) => save(values, version)}
+      onSubmit={(values) => save(values, initial)}
     />
   );
 }

@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  deleteDraftDraftsDraftIdDelete,
+  deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete,
   getListDraftsDraftsGetQueryKey,
   listDraftsDraftsGet,
-  upsertDraftDraftsScopeKeyPut,
+  saveDraftIfCurrentDraftsConditionalScopeKeyPut,
   useListDraftsDraftsGet,
 } from "@/lib/api/generated/drafts/drafts";
 import type { DraftListResponse, DraftRead } from "@/lib/api/generated/model";
@@ -69,8 +69,10 @@ export function useServerFormDraft(
       active: () =>
         tenant === getApiTenant() && isCurrentDraftSession(userId, session),
       read: async () => (await listDraftsDraftsGet(params)).items.find(find),
-      put: (data) => upsertDraftDraftsScopeKeyPut(scope, data),
-      remove: deleteDraftDraftsDraftIdDelete,
+      put: (data) =>
+        saveDraftIfCurrentDraftsConditionalScopeKeyPut(scope, data),
+      remove: (id, version) =>
+        deleteDraftIfCurrentDraftsConditionalByIdDraftIdDelete(id, { version }),
       accept: (record) => {
         client.setQueryData<DraftListResponse>(key, (old) => {
           if (!old) return old;
@@ -110,7 +112,8 @@ export function useServerFormDraft(
           : "idle";
   return {
     pending: enabled && query.isPending,
-    draft: incompatible ? undefined : draft,
+    unverified: enabled && (query.isError || !!incompatible),
+    draft: query.isSuccess && !incompatible ? draft : undefined,
     sync: query.isSuccess && !incompatible ? sync : undefined,
     state,
   };

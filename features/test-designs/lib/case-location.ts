@@ -41,6 +41,7 @@ export type CaseFilters = {
   issueTaskId?: number;
   onlyStale?: boolean;
   query?: string;
+  sort?: string;
   page?: number;
 };
 
@@ -62,6 +63,7 @@ export function caseListHref(
     issueTask: filters.issueTaskId,
     stale: filters.onlyStale && "1",
     caseQuery: filters.query,
+    caseSort: filters.sort,
     casePage: filters.page && filters.page > 0 ? filters.page + 1 : null,
   };
   for (const [key, value] of Object.entries(entries)) {

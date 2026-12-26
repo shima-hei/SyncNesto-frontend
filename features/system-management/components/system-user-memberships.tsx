@@ -11,6 +11,7 @@ import { EntityListTable } from "@/components/shared/grids/entity-list-table";
 import { listColumns } from "@/components/shared/grids/list-columns";
 import { listSystemUserMembershipsSystemUsersUserIdMembershipsGet } from "@/lib/api/generated/system-management/system-management";
 import { TENANT_ROLE_LABELS } from "@/features/tenants/constants/roles";
+import { MembershipList } from "@/features/tenants/components/membership-list";
 import { useSystemQuery } from "../hooks/use-system-query";
 
 type Membership = SystemUserMembershipRead & { id: number };
@@ -116,25 +117,29 @@ export function SystemUserMemberships({ userId }: { userId: number }) {
           onRetry={() => void query.refetch()}
         />
       ) : (
-        <EntityListTable
-          projectId="system"
-          preference={`user-memberships:${userId}`}
-          label="所属組織"
-          identifier="name"
-          title="name"
-          pinnable="organization"
-          rows={query.data.map((member) => ({
-            ...member,
-            id: member.tenant_id,
-          }))}
-          {...membershipColumns(returnLink)}
-          onNavigate={(member) =>
-            returnLink(`membership-${member.tenant_id}`).onNavigate()
-          }
-          getHref={tenantHref}
-          linkOnly
-          emptyMessage="所属している組織はありません。"
-        />
+        <MembershipList view="organizations" rows={query.data}>
+          {(rows, emptyMessage) => (
+            <EntityListTable
+              projectId="system"
+              preference={`user-memberships:${userId}`}
+              label="所属組織"
+              identifier="name"
+              title="name"
+              pinnable="organization"
+              rows={rows.map((member) => ({
+                ...member,
+                id: member.tenant_id,
+              }))}
+              {...membershipColumns(returnLink)}
+              onNavigate={(member) =>
+                returnLink(`membership-${member.tenant_id}`).onNavigate()
+              }
+              getHref={tenantHref}
+              linkOnly
+              emptyMessage={emptyMessage}
+            />
+          )}
+        </MembershipList>
       )}
     </section>
   );
