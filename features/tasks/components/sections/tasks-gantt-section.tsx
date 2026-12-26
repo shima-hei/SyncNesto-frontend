@@ -330,6 +330,36 @@ function useGanttPositions(
   );
   return { positioned, totalHeight, taskPositions, revealGridRow };
 }
+
+function createDropDate() {
+  let value: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => value,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set(date: string | null) {
+      if (value === date) return;
+      value = date;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+function DropDateLayer({
+  source,
+  children,
+}: {
+  source: ReturnType<typeof createDropDate>;
+  children: (date: string | null) => ReactNode;
+}) {
+  return children(
+    useSyncExternalStore(source.subscribe, source.read, source.read),
+  );
+}
 function useGanttViewport(props: TasksGanttSectionProps) {
   const {
     projectId,
@@ -1381,9 +1411,9 @@ function useGanttInspector(
     </>
   );
   return {
+    openTaskDetail,
     getTaskUserLabel,
     usersById,
-    openTaskDetail,
     withReturn,
     selectedTaskId,
     setEstimateRow,
@@ -1394,65 +1424,25 @@ function useGanttInspector(
     inspectorDialogs,
   } as const;
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
-  const links = useGanttDependencies(view, props, model, reveal);
-  const calendar = useGanttCalendar(view, props, links, model);
-  const detail = useGanttInspector(props, links, view, model);
+function useGanttCreation(
+  props: TasksGanttSectionProps,
+  view: ReturnType<typeof useGanttViewport>,
+  model: ReturnType<typeof useGanttTasks>,
+  reveal: ReturnType<typeof useGanttReveal>,
+  detail: ReturnType<typeof useGanttInspector>,
+) {
   const {
-    projectId,
-    planning,
+    onUnscheduledGroupChange,
     unscheduledGroup,
-    focusTaskId,
+    planning,
     phases,
     canCreate,
-    isLoading,
-    displayUnit,
-    estimateStandard,
-    active = true,
-    visibilityScope,
-    effortUnit,
-    canUpdate,
-    canReorder = true,
-    controls,
+    projectId,
     quickOpen,
-    onUnscheduledGroupChange,
-    setEffortUnit,
-    onMilestoneSelect,
-    canReorderPhases,
+    canUpdate,
   } = props;
-  const {
-    focusChart,
-    scrollToCreate,
-    focusCreate,
-    focusedRow,
-    focusedGroup,
-    layoutReady,
-    focusDependency,
-    viewportWidth,
-    user,
-    chartRef,
-    mountedLayouts,
-    focusStart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    tasks,
-    hierarchyById,
-    recentTask,
-    normallyVisible,
-    parentTaskIds,
-    summaries,
-  } = model;
+  const { focusChart, scrollToCreate, focusCreate } = view;
+  const { tasks, hierarchyById } = model;
   const {
     collapsedGroups,
     setClosedGroups,
@@ -1460,57 +1450,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     setClosedTasks,
     revealTask,
   } = reveal;
-  const {
-    focusLayout,
-    inspectedTaskIds,
-    dependencyLocation,
-    range,
-    setDependencyLocation,
-    visibleById,
-    dragRange,
-    dependencyWarnings,
-    jumpToDate,
-    dependenciesByTask,
-    setDragRange,
-    inspectedEdge,
-    dependencySnapshot,
-    temporaryRange,
-    clearDependency,
-    dependencies,
-  } = links;
-  const {
-    getTaskUserLabel,
-    usersById,
-    openTaskDetail,
-    withReturn,
-    selectedTaskId,
-    setEstimateRow,
-    guardInspector,
-    finishInspectorIntent,
-    requestInspector,
-    inspector,
-    inspectorDialogs,
-  } = detail;
-  const {
-    affectedIds,
-    ganttGridStyle,
-    internal,
-    eventsQuery,
-    timelineWidth,
-    visibleMilestones,
-    events,
-  } = calendar;
-
-  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-parent-own",
-    false,
-  );
-  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
-    projectId,
-    "gantt-show-actual",
-    false,
-  );
+  const { openTaskDetail } = detail;
   const [inlineCreate, setInlineCreate] = useState<InlineGanttCreateTarget>();
   const [switchCreate, setSwitchCreate] = useState<InlineGanttCreateTarget>();
   const createDirty = useRef(false);
@@ -1519,77 +1459,24 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     createDirty.current = dirty;
   };
 
-  const sheetGrid = useId();
-  const [savedSheetWidth, setSavedSheetWidth] =
-    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
-  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
   const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
     number | null
   >(null);
-  const [highlightedDropDate, setHighlightedDropDate] = useState<string | null>(
-    null,
-  );
-
-  const [legacyColumns] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-columns",
-    "",
-  );
-  const migratedColumns = useMemo(() => {
-    if (!legacyColumns) return "";
-    try {
-      const old = JSON.parse(legacyColumns);
-      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
-      return JSON.stringify({
-        phase: ganttColumnDefinitions.phase.width,
-        ...(old.status === "hidden" && { progress: "hidden" }),
-        ...old,
-      });
-    } catch {
-      return "";
-    }
-  }, [legacyColumns]);
-  const columns = useGridColumnPreferences(
-    projectId,
-    "gantt-columns-v2",
-    ganttColumnDefinitions,
-    migratedColumns,
-  );
-  const order = useGanttOrder(projectId);
-
-  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
-  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
-  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
-  const { batch, phaseTransfer } = planning;
-  const statuses = useBulkUpdateTasks(projectId);
-  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
-    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
-      toast.info("保存中の行が確定してから、一括変更を確認してください。");
-      return;
-    }
-    setPaste(edits);
-    setConfirmation(undefined);
-    setConfirmation(await batch.preview(edits.rows));
+  const [dropDate] = useState(createDropDate);
+  const setHighlightedDropDate = dropDate.set;
+  const rememberTrigger = (trigger: HTMLButtonElement) => {
+    createTrigger.current = trigger;
   };
-  useEffect(() => {
-    if (!paste && !batch.isPending && !batch.unknown) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [paste, batch.isPending, batch.unknown]);
-
-  const [draggedRow, setDraggedRow] = useState<number>();
-  const [phaseDrag, setPhaseDrag] = useState<{
-    task: TaskRead;
-    destination: string | null;
-    count: number;
-    blocked?: string;
-  }>();
-  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
-    tasks: TaskRead[];
-    destination: string;
-    anchor: number;
-  }>();
+  const menuTrigger = () => createTrigger.current;
+  const showUnscheduled = (key: string, trigger: HTMLButtonElement) => {
+    unscheduledTrigger.current = trigger;
+    onUnscheduledGroupChange(key);
+  };
+  const moreUnscheduled = (key: string, limit: number) =>
+    setUnscheduledLimits((previous) => ({
+      ...previous,
+      [key]: limit + UNSCHEDULED_ROW_BATCH,
+    }));
 
   const closeInlineCreate = () => {
     createDirty.current = false;
@@ -1667,6 +1554,104 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     else startInlineCreate(target);
   };
 
+  const dropUnscheduledTask = (
+    task: TaskRead,
+    dropDate: Date,
+  ): Promise<unknown> => {
+    const startDate = toCalendarDateInput(dropDate);
+
+    setDraggingUnscheduledTaskId(null);
+    setHighlightedDropDate(null);
+    return planning.commit(task, { startDate, dueDate: startDate });
+  };
+  const clearUnscheduledDragState = () => {
+    setDraggingUnscheduledTaskId(null);
+    setHighlightedDropDate(null);
+  };
+
+  const phaseLabels = getPlanningPhaseLabels(phases);
+
+  const creationPanels = (
+    <>
+      {" "}
+      <ConfirmDialog
+        open={Boolean(switchCreate)}
+        onOpenChange={(open) => {
+          if (!open) setSwitchCreate(undefined);
+        }}
+        title="追加先を切り替えますか"
+        description="編集中の入力は元の追加先の下書きに保持します。"
+        confirmLabel="入力を保持して切り替え"
+        onConfirm={() => {
+          if (switchCreate) startInlineCreate(switchCreate);
+        }}
+      />
+      {canCreate && (
+        <GanttQuickTask
+          projectId={projectId}
+          planning={planning}
+          open={quickOpen}
+          onCreated={revealTask}
+        />
+      )}
+      <UnscheduledTasksPanel
+        key={unscheduledGroup}
+        open={unscheduledGroup !== null}
+        groupLabel={
+          unscheduledGroup ? phaseLabels.get(unscheduledGroup) : undefined
+        }
+        tasks={panelTasks}
+        isPending={Boolean(planning.pendingDraft)}
+        canUpdate={canUpdate}
+        getPhaseLabel={(task) =>
+          phaseLabels.get(getPlanningPhaseKey(task)) ?? `工程 #${task.phase_id}`
+        }
+        onEditPlanning={canUpdate ? planning.openEditor : undefined}
+        onClose={() => {
+          clearUnscheduledDragState();
+          onUnscheduledGroupChange(null);
+          focusChart(unscheduledTrigger.current);
+        }}
+        onOpenDetail={openTaskDetail}
+        onDragStart={setDraggingUnscheduledTaskId}
+        onDragEnd={clearUnscheduledDragState}
+        onAddToday={(task) =>
+          dropUnscheduledTask(task, toCalendarDate(new Date()))
+        }
+      />
+    </>
+  );
+  return {
+    inlineCreate,
+    unscheduledLimits,
+    phaseLabels,
+    dropDate,
+    rememberTrigger,
+    menuTrigger,
+    openInlineCreate,
+    unscheduledTasks,
+    dropUnscheduledTask,
+    setHighlightedDropDate,
+    creationPanels,
+    panelTasks,
+    draggingUnscheduledTaskId,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } as const;
+}
+function useGanttRows(
+  creation: ReturnType<typeof useGanttCreation>,
+  model: ReturnType<typeof useGanttTasks>,
+  props: TasksGanttSectionProps,
+  links: ReturnType<typeof useGanttDependencies>,
+) {
+  const { inlineCreate, unscheduledLimits } = creation;
+  const { recentTask } = model;
+  const { focusTaskId, phases, canCreate } = props;
+  const { focusLayout, inspectedTaskIds } = links;
   const selectedAnchorId =
     inlineCreate?.anchorId ?? recentTask?.id ?? focusTaskId;
   const { groups, logicalRows, gridRows } = useMemo(
@@ -1691,6 +1676,211 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       unscheduledLimits,
     ],
   );
+
+  return { logicalRows, gridRows, groups } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const detail = useGanttInspector(props, links, view, model);
+  const creation = useGanttCreation(props, view, model, reveal, detail);
+  const rows = useGanttRows(creation, model, props, links);
+  const {
+    projectId,
+    planning,
+    focusTaskId,
+    isLoading,
+    displayUnit,
+    estimateStandard,
+    active = true,
+    visibilityScope,
+    effortUnit,
+    canUpdate,
+    phases,
+    canReorder = true,
+    canCreate,
+    controls,
+    setEffortUnit,
+    onMilestoneSelect,
+    canReorderPhases,
+    unscheduledGroup,
+  } = props;
+  const { logicalRows, gridRows, groups } = rows;
+  const {
+    inlineCreate,
+    phaseLabels,
+    dropDate,
+    rememberTrigger,
+    menuTrigger,
+    openInlineCreate,
+    unscheduledTasks,
+    dropUnscheduledTask,
+    setHighlightedDropDate,
+    creationPanels,
+    panelTasks,
+    draggingUnscheduledTaskId,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } = creation;
+  const {
+    focusedRow,
+    focusedGroup,
+    layoutReady,
+    focusDependency,
+    viewportWidth,
+    user,
+    chartRef,
+    mountedLayouts,
+    focusChart,
+    focusStart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    recentTask,
+    normallyVisible,
+    parentTaskIds,
+    summaries,
+    hierarchyById,
+    tasks,
+  } = model;
+  const {
+    dependencyLocation,
+    range,
+    setDependencyLocation,
+    visibleById,
+    dragRange,
+    dependencyWarnings,
+    jumpToDate,
+    inspectedTaskIds,
+    dependenciesByTask,
+    focusLayout,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    clearDependency,
+    dependencies,
+  } = links;
+  const {
+    getTaskUserLabel,
+    usersById,
+    openTaskDetail,
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    guardInspector,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } = detail;
+  const {
+    revealTask,
+    setClosedTasks,
+    collapsed,
+    collapsedGroups,
+    setClosedGroups,
+  } = reveal;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    internal,
+    eventsQuery,
+    timelineWidth,
+    visibleMilestones,
+    events,
+  } = calendar;
+
+  const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-parent-own",
+    false,
+  );
+  const [showActual, setShowActual] = useProjectViewPreference<boolean>(
+    projectId,
+    "gantt-show-actual",
+    false,
+  );
+
+  const sheetGrid = useId();
+  const [savedSheetWidth, setSavedSheetWidth] =
+    useProjectViewPreference<number>(projectId, "gantt-sheet-width", 0);
+  const [sheetWidthPreview, setSheetWidthPreview] = useState<number>();
+
+  const [legacyColumns] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-columns",
+    "",
+  );
+  const migratedColumns = useMemo(() => {
+    if (!legacyColumns) return "";
+    try {
+      const old = JSON.parse(legacyColumns);
+      if (!old || typeof old !== "object" || Array.isArray(old)) return "";
+      return JSON.stringify({
+        phase: ganttColumnDefinitions.phase.width,
+        ...(old.status === "hidden" && { progress: "hidden" }),
+        ...old,
+      });
+    } catch {
+      return "";
+    }
+  }, [legacyColumns]);
+  const columns = useGridColumnPreferences(
+    projectId,
+    "gantt-columns-v2",
+    ganttColumnDefinitions,
+    migratedColumns,
+  );
+  const order = useGanttOrder(projectId);
+
+  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
+  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
+  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
+  const { batch, phaseTransfer } = planning;
+  const statuses = useBulkUpdateTasks(projectId);
+  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
+    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
+      toast.info("保存中の行が確定してから、一括変更を確認してください。");
+      return;
+    }
+    setPaste(edits);
+    setConfirmation(undefined);
+    setConfirmation(await batch.preview(edits.rows));
+  };
+  useEffect(() => {
+    if (!paste && !batch.isPending && !batch.unknown) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [paste, batch.isPending, batch.unknown]);
+
+  const [draggedRow, setDraggedRow] = useState<number>();
+  const [phaseDrag, setPhaseDrag] = useState<{
+    task: TaskRead;
+    destination: string | null;
+    count: number;
+    blocked?: string;
+  }>();
+  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
+    tasks: TaskRead[];
+    destination: string;
+    anchor: number;
+  }>();
+
   const { positioned, totalHeight, taskPositions, revealGridRow } =
     useGanttPositions(view, logicalRows, inlineCreate);
 
@@ -1920,7 +2110,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
         order.mutate({ kind, move, label: name, trigger }),
     };
   };
-  const phaseLabels = getPlanningPhaseLabels(phases);
+
   const moveToPhase = async (task: TaskRead, destination: string) => {
     if (
       !canUpdate ||
@@ -1937,21 +2127,6 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       return;
     const saved = await planning.commit(task, { phaseAssignment: destination });
     if (saved) revealTask(saved, true);
-  };
-
-  const dropUnscheduledTask = (
-    task: TaskRead,
-    dropDate: Date,
-  ): Promise<unknown> => {
-    const startDate = toCalendarDateInput(dropDate);
-
-    setDraggingUnscheduledTaskId(null);
-    setHighlightedDropDate(null);
-    return planning.commit(task, { startDate, dueDate: startDate });
-  };
-  const clearUnscheduledDragState = () => {
-    setDraggingUnscheduledTaskId(null);
-    setHighlightedDropDate(null);
   };
 
   const renderTaskRow = (
@@ -2037,233 +2212,240 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
         data-gantt-order-id={orderControl?.id}
         className={cn("h-full", GANTT_ORDER_ROW)}
       >
-        <GanttTaskRow
-          phases={phases}
-          rowIndex={rowIndex}
-          task={task}
-          detailHref={withReturn(taskPath)}
-          hierarchyPath={hierarchyPath.reverse().join(" / ")}
-          mountedLayouts={mountedLayouts}
-          warnings={warnings}
-          range={range}
-          onJumpToDate={jumpToDate}
-          summary={summaries.get(task.id)}
-          showParentOwn={showParentOwn}
-          showActual={showActual}
-          effortUnit={effortUnit}
-          selected={selection.checked.has(task.id)}
-          inspectorSelected={selectedTaskId === task.id}
-          dependencyState={
-            inspectedTaskIds
-              ? inspectedTaskIds.has(task.id)
-                ? "related"
-                : "muted"
-              : undefined
-          }
-          hasOverdueAssumption={affectedIds.has(task.id)}
-          selectionControl={
-            rowEditable ? (
-              <input
-                type="checkbox"
-                checked={selection.checked.has(task.id)}
-                disabled={batch.isPending || statuses.isPending}
-                className="size-3 shrink-0 accent-primary"
-                aria-label={`${task.task_code}を選択`}
-                onChange={(event) => {
-                  const extend =
-                    event.nativeEvent instanceof MouseEvent &&
-                    event.nativeEvent.shiftKey;
-                  selection.toggle(task.id, event.target.checked, extend);
-                  statusSelection.current = undefined;
-                }}
-              />
-            ) : undefined
-          }
-          columns={columns.visible}
-          renderCell={(column, child) => (
-            <div
-              key={column}
-              role="gridcell"
-              {...tableGrid.cell(task.id, column)}
-              className="flex min-h-8 min-w-0 items-center px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[grid-selected=true]:bg-primary/10"
-            >
-              {child}
-            </div>
-          )}
-          onTab={(column, backward) =>
-            tableGrid.moveFocusByTab({ id: task.id, column }, backward)
-          }
-          estimateStandard={estimateStandard}
-          estimateInput={estimateRows.get(task.id)}
-          onOpenEstimate={() => setEstimateRow(task)}
-          gridStyle={ganttGridStyle}
-          assigneeLabel={assigneeId ? getTaskUserLabel(assigneeId) : "担当なし"}
-          assigneeAvatarUrl={
-            assigneeId ? usersById.get(assigneeId)?.avatar_url : undefined
-          }
-          orderControl={
-            orderControl ? { ...orderControl, phaseMove } : undefined
-          }
-          addChild={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="size-6 shrink-0 opacity-0 group-data-[gantt-row-selected=true]/gantt-row:opacity-100 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
-                  aria-label={`${task.title}の行メニュー`}
-                  onPointerDown={(event) => {
-                    createTrigger.current = event.currentTarget;
-                  }}
-                  onKeyDown={(event) => {
-                    createTrigger.current = event.currentTarget;
-                  }}
+        <DropDateLayer source={dropDate}>
+          {(highlightedDropDate) => (
+            <GanttTaskRow
+              phases={phases}
+              rowIndex={rowIndex}
+              task={task}
+              detailHref={withReturn(taskPath)}
+              hierarchyPath={hierarchyPath.reverse().join(" / ")}
+              mountedLayouts={mountedLayouts}
+              warnings={warnings}
+              range={range}
+              onJumpToDate={jumpToDate}
+              summary={summaries.get(task.id)}
+              showParentOwn={showParentOwn}
+              showActual={showActual}
+              effortUnit={effortUnit}
+              selected={selection.checked.has(task.id)}
+              inspectorSelected={selectedTaskId === task.id}
+              dependencyState={
+                inspectedTaskIds
+                  ? inspectedTaskIds.has(task.id)
+                    ? "related"
+                    : "muted"
+                  : undefined
+              }
+              hasOverdueAssumption={affectedIds.has(task.id)}
+              selectionControl={
+                rowEditable ? (
+                  <input
+                    type="checkbox"
+                    checked={selection.checked.has(task.id)}
+                    disabled={batch.isPending || statuses.isPending}
+                    className="size-3 shrink-0 accent-primary"
+                    aria-label={`${task.task_code}を選択`}
+                    onChange={(event) => {
+                      const extend =
+                        event.nativeEvent instanceof MouseEvent &&
+                        event.nativeEvent.shiftKey;
+                      selection.toggle(task.id, event.target.checked, extend);
+                      statusSelection.current = undefined;
+                    }}
+                  />
+                ) : undefined
+              }
+              columns={columns.visible}
+              renderCell={(column, child) => (
+                <div
+                  key={column}
+                  role="gridcell"
+                  {...tableGrid.cell(task.id, column)}
+                  className="flex min-h-8 min-w-0 items-center px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[grid-selected=true]:bg-primary/10"
                 >
-                  <EllipsisIcon />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-60 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
-                onCloseAutoFocus={(event) => {
-                  if (
-                    createTrigger.current?.getClientRects().length ||
-                    document.activeElement !== document.body
-                  )
-                    return;
-                  event.preventDefault();
-                  focusChart(null, true);
-                }}
-              >
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={withReturn(taskPath)}
-                    prefetch={false}
-                    onNavigate={(event) => {
+                  {child}
+                </div>
+              )}
+              onTab={(column, backward) =>
+                tableGrid.moveFocusByTab({ id: task.id, column }, backward)
+              }
+              estimateStandard={estimateStandard}
+              estimateInput={estimateRows.get(task.id)}
+              onOpenEstimate={() => setEstimateRow(task)}
+              gridStyle={ganttGridStyle}
+              assigneeLabel={
+                assigneeId ? getTaskUserLabel(assigneeId) : "担当なし"
+              }
+              assigneeAvatarUrl={
+                assigneeId ? usersById.get(assigneeId)?.avatar_url : undefined
+              }
+              orderControl={
+                orderControl ? { ...orderControl, phaseMove } : undefined
+              }
+              addChild={
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-6 shrink-0 opacity-0 group-data-[gantt-row-selected=true]/gantt-row:opacity-100 group-hover/gantt-row:opacity-100 group-focus-within/gantt-row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+                      aria-label={`${task.title}の行メニュー`}
+                      onPointerDown={(event) => {
+                        rememberTrigger(event.currentTarget);
+                      }}
+                      onKeyDown={(event) => {
+                        rememberTrigger(event.currentTarget);
+                      }}
+                    >
+                      <EllipsisIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-60 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+                    onCloseAutoFocus={(event) => {
                       if (
-                        guardInspector({
-                          kind: "detail",
-                          href: withReturn(taskPath),
-                        })
+                        menuTrigger()?.getClientRects().length ||
+                        document.activeElement !== document.body
                       )
-                        event.preventDefault();
+                        return;
+                      event.preventDefault();
+                      focusChart(null, true);
                     }}
                   >
-                    <ArrowUpRightIcon aria-hidden />
-                    詳細を開く
-                  </Link>
-                </DropdownMenuItem>
-                {rowEditable && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      const trigger = createTrigger.current;
-                      if (trigger) openTaskDetail(task.id, trigger);
-                    }}
-                  >
-                    <PencilIcon aria-hidden />
-                    タスクを編集
-                  </DropdownMenuItem>
-                )}
-                {canCreate && !temporary && !task.phase_archived && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => openInlineCreate(task, false)}
-                    >
-                      <PlusIcon aria-hidden />
-                      子タスクを追加
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={withReturn(taskPath)}
+                        prefetch={false}
+                        onNavigate={(event) => {
+                          if (
+                            guardInspector({
+                              kind: "detail",
+                              href: withReturn(taskPath),
+                            })
+                          )
+                            event.preventDefault();
+                        }}
+                      >
+                        <ArrowUpRightIcon aria-hidden />
+                        詳細を開く
+                      </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => openInlineCreate(task, true)}
-                    >
-                      <PlusIcon aria-hidden />
-                      同階層に追加
-                    </DropdownMenuItem>
-                  </>
-                )}
-                {(rowEditable || dependenciesByTask.has(task.id)) && (
-                  <DropdownMenuSeparator />
-                )}
-                {rowEditable && parentTaskIds.has(task.id) && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      const trigger = createTrigger.current;
-                      if (trigger) planning.openEditor(task, trigger);
-                    }}
-                  >
-                    <CalendarDaysIcon aria-hidden />
-                    自己予定を編集
-                  </DropdownMenuItem>
-                )}
-                {rowEditable && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      const trigger = createTrigger.current;
-                      if (trigger) openTaskDetail(task.id, trigger, "phase");
-                    }}
-                  >
-                    <Layers2Icon aria-hidden />
-                    工程を変更
-                  </DropdownMenuItem>
-                )}
-                {dependenciesByTask.has(task.id) && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      const trigger = createTrigger.current;
-                      if (trigger)
-                        openTaskDetail(task.id, trigger, "dependencies");
-                    }}
-                  >
-                    <GitBranchIcon aria-hidden />
-                    依存関係を確認
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          }
-          highlightedDropDate={highlightedDropDate}
-          unscheduledTasks={unscheduledTasks}
-          hasChildren={parentTaskIds.has(task.id)}
-          isCollapsed={focusLayout.collapsed.has(task.id)}
-          canUpdate={
-            rowEditable &&
-            !planning.pendingDraft &&
-            !batch.isPending &&
-            !batch.unknown &&
-            !["unknown", "conflict"].includes(
-              planning.rows[task.id]?.status ?? "",
-            )
-          }
-          planning={planning}
-          canEditPlanning={rowEditable}
-          onToggleCollapse={() =>
-            setClosedTasks(
-              (collapsed.has(task.id)
-                ? [...collapsed].filter((id) => id !== task.id)
-                : [...collapsed, task.id]
-              ).join(","),
-            )
-          }
-          onDragActive={(active) => {
-            setDragRange(active ? range : null);
-            setDraggedRow(active ? task.id : undefined);
-          }}
-          onOpenDetail={openTaskDetail}
-          onInspectDependency={(trigger) =>
-            openTaskDetail(
-              task.id,
-              trigger,
-              "dependencies",
-              warnings.length === 1 ? warnings[0].id : undefined,
-            )
-          }
-          onDropUnscheduledTask={(task, dropDate) =>
-            dropUnscheduledTask(task, dropDate)
-          }
-          onDropDateHover={setHighlightedDropDate}
-          onDropDateClear={() => setHighlightedDropDate(null)}
-        />
+                    {rowEditable && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          const trigger = menuTrigger();
+                          if (trigger) openTaskDetail(task.id, trigger);
+                        }}
+                      >
+                        <PencilIcon aria-hidden />
+                        タスクを編集
+                      </DropdownMenuItem>
+                    )}
+                    {canCreate && !temporary && !task.phase_archived && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onSelect={() => openInlineCreate(task, false)}
+                        >
+                          <PlusIcon aria-hidden />
+                          子タスクを追加
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => openInlineCreate(task, true)}
+                        >
+                          <PlusIcon aria-hidden />
+                          同階層に追加
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {(rowEditable || dependenciesByTask.has(task.id)) && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {rowEditable && parentTaskIds.has(task.id) && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          const trigger = menuTrigger();
+                          if (trigger) planning.openEditor(task, trigger);
+                        }}
+                      >
+                        <CalendarDaysIcon aria-hidden />
+                        自己予定を編集
+                      </DropdownMenuItem>
+                    )}
+                    {rowEditable && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          const trigger = menuTrigger();
+                          if (trigger)
+                            openTaskDetail(task.id, trigger, "phase");
+                        }}
+                      >
+                        <Layers2Icon aria-hidden />
+                        工程を変更
+                      </DropdownMenuItem>
+                    )}
+                    {dependenciesByTask.has(task.id) && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          const trigger = menuTrigger();
+                          if (trigger)
+                            openTaskDetail(task.id, trigger, "dependencies");
+                        }}
+                      >
+                        <GitBranchIcon aria-hidden />
+                        依存関係を確認
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              }
+              highlightedDropDate={highlightedDropDate}
+              unscheduledTasks={unscheduledTasks}
+              hasChildren={parentTaskIds.has(task.id)}
+              isCollapsed={focusLayout.collapsed.has(task.id)}
+              canUpdate={
+                rowEditable &&
+                !planning.pendingDraft &&
+                !batch.isPending &&
+                !batch.unknown &&
+                !["unknown", "conflict"].includes(
+                  planning.rows[task.id]?.status ?? "",
+                )
+              }
+              planning={planning}
+              canEditPlanning={rowEditable}
+              onToggleCollapse={() =>
+                setClosedTasks(
+                  (collapsed.has(task.id)
+                    ? [...collapsed].filter((id) => id !== task.id)
+                    : [...collapsed, task.id]
+                  ).join(","),
+                )
+              }
+              onDragActive={(active) => {
+                setDragRange(active ? range : null);
+                setDraggedRow(active ? task.id : undefined);
+              }}
+              onOpenDetail={openTaskDetail}
+              onInspectDependency={(trigger) =>
+                openTaskDetail(
+                  task.id,
+                  trigger,
+                  "dependencies",
+                  warnings.length === 1 ? warnings[0].id : undefined,
+                )
+              }
+              onDropUnscheduledTask={(task, dropDate) =>
+                dropUnscheduledTask(task, dropDate)
+              }
+              onDropDateHover={setHighlightedDropDate}
+              onDropDateClear={() => setHighlightedDropDate(null)}
+            />
+          )}
+        </DropDateLayer>
       </div>
     );
   };
@@ -2334,51 +2516,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <ConfirmDialog
-        open={Boolean(switchCreate)}
-        onOpenChange={(open) => {
-          if (!open) setSwitchCreate(undefined);
-        }}
-        title="追加先を切り替えますか"
-        description="編集中の入力は元の追加先の下書きに保持します。"
-        confirmLabel="入力を保持して切り替え"
-        onConfirm={() => {
-          if (switchCreate) startInlineCreate(switchCreate);
-        }}
-      />
-      {canCreate && (
-        <GanttQuickTask
-          projectId={projectId}
-          planning={planning}
-          open={quickOpen}
-          onCreated={revealTask}
-        />
-      )}
-      <UnscheduledTasksPanel
-        key={unscheduledGroup}
-        open={unscheduledGroup !== null}
-        groupLabel={
-          unscheduledGroup ? phaseLabels.get(unscheduledGroup) : undefined
-        }
-        tasks={panelTasks}
-        isPending={Boolean(planning.pendingDraft)}
-        canUpdate={canUpdate}
-        getPhaseLabel={(task) =>
-          phaseLabels.get(getPlanningPhaseKey(task)) ?? `工程 #${task.phase_id}`
-        }
-        onEditPlanning={canUpdate ? planning.openEditor : undefined}
-        onClose={() => {
-          clearUnscheduledDragState();
-          onUnscheduledGroupChange(null);
-          focusChart(unscheduledTrigger.current);
-        }}
-        onOpenDetail={openTaskDetail}
-        onDragStart={setDraggingUnscheduledTaskId}
-        onDragEnd={clearUnscheduledDragState}
-        onAddToday={(task) =>
-          dropUnscheduledTask(task, toCalendarDate(new Date()))
-        }
-      />
+      {creationPanels}
+
       <div
         className="flex min-w-0 flex-wrap items-center gap-1.5"
         aria-label="ガントの操作"
@@ -2870,18 +3009,22 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               >
                 WBS / タスク
               </span>
-              <GanttTimelineHeader
-                range={range}
-                displayUnit={displayUnit}
-                milestones={visibleMilestones}
-                events={internal ? events : undefined}
-                onCalendarEdit={
-                  internal && canUpdate ? setCalendarTarget : undefined
-                }
-                highlightedDropDate={highlightedDropDate}
-                canUpdate={canUpdate}
-                onMilestoneSelect={onMilestoneSelect}
-              />
+              <DropDateLayer source={dropDate}>
+                {(highlightedDropDate) => (
+                  <GanttTimelineHeader
+                    range={range}
+                    displayUnit={displayUnit}
+                    milestones={visibleMilestones}
+                    events={internal ? events : undefined}
+                    onCalendarEdit={
+                      internal && canUpdate ? setCalendarTarget : undefined
+                    }
+                    highlightedDropDate={highlightedDropDate}
+                    canUpdate={canUpdate}
+                    onMilestoneSelect={onMilestoneSelect}
+                  />
+                )}
+              </DropDateLayer>
             </div>
             {tasks.length === 0 && (
               <p
@@ -2892,17 +3035,21 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               </p>
             )}
             {canUpdate && panelTasks.length > 0 ? (
-              <GanttUnscheduledDropLane
-                tasks={panelTasks}
-                range={range}
-                gridStyle={ganttGridStyle}
-                milestones={visibleMilestones}
-                isDragging={Boolean(draggingUnscheduledTaskId)}
-                highlightedDropDate={highlightedDropDate}
-                onDropTask={dropUnscheduledTask}
-                onDropDateHover={setHighlightedDropDate}
-                onDropDateClear={() => setHighlightedDropDate(null)}
-              />
+              <DropDateLayer source={dropDate}>
+                {(highlightedDropDate) => (
+                  <GanttUnscheduledDropLane
+                    tasks={panelTasks}
+                    range={range}
+                    gridStyle={ganttGridStyle}
+                    milestones={visibleMilestones}
+                    isDragging={Boolean(draggingUnscheduledTaskId)}
+                    highlightedDropDate={highlightedDropDate}
+                    onDropTask={dropUnscheduledTask}
+                    onDropDateHover={setHighlightedDropDate}
+                    onDropDateClear={() => setHighlightedDropDate(null)}
+                  />
+                )}
+              </DropDateLayer>
             ) : null}
             <div className="relative">
               <GanttDependencyLines
@@ -3022,12 +3169,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                               size="sm"
                               variant="ghost"
                               type="button"
-                              onClick={() =>
-                                setUnscheduledLimits((previous) => ({
-                                  ...previous,
-                                  [group.key]: limit + UNSCHEDULED_ROW_BATCH,
-                                }))
-                              }
+                              onClick={() => moreUnscheduled(group.key, limit)}
                             >
                               未日程をさらに表示（残り {rows?.remaining ?? 0}{" "}
                               件）
@@ -3144,9 +3286,10 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                                   aria-expanded={unscheduledGroup === group.key}
                                   aria-controls="planning-unscheduled"
                                   onClick={(event) => {
-                                    unscheduledTrigger.current =
-                                      event.currentTarget;
-                                    onUnscheduledGroupChange(group.key);
+                                    showUnscheduled(
+                                      group.key,
+                                      event.currentTarget,
+                                    );
                                   }}
                                 >
                                   未日程 {totalUnscheduled}
