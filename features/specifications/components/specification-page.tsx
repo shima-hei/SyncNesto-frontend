@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultDesignTab } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -426,12 +427,11 @@ function DesignEditor({
   const dirty = JSON.stringify(current) !== JSON.stringify(original);
   const successorId =
     row.content.type === "api" ? row.content.superseded_by_id : undefined;
-  const defaultTab =
-    row.kind === "screen" && ["in_review", "approved"].includes(row.status)
-      ? "spec"
-      : row.content.type === "api" && row.content.provisional
-        ? "usage"
-        : "content";
+  const defaultTab = defaultDesignTab(
+    row.kind,
+    row.status,
+    row.content.type === "api" && !!row.content.provisional,
+  );
   const rawTab =
     params.get("tab") ??
     (params.get("focus")

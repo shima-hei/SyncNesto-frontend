@@ -1,5 +1,6 @@
 "use client";
 
+import { diagramScope } from "@/features/specifications/lib/design-view";
 import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 import {
   useCallback,
@@ -208,10 +209,7 @@ export function ScreenDiagramEditor({
   dialogs?: ReactNode;
   groupStatus?: ReactNode;
 }) {
-  const collapsed = !groupId && !screenId && !expanded;
-  const contextKey = screenId
-    ? `screen:${screenId}`
-    : groupId || (collapsed ? "overview" : "all");
+  const { collapsed, contextKey } = diagramScope(groupId, screenId, expanded);
   const selectionReturnKey = useProjectViewKey(
     projectId,
     `diagram-return:${contextKey}`,

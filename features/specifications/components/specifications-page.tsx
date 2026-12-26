@@ -1,5 +1,6 @@
 "use client";
 
+import { designPage } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
@@ -468,10 +469,7 @@ function DesignBrowser({
   const tableId = Number(browserParams.get("table")) || undefined;
   const schema = useDeferredValue(namespace);
   const search = useDeferredValue(q);
-  const page = Math.min(
-    100_000,
-    Math.max(1, Math.trunc(Number(browserParams.get("page")) || 1)),
-  );
+  const page = designPage(browserParams.get("page"));
   const setPage = (value: number) =>
     setBrowser({ page: value === 1 ? "" : String(value), table: "" }, true);
   const [multiSelected, setSelected] = useState<Set<number>>(new Set());

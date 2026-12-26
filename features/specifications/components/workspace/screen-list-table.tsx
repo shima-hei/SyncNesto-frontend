@@ -1,5 +1,6 @@
 "use client";
 
+import { screenListOrder } from "@/features/specifications/lib/design-view";
 import { guardCellComposition } from "@/lib/tables/cell-composition";
 import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
 import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
@@ -308,14 +309,11 @@ export function ScreenListTable({
     false,
   );
   const sort = readScreenListSort(params.get("screenSort"), preferredSort);
-  const direction = params.has("screenDirection")
-    ? params.get("screenDirection") === "desc"
-      ? "desc"
-      : "asc"
-    : preferredDirection;
-  const grouped = params.has("grouped")
-    ? params.get("grouped") === "1"
-    : preferredGrouping;
+  const { direction, grouped } = screenListOrder(
+    params,
+    preferredDirection,
+    preferredGrouping,
+  );
   const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
     projectId,
     "list-kind",

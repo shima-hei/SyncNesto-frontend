@@ -1,5 +1,6 @@
 "use client";
 
+import { canvasExtent } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -508,14 +509,7 @@ export function DesignCanvas({
     },
     [offset, positions, arrangement],
   );
-  const width = Math.max(
-    780,
-    ...nodes.map((node) => point(node.id).x + sizes.get(node.id)!.width + 52),
-  );
-  const height = Math.max(
-    520,
-    ...nodes.map((node) => point(node.id).y + sizes.get(node.id)!.height + 88),
-  );
+  const { width, height } = canvasExtent(nodes, point, sizes);
   const placementInputs = (entries: Iterable<[number, Position]>) => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
     return Array.from(entries, ([specification_id, { x, y }]) => ({

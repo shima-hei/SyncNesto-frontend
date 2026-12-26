@@ -1,5 +1,6 @@
 "use client";
 
+import { wireframePreview } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import {
   useId,
@@ -304,25 +305,12 @@ export function WireframeEditor({
   const [preview, setPreview] = useState(initialPreview);
   const [previewState, setPreviewState] = useState("");
   const [previewAudience, setPreviewAudience] = useState("");
-  const stateNames = [
-    ...new Set(states.flatMap((item) => (item.name ? [item.name] : []))),
-  ];
-  const audiences = new Map(
-    states.flatMap((item) =>
-      item.audience
-        ? [[item.audience_id ?? item.audience, item.audience] as const]
-        : [],
-    ),
+  const { stateNames, audiences, previewRules } = wireframePreview(
+    states,
+    preview,
+    previewState,
+    previewAudience,
   );
-  const previewRules = preview
-    ? states.filter(
-        (rule) =>
-          (rule.name || rule.audience) &&
-          (!rule.name || rule.name === previewState) &&
-          (!rule.audience ||
-            (rule.audience_id ?? rule.audience) === previewAudience),
-      )
-    : [];
   const [layersOpen, setLayersOpen] = useScreenViewPreference<boolean>(
     projectId ?? 0,
     "wireframe-layers",
