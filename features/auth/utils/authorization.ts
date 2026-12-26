@@ -137,6 +137,9 @@ export const canManageTaskTypes = (role: MaybeCurrentProjectRole) =>
 
 export const canCommentTask = canCreateTask;
 
+export const canModerateTaskComment = (role: MaybeCurrentProjectRole) =>
+  canManageProject(toProjectRoleKey(role));
+
 export const canDeleteTask = (role: MaybeCurrentProjectRole) => {
   return hasProjectRole(toProjectRoleKey(role), [
     PROJECT_ROLE_KEYS.projectAdmin,

@@ -30,6 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { canApproveRequirement } from "@/features/auth/utils/authorization";
+import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { getConflictFields } from "@/lib/api/conflict";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { cn } from "@/lib/utils";
@@ -38,8 +40,8 @@ import type { UserSummary } from "@/lib/api/generated/model";
 import { REQUIREMENT_CONFLICT_FIELD_LABELS } from "../../constants/requirement-conflict-fields";
 import {
   REQUIREMENT_PRIORITY_OPTIONS,
-  REQUIREMENT_STATUS_OPTIONS,
   REQUIREMENT_TYPE_OPTIONS,
+  getSelectableRequirementStatusOptions,
 } from "../../constants/requirement-options";
 import { useRequirementSections } from "../../hooks/use-requirement-sections";
 import { useRequirementDocument } from "../../hooks/use-requirement-document";
@@ -109,6 +111,8 @@ export function RequirementForm({
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<RequirementFormErrors>({});
   const { user } = useAuth();
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canApprove = canApproveRequirement(currentProjectRole);
   const draft = useFormDraft({
     userId: user?.id ?? null,
     scope: draftScope ?? "",
@@ -400,7 +404,10 @@ export function RequirementForm({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        {REQUIREMENT_STATUS_OPTIONS.map((option) => (
+                        {getSelectableRequirementStatusOptions(
+                          canApprove,
+                          initialValues.status,
+                        ).map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
                           </SelectItem>
@@ -469,31 +476,48 @@ export function RequirementForm({
             </FieldGroup>
           </details>
 
-          <details className="border-t pt-4">
-            <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              承認情報を確認・編集（任意）
-            </summary>
-            <FieldGroup className="mt-4 grid gap-4 @min-[32rem]/requirement-form:grid-cols-2">
-              <RequirementUserSelectField
-                projectId={projectId}
-                label="承認者"
-                value={values.approvedBy}
-                onChange={(value) => updateValue("approvedBy", value)}
-              />
-              <Field>
-                <FieldLabel htmlFor={approvedAtId}>承認日時</FieldLabel>
-                <Input
-                  id={approvedAtId}
-                  name="approvedAt"
-                  type="datetime-local"
-                  value={values.approvedAt}
-                  onChange={(event) =>
-                    updateValue("approvedAt", event.target.value)
-                  }
-                />
-              </Field>
-            </FieldGroup>
-          </details>
+          {canApprove || values.approvedBy || values.approvedAt ? (
+            <details className="border-t pt-4">
+              <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                {canApprove ? "承認情報を確認・編集（任意）" : "承認情報を確認"}
+              </summary>
+              <FieldSet disabled={!canApprove} className="min-w-0">
+                <FieldGroup className="mt-4 grid gap-4 @min-[32rem]/requirement-form:grid-cols-2">
+                  <RequirementUserSelectField
+                    projectId={projectId}
+                    label="承認者"
+                    value={values.approvedBy}
+                    onChange={(value) => updateValue("approvedBy", value)}
+                  />
+                  <Field>
+                    <FieldLabel htmlFor={approvedAtId}>承認日時</FieldLabel>
+                    <Input
+                      id={approvedAtId}
+                      name="approvedAt"
+                      type="datetime-local"
+                      value={values.approvedAt}
+                      onChange={(event) =>
+                        updateValue("approvedAt", event.target.value)
+                      }
+                    />
+                  </Field>
+                </FieldGroup>
+              </FieldSet>
+              {!canApprove ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => {
+                    updateValue("approvedBy", "");
+                    updateValue("approvedAt", "");
+                  }}
+                >
+                  承認情報を取り下げる
+                </Button>
+              ) : null}
+            </details>
+          ) : null}
 
           {mode === "update" ? (
             <details className="border-t pt-4">
