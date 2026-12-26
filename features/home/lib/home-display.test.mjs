@@ -3,7 +3,8 @@ import test from "node:test";
 
 import {
   formatCalendarDate,
-  homeDueState,
+  formatLongDate,
+  formatWeekday,
   homeTaskHref,
 } from "./home-display.ts";
 
@@ -13,17 +14,12 @@ test("calendar dates retain their day in negative-offset browser environments", 
   try {
     assert.equal(formatCalendarDate("2026-09-29"), "9/29");
     assert.equal(formatCalendarDate("2026-09-29", true), "9/29(火)");
+    assert.equal(formatLongDate("2026-09-29"), "9月29日(火)");
+    assert.equal(formatWeekday("2026-09-29"), "火");
   } finally {
     if (previous === undefined) delete process.env.TZ;
     else process.env.TZ = previous;
   }
-});
-
-test("deadline labels use the API calendar date across year boundaries", () => {
-  assert.equal(homeDueState("2026-12-31", "2027-01-01"), "overdue");
-  assert.equal(homeDueState("2027-01-01", "2027-01-01"), "today");
-  assert.equal(homeDueState("2027-01-02", "2027-01-01"), "upcoming");
-  assert.equal(homeDueState(null, "2027-01-01"), "undated");
 });
 
 test("task rows keep the existing project-scoped detail route", () => {

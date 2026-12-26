@@ -26,6 +26,8 @@ import {
 import type { RequirementWorkflowRead } from "@/lib/api/generated/model";
 import { formatDate } from "@/lib/format/date";
 
+import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
+
 import { RequirementOpenIssuesSection } from "../../sections/requirement-open-issues-section";
 import { RequirementReviewRequests } from "./requirement-review-requests";
 
@@ -77,12 +79,20 @@ export function RequirementReviewManagement(
   const answered = participants.filter(
     (person) => person.status !== "pending",
   ).length;
-  const open = data ? data.open_correction_count + data.open_issue_count : null;
+  // Q&Aを閲覧できる場合、未決事項欄は紐付いたQ&Aから作る（OI-002）。
+  const qaReadable = typeof data?.open_qa_count === "number";
+  const openQa = data?.open_qa_count ?? 0;
+  const blockingQa = data?.blocking_qa_count ?? 0;
+  const open = data
+    ? data.open_correction_count + data.open_issue_count + openQa
+    : null;
   const done = data
-    ? data.resolved_correction_count + data.resolved_issue_count
+    ? data.resolved_correction_count +
+      data.resolved_issue_count +
+      (data.resolved_qa_count ?? 0)
     : null;
   const blocking = data
-    ? data.open_correction_count + data.blocking_issue_count
+    ? data.open_correction_count + data.blocking_issue_count + blockingQa
     : null;
 
   return (
@@ -301,9 +311,18 @@ export function RequirementReviewManagement(
             />
           ) : null}
         </div>
+        {qaReadable ? (
+          <RequirementDocumentQaSection
+            projectId={projectId}
+            documentId={documentId}
+            resolved={state.resolved}
+            onChanged={() => void query.refetch()}
+          />
+        ) : null}
         <RequirementOpenIssuesSection
           {...props}
           resolved={state.resolved}
+          legacyOnly={qaReadable}
           onCreated={() => {
             setResolution(states[0].value);
             setPage(1);

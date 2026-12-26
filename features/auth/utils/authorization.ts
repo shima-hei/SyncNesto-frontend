@@ -144,6 +144,19 @@ export const canDeleteTask = (role: MaybeCurrentProjectRole) => {
   ]);
 };
 
+// Q&A：閲覧は全ロール、起票・回答・コメントはメンバー以上、公開範囲と分類は管理者・マネージャー。
+export const canCreateQa = canCreateTask;
+export const canManageQa = (role: MaybeCurrentProjectRole) => {
+  return hasProjectRole(toProjectRoleKey(role), [
+    PROJECT_ROLE_KEYS.projectAdmin,
+    PROJECT_ROLE_KEYS.manager,
+  ]);
+};
+// 要件定義書との紐付け・承認前解決は requirement:update を持つロール。
+export const canLinkQaRequirement = canUpdateRequirement;
+// ToDo：閲覧は全ロール、追加・編集・完了・削除・昇格はメンバー以上（閲覧者は閲覧のみ）。
+export const canEditTodo = canCreateTask;
+
 const toProjectRoleKey = (
   role: MaybeCurrentProjectRole,
 ): ProjectRoleKey | null => {

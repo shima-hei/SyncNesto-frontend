@@ -6,6 +6,8 @@ import {
 } from "@/components/shared/detail/inspector-form-guard";
 import { OverviewReturn } from "@/components/shared/navigation/overview-return";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
+import { RelatedQaSection } from "@/features/qa/components/sections/related-qa-section";
+import { TaskTodosSection } from "@/features/todos/components/task-todos-section";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import { createTaskOrigin } from "@/lib/navigation/task-origin";
 import { TaskRequirementLinks } from "../shared/task-requirement-links";
@@ -471,6 +473,12 @@ function TaskDetailBody({ projectId, taskId }: TaskDetailPageProps) {
             origin={origin}
             targetType="task"
             targetId={String(taskId)}
+          />
+          <TaskTodosSection projectId={projectId} taskId={taskId} />
+          <RelatedQaSection
+            projectId={projectId}
+            target={{ kind: "task", id: String(taskId) }}
+            targetLabel={`${task.task_code} ${task.title}`}
           />
           {task.task_type === "bug" && (
             <TaskTestCasesSection projectId={projectId} taskId={taskId} />

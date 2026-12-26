@@ -44,6 +44,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -189,6 +219,7 @@ export type ListVerificationRequestsProjectsProjectIdRequirementVerificationRequ
 export type ListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -235,6 +266,7 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -279,6 +311,7 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -307,10 +340,7 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary List Verification Requests
- */
-
+/** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
   TData = Awaited<
     ReturnType<
@@ -368,27 +398,6 @@ export const createVerificationRequestProjectsProjectIdRequirementVerificationRe
     verdictCreate: VerdictCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictSummary> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictSummary>(
       getCreateVerificationRequestProjectsProjectIdRequirementVerificationRequestsPostUrl(
         projectId,
@@ -396,10 +405,10 @@ export const createVerificationRequestProjectsProjectIdRequirementVerificationRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictCreate),
       },
     );
@@ -479,9 +488,7 @@ export type CreateVerificationRequestProjectsProjectIdRequirementVerificationReq
 export type CreateVerificationRequestProjectsProjectIdRequirementVerificationRequestsPostMutationVariables =
   { projectId: number; data: BodyType<VerdictCreate> };
 
-/**
- * @summary Create Verification Request
- */
+/** @summary Create Verification Request */
 export const useCreateVerificationRequestProjectsProjectIdRequirementVerificationRequestsPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -529,27 +536,6 @@ export const previewVerificationRequestProjectsProjectIdRequirementVerificationR
     verdictSelection: VerdictSelection,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictPreview> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictPreview>(
       getPreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostUrl(
         projectId,
@@ -557,10 +543,10 @@ export const previewVerificationRequestProjectsProjectIdRequirementVerificationR
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictSelection),
       },
     );
@@ -640,9 +626,7 @@ export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRe
 export type PreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPostMutationVariables =
   { projectId: number; data: BodyType<VerdictSelection> };
 
-/**
- * @summary Preview Verification Request
- */
+/** @summary Preview Verification Request */
 export const usePreviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsPreviewPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -779,6 +763,7 @@ export type ListVerificationJudgesProjectsProjectIdRequirementVerificationReques
 export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -822,6 +807,7 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -865,6 +851,7 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -892,10 +879,7 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary List Verification Judges
- */
-
+/** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1049,6 +1033,7 @@ export type GetVerificationRequestProjectsProjectIdRequirementVerificationReques
 export type GetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -1093,6 +1078,7 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -1137,6 +1123,7 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -1165,10 +1152,7 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Get Verification Request
- */
-
+/** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
   TData = Awaited<
     ReturnType<
@@ -1227,27 +1211,6 @@ export const reviewVerificationRequestProjectsProjectIdRequirementVerificationRe
     verdictReview: VerdictReview,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictDetail>(
       getReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostUrl(
         projectId,
@@ -1256,10 +1219,10 @@ export const reviewVerificationRequestProjectsProjectIdRequirementVerificationRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictReview),
       },
     );
@@ -1340,9 +1303,7 @@ export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationReq
 export type ReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPostMutationVariables =
   { projectId: number; requestId: string; data: BodyType<VerdictReview> };
 
-/**
- * @summary Review Verification Request
- */
+/** @summary Review Verification Request */
 export const useReviewVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdReviewPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1391,27 +1352,6 @@ export const advanceVerificationReviewProjectsProjectIdRequirementVerificationRe
     verdictReview: VerdictReview,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictDetail>(
       getAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostUrl(
         projectId,
@@ -1420,10 +1360,10 @@ export const advanceVerificationReviewProjectsProjectIdRequirementVerificationRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictReview),
       },
     );
@@ -1504,9 +1444,7 @@ export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationReq
 export type AdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePostMutationVariables =
   { projectId: number; requestId: string; data: BodyType<VerdictReview> };
 
-/**
- * @summary Advance Verification Review
- */
+/** @summary Advance Verification Review */
 export const useAdvanceVerificationReviewProjectsProjectIdRequirementVerificationRequestsRequestIdReviewAdvancePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1555,27 +1493,6 @@ export const decideVerificationRequestProjectsProjectIdRequirementVerificationRe
     verdictDecision: VerdictDecision,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictDetail>(
       getDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostUrl(
         projectId,
@@ -1584,10 +1501,10 @@ export const decideVerificationRequestProjectsProjectIdRequirementVerificationRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictDecision),
       },
     );
@@ -1668,9 +1585,7 @@ export type DecideVerificationRequestProjectsProjectIdRequirementVerificationReq
 export type DecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePostMutationVariables =
   { projectId: number; requestId: string; data: BodyType<VerdictDecision> };
 
-/**
- * @summary Decide Verification Request
- */
+/** @summary Decide Verification Request */
 export const useDecideVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdDecidePost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1719,27 +1634,6 @@ export const cancelVerificationRequestProjectsProjectIdRequirementVerificationRe
     verdictOperation: VerdictOperation,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictDetail>(
       getCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostUrl(
         projectId,
@@ -1748,10 +1642,10 @@ export const cancelVerificationRequestProjectsProjectIdRequirementVerificationRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictOperation),
       },
     );
@@ -1832,9 +1726,7 @@ export type CancelVerificationRequestProjectsProjectIdRequirementVerificationReq
 export type CancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPostMutationVariables =
   { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
 
-/**
- * @summary Cancel Verification Request
- */
+/** @summary Cancel Verification Request */
 export const useCancelVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdCancelPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -1883,27 +1775,6 @@ export const withdrawVerificationDecisionProjectsProjectIdRequirementVerificatio
     verdictOperation: VerdictOperation,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<VerdictDetail> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<VerdictDetail>(
       getWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostUrl(
         projectId,
@@ -1912,10 +1783,10 @@ export const withdrawVerificationDecisionProjectsProjectIdRequirementVerificatio
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(verdictOperation),
       },
     );
@@ -1996,9 +1867,7 @@ export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerification
 export type WithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPostMutationVariables =
   { projectId: number; requestId: string; data: BodyType<VerdictOperation> };
 
-/**
- * @summary Withdraw Verification Decision
- */
+/** @summary Withdraw Verification Decision */
 export const useWithdrawVerificationDecisionProjectsProjectIdRequirementVerificationRequestsRequestIdWithdrawPost =
   <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
     options?: {
@@ -2170,6 +2039,7 @@ export type ListVerificationEventsProjectsProjectIdRequirementVerificationReques
 export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -2217,6 +2087,7 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -2262,6 +2133,7 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -2291,10 +2163,7 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary List Verification Events
- */
-
+/** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
   TData = Awaited<
     ReturnType<
@@ -2472,6 +2341,7 @@ export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryR
 export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
   TData = Awaited<
     ReturnType<
@@ -2516,6 +2386,7 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
   TData = Awaited<
     ReturnType<
@@ -2560,6 +2431,7 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
   TData = Awaited<
     ReturnType<
@@ -2588,10 +2460,7 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary List Requirement Verdicts
- */
-
+/** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
   TData = Awaited<
     ReturnType<

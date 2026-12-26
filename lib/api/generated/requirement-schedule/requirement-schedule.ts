@@ -174,6 +174,10 @@ export type ReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQueryR
 export type ReadRequirementScheduleProjectsProjectIdRequirementScheduleGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 最初はmetadata_onlyで利用可否だけを確認できる。
+ * @summary Read Requirement Schedule
+ */
 export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGet<
   TData = Awaited<
     ReturnType<
@@ -220,6 +224,10 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 最初はmetadata_onlyで利用可否だけを確認できる。
+ * @summary Read Requirement Schedule
+ */
 export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGet<
   TData = Awaited<
     ReturnType<
@@ -264,6 +272,10 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 最初はmetadata_onlyで利用可否だけを確認できる。
+ * @summary Read Requirement Schedule
+ */
 export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGet<
   TData = Awaited<
     ReturnType<
@@ -293,9 +305,9 @@ export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGe
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 最初はmetadata_onlyで利用可否だけを確認できる。
  * @summary Read Requirement Schedule
  */
-
 export function useReadRequirementScheduleProjectsProjectIdRequirementScheduleGet<
   TData = Awaited<
     ReturnType<

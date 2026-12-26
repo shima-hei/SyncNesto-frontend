@@ -167,6 +167,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
     return (
       <DataLoadError
         resourceName="要件と関連"
+        error={query.error}
         onRetry={() => void query.refetch()}
       />
     );
@@ -215,6 +216,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
                 });
             }}
             aria-label="概要の表示"
+            className="@max-[16rem]/overview:flex-col @max-[16rem]/overview:items-stretch @max-[16rem]/overview:gap-1 @max-[16rem]/overview:[&>*]:rounded-lg! @max-[16rem]/overview:[&>*]:border-l!"
           >
             <ToggleGroupItem value="requirements">要件ビュー</ToggleGroupItem>
             <ToggleGroupItem value="schedule">日程ビュー</ToggleGroupItem>
@@ -222,7 +224,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
         ) : null}
         <form
           key={state.q}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          className="flex flex-col gap-3 @min-[28rem]/overview:flex-row @min-[28rem]/overview:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
@@ -232,7 +234,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
             });
           }}
         >
-          <FieldGroup className="flex-1 sm:flex-row sm:items-end">
+          <FieldGroup className="flex-1 @min-[28rem]/overview:flex-row @min-[28rem]/overview:items-end">
             <Field className="flex-1">
               <FieldLabel htmlFor="trace-search">要件を検索</FieldLabel>
               <Input
@@ -243,7 +245,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
                 placeholder="要件コード・名前・本文"
               />
             </Field>
-            <Field className="sm:max-w-44">
+            <Field className="@min-[28rem]/overview:max-w-44">
               <FieldLabel htmlFor="trace-status">編集状態</FieldLabel>
               <Select
                 value={state.status || "all"}
@@ -394,6 +396,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
         ) : query.isError ? (
           <DataLoadError
             resourceName="要件と関連"
+            error={query.error}
             onRetry={() => void query.refetch()}
           />
         ) : !data?.enabled ? (
@@ -533,7 +536,7 @@ export function RequirementTrace({ projectId }: { projectId: number }) {
           <p className="text-sm text-muted-foreground">
             {data.total}件中 {items.length}件 / {state.page}ページ
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"

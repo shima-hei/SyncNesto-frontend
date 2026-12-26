@@ -6,9 +6,7 @@
  */
 
 export type ReadHomeProjectsHomeProjectsGetParams = {
-  /**
-   * @maxLength 64
-   */
+  /** @maxLength 64 */
   timezone?: string;
   /**
    * @minimum 1

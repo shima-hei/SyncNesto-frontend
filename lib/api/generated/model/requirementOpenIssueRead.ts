@@ -26,4 +26,6 @@ export interface RequirementOpenIssueRead {
   updated_by?: number | null;
   created_at: string;
   updated_at: string;
+  migrated_qa_id?: number | null;
+  migrated_qa_code?: string | null;
 }

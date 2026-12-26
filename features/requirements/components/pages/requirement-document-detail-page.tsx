@@ -53,6 +53,8 @@ import { RequirementDocumentExportDialog } from "../forms/requirement-document-e
 import { RequirementReviewRequestDialog } from "../forms/requirement-review-request-dialog";
 import { RequirementFormalApprovalDialog } from "../forms/requirement-formal-approval-dialog";
 import { RequirementApprovalsSection } from "../sections/requirement-approvals-section";
+import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
+
 import { RequirementOpenIssuesSection } from "../sections/requirement-open-issues-section";
 import { RequirementDocumentDetailSkeleton } from "./document-detail/requirement-document-detail-skeleton";
 import { RequirementDocumentOverview } from "./document-detail/requirement-document-overview";
@@ -442,11 +444,20 @@ function RequirementDocumentDetailContent({
               {...issuePermissions}
             />
           ) : (
-            <RequirementOpenIssuesSection
-              projectId={projectId}
-              documentId={documentId}
-              {...issuePermissions}
-            />
+            <>
+              {/* 移行した未決事項は顧客公開のQ&Aになる（OI-002）。閲覧だけ。 */}
+              <RequirementDocumentQaSection
+                projectId={projectId}
+                documentId={documentId}
+                readOnly
+              />
+              <RequirementOpenIssuesSection
+                projectId={projectId}
+                documentId={documentId}
+                {...issuePermissions}
+                legacyOnly
+              />
+            </>
           )}
           <details className="rounded-md border px-4 py-3">
             <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">

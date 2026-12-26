@@ -14,4 +14,8 @@ export const GuestActivityReadKind = {
   shared_comment_mention: "shared_comment_mention",
   requirement_review_requested: "requirement_review_requested",
   requirement_approval_requested: "requirement_approval_requested",
+  qa_assigned: "qa_assigned",
+  qa_answered: "qa_answered",
+  qa_returned: "qa_returned",
+  qa_resolved: "qa_resolved",
 } as const;

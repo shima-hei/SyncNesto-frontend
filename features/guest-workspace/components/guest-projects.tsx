@@ -25,6 +25,7 @@ import {
   listGuestProjectsSharedProjectsGet as listProjects,
 } from "@/lib/api/generated/shared-projects/shared-projects";
 import { formatDate } from "@/lib/format/date";
+import { GuestQaList } from "@/features/qa/components/guest/guest-qa-list";
 import { GuestComments } from "./guest-comments";
 import { GuestActivity } from "./guest-activity";
 
@@ -180,6 +181,7 @@ const projectTabs = [
   "overview",
   "publications",
   "decisions",
+  "qa",
   "comments",
 ] as const;
 
@@ -224,6 +226,7 @@ export function GuestProject({ participationId }: { participationId: string }) {
                 <TabsTrigger value="overview">概要</TabsTrigger>
                 <TabsTrigger value="publications">共有資料</TabsTrigger>
                 <TabsTrigger value="decisions">確認・承認</TabsTrigger>
+                <TabsTrigger value="qa">Q&A</TabsTrigger>
                 <TabsTrigger value="comments">コメント</TabsTrigger>
               </TabsList>
               <TabsContent value="overview" className="grid gap-5 py-4">
@@ -273,6 +276,9 @@ export function GuestProject({ participationId }: { participationId: string }) {
               </TabsContent>
               <TabsContent value="decisions" className="grid gap-4 py-4">
                 <SharedDecisions participationId={participationId} />
+              </TabsContent>
+              <TabsContent value="qa" className="grid gap-4 py-4">
+                <GuestQaList participationId={participationId} embedded />
               </TabsContent>
               <TabsContent value="publications" className="grid gap-4 py-4">
                 <SharedPublicationsList

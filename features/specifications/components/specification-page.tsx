@@ -109,6 +109,10 @@ import { SpecificationReview } from "./specification-review";
 import { SpecificationLinks } from "./specification-links";
 import { RelatedSpecifications } from "./related-specifications";
 import {
+  RelatedQaCountButton,
+  RelatedQaSection,
+} from "@/features/qa/components/sections/related-qa-section";
+import {
   DesignDetails,
   ScreenElementField,
   ScreenEventSteps,
@@ -1162,6 +1166,11 @@ function DesignEditor({
             </Button>
           )}
           <SpecificationActions condensed trigger={detailTrigger}>
+            <RelatedQaCountButton
+              projectId={projectId}
+              target={{ kind: "specification", id: String(row.id) }}
+              onClick={() => chooseTab("links")}
+            />
             {row.kind !== "screen" && (
               <Button
                 size="sm"
@@ -1890,31 +1899,40 @@ function DesignEditor({
               <div className="min-h-0 min-w-0 space-y-2 overflow-auto p-3">
                 {(supplementary === "links" || supplementary === "impact") &&
                 current.content.type === "screen" ? (
-                  <ScreenRelatedWorkspace
-                    key={supplementary}
-                    projectId={projectId}
-                    id={row.id}
-                    content={current.content}
-                    canEdit={canEdit}
-                    defaultView={
-                      supplementary === "impact" ? "impact" : "related"
-                    }
-                    onChange={(next) =>
-                      changeContent({ ...next, type: "screen" })
-                    }
-                    onReview={canEdit ? review : undefined}
-                    onFocus={(path) => {
-                      const section = detailsTab("screen", path);
-                      if (
-                        canEdit &&
-                        ["basic", "fields", "events", "states"].includes(
-                          section,
+                  <>
+                    <ScreenRelatedWorkspace
+                      key={supplementary}
+                      projectId={projectId}
+                      id={row.id}
+                      content={current.content}
+                      canEdit={canEdit}
+                      defaultView={
+                        supplementary === "impact" ? "impact" : "related"
+                      }
+                      onChange={(next) =>
+                        changeContent({ ...next, type: "screen" })
+                      }
+                      onReview={canEdit ? review : undefined}
+                      onFocus={(path) => {
+                        const section = detailsTab("screen", path);
+                        if (
+                          canEdit &&
+                          ["basic", "fields", "events", "states"].includes(
+                            section,
+                          )
                         )
-                      )
-                        setSpecEditing(true);
-                      chooseTab(section, path);
-                    }}
-                  />
+                          setSpecEditing(true);
+                        chooseTab(section, path);
+                      }}
+                    />
+                    {supplementary === "links" ? (
+                      <RelatedQaSection
+                        projectId={projectId}
+                        target={{ kind: "specification", id: String(row.id) }}
+                        targetLabel={`${specificationCode(row)} ${row.title}`}
+                      />
+                    ) : null}
+                  </>
                 ) : supplementary === "links" ? (
                   <div className="space-y-5">
                     <DesignMappings
@@ -1940,6 +1958,11 @@ function DesignEditor({
                       projectId={projectId}
                       targetType="specification"
                       targetId={String(row.id)}
+                    />
+                    <RelatedQaSection
+                      projectId={projectId}
+                      target={{ kind: "specification", id: String(row.id) }}
+                      targetLabel={`${specificationCode(row)} ${row.title}`}
                     />
                   </div>
                 ) : supplementary === "impact" ? (

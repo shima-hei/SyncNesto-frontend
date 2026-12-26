@@ -36,6 +36,7 @@ import type {
   ProjectOverviewRead,
   ProjectRead,
   ProjectUpdate,
+  ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   UserSummaryListResponse,
 } from "../model";
 
@@ -43,6 +44,44 @@ import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === "object" ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(
   query: T,
@@ -82,34 +121,13 @@ export const createProjectProjectsPost = async (
   projectCreate: ProjectCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<ProjectRead>(getCreateProjectProjectsPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(projectCreate),
   });
 };
@@ -166,6 +184,15 @@ export type CreateProjectProjectsPostMutationVariables = {
 };
 
 /**
+ * プロジェクトを作成する。
+ *
+ * Args:
+ *     project_in: プロジェクト作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたプロジェクト。
  * @summary Create Project
  */
 export const useCreateProjectProjectsPost = <
@@ -281,6 +308,22 @@ export type ListProjectsProjectsGetQueryResult = NonNullable<
 >;
 export type ListProjectsProjectsGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     status: ステータス絞り込み。
+ *     member_only: system権限を持つ場合も参加案件だけに絞る。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     閲覧可能なプロジェクト一覧。
+ * @summary List Projects
+ */
 export function useListProjectsProjectsGet<
   TData = Awaited<ReturnType<typeof listProjectsProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -308,6 +351,22 @@ export function useListProjectsProjectsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     status: ステータス絞り込み。
+ *     member_only: system権限を持つ場合も参加案件だけに絞る。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     閲覧可能なプロジェクト一覧。
+ * @summary List Projects
+ */
 export function useListProjectsProjectsGet<
   TData = Awaited<ReturnType<typeof listProjectsProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -335,6 +394,22 @@ export function useListProjectsProjectsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     status: ステータス絞り込み。
+ *     member_only: system権限を持つ場合も参加案件だけに絞る。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     閲覧可能なプロジェクト一覧。
+ * @summary List Projects
+ */
 export function useListProjectsProjectsGet<
   TData = Awaited<ReturnType<typeof listProjectsProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -355,9 +430,21 @@ export function useListProjectsProjectsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     status: ステータス絞り込み。
+ *     member_only: system権限を持つ場合も参加案件だけに絞る。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     閲覧可能なプロジェクト一覧。
  * @summary List Projects
  */
-
 export function useListProjectsProjectsGet<
   TData = Awaited<ReturnType<typeof listProjectsProjectsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -389,8 +476,21 @@ export function useListProjectsProjectsGet<
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
 ) => {
-  return `/projects/${projectId}/overview`;
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/overview?${stringifiedParams}`
+    : `/projects/${projectId}/overview`;
 };
 
 /**
@@ -399,10 +499,11 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetUrl = (
  */
 export const readProjectOverviewProjectsProjectIdOverviewGet = async (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectOverviewRead> => {
   return apiClient<ProjectOverviewRead>(
-    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId),
+    getReadProjectOverviewProjectsProjectIdOverviewGetUrl(projectId, params),
     {
       ...options,
       method: "GET",
@@ -412,8 +513,12 @@ export const readProjectOverviewProjectsProjectIdOverviewGet = async (
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey = (
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
 ) => {
-  return [`/projects/${projectId}/overview`] as const;
+  return [
+    `/projects/${projectId}/overview`,
+    ...(params ? [params] : []),
+  ] as const;
 };
 
 export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
@@ -423,6 +528,7 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -440,12 +546,15 @@ export const getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions = <
 
   const queryKey =
     queryOptions?.queryKey ??
-    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(projectId);
+    getReadProjectOverviewProjectsProjectIdOverviewGetQueryKey(
+      projectId,
+      params,
+    );
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>>
   > = ({ signal }) =>
-    readProjectOverviewProjectsProjectIdOverviewGet(projectId, {
+    readProjectOverviewProjectsProjectIdOverviewGet(projectId, params, {
       signal,
       ...requestOptions,
     });
@@ -469,6 +578,10 @@ export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryResult =
 export type ReadProjectOverviewProjectsProjectIdOverviewGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
 export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TData = Awaited<
     ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
@@ -476,6 +589,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params: undefined | ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -504,6 +618,10 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
 export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TData = Awaited<
     ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
@@ -511,6 +629,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -539,6 +658,10 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
+ * @summary Read Project Overview
+ */
 export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TData = Awaited<
     ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
@@ -546,6 +669,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -563,9 +687,9 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクトの現在値と優先対応、直近の履歴を返す。
  * @summary Read Project Overview
  */
-
 export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TData = Awaited<
     ReturnType<typeof readProjectOverviewProjectsProjectIdOverviewGet>
@@ -573,6 +697,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   TError = ErrorType<HTTPValidationError>,
 >(
   projectId: number,
+  params?: ReadProjectOverviewProjectsProjectIdOverviewGetParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -592,6 +717,7 @@ export function useReadProjectOverviewProjectsProjectIdOverviewGet<
   const queryOptions =
     getReadProjectOverviewProjectsProjectIdOverviewGetQueryOptions(
       projectId,
+      params,
       options,
     );
 
@@ -719,6 +845,10 @@ export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryResult =
 export type ListProjectActivitiesProjectsProjectIdActivitiesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
 export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
   TData = Awaited<
     ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
@@ -759,6 +889,10 @@ export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
 export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
   TData = Awaited<
     ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
@@ -799,6 +933,10 @@ export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト横断の変更履歴を日時順に返す。
+ * @summary List Project Activities
+ */
 export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
   TData = Awaited<
     ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
@@ -824,9 +962,9 @@ export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト横断の変更履歴を日時順に返す。
  * @summary List Project Activities
  */
-
 export function useListProjectActivitiesProjectsProjectIdActivitiesGet<
   TData = Awaited<
     ReturnType<typeof listProjectActivitiesProjectsProjectIdActivitiesGet>
@@ -945,6 +1083,17 @@ export type ReadProjectProjectsProjectIdGetQueryResult = NonNullable<
 export type ReadProjectProjectsProjectIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクトを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたプロジェクト。
+ * @summary Read Project
+ */
 export function useReadProjectProjectsProjectIdGet<
   TData = Awaited<ReturnType<typeof readProjectProjectsProjectIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -972,6 +1121,17 @@ export function useReadProjectProjectsProjectIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたプロジェクト。
+ * @summary Read Project
+ */
 export function useReadProjectProjectsProjectIdGet<
   TData = Awaited<ReturnType<typeof readProjectProjectsProjectIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -999,6 +1159,17 @@ export function useReadProjectProjectsProjectIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたプロジェクト。
+ * @summary Read Project
+ */
 export function useReadProjectProjectsProjectIdGet<
   TData = Awaited<ReturnType<typeof readProjectProjectsProjectIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1019,9 +1190,16 @@ export function useReadProjectProjectsProjectIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクトを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたプロジェクト。
  * @summary Read Project
  */
-
 export function useReadProjectProjectsProjectIdGet<
   TData = Awaited<ReturnType<typeof readProjectProjectsProjectIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1078,36 +1256,15 @@ export const updateProjectProjectsProjectIdPatch = async (
   projectUpdate: ProjectUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<ProjectRead>(
     getUpdateProjectProjectsProjectIdPatchUrl(projectId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(projectUpdate),
     },
   );
@@ -1167,6 +1324,16 @@ export type UpdateProjectProjectsProjectIdPatchMutationVariables = {
 };
 
 /**
+ * プロジェクトを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象プロジェクトID。
+ *     project_in: プロジェクト更新リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新されたプロジェクト。
  * @summary Update Project
  */
 export const useUpdateProjectProjectsProjectIdPatch = <
@@ -1274,6 +1441,12 @@ export type DeleteProjectProjectsProjectIdDeleteMutationVariables = {
 };
 
 /**
+ * プロジェクトを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象プロジェクトID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Project
  */
 export const useDeleteProjectProjectsProjectIdDelete = <
@@ -1391,6 +1564,18 @@ export type ReadCurrentProjectRoleProjectsProjectIdMeGetQueryResult =
 export type ReadCurrentProjectRoleProjectsProjectIdMeGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在のログインユーザーの対象プロジェクト内ロールを取得する。
+ *
+ * Args:
+ *     project_id: 対象プロジェクトID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     対象プロジェクト内ロールとsystem_admin判定。
+ * @summary Read Current Project Role
+ */
 export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
   TData = Awaited<
     ReturnType<typeof readCurrentProjectRoleProjectsProjectIdMeGet>
@@ -1426,6 +1611,18 @@ export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のログインユーザーの対象プロジェクト内ロールを取得する。
+ *
+ * Args:
+ *     project_id: 対象プロジェクトID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     対象プロジェクト内ロールとsystem_admin判定。
+ * @summary Read Current Project Role
+ */
 export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
   TData = Awaited<
     ReturnType<typeof readCurrentProjectRoleProjectsProjectIdMeGet>
@@ -1461,6 +1658,18 @@ export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のログインユーザーの対象プロジェクト内ロールを取得する。
+ *
+ * Args:
+ *     project_id: 対象プロジェクトID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     対象プロジェクト内ロールとsystem_admin判定。
+ * @summary Read Current Project Role
+ */
 export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
   TData = Awaited<
     ReturnType<typeof readCurrentProjectRoleProjectsProjectIdMeGet>
@@ -1485,9 +1694,17 @@ export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在のログインユーザーの対象プロジェクト内ロールを取得する。
+ *
+ * Args:
+ *     project_id: 対象プロジェクトID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     対象プロジェクト内ロールとsystem_admin判定。
  * @summary Read Current Project Role
  */
-
 export function useReadCurrentProjectRoleProjectsProjectIdMeGet<
   TData = Awaited<
     ReturnType<typeof readCurrentProjectRoleProjectsProjectIdMeGet>
@@ -1651,6 +1868,19 @@ export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryResult =
 export type ListProjectMemberUsersProjectsProjectIdMemberUsersGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
 export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
@@ -1694,6 +1924,19 @@ export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
 export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
@@ -1736,6 +1979,19 @@ export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
+ * @summary List Project Member Users
+ */
 export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
@@ -1763,9 +2019,18 @@ export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクト所属ユーザー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト所属ユーザー一覧。
  * @summary List Project Member Users
  */
-
 export function useListProjectMemberUsersProjectsProjectIdMemberUsersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMemberUsersProjectsProjectIdMemberUsersGet>
@@ -1944,6 +2209,19 @@ export type ListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGetQuery
 export type ListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクトへ追加可能なユーザー候補一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト未所属の有効ユーザー一覧。
+ * @summary List Project Member Candidates
+ */
 export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -1990,6 +2268,19 @@ export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesG
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトへ追加可能なユーザー候補一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト未所属の有効ユーザー一覧。
+ * @summary List Project Member Candidates
+ */
 export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2034,6 +2325,19 @@ export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesG
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトへ追加可能なユーザー候補一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト未所属の有効ユーザー一覧。
+ * @summary List Project Member Candidates
+ */
 export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2063,9 +2367,18 @@ export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesG
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクトへ追加可能なユーザー候補一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     q: 検索キーワード。
+ *     limit: 最大取得件数。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクト未所属の有効ユーザー一覧。
  * @summary List Project Member Candidates
  */
-
 export function useListProjectMemberCandidatesProjectsProjectIdMemberCandidatesGet<
   TData = Awaited<
     ReturnType<
@@ -2133,36 +2446,15 @@ export const addProjectMemberProjectsProjectIdMembersPost = async (
   projectMemberCreate: ProjectMemberCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectMemberRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<ProjectMemberRead>(
     getAddProjectMemberProjectsProjectIdMembersPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(projectMemberCreate),
     },
   );
@@ -2228,6 +2520,16 @@ export type AddProjectMemberProjectsProjectIdMembersPostMutationVariables = {
 };
 
 /**
+ * プロジェクトメンバーを追加する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     member_in: メンバー追加リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     追加されたプロジェクトメンバー。
  * @summary Add Project Member
  */
 export const useAddProjectMemberProjectsProjectIdMembersPost = <
@@ -2344,6 +2646,17 @@ export type ListProjectMembersProjectsProjectIdMembersGetQueryResult =
 export type ListProjectMembersProjectsProjectIdMembersGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * プロジェクトメンバー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクトメンバー一覧。
+ * @summary List Project Members
+ */
 export function useListProjectMembersProjectsProjectIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMembersProjectsProjectIdMembersGet>
@@ -2379,6 +2692,17 @@ export function useListProjectMembersProjectsProjectIdMembersGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトメンバー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクトメンバー一覧。
+ * @summary List Project Members
+ */
 export function useListProjectMembersProjectsProjectIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMembersProjectsProjectIdMembersGet>
@@ -2414,6 +2738,17 @@ export function useListProjectMembersProjectsProjectIdMembersGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロジェクトメンバー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクトメンバー一覧。
+ * @summary List Project Members
+ */
 export function useListProjectMembersProjectsProjectIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMembersProjectsProjectIdMembersGet>
@@ -2438,9 +2773,16 @@ export function useListProjectMembersProjectsProjectIdMembersGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロジェクトメンバー一覧を取得する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     プロジェクトメンバー一覧。
  * @summary List Project Members
  */
-
 export function useListProjectMembersProjectsProjectIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listProjectMembersProjectsProjectIdMembersGet>
@@ -2505,27 +2847,6 @@ export const updateProjectMemberProjectsProjectIdMembersUserIdPatch = async (
   projectMemberUpdate: ProjectMemberUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<ProjectMemberRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<ProjectMemberRead>(
     getUpdateProjectMemberProjectsProjectIdMembersUserIdPatchUrl(
       projectId,
@@ -2534,10 +2855,10 @@ export const updateProjectMemberProjectsProjectIdMembersUserIdPatch = async (
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(projectMemberUpdate),
     },
   );
@@ -2612,6 +2933,17 @@ export type UpdateProjectMemberProjectsProjectIdMembersUserIdPatchMutationVariab
   { projectId: number; userId: number; data: BodyType<ProjectMemberUpdate> };
 
 /**
+ * プロジェクトメンバーのロールを更新する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     user_id: 更新対象ユーザーID。
+ *     member_in: メンバー更新リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新されたプロジェクトメンバー。
  * @summary Update Project Member
  */
 export const useUpdateProjectMemberProjectsProjectIdMembersUserIdPatch = <
@@ -2748,6 +3080,13 @@ export type RemoveProjectMemberProjectsProjectIdMembersUserIdDeleteMutationVaria
   { projectId: number; userId: number };
 
 /**
+ * プロジェクトメンバーを物理削除する。
+ *
+ * Args:
+ *     project_id: プロジェクトID。
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
  * @summary Remove Project Member
  */
 export const useRemoveProjectMemberProjectsProjectIdMembersUserIdDelete = <

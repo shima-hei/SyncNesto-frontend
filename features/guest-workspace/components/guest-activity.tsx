@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NotificationTarget } from "@/components/shared/notifications/notification-target";
 import Link from "next/link";
-import { Folders, Inbox, MessagesSquare } from "lucide-react";
+import {
+  Folders,
+  Inbox,
+  MessageCircleQuestion,
+  MessagesSquare,
+} from "lucide-react";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
@@ -41,6 +46,16 @@ const noticeKind = {
     label: "正式承認の依頼が届きました",
     icon: Inbox,
   },
+  qa_assigned: {
+    label: "質問への回答を依頼されました",
+    icon: MessageCircleQuestion,
+  },
+  qa_answered: { label: "質問に回答が届きました", icon: MessageCircleQuestion },
+  qa_returned: {
+    label: "回答が差し戻されました",
+    icon: MessageCircleQuestion,
+  },
+  qa_resolved: { label: "質問が解決しました", icon: MessageCircleQuestion },
 } satisfies Record<
   GuestActivityRead["kind"],
   { label: string; icon: typeof Inbox }
@@ -117,7 +132,9 @@ export function GuestActivity({
     <section
       ref={root}
       className="grid min-w-0 gap-3 border-t pt-4"
-      aria-label={unreadComments ? sectionTitle : "資料、コメント、依頼の通知"}
+      aria-label={
+        unreadComments ? sectionTitle : "資料、コメント、依頼、Q&Aの通知"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">

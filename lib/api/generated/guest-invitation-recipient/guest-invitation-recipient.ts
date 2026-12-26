@@ -34,6 +34,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -67,27 +97,6 @@ export const invitationInspectGuestInvitationsInvitationIdInspectPost = async (
   invitationToken: InvitationToken,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<InvitationRecipientRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<InvitationRecipientRead>(
     getInvitationInspectGuestInvitationsInvitationIdInspectPostUrl(
       invitationId,
@@ -95,10 +104,10 @@ export const invitationInspectGuestInvitationsInvitationIdInspectPost = async (
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(invitationToken),
     },
   );
@@ -176,6 +185,7 @@ export type InvitationInspectGuestInvitationsInvitationIdInspectPostMutationVari
   { invitationId: string; data: BodyType<InvitationToken> };
 
 /**
+ * リンクの生tokenを短期の別secretへ交換する。
  * @summary Invitation Inspect
  */
 export const useInvitationInspectGuestInvitationsInvitationIdInspectPost = <
@@ -293,6 +303,10 @@ export type InvitationReadGuestInvitationsInvitationIdGetQueryResult =
 export type InvitationReadGuestInvitationsInvitationIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 確認Cookieと現在の本人で次の操作を確認する。
+ * @summary Invitation Read
+ */
 export function useInvitationReadGuestInvitationsInvitationIdGet<
   TData = Awaited<
     ReturnType<typeof invitationReadGuestInvitationsInvitationIdGet>
@@ -328,6 +342,10 @@ export function useInvitationReadGuestInvitationsInvitationIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 確認Cookieと現在の本人で次の操作を確認する。
+ * @summary Invitation Read
+ */
 export function useInvitationReadGuestInvitationsInvitationIdGet<
   TData = Awaited<
     ReturnType<typeof invitationReadGuestInvitationsInvitationIdGet>
@@ -363,6 +381,10 @@ export function useInvitationReadGuestInvitationsInvitationIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 確認Cookieと現在の本人で次の操作を確認する。
+ * @summary Invitation Read
+ */
 export function useInvitationReadGuestInvitationsInvitationIdGet<
   TData = Awaited<
     ReturnType<typeof invitationReadGuestInvitationsInvitationIdGet>
@@ -387,9 +409,9 @@ export function useInvitationReadGuestInvitationsInvitationIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 確認Cookieと現在の本人で次の操作を確認する。
  * @summary Invitation Read
  */
-
 export function useInvitationReadGuestInvitationsInvitationIdGet<
   TData = Awaited<
     ReturnType<typeof invitationReadGuestInvitationsInvitationIdGet>
@@ -442,27 +464,6 @@ export const invitationRegisterGuestInvitationsInvitationIdRegisterPost =
     invitationRegister: InvitationRegister,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<InvitationRecipientRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<InvitationRecipientRead>(
       getInvitationRegisterGuestInvitationsInvitationIdRegisterPostUrl(
         invitationId,
@@ -470,10 +471,10 @@ export const invitationRegisterGuestInvitationsInvitationIdRegisterPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(invitationRegister),
       },
     );
@@ -551,6 +552,7 @@ export type InvitationRegisterGuestInvitationsInvitationIdRegisterPostMutationVa
   { invitationId: string; data: BodyType<InvitationRegister> };
 
 /**
+ * 招待メールを確認した未登録本人だけが初回設定する。
  * @summary Invitation Register
  */
 export const useInvitationRegisterGuestInvitationsInvitationIdRegisterPost = <
@@ -603,36 +605,15 @@ export const invitationAcceptGuestInvitationsInvitationIdAcceptPost = async (
   invitationVersion: InvitationVersion,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<InvitationOperation> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<InvitationOperation>(
     getInvitationAcceptGuestInvitationsInvitationIdAcceptPostUrl(invitationId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(invitationVersion),
     },
   );
@@ -706,6 +687,7 @@ export type InvitationAcceptGuestInvitationsInvitationIdAcceptPostMutationVariab
   { invitationId: string; data: BodyType<InvitationVersion> };
 
 /**
+ * 通常追加認証を完了した宛先本人が参加する。
  * @summary Invitation Accept
  */
 export const useInvitationAcceptGuestInvitationsInvitationIdAcceptPost = <
@@ -756,27 +738,6 @@ export const invitationDeclineGuestInvitationsInvitationIdDeclinePost = async (
   invitationVersion: InvitationVersion,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<InvitationOperation> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<InvitationOperation>(
     getInvitationDeclineGuestInvitationsInvitationIdDeclinePostUrl(
       invitationId,
@@ -784,10 +745,10 @@ export const invitationDeclineGuestInvitationsInvitationIdDeclinePost = async (
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(invitationVersion),
     },
   );
@@ -865,6 +826,7 @@ export type InvitationDeclineGuestInvitationsInvitationIdDeclinePostMutationVari
   { invitationId: string; data: BodyType<InvitationVersion> };
 
 /**
+ * メール確認者として辞退し、アカウント作成を強制しない。
  * @summary Invitation Decline
  */
 export const useInvitationDeclineGuestInvitationsInvitationIdDeclinePost = <

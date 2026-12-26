@@ -173,6 +173,10 @@ export type ReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryResult 
 export type ReadRequirementTraceProjectsProjectIdRequirementTraceGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 表示pageに必要な要件と関連件数だけを読む。
+ * @summary Read Requirement Trace
+ */
 export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   TData = Awaited<
     ReturnType<typeof readRequirementTraceProjectsProjectIdRequirementTraceGet>
@@ -216,6 +220,10 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 表示pageに必要な要件と関連件数だけを読む。
+ * @summary Read Requirement Trace
+ */
 export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   TData = Awaited<
     ReturnType<typeof readRequirementTraceProjectsProjectIdRequirementTraceGet>
@@ -258,6 +266,10 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 表示pageに必要な要件と関連件数だけを読む。
+ * @summary Read Requirement Trace
+ */
 export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   TData = Awaited<
     ReturnType<typeof readRequirementTraceProjectsProjectIdRequirementTraceGet>
@@ -285,9 +297,9 @@ export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 表示pageに必要な要件と関連件数だけを読む。
  * @summary Read Requirement Trace
  */
-
 export function useReadRequirementTraceProjectsProjectIdRequirementTraceGet<
   TData = Awaited<
     ReturnType<typeof readRequirementTraceProjectsProjectIdRequirementTraceGet>
@@ -442,6 +454,10 @@ export type ReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequireme
 export type ReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 選択した1要件の抜粋と上限付き関連を読む。
+ * @summary Read Requirement Trace Detail
+ */
 export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -486,6 +502,10 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 選択した1要件の抜粋と上限付き関連を読む。
+ * @summary Read Requirement Trace Detail
+ */
 export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -530,6 +550,10 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 選択した1要件の抜粋と上限付き関連を読む。
+ * @summary Read Requirement Trace Detail
+ */
 export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -559,9 +583,9 @@ export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRe
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 選択した1要件の抜粋と上限付き関連を読む。
  * @summary Read Requirement Trace Detail
  */
-
 export function useReadRequirementTraceDetailProjectsProjectIdRequirementTraceRequirementIdGet<
   TData = Awaited<
     ReturnType<

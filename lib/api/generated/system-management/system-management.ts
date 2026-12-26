@@ -108,6 +108,10 @@ export type GetSystemSummarySystemSummaryGetQueryResult = NonNullable<
 export type GetSystemSummarySystemSummaryGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 管理ホームの組織数・ユーザー数を返す。
+ * @summary Get System Summary
+ */
 export function useGetSystemSummarySystemSummaryGet<
   TData = Awaited<ReturnType<typeof getSystemSummarySystemSummaryGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -134,6 +138,10 @@ export function useGetSystemSummarySystemSummaryGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 管理ホームの組織数・ユーザー数を返す。
+ * @summary Get System Summary
+ */
 export function useGetSystemSummarySystemSummaryGet<
   TData = Awaited<ReturnType<typeof getSystemSummarySystemSummaryGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -160,6 +168,10 @@ export function useGetSystemSummarySystemSummaryGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 管理ホームの組織数・ユーザー数を返す。
+ * @summary Get System Summary
+ */
 export function useGetSystemSummarySystemSummaryGet<
   TData = Awaited<ReturnType<typeof getSystemSummarySystemSummaryGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -179,9 +191,9 @@ export function useGetSystemSummarySystemSummaryGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 管理ホームの組織数・ユーザー数を返す。
  * @summary Get System Summary
  */
-
 export function useGetSystemSummarySystemSummaryGet<
   TData = Awaited<ReturnType<typeof getSystemSummarySystemSummaryGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -291,6 +303,10 @@ export type ListSystemTenantsSystemTenantsGetQueryResult = NonNullable<
 export type ListSystemTenantsSystemTenantsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全組織のメタデータを検索・ページ分割する。
+ * @summary List System Tenants
+ */
 export function useListSystemTenantsSystemTenantsGet<
   TData = Awaited<ReturnType<typeof listSystemTenantsSystemTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -318,6 +334,10 @@ export function useListSystemTenantsSystemTenantsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全組織のメタデータを検索・ページ分割する。
+ * @summary List System Tenants
+ */
 export function useListSystemTenantsSystemTenantsGet<
   TData = Awaited<ReturnType<typeof listSystemTenantsSystemTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -345,6 +365,10 @@ export function useListSystemTenantsSystemTenantsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全組織のメタデータを検索・ページ分割する。
+ * @summary List System Tenants
+ */
 export function useListSystemTenantsSystemTenantsGet<
   TData = Awaited<ReturnType<typeof listSystemTenantsSystemTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -365,9 +389,9 @@ export function useListSystemTenantsSystemTenantsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全組織のメタデータを検索・ページ分割する。
  * @summary List System Tenants
  */
-
 export function useListSystemTenantsSystemTenantsGet<
   TData = Awaited<ReturnType<typeof listSystemTenantsSystemTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -477,6 +501,10 @@ export type GetSystemTenantSystemTenantsTenantIdGetQueryResult = NonNullable<
 export type GetSystemTenantSystemTenantsTenantIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 指定組織の管理情報を取得する。
+ * @summary Get System Tenant
+ */
 export function useGetSystemTenantSystemTenantsTenantIdGet<
   TData = Awaited<ReturnType<typeof getSystemTenantSystemTenantsTenantIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -504,6 +532,10 @@ export function useGetSystemTenantSystemTenantsTenantIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定組織の管理情報を取得する。
+ * @summary Get System Tenant
+ */
 export function useGetSystemTenantSystemTenantsTenantIdGet<
   TData = Awaited<ReturnType<typeof getSystemTenantSystemTenantsTenantIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -531,6 +563,10 @@ export function useGetSystemTenantSystemTenantsTenantIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定組織の管理情報を取得する。
+ * @summary Get System Tenant
+ */
 export function useGetSystemTenantSystemTenantsTenantIdGet<
   TData = Awaited<ReturnType<typeof getSystemTenantSystemTenantsTenantIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -551,9 +587,9 @@ export function useGetSystemTenantSystemTenantsTenantIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 指定組織の管理情報を取得する。
  * @summary Get System Tenant
  */
-
 export function useGetSystemTenantSystemTenantsTenantIdGet<
   TData = Awaited<ReturnType<typeof getSystemTenantSystemTenantsTenantIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -707,6 +743,10 @@ export type ListSystemTenantMembersSystemTenantsTenantIdMembersGetQueryResult =
 export type ListSystemTenantMembersSystemTenantsTenantIdMembersGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の所属に関係なく、指定組織の所属ユーザーを確認する。
+ * @summary List System Tenant Members
+ */
 export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listSystemTenantMembersSystemTenantsTenantIdMembersGet>
@@ -750,6 +790,10 @@ export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の所属に関係なく、指定組織の所属ユーザーを確認する。
+ * @summary List System Tenant Members
+ */
 export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listSystemTenantMembersSystemTenantsTenantIdMembersGet>
@@ -792,6 +836,10 @@ export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の所属に関係なく、指定組織の所属ユーザーを確認する。
+ * @summary List System Tenant Members
+ */
 export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listSystemTenantMembersSystemTenantsTenantIdMembersGet>
@@ -819,9 +867,9 @@ export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の所属に関係なく、指定組織の所属ユーザーを確認する。
  * @summary List System Tenant Members
  */
-
 export function useListSystemTenantMembersSystemTenantsTenantIdMembersGet<
   TData = Awaited<
     ReturnType<typeof listSystemTenantMembersSystemTenantsTenantIdMembersGet>
@@ -963,6 +1011,10 @@ export type ListSystemUserMembershipsSystemUsersUserIdMembershipsGetQueryResult 
 export type ListSystemUserMembershipsSystemUsersUserIdMembershipsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 指定ユーザーの複数組織への所属を取得する。
+ * @summary List System User Memberships
+ */
 export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
   TData = Awaited<
     ReturnType<typeof listSystemUserMembershipsSystemUsersUserIdMembershipsGet>
@@ -1004,6 +1056,10 @@ export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定ユーザーの複数組織への所属を取得する。
+ * @summary List System User Memberships
+ */
 export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
   TData = Awaited<
     ReturnType<typeof listSystemUserMembershipsSystemUsersUserIdMembershipsGet>
@@ -1045,6 +1101,10 @@ export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 指定ユーザーの複数組織への所属を取得する。
+ * @summary List System User Memberships
+ */
 export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
   TData = Awaited<
     ReturnType<typeof listSystemUserMembershipsSystemUsersUserIdMembershipsGet>
@@ -1071,9 +1131,9 @@ export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 指定ユーザーの複数組織への所属を取得する。
  * @summary List System User Memberships
  */
-
 export function useListSystemUserMembershipsSystemUsersUserIdMembershipsGet<
   TData = Awaited<
     ReturnType<typeof listSystemUserMembershipsSystemUsersUserIdMembershipsGet>

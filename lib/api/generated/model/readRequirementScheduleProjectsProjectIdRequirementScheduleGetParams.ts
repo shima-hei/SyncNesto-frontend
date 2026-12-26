@@ -7,13 +7,9 @@
 
 export type ReadRequirementScheduleProjectsProjectIdRequirementScheduleGetParams =
   {
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     common_page?: number;
     document_id?: number | null;
     q?: string | null;

@@ -82,6 +82,306 @@ const withQueryKey = <T extends object, K>(
   return result;
 };
 
+export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetUrl =
+  (publicationId: string, nodeId: string, imageId: string) => {
+    return `/shared/publications/${publicationId}/nodes/${nodeId}/body-images/${imageId}`;
+  };
+
+/**
+ * 当該固定版の本文で公開された画像のみ配信する。
+ * @summary Shared Publication Body Image
+ */
+export const sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet =
+  async (
+    publicationId: string,
+    nodeId: string,
+    imageId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetUrl(
+        publicationId,
+        nodeId,
+        imageId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryKey =
+  (publicationId: string, nodeId: string, imageId: string) => {
+    return [
+      `/shared/publications/${publicationId}/nodes/${nodeId}/body-images/${imageId}`,
+    ] as const;
+  };
+
+export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    publicationId: string,
+    nodeId: string,
+    imageId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryKey(
+        publicationId,
+        nodeId,
+        imageId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+        >
+      >
+    > = ({ signal }) =>
+      sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet(
+        publicationId,
+        nodeId,
+        imageId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        publicationId !== null &&
+        publicationId !== undefined &&
+        nodeId !== null &&
+        nodeId !== undefined &&
+        imageId !== null &&
+        imageId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type SharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >
+  >;
+export type SharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 当該固定版の本文で公開された画像のみ配信する。
+ * @summary Shared Publication Body Image
+ */
+export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  nodeId: string,
+  imageId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 当該固定版の本文で公開された画像のみ配信する。
+ * @summary Shared Publication Body Image
+ */
+export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  nodeId: string,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 当該固定版の本文で公開された画像のみ配信する。
+ * @summary Shared Publication Body Image
+ */
+export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  nodeId: string,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 当該固定版の本文で公開された画像のみ配信する。
+ * @summary Shared Publication Body Image
+ */
+export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  publicationId: string,
+  nodeId: string,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions(
+      publicationId,
+      nodeId,
+      imageId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getPlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPostUrl =
   (
     projectId: number,
@@ -863,306 +1163,6 @@ export function useViewBodyImageBodyImagesImageIdGet<
     imageId,
     options,
   );
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetUrl =
-  (publicationId: string, nodeId: string, imageId: string) => {
-    return `/shared/publications/${publicationId}/nodes/${nodeId}/body-images/${imageId}`;
-  };
-
-/**
- * 当該固定版の本文で公開された画像のみ配信する。
- * @summary Shared Publication Body Image
- */
-export const sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet =
-  async (
-    publicationId: string,
-    nodeId: string,
-    imageId: string,
-    options?: Parameters<typeof apiClient>[1],
-  ): Promise<void> => {
-    return apiClient<void>(
-      getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetUrl(
-        publicationId,
-        nodeId,
-        imageId,
-      ),
-      {
-        ...options,
-        method: "GET",
-      },
-    );
-  };
-
-export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryKey =
-  (publicationId: string, nodeId: string, imageId: string) => {
-    return [
-      `/shared/publications/${publicationId}/nodes/${nodeId}/body-images/${imageId}`,
-    ] as const;
-  };
-
-export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions =
-  <
-    TData = Awaited<
-      ReturnType<
-        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-      >
-    >,
-    TError = ErrorType<HTTPValidationError>,
-  >(
-    publicationId: string,
-    nodeId: string,
-    imageId: string,
-    options?: {
-      query?: Partial<
-        UseQueryOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-            >
-          >,
-          TError,
-          TData
-        >
-      >;
-      request?: SecondParameter<typeof apiClient>;
-    },
-  ) => {
-    const { query: queryOptions, request: requestOptions } = options ?? {};
-
-    const queryKey =
-      queryOptions?.queryKey ??
-      getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryKey(
-        publicationId,
-        nodeId,
-        imageId,
-      );
-
-    const queryFn: QueryFunction<
-      Awaited<
-        ReturnType<
-          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-        >
-      >
-    > = ({ signal }) =>
-      sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet(
-        publicationId,
-        nodeId,
-        imageId,
-        { signal, ...requestOptions },
-      );
-
-    return {
-      queryKey,
-      queryFn,
-      enabled:
-        publicationId !== null &&
-        publicationId !== undefined &&
-        nodeId !== null &&
-        nodeId !== undefined &&
-        imageId !== null &&
-        imageId !== undefined,
-      ...queryOptions,
-    } as UseQueryOptions<
-      Awaited<
-        ReturnType<
-          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-        >
-      >,
-      TError,
-      TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
-  };
-
-export type SharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryResult =
-  NonNullable<
-    Awaited<
-      ReturnType<
-        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-      >
-    >
-  >;
-export type SharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryError =
-  ErrorType<HTTPValidationError>;
-
-/**
- * 当該固定版の本文で公開された画像のみ配信する。
- * @summary Shared Publication Body Image
- */
-export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  nodeId: string,
-  imageId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 当該固定版の本文で公開された画像のみ配信する。
- * @summary Shared Publication Body Image
- */
-export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  nodeId: string,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-            >
-          >,
-          TError,
-          Awaited<
-            ReturnType<
-              typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-            >
-          >
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 当該固定版の本文で公開された画像のみ配信する。
- * @summary Shared Publication Body Image
- */
-export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  nodeId: string,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-/**
- * 当該固定版の本文で公開された画像のみ配信する。
- * @summary Shared Publication Body Image
- */
-export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet<
-  TData = Awaited<
-    ReturnType<
-      typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-    >
-  >,
-  TError = ErrorType<HTTPValidationError>,
->(
-  publicationId: string,
-  nodeId: string,
-  imageId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<
-          ReturnType<
-            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
-          >
-        >,
-        TError,
-        TData
-      >
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions =
-    getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions(
-      publicationId,
-      nodeId,
-      imageId,
-      options,
-    );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
