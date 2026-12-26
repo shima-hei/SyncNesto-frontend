@@ -54,17 +54,21 @@ export const exportGanttCsv = (gantt: GanttResponse) => {
   URL.revokeObjectURL(url);
 };
 
+/** 印刷用の窓を開けなかった場合はfalseを返す。 */
 export const exportGanttPdf = (gantt: GanttResponse, displayUnit: string) => {
-  const printWindow = window.open("", "_blank", "noopener,noreferrer");
+  // noopenerを指定すると窓を操作できず、内容の書き込みと印刷ができない。
+  const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    return;
+    return false;
   }
 
+  printWindow.opener = null;
   printWindow.document.write(getGanttPrintHtml(gantt, displayUnit));
   printWindow.document.close();
   printWindow.focus();
   printWindow.print();
+  return true;
 };
 
 const getGanttPrintHtml = (gantt: GanttResponse, displayUnit: string) => {
@@ -211,12 +215,17 @@ const getGanttDisplayUnitLabel = (displayUnit: string) => {
   return option?.label ?? displayUnit;
 };
 
-const escapeCsvValue = (value: string) => {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
+// 表計算ソフトが数式として解釈する先頭文字。Q&AのCSV出力と同じ条件で「'」を付ける。
+const formulaPattern = /^(?:[\s\x00-\x1f]*[=+\-@＝＋－＠]|[\t\r\n])/;
+
+export const escapeCsvValue = (value: string) => {
+  const text = formulaPattern.test(value) ? `'${value}` : value;
+
+  if (/[",\r\n]/.test(text)) {
+    return `"${text.replaceAll('"', '""')}"`;
   }
 
-  return value;
+  return text;
 };
 
 const escapeHtml = (value: string) => {

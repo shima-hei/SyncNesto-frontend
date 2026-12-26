@@ -7,6 +7,7 @@ import {
   ListFilterIcon,
   SearchIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -252,7 +253,12 @@ export function GanttControls({
               size="sm"
               variant="outline"
               disabled={!gantt}
-              onClick={() => gantt && exportGanttPdf(gantt, displayUnit)}
+              onClick={() => {
+                if (gantt && !exportGanttPdf(gantt, displayUnit))
+                  toast.error(
+                    "印刷画面を開けませんでした。ポップアップの許可を確認してください。",
+                  );
+              }}
             >
               PDF出力
             </Button>
