@@ -1,17 +1,22 @@
 "use client";
 
 import { CommentContent } from "@/components/shared/comments/comment-content";
+import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { CommentInlineHeader } from "@/components/shared/comments/comment-inline-header";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
 import {
+  CommentIconButton,
   CommentMessageMenu,
   CommentThreadActions,
 } from "@/components/shared/comments/comment-thread-actions";
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { canModerateTaskComment } from "@/features/auth/utils/authorization";
+import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import type { TaskCommentRead, TaskRead } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +32,7 @@ import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useToggleTaskCommentState } from "../../hooks/use-toggle-task-comment-state";
 import { useUpdateTaskStatus } from "../../hooks/use-update-task-status";
 import { useUpdateTaskComment } from "../../hooks/use-update-task-comment";
+import { getTaskCommentPermissions } from "../../lib/task-comment-permissions";
 import type { TaskCommentFormValues } from "../../types/task-comment-form";
 import {
   TASK_COMMENT_STATUS_UNCHANGED,
@@ -65,6 +71,9 @@ export function TaskCommentsSection({
   const { name: typeName } = useTaskTypes();
   const { comments, isLoading, unavailable, error, isFetching, refetch } =
     useTaskComments(taskId);
+  const { user } = useAuth();
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canModerate = canModerateTaskComment(currentProjectRole);
   const {
     createTaskComment,
     isPending: isCreatePending,
@@ -174,6 +183,12 @@ export function TaskCommentsSection({
             <TaskCommentBody
               comment={comment}
               canComment={canComment}
+              {...getTaskCommentPermissions({
+                canComment,
+                canModerate,
+                userId: user?.id,
+                authorId: comment.created_by,
+              })}
               isStatePending={isStatePending}
               getUserLabel={getTaskUserLabel}
               onEdit={onEdit}
@@ -268,6 +283,8 @@ export function TaskCommentsSection({
 function TaskCommentBody({
   comment,
   canComment,
+  canEdit,
+  canDelete,
   isStatePending,
   getUserLabel,
   onEdit,
@@ -278,6 +295,8 @@ function TaskCommentBody({
 }: {
   comment: TaskCommentRead;
   canComment: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   isStatePending: boolean;
   getUserLabel: (userId?: number | null) => string;
   onEdit: (comment: TaskCommentRead) => void;
@@ -295,11 +314,18 @@ function TaskCommentBody({
       reply={Boolean(comment.parent_comment_id)}
       resolved={comment.is_resolved}
       menu={
-        canComment ? (
+        canEdit ? (
           <CommentMessageMenu
             onEdit={() => onEdit(comment)}
             onDelete={() => onDelete(comment)}
           />
+        ) : canDelete ? (
+          <CommentIconButton
+            label="コメントを削除"
+            onClick={() => onDelete(comment)}
+          >
+            <Trash2Icon aria-hidden="true" />
+          </CommentIconButton>
         ) : null
       }
     >
