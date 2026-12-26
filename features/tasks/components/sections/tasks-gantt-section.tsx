@@ -576,13 +576,13 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     focusChart,
     scrollToCreate,
     focusCreate,
+    viewportWidth,
+    focusStart,
     focusedRow,
     focusedGroup,
     focusDependency,
-    viewportWidth,
     chartRef,
     mountedLayouts,
-    focusStart,
     syncViewport,
     captureFocus,
     gridHeader,
@@ -1059,6 +1059,8 @@ function useGanttCalendar(
   const { projectId, isLoading, displayUnit } = props;
   const { range } = links;
   const { milestones } = model;
+  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
+
   const internal = user?.user_type === "internal";
 
   const eventsQuery = useListEventsProjectsProjectIdGanttEventsGet(
@@ -1095,13 +1097,15 @@ function useGanttCalendar(
   };
 
   return {
+    internal,
+    setCalendarTarget,
+    eventsQuery,
     affectedIds,
     ganttGridStyle,
-    internal,
-    eventsQuery,
     timelineWidth,
     visibleMilestones,
     events,
+    calendarTarget,
   } as const;
 }
 function useGanttInspector(
@@ -1677,133 +1681,16 @@ function useGanttRows(
     ],
   );
 
-  return { logicalRows, gridRows, groups } as const;
+  return { gridRows, groups, logicalRows } as const;
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
-  const links = useGanttDependencies(view, props, model, reveal);
-  const calendar = useGanttCalendar(view, props, links, model);
-  const detail = useGanttInspector(props, links, view, model);
-  const creation = useGanttCreation(props, view, model, reveal, detail);
-  const rows = useGanttRows(creation, model, props, links);
-  const {
-    projectId,
-    planning,
-    focusTaskId,
-    isLoading,
-    displayUnit,
-    estimateStandard,
-    active = true,
-    visibilityScope,
-    effortUnit,
-    canUpdate,
-    phases,
-    canReorder = true,
-    canCreate,
-    controls,
-    setEffortUnit,
-    onMilestoneSelect,
-    canReorderPhases,
-    unscheduledGroup,
-  } = props;
-  const { logicalRows, gridRows, groups } = rows;
-  const {
-    inlineCreate,
-    phaseLabels,
-    dropDate,
-    rememberTrigger,
-    menuTrigger,
-    openInlineCreate,
-    unscheduledTasks,
-    dropUnscheduledTask,
-    setHighlightedDropDate,
-    creationPanels,
-    panelTasks,
-    draggingUnscheduledTaskId,
-    closeInlineCreate,
-    onCreateDraftChange,
-    moreUnscheduled,
-    unscheduledByPhase,
-    showUnscheduled,
-  } = creation;
-  const {
-    focusedRow,
-    focusedGroup,
-    layoutReady,
-    focusDependency,
-    viewportWidth,
-    user,
-    chartRef,
-    mountedLayouts,
-    focusChart,
-    focusStart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    recentTask,
-    normallyVisible,
-    parentTaskIds,
-    summaries,
-    hierarchyById,
-    tasks,
-  } = model;
-  const {
-    dependencyLocation,
-    range,
-    setDependencyLocation,
-    visibleById,
-    dragRange,
-    dependencyWarnings,
-    jumpToDate,
-    inspectedTaskIds,
-    dependenciesByTask,
-    focusLayout,
-    setDragRange,
-    inspectedEdge,
-    dependencySnapshot,
-    temporaryRange,
-    clearDependency,
-    dependencies,
-  } = links;
-  const {
-    getTaskUserLabel,
-    usersById,
-    openTaskDetail,
-    withReturn,
-    selectedTaskId,
-    setEstimateRow,
-    guardInspector,
-    finishInspectorIntent,
-    requestInspector,
-    inspector,
-    inspectorDialogs,
-  } = detail;
-  const {
-    revealTask,
-    setClosedTasks,
-    collapsed,
-    collapsedGroups,
-    setClosedGroups,
-  } = reveal;
-  const {
-    affectedIds,
-    ganttGridStyle,
-    internal,
-    eventsQuery,
-    timelineWidth,
-    visibleMilestones,
-    events,
-  } = calendar;
-
+function useGanttSheet(
+  props: TasksGanttSectionProps,
+  view: ReturnType<typeof useGanttViewport>,
+  rows: ReturnType<typeof useGanttRows>,
+) {
+  const { projectId, estimateStandard, active = true } = props;
+  const { viewportWidth } = view;
+  const { gridRows } = rows;
   const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
     projectId,
     "gantt-parent-own",
@@ -1845,9 +1732,449 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     ganttColumnDefinitions,
     migratedColumns,
   );
+
+  const methodFields =
+    estimateStandard && estimateStandard !== "simple"
+      ? sheetFields[estimateStandard]
+      : [];
+  const estimateWidth = Math.max(
+    columns.widths.estimate,
+    methodFields.length * 50 + 80,
+  );
+  const widthFor = (column: GanttColumn) =>
+    column === "estimate"
+      ? estimateWidth
+      : column === "task"
+        ? Math.max(180, columns.widths.task)
+        : columns.widths[column];
+  const totalColumnWidth = columns.visible.reduce(
+    (width, column) => width + widthFor(column),
+    0,
+  );
+  const clampSheetWidth = (width: number) =>
+    Math.max(392, Math.min(Math.round(viewportWidth * 0.72), width));
+  const sheetWidth = sheetWidthPreview ?? (savedSheetWidth || totalColumnWidth);
+  const layoutWidth = clampSheetWidth(sheetWidth);
+  const methodQueries = useQueries({
+    queries:
+      active && columns.visible.includes("estimate") && methodFields.length
+        ? Array.from({ length: Math.ceil(gridRows.length / 100) }, (_, index) =>
+            getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions(
+              projectId,
+              { task_ids: gridRows.slice(index * 100, (index + 1) * 100) },
+              { query: { retry: false } },
+            ),
+          )
+        : [],
+  });
+  const estimateRows = new Map(
+    methodQueries.flatMap((query) =>
+      (query.data ?? []).map((item) => [item.task_id, item] as const),
+    ),
+  );
+
+  return {
+    columns,
+    showParentOwn,
+    setShowParentOwn,
+    showActual,
+    setShowActual,
+    estimateRows,
+    widthFor,
+    sheetWidth,
+    sheetGrid,
+    methodFields,
+    layoutWidth,
+    clampSheetWidth,
+    setSheetWidthPreview,
+    setSavedSheetWidth,
+  } as const;
+}
+function renderGanttToolbar(
+  props: TasksGanttSectionProps,
+  sheet: ReturnType<typeof useGanttSheet>,
+  calendar: ReturnType<typeof useGanttCalendar>,
+  links: ReturnType<typeof useGanttDependencies>,
+  rows: ReturnType<typeof useGanttRows>,
+  reveal: ReturnType<typeof useGanttReveal>,
+  view: ReturnType<typeof useGanttViewport>,
+) {
+  const {
+    controls,
+    effortUnit,
+    setEffortUnit,
+    canUpdate,
+    planning,
+    projectId,
+    phases,
+    canReorder = true,
+  } = props;
+  const {
+    columns,
+    showParentOwn,
+    setShowParentOwn,
+    showActual,
+    setShowActual,
+  } = sheet;
+  const { internal, setCalendarTarget, eventsQuery } = calendar;
+  const { range } = links;
+  const { gridRows, groups } = rows;
+  const { collapsedGroups, setClosedGroups, setClosedTasks } = reveal;
+  const { focusStart, focusChart } = view;
+  const toolbar = (
+    <div
+      className="flex min-w-0 flex-wrap items-center gap-1.5"
+      aria-label="ガントの操作"
+    >
+      {controls}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="ガントの表示と操作"
+            className="@max-[15rem]/main:w-full"
+          >
+            <EllipsisIcon />
+            <span className="hidden sm:@min-[38rem]/main:inline @max-[15rem]/main:inline">
+              表示・操作
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          aria-label="ガントの表示と操作"
+          className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto [&_select]:max-w-full"
+        >
+          <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
+            <legend className="mb-2 text-xs font-semibold">表示</legend>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <GridColumnSettings
+                {...columns}
+                onWidth={(id, width) =>
+                  columns.onWidth(
+                    id,
+                    id === "task" ? Math.max(180, width) : width,
+                  )
+                }
+              />
+              <select
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+                aria-label="親タスクの表示"
+                value={showParentOwn ? "own" : "aggregate"}
+                onChange={(event) =>
+                  setShowParentOwn(event.target.value === "own")
+                }
+              >
+                <option value="aggregate">親の集約期間</option>
+                <option value="own">親の自己予定</option>
+              </select>
+            </div>
+            <select
+              className="h-8 rounded-md border bg-background px-2 text-xs"
+              aria-label="工数の表示単位"
+              value={effortUnit}
+              onChange={(event) =>
+                setEffortUnit(
+                  event.target.value === "minutes" ? "minutes" : "hours",
+                )
+              }
+            >
+              <option value="hours">時間</option>
+              <option value="minutes">分</option>
+              <option value="days" disabled>
+                人日（換算設定なし）
+              </option>
+            </select>
+            <label className="flex items-center gap-1 text-xs">
+              <input
+                type="checkbox"
+                checked={showActual}
+                onChange={(event) => setShowActual(event.target.checked)}
+              />
+              実績期間
+            </label>
+          </fieldset>
+          <fieldset className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-2">
+            <legend className="mb-1 text-xs font-semibold">操作</legend>
+            {canUpdate && (
+              <div className="flex flex-wrap gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={
+                    !planning.canUndo ||
+                    planning.batch.isPending ||
+                    planning.batch.unknown
+                  }
+                  onClick={planning.undo}
+                >
+                  元に戻す
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={
+                    !planning.canRedo ||
+                    planning.batch.isPending ||
+                    planning.batch.unknown
+                  }
+                  onClick={planning.redo}
+                >
+                  やり直す
+                </Button>
+              </div>
+            )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" size="sm" variant="outline">
+                  工数集計
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
+              >
+                <GanttEffortOverview projectId={projectId} phases={phases} />
+              </PopoverContent>
+            </Popover>
+            {internal && (
+              <GanttWorkbookDialog
+                projectId={projectId}
+                start={toCalendarDateInput(range.start)}
+                end={toCalendarDateInput(range.end)}
+                rows={gridRows}
+                hasUnsaved={Boolean(
+                  Object.keys(planning.rows).length ||
+                  planning.batch.unknown ||
+                  planning.batch.isPending,
+                )}
+              />
+            )}
+            {internal && canUpdate && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setCalendarTarget({
+                    date: toCalendarDateInput(toCalendarDate(new Date())),
+                  })
+                }
+              >
+                予定を追加
+              </Button>
+            )}
+            {eventsQuery.error && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void eventsQuery.refetch()}
+              >
+                予定を再取得
+              </Button>
+            )}
+            {canUpdate && !canReorder && (
+              <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
+                絞り込み中は並べ替えできません
+              </span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const allClosed = groups.every((group) =>
+                  collapsedGroups.has(group.key),
+                );
+                setClosedGroups(
+                  allClosed ? "" : groups.map((group) => group.key).join(","),
+                );
+                if (allClosed) setClosedTasks("");
+              }}
+            >
+              {groups.length > 0 &&
+              groups.every((group) => collapsedGroups.has(group.key))
+                ? "すべて展開"
+                : "すべて閉じる"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                focusStart();
+              }}
+            >
+              期間の先頭へ
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="sr-only focus:not-sr-only sm:not-sr-only"
+              onClick={() => focusChart()}
+            >
+              日程表にフォーカス
+            </Button>
+          </fieldset>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+  return { toolbar } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const detail = useGanttInspector(props, links, view, model);
+  const creation = useGanttCreation(props, view, model, reveal, detail);
+  const rows = useGanttRows(creation, model, props, links);
+  const sheet = useGanttSheet(props, view, rows);
+  const actionsBar = renderGanttToolbar(
+    props,
+    sheet,
+    calendar,
+    links,
+    rows,
+    reveal,
+    view,
+  );
+  const {
+    projectId,
+    planning,
+    focusTaskId,
+    isLoading,
+    displayUnit,
+    visibilityScope,
+    effortUnit,
+    canUpdate,
+    estimateStandard,
+    phases,
+    canReorder = true,
+    canCreate,
+    controls,
+    onMilestoneSelect,
+    canReorderPhases,
+    unscheduledGroup,
+  } = props;
+  const { logicalRows, gridRows, groups } = rows;
+  const {
+    inlineCreate,
+    phaseLabels,
+    dropDate,
+    rememberTrigger,
+    menuTrigger,
+    openInlineCreate,
+    unscheduledTasks,
+    dropUnscheduledTask,
+    setHighlightedDropDate,
+    creationPanels,
+    panelTasks,
+    draggingUnscheduledTaskId,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } = creation;
+  const {
+    focusedRow,
+    focusedGroup,
+    layoutReady,
+    focusDependency,
+    user,
+    chartRef,
+    mountedLayouts,
+    focusChart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    recentTask,
+    normallyVisible,
+    parentTaskIds,
+    summaries,
+    hierarchyById,
+    tasks,
+  } = model;
+  const {
+    dependencyLocation,
+    range,
+    setDependencyLocation,
+    visibleById,
+    dragRange,
+    dependencyWarnings,
+    jumpToDate,
+    inspectedTaskIds,
+    dependenciesByTask,
+    focusLayout,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    clearDependency,
+    dependencies,
+  } = links;
+  const {
+    columns,
+    showParentOwn,
+    showActual,
+    estimateRows,
+    widthFor,
+    sheetWidth,
+    sheetGrid,
+    methodFields,
+    layoutWidth,
+    clampSheetWidth,
+    setSheetWidthPreview,
+    setSavedSheetWidth,
+  } = sheet;
+  const {
+    getTaskUserLabel,
+    usersById,
+    openTaskDetail,
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    guardInspector,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } = detail;
+  const {
+    revealTask,
+    setClosedTasks,
+    collapsed,
+    setClosedGroups,
+    collapsedGroups,
+  } = reveal;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    timelineWidth,
+    visibleMilestones,
+    internal,
+    events,
+    setCalendarTarget,
+    calendarTarget,
+  } = calendar;
+  const { toolbar } = actionsBar;
+
   const order = useGanttOrder(projectId);
 
-  const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
   const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
   const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
   const { batch, phaseTransfer } = planning;
@@ -1924,45 +2251,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     range,
     revealGridRow,
   ]);
-  const methodFields =
-    estimateStandard && estimateStandard !== "simple"
-      ? sheetFields[estimateStandard]
-      : [];
-  const estimateWidth = Math.max(
-    columns.widths.estimate,
-    methodFields.length * 50 + 80,
-  );
-  const widthFor = (column: GanttColumn) =>
-    column === "estimate"
-      ? estimateWidth
-      : column === "task"
-        ? Math.max(180, columns.widths.task)
-        : columns.widths[column];
-  const totalColumnWidth = columns.visible.reduce(
-    (width, column) => width + widthFor(column),
-    0,
-  );
-  const clampSheetWidth = (width: number) =>
-    Math.max(392, Math.min(Math.round(viewportWidth * 0.72), width));
-  const sheetWidth = sheetWidthPreview ?? (savedSheetWidth || totalColumnWidth);
-  const layoutWidth = clampSheetWidth(sheetWidth);
-  const methodQueries = useQueries({
-    queries:
-      active && columns.visible.includes("estimate") && methodFields.length
-        ? Array.from({ length: Math.ceil(gridRows.length / 100) }, (_, index) =>
-            getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions(
-              projectId,
-              { task_ids: gridRows.slice(index * 100, (index + 1) * 100) },
-              { query: { retry: false } },
-            ),
-          )
-        : [],
-  });
-  const estimateRows = new Map(
-    methodQueries.flatMap((query) =>
-      (query.data ?? []).map((item) => [item.task_id, item] as const),
-    ),
-  );
+
   const [checkedRows, setCheckedRows] = useProjectViewPreference<string>(
     projectId,
     "gantt-selected-rows",
@@ -2518,203 +2807,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       </AlertDialog>
       {creationPanels}
 
-      <div
-        className="flex min-w-0 flex-wrap items-center gap-1.5"
-        aria-label="ガントの操作"
-      >
-        {controls}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              aria-label="ガントの表示と操作"
-              className="@max-[15rem]/main:w-full"
-            >
-              <EllipsisIcon />
-              <span className="hidden sm:@min-[38rem]/main:inline @max-[15rem]/main:inline">
-                表示・操作
-              </span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            aria-label="ガントの表示と操作"
-            className="max-h-[min(75dvh,34rem)] w-[min(26rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto [&_select]:max-w-full"
-          >
-            <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
-              <legend className="mb-2 text-xs font-semibold">表示</legend>
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <GridColumnSettings
-                  {...columns}
-                  onWidth={(id, width) =>
-                    columns.onWidth(
-                      id,
-                      id === "task" ? Math.max(180, width) : width,
-                    )
-                  }
-                />
-                <select
-                  className="h-8 rounded-md border bg-background px-2 text-xs"
-                  aria-label="親タスクの表示"
-                  value={showParentOwn ? "own" : "aggregate"}
-                  onChange={(event) =>
-                    setShowParentOwn(event.target.value === "own")
-                  }
-                >
-                  <option value="aggregate">親の集約期間</option>
-                  <option value="own">親の自己予定</option>
-                </select>
-              </div>
-              <select
-                className="h-8 rounded-md border bg-background px-2 text-xs"
-                aria-label="工数の表示単位"
-                value={effortUnit}
-                onChange={(event) =>
-                  setEffortUnit(
-                    event.target.value === "minutes" ? "minutes" : "hours",
-                  )
-                }
-              >
-                <option value="hours">時間</option>
-                <option value="minutes">分</option>
-                <option value="days" disabled>
-                  人日（換算設定なし）
-                </option>
-              </select>
-              <label className="flex items-center gap-1 text-xs">
-                <input
-                  type="checkbox"
-                  checked={showActual}
-                  onChange={(event) => setShowActual(event.target.checked)}
-                />
-                実績期間
-              </label>
-            </fieldset>
-            <fieldset className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-2">
-              <legend className="mb-1 text-xs font-semibold">操作</legend>
-              {canUpdate && (
-                <div className="flex flex-wrap gap-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={
-                      !planning.canUndo || batch.isPending || batch.unknown
-                    }
-                    onClick={planning.undo}
-                  >
-                    元に戻す
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={
-                      !planning.canRedo || batch.isPending || batch.unknown
-                    }
-                    onClick={planning.redo}
-                  >
-                    やり直す
-                  </Button>
-                </div>
-              )}
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button type="button" size="sm" variant="outline">
-                    工数集計
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="w-[min(40rem,calc(100vw-1.5rem))] space-y-2"
-                >
-                  <GanttEffortOverview projectId={projectId} phases={phases} />
-                </PopoverContent>
-              </Popover>
-              {internal && (
-                <GanttWorkbookDialog
-                  projectId={projectId}
-                  start={toCalendarDateInput(range.start)}
-                  end={toCalendarDateInput(range.end)}
-                  rows={gridRows}
-                  hasUnsaved={Boolean(
-                    Object.keys(planning.rows).length ||
-                    batch.unknown ||
-                    batch.isPending,
-                  )}
-                />
-              )}
-              {internal && canUpdate && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setCalendarTarget({
-                      date: toCalendarDateInput(toCalendarDate(new Date())),
-                    })
-                  }
-                >
-                  予定を追加
-                </Button>
-              )}
-              {eventsQuery.error && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void eventsQuery.refetch()}
-                >
-                  予定を再取得
-                </Button>
-              )}
-              {canUpdate && !canReorder && (
-                <span className="sr-only text-xs text-muted-foreground sm:not-sr-only">
-                  絞り込み中は並べ替えできません
-                </span>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const allClosed = groups.every((group) =>
-                    collapsedGroups.has(group.key),
-                  );
-                  setClosedGroups(
-                    allClosed ? "" : groups.map((group) => group.key).join(","),
-                  );
-                  if (allClosed) setClosedTasks("");
-                }}
-              >
-                {groups.length > 0 &&
-                groups.every((group) => collapsedGroups.has(group.key))
-                  ? "すべて展開"
-                  : "すべて閉じる"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  focusStart();
-                }}
-              >
-                期間の先頭へ
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="sr-only focus:not-sr-only sm:not-sr-only"
-                onClick={() => focusChart()}
-              >
-                日程表にフォーカス
-              </Button>
-            </fieldset>
-          </PopoverContent>
-        </Popover>
-      </div>
+      {toolbar}
+
       {canUpdate && (selection.checked.size > 0 || batch.unknown) && (
         <div
           className="flex flex-wrap items-center gap-2"
