@@ -13,6 +13,8 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  memo,
+  useSyncExternalStore,
 } from "react";
 import {
   ArrowUpRightIcon,
@@ -169,7 +171,15 @@ import { GanttDependencyLines } from "../gantt/gantt-dependency-lines";
 import { GanttDependencyInspection } from "../gantt/gantt-dependency-inspection";
 import { GanttChildQuickRow, GanttTaskRow } from "../gantt/gantt-task-row";
 import { sheetFields, sheetLabels } from "../../lib/estimate-worksheet";
-import { positionGanttRows, windowGanttRows } from "../../lib/gantt-row-window";
+import {
+  createGanttScrollStore,
+  ganttRowHeight,
+} from "../../lib/gantt-viewport";
+import {
+  type GanttPositionedRow,
+  positionGanttRows,
+  windowGanttRows,
+} from "../../lib/gantt-row-window";
 import {
   ganttDateLabel,
   ganttEffortLabel,
@@ -226,36 +236,390 @@ type InspectorIntent =
       dependencyId?: number;
     };
 
-export function TasksGanttSection({
-  projectId,
-  controls,
-  gantt,
-  rangeTasks,
-  hierarchyTasks,
-  dependencyTasks,
-  phases,
-  canCreate,
-  quickOpen,
-  effortUnit,
-  setEffortUnit,
-  visibilityScope,
-  isLoading,
-  displayUnit,
-  displayStart,
-  displayEnd,
-  onRangeChange,
-  canUpdate,
-  canReorder = true,
-  canReorderPhases,
-  planning,
-  unscheduledGroup,
-  onUnscheduledGroupChange,
-  onEstimate,
-  active = true,
-  focusTaskId,
-  estimateStandard,
-  onMilestoneSelect,
-}: TasksGanttSectionProps) {
+type ChartOrigin = {
+  scope: string;
+  top: number;
+  left: number;
+  trigger?: HTMLElement | null;
+};
+type WindowEntry = GanttPositionedRow<
+  ReturnType<typeof buildGanttRows>["logicalRows"][number]
+>;
+type PaintRow = (entry: WindowEntry) => ReactNode;
+const GanttWindowRow = memo(function GanttWindowRow({
+  entry,
+  paint,
+}: {
+  entry: WindowEntry;
+  paint: PaintRow;
+}) {
+  return paint(entry);
+});
+function GanttWindow({
+  positioned,
+  retained,
+  scroll,
+  children,
+}: {
+  positioned: WindowEntry[];
+  retained: ReadonlySet<number>;
+  scroll: ReturnType<typeof createGanttScrollStore>;
+  children: PaintRow;
+}) {
+  const { top, height } = useSyncExternalStore(
+    scroll.subscribe,
+    scroll.getSnapshot,
+    scroll.getSnapshot,
+  );
+  return windowGanttRows(positioned, top, height, retained).map((entry) => (
+    <GanttWindowRow key={entry.row.key} entry={entry} paint={children} />
+  ));
+}
+
+function useGanttPositions(
+  view: ReturnType<typeof useGanttViewport>,
+  logicalRows: ReturnType<typeof buildGanttRows>["logicalRows"],
+  inlineCreate?: InlineGanttCreateTarget,
+) {
+  const {
+    mountedLayouts,
+    chartRef,
+    rowBody,
+    gridHeader,
+    syncViewport,
+    inputRow,
+  } = view;
+  const [inlineHeight, setInlineHeight] = useState(78);
+  useEffect(() => {
+    const element = inputRow.current;
+    if (!inlineCreate || !element) return;
+    const observer = new ResizeObserver(() =>
+      setInlineHeight(Math.ceil(element.offsetHeight)),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [inlineCreate]);
+  const compact = mountedLayouts.active === "compact";
+  const { positioned, totalHeight, taskPositions } = useMemo(() => {
+    const { positioned, totalHeight } = positionGanttRows(logicalRows, (row) =>
+      ganttRowHeight(row.kind, compact, inlineHeight),
+    );
+    const taskPositions = new Map(
+      positioned.flatMap((entry) =>
+        entry.row.kind === "task" ? [[entry.row.task.id, entry] as const] : [],
+      ),
+    );
+    return { positioned, totalHeight, taskPositions };
+  }, [logicalRows, compact, inlineHeight]);
+  const revealGridRow = useCallback(
+    (id: number) => {
+      const position = taskPositions.get(id);
+      const region = chartRef.current;
+      const body = rowBody.current;
+      if (!position || !region || !body) return false;
+      region.scrollTop =
+        position.top +
+        body.getBoundingClientRect().top -
+        region.getBoundingClientRect().top +
+        region.scrollTop -
+        (gridHeader.current?.offsetHeight ?? 0);
+      syncViewport(region);
+      return true;
+    },
+    [taskPositions, chartRef, syncViewport],
+  );
+  return { positioned, totalHeight, taskPositions, revealGridRow };
+}
+function useGanttViewport(props: TasksGanttSectionProps) {
+  const {
+    projectId,
+    displayUnit,
+    displayStart,
+    displayEnd,
+    isLoading,
+    visibilityScope,
+  } = props;
+  const { user } = useAuth();
+
+  const desktopHeader = useRef<HTMLDivElement>(null);
+  const gridHeader = useRef<HTMLDivElement>(null);
+  const rowBody = useRef<HTMLDivElement>(null);
+  const inputRow = useRef<HTMLDivElement>(null);
+  const [scroll] = useState(createGanttScrollStore);
+  const [viewportWidth, setViewportWidth] = useState(1320);
+
+  const [focusedRow, setFocusedRow] = useState<number>();
+  const [focusedGroup, setFocusedGroup] = useState<string>();
+
+  const [mountedLayouts, setMountedLayouts] = useState({
+    desktop: false,
+    compact: false,
+    active: null as "desktop" | "compact" | null,
+  });
+  const layoutReady = mountedLayouts.desktop || mountedLayouts.compact;
+  const chartRef = useScrollRegionPosition(
+    `syncnesto:gantt-scroll:${user?.id ?? "default"}:${projectId}:${displayUnit}:${displayStart}:${displayEnd}`,
+    !isLoading && layoutReady,
+  );
+
+  useEffect(() => {
+    const header = desktopHeader.current;
+    if (isLoading || !header) return;
+    const syncLayout = () => {
+      const layout = header.getClientRects().length ? "desktop" : "compact";
+      // Keep any mounted editors alive when the container changes size.
+      setMountedLayouts((current) =>
+        current.active === layout
+          ? current
+          : { ...current, [layout]: true, active: layout },
+      );
+    };
+    const frame = requestAnimationFrame(syncLayout);
+    const observer = new ResizeObserver(syncLayout);
+    observer.observe(header);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [isLoading]);
+  const syncViewport = useCallback(
+    (region: HTMLDivElement) => {
+      const body = rowBody.current;
+      const top = Math.max(
+        0,
+        body
+          ? region.getBoundingClientRect().top -
+              body.getBoundingClientRect().top
+          : 0,
+      );
+      const height = region.clientHeight || 620;
+      const width = region.clientWidth || 1320;
+      setViewportWidth(width);
+      scroll.measure(top, height);
+    },
+    [scroll],
+  );
+
+  useEffect(() => {
+    const region = chartRef.current;
+    if (isLoading || !region) return;
+    const observer = new ResizeObserver(() => syncViewport(region));
+    observer.observe(region);
+    return () => observer.disconnect();
+  }, [chartRef, isLoading, syncViewport]);
+
+  const captureFocus = (event: React.FocusEvent<HTMLDivElement>) => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-gantt-task-id]",
+    );
+    if (row) setFocusedRow(Number(row.dataset.ganttTaskId));
+    const group = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-gantt-group-key]",
+    );
+    setFocusedGroup(group?.dataset.ganttGroupKey);
+  };
+  const readOrigin = (trigger?: HTMLElement | null) => {
+    const chart = chartRef.current;
+    return chart
+      ? {
+          scope: visibilityScope,
+          top: chart.scrollTop,
+          left: chart.scrollLeft,
+          trigger,
+        }
+      : null;
+  };
+  const restoreOrigin = useCallback(
+    (origin: ChartOrigin) => {
+      requestAnimationFrame(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        if (origin.scope === visibilityScope)
+          chart.scrollTo({ top: origin.top, left: origin.left });
+        if (origin.trigger?.getClientRects().length) {
+          origin.trigger.focus({ preventScroll: true });
+          return;
+        }
+        // 外枠の幅によって同じ行が通常表示とコンパクト表示で切り替わる。
+        const task = origin.trigger?.dataset.ganttDependencyTrigger;
+        const replacement = task
+          ? Array.from(
+              chart.querySelectorAll<HTMLButtonElement>(
+                `[data-gantt-dependency-trigger="${CSS.escape(task)}"]`,
+              ),
+            ).find((button) => button.getClientRects().length > 0)
+          : undefined;
+        (replacement ?? chart).focus({ preventScroll: true });
+      });
+    },
+    [chartRef, visibilityScope],
+  );
+  const containsTarget = useCallback(
+    (target: Element) => chartRef.current?.contains(target),
+    [chartRef],
+  );
+  const focusChart = (trigger?: HTMLElement | null, preventScroll = false) =>
+    (trigger?.isConnected ? trigger : chartRef.current)?.focus(
+      preventScroll ? { preventScroll } : undefined,
+    );
+  const focusStart = () => {
+    chartRef.current?.scrollTo({ left: 0 });
+    focusChart(null, true);
+  };
+  const focusCreate = () =>
+    chartRef.current
+      ?.querySelector<HTMLInputElement>("[data-gantt-create-row] input")
+      ?.focus();
+  const scrollToCreate = useCallback(
+    () =>
+      chartRef.current
+        ?.querySelector("[data-gantt-create-row]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+    [chartRef],
+  );
+  const showRecent = useCallback(
+    (id: number, focusRow: boolean) => {
+      const row = chartRef.current?.querySelector<HTMLElement>(
+        `[data-gantt-task-id="${id}"]`,
+      );
+      row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (focusRow) {
+        Array.from(
+          row?.querySelectorAll<HTMLButtonElement>("[data-gantt-task-title]") ??
+            [],
+        )
+          .find((button) => button.getClientRects().length)
+          ?.focus({ preventScroll: true });
+      }
+    },
+    [chartRef],
+  );
+  const focusTitle = useCallback(
+    (focusTaskId: number) => {
+      const row = chartRef.current?.querySelector<HTMLElement>(
+        `[data-gantt-task-id="${focusTaskId}"]`,
+      );
+      const title = [
+        ...(row?.querySelectorAll<HTMLButtonElement>(
+          "[data-gantt-task-title]",
+        ) ?? []),
+      ].find((button) => button.getClientRects().length);
+      if (title) {
+        title.scrollIntoView({ block: "nearest", inline: "nearest" });
+        title.focus({ preventScroll: true });
+        return true;
+      }
+    },
+    [chartRef],
+  );
+  const focusDependency = useCallback(
+    (id: number, date: string | null | undefined, range: DateRange) => {
+      const region = chartRef.current;
+      if (!region) return;
+      if (date)
+        region.scrollLeft = Math.max(
+          0,
+          ((new Date(date).getTime() - range.start.getTime()) /
+            86400000 /
+            getInclusiveDays(range)) *
+            getTimelineWidth(range, displayUnit) -
+            24,
+        );
+      const button = [
+        ...region.querySelectorAll<HTMLButtonElement>(
+          `[data-gantt-task-id="${id}"] [data-gantt-task-title]`,
+        ),
+      ].find((node) => node.getClientRects().length);
+      (button ?? region).focus({ preventScroll: true });
+      return true;
+    },
+    [chartRef, displayUnit],
+  );
+  return {
+    user,
+    readOrigin,
+    restoreOrigin,
+    containsTarget,
+    focusChart,
+    scrollToCreate,
+    layoutReady,
+    showRecent,
+    focusTitle,
+    focusCreate,
+    focusedRow,
+    focusedGroup,
+    focusDependency,
+    viewportWidth,
+    chartRef,
+    mountedLayouts,
+    focusStart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const {
+    projectId,
+    planning,
+    visibilityScope,
+    isLoading,
+    gantt,
+    hierarchyTasks,
+    focusTaskId,
+    active = true,
+    dependencyTasks,
+    rangeTasks,
+    unscheduledGroup,
+    displayUnit,
+    displayStart,
+    displayEnd,
+    onRangeChange,
+    phases,
+    canCreate,
+    estimateStandard,
+    effortUnit,
+    canUpdate,
+    canReorder = true,
+    controls,
+    quickOpen,
+    onUnscheduledGroupChange,
+    setEffortUnit,
+    onMilestoneSelect,
+    canReorderPhases,
+    onEstimate,
+  } = props;
+  const {
+    user,
+    readOrigin,
+    restoreOrigin,
+    containsTarget,
+    focusChart,
+    scrollToCreate,
+    layoutReady,
+    showRecent,
+    focusTitle,
+    focusCreate,
+    focusedRow,
+    focusedGroup,
+    focusDependency,
+    viewportWidth,
+    chartRef,
+    mountedLayouts,
+    focusStart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
   const planningPath = `/projects/joined/${projectId}/planning`;
   const router = useRouter();
   const { withReturn } = useListNavigation(planningPath);
@@ -280,12 +644,8 @@ export function TasksGanttSection({
     unit: GanttDisplayUnit;
     range: DateRange;
   }>();
-  const dependencyOrigin = useRef<{
-    scope: string;
-    top: number;
-    left: number;
-    trigger?: HTMLElement | null;
-  }>(null);
+  const dependencyOrigin = useRef<ChartOrigin>(null);
+
   const [estimateRow, setEstimateRow] = useState<TaskRead>();
   const [showParentOwn, setShowParentOwn] = useProjectViewPreference<boolean>(
     projectId,
@@ -343,7 +703,7 @@ export function TasksGanttSection({
     migratedColumns,
   );
   const order = useGanttOrder(projectId);
-  const { user } = useAuth();
+
   const internal = user?.user_type === "internal";
   const [calendarTarget, setCalendarTarget] = useState<CalendarEditorTarget>();
   const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
@@ -365,17 +725,7 @@ export function TasksGanttSection({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [paste, batch.isPending, batch.unknown]);
-  const desktopHeader = useRef<HTMLDivElement>(null);
-  const gridHeader = useRef<HTMLDivElement>(null);
-  const rowBody = useRef<HTMLDivElement>(null);
-  const inputRow = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState({
-    top: 0,
-    height: 620,
-    width: 1320,
-  });
-  const [focusedRow, setFocusedRow] = useState<number>();
-  const [focusedGroup, setFocusedGroup] = useState<string>();
+
   const [draggedRow, setDraggedRow] = useState<number>();
   const [phaseDrag, setPhaseDrag] = useState<{
     task: TaskRead;
@@ -388,28 +738,11 @@ export function TasksGanttSection({
     destination: string;
     anchor: number;
   }>();
-  const [inlineHeight, setInlineHeight] = useState(78);
 
-  const [mountedLayouts, setMountedLayouts] = useState({
-    desktop: false,
-    compact: false,
-    active: null as "desktop" | "compact" | null,
-  });
-  const layoutReady = mountedLayouts.desktop || mountedLayouts.compact;
-  const chartRef = useScrollRegionPosition(
-    `syncnesto:gantt-scroll:${user?.id ?? "default"}:${projectId}:${displayUnit}:${displayStart}:${displayEnd}`,
-    !isLoading && layoutReady,
-  );
   const activateDependency = (id: number, trigger?: HTMLElement) => {
-    const chart = chartRef.current;
-    if (!dependencyOrigin.current && chart) {
-      dependencyOrigin.current = {
-        scope: visibilityScope,
-        top: chart.scrollTop,
-        left: chart.scrollLeft,
-        trigger: trigger ?? detailTrigger.current,
-      };
-    }
+    if (!dependencyOrigin.current)
+      dependencyOrigin.current = readOrigin(trigger ?? detailTrigger.current);
+
     setDependencyEdgeId(id);
   };
   const clearDependency = useCallback(
@@ -421,29 +754,10 @@ export function TasksGanttSection({
       setDependencyLocation(undefined);
       setDependencyRange(undefined);
       if (restore && origin) {
-        requestAnimationFrame(() => {
-          const chart = chartRef.current;
-          if (!chart) return;
-          if (origin.scope === visibilityScope)
-            chart.scrollTo({ top: origin.top, left: origin.left });
-          if (origin.trigger?.getClientRects().length) {
-            origin.trigger.focus({ preventScroll: true });
-            return;
-          }
-          // 外枠の幅によって同じ行が通常表示とコンパクト表示で切り替わる。
-          const task = origin.trigger?.dataset.ganttDependencyTrigger;
-          const replacement = task
-            ? Array.from(
-                chart.querySelectorAll<HTMLButtonElement>(
-                  `[data-gantt-dependency-trigger="${CSS.escape(task)}"]`,
-                ),
-              ).find((button) => button.getClientRects().length > 0)
-            : undefined;
-          (replacement ?? chart).focus({ preventScroll: true });
-        });
+        restoreOrigin(origin);
       }
     },
-    [chartRef, visibilityScope],
+    [restoreOrigin],
   );
   useEffect(() => {
     if (dependencyEdgeId === undefined) return;
@@ -453,7 +767,7 @@ export function TasksGanttSection({
         event.key !== "Escape" ||
         event.isComposing ||
         !(target instanceof Element) ||
-        !chartRef.current?.contains(target) ||
+        !containsTarget(target) ||
         target.closest('[role="dialog"], [role="menu"]')
       )
         return;
@@ -462,7 +776,7 @@ export function TasksGanttSection({
     };
     document.addEventListener("keydown", dismiss, true);
     return () => document.removeEventListener("keydown", dismiss, true);
-  }, [chartRef, clearDependency, dependencyEdgeId]);
+  }, [containsTarget, clearDependency, dependencyEdgeId]);
   const finishInspectorIntent = (intent: InspectorIntent) => {
     setInspectorIntent(undefined);
     if (intent.kind === "detail") {
@@ -488,9 +802,7 @@ export function TasksGanttSection({
       if (restoreDependency) return;
       requestAnimationFrame(() => {
         const trigger = detailTrigger.current;
-        (trigger?.isConnected ? trigger : chartRef.current)?.focus({
-          preventScroll: true,
-        });
+        focusChart(trigger, true);
       });
     }
   };
@@ -558,71 +870,14 @@ export function TasksGanttSection({
     setInlineCreate(undefined);
     const trigger = createTrigger.current;
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    else chartRef.current?.focus({ preventScroll: true });
+    else focusChart(null, true);
   };
   useEffect(() => {
     if (!inlineCreate) return;
-    const frame = requestAnimationFrame(() =>
-      chartRef.current
-        ?.querySelector("[data-gantt-create-row]")
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-    );
+    const frame = requestAnimationFrame(() => scrollToCreate());
     return () => cancelAnimationFrame(frame);
-  }, [chartRef, inlineCreate]);
-  useEffect(() => {
-    const header = desktopHeader.current;
-    if (isLoading || !header) return;
-    const syncLayout = () => {
-      const layout = header.getClientRects().length ? "desktop" : "compact";
-      // Keep any mounted editors alive when the container changes size.
-      setMountedLayouts((current) =>
-        current.active === layout
-          ? current
-          : { ...current, [layout]: true, active: layout },
-      );
-    };
-    const frame = requestAnimationFrame(syncLayout);
-    const observer = new ResizeObserver(syncLayout);
-    observer.observe(header);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [isLoading]);
-  const syncViewport = useCallback((region: HTMLDivElement) => {
-    const body = rowBody.current;
-    const top = Math.max(
-      0,
-      body
-        ? region.getBoundingClientRect().top - body.getBoundingClientRect().top
-        : 0,
-    );
-    const height = region.clientHeight || 620;
-    const width = region.clientWidth || 1320;
-    setViewport((previous) =>
-      previous.top === top &&
-      previous.height === height &&
-      previous.width === width
-        ? previous
-        : { top, height, width },
-    );
-  }, []);
-  useEffect(() => {
-    const region = chartRef.current;
-    if (isLoading || !region) return;
-    const observer = new ResizeObserver(() => syncViewport(region));
-    observer.observe(region);
-    return () => observer.disconnect();
-  }, [chartRef, isLoading, syncViewport]);
-  useEffect(() => {
-    const element = inputRow.current;
-    if (!inlineCreate || !element) return;
-    const observer = new ResizeObserver(() =>
-      setInlineHeight(Math.ceil(element.offsetHeight)),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [inlineCreate]);
+  }, [scrollToCreate, inlineCreate]);
+
   const unscheduledTrigger = useRef<HTMLButtonElement>(null);
   const [recent, setRecent] = useState<{
     task: TaskRead;
@@ -636,21 +891,10 @@ export function TasksGanttSection({
   useEffect(() => {
     if (!revealed || isLoading || !layoutReady) return;
     const frame = requestAnimationFrame(() => {
-      const row = chartRef.current?.querySelector<HTMLElement>(
-        `[data-gantt-task-id="${revealed.task.id}"]`,
-      );
-      row?.scrollIntoView({ block: "nearest", inline: "nearest" });
-      if (revealed.focusRow) {
-        Array.from(
-          row?.querySelectorAll<HTMLButtonElement>("[data-gantt-task-title]") ??
-            [],
-        )
-          .find((button) => button.getClientRects().length)
-          ?.focus({ preventScroll: true });
-      }
+      showRecent(revealed.task.id, revealed.focusRow);
     });
     return () => cancelAnimationFrame(frame);
-  }, [chartRef, revealed, isLoading, layoutReady]);
+  }, [showRecent, revealed, isLoading, layoutReady]);
   const revealTask = (task: TaskRead, focusRow = false) => {
     const groupKey = getPlanningPhaseKey(task);
     if (collapsedGroups.has(groupKey))
@@ -744,24 +988,12 @@ export function TasksGanttSection({
     if (openTasksForTarget !== undefined || openGroupForTarget !== undefined)
       return;
     const frame = requestAnimationFrame(() => {
-      const row = chartRef.current?.querySelector<HTMLElement>(
-        `[data-gantt-task-id="${focusTaskId}"]`,
-      );
-      const title = [
-        ...(row?.querySelectorAll<HTMLButtonElement>(
-          "[data-gantt-task-title]",
-        ) ?? []),
-      ].find((button) => button.getClientRects().length);
-      if (title) {
-        title.scrollIntoView({ block: "nearest", inline: "nearest" });
-        title.focus({ preventScroll: true });
-        lastFocusedTask.current = focusTaskId;
-      }
+      if (focusTitle(focusTaskId)) lastFocusedTask.current = focusTaskId;
     });
     return () => cancelAnimationFrame(frame);
   }, [
     active,
-    chartRef,
+    focusTitle,
     focusTaskId,
     isLoading,
     layoutReady,
@@ -1019,9 +1251,8 @@ export function TasksGanttSection({
       inlineCreate?.parentTaskId === target.parentTaskId &&
       inlineCreate?.anchorId === target.anchorId
     ) {
-      chartRef.current
-        ?.querySelector<HTMLInputElement>("[data-gantt-create-row] input")
-        ?.focus();
+      focusCreate();
+
       return;
     }
     if (inlineCreate && createDirty.current) setSwitchCreate(target);
@@ -1055,23 +1286,9 @@ export function TasksGanttSection({
       unscheduledLimits,
     ],
   );
-  const compact = mountedLayouts.active === "compact";
-  const { positioned, totalHeight, taskPositions } = useMemo(() => {
-    const { positioned, totalHeight } = positionGanttRows(
-      logicalRows,
-      (row) => {
-        if (row.kind === "create") return inlineHeight;
-        if (row.kind === "task") return compact ? 66 : 33;
-        return row.kind === "group" ? 28 : 34;
-      },
-    );
-    const taskPositions = new Map(
-      positioned.flatMap((entry) =>
-        entry.row.kind === "task" ? [[entry.row.task.id, entry] as const] : [],
-      ),
-    );
-    return { positioned, totalHeight, taskPositions };
-  }, [logicalRows, compact, inlineHeight]);
+  const { positioned, totalHeight, taskPositions, revealGridRow } =
+    useGanttPositions(view, logicalRows, inlineCreate);
+
   const retained = new Set<number>();
   for (const id of [
     focusedRow,
@@ -1093,56 +1310,17 @@ export function TasksGanttSection({
     );
     if (group) retained.add(group.index);
   }
-  const renderedRows = windowGanttRows(
-    positioned,
-    viewport.top,
-    viewport.height,
-    retained,
-  );
-  const revealGridRow = useCallback(
-    (id: number) => {
-      const position = taskPositions.get(id);
-      const region = chartRef.current;
-      const body = rowBody.current;
-      if (!position || !region || !body) return false;
-      region.scrollTop =
-        position.top +
-        body.getBoundingClientRect().top -
-        region.getBoundingClientRect().top +
-        region.scrollTop -
-        (gridHeader.current?.offsetHeight ?? 0);
-      syncViewport(region);
-      return true;
-    },
-    [taskPositions, chartRef, syncViewport],
-  );
+
   useEffect(() => {
     if (!dependencyLocation || isLoading || !layoutReady) return;
     const { id, date } = dependencyLocation;
     if (!revealGridRow(id)) return;
     const frame = requestAnimationFrame(() => {
-      const region = chartRef.current;
-      if (!region) return;
-      if (date)
-        region.scrollLeft = Math.max(
-          0,
-          ((new Date(date).getTime() - range.start.getTime()) /
-            86400000 /
-            getInclusiveDays(range)) *
-            getTimelineWidth(range, displayUnit) -
-            24,
-        );
-      const button = [
-        ...region.querySelectorAll<HTMLButtonElement>(
-          `[data-gantt-task-id="${id}"] [data-gantt-task-title]`,
-        ),
-      ].find((node) => node.getClientRects().length);
-      (button ?? region).focus({ preventScroll: true });
-      setDependencyLocation(undefined);
+      if (focusDependency(id, date, range)) setDependencyLocation(undefined);
     });
     return () => cancelAnimationFrame(frame);
   }, [
-    chartRef,
+    focusDependency,
     dependencyLocation,
     displayUnit,
     isLoading,
@@ -1169,7 +1347,7 @@ export function TasksGanttSection({
     0,
   );
   const clampSheetWidth = (width: number) =>
-    Math.max(392, Math.min(Math.round(viewport.width * 0.72), width));
+    Math.max(392, Math.min(Math.round(viewportWidth * 0.72), width));
   const sheetWidth = sheetWidthPreview ?? (savedSheetWidth || totalColumnWidth);
   const layoutWidth = clampSheetWidth(sheetWidth);
   const methodQueries = useQueries({
@@ -1552,7 +1730,7 @@ export function TasksGanttSection({
                   )
                     return;
                   event.preventDefault();
-                  chartRef.current?.focus({ preventScroll: true });
+                  focusChart(null, true);
                 }}
               >
                 <DropdownMenuItem asChild>
@@ -1789,10 +1967,7 @@ export function TasksGanttSection({
         onClose={() => {
           clearUnscheduledDragState();
           onUnscheduledGroupChange(null);
-          (unscheduledTrigger.current?.isConnected
-            ? unscheduledTrigger.current
-            : chartRef.current
-          )?.focus();
+          focusChart(unscheduledTrigger.current);
         }}
         onOpenDetail={openTaskDetail}
         onDragStart={setDraggingUnscheduledTaskId}
@@ -1980,8 +2155,7 @@ export function TasksGanttSection({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  chartRef.current?.scrollTo({ left: 0 });
-                  chartRef.current?.focus({ preventScroll: true });
+                  focusStart();
                 }}
               >
                 期間の先頭へ
@@ -1991,7 +2165,7 @@ export function TasksGanttSection({
                 size="sm"
                 variant="ghost"
                 className="sr-only focus:not-sr-only sm:not-sr-only"
-                onClick={() => chartRef.current?.focus()}
+                onClick={() => focusChart()}
               >
                 日程表にフォーカス
               </Button>
@@ -2138,16 +2312,8 @@ export function TasksGanttSection({
           role="region"
           data-gantt-scroll=""
           onScroll={(event) => syncViewport(event.currentTarget)}
-          onFocusCapture={(event) => {
-            const row = (event.target as HTMLElement).closest<HTMLElement>(
-              "[data-gantt-task-id]",
-            );
-            if (row) setFocusedRow(Number(row.dataset.ganttTaskId));
-            const group = (event.target as HTMLElement).closest<HTMLElement>(
-              "[data-gantt-group-key]",
-            );
-            setFocusedGroup(group?.dataset.ganttGroupKey);
-          }}
+          onFocusCapture={captureFocus}
+
           aria-label="ガントの日程表"
           aria-keyshortcuts="Home End"
           tabIndex={0}
@@ -2396,216 +2562,233 @@ export function TasksGanttSection({
                 style={{ height: totalHeight }}
                 className="relative"
               >
-                {renderedRows.map(({ row, index, top, height }) => {
-                  const rowStyle = {
-                    top,
-                    height: row.kind === "create" ? undefined : height,
-                  };
-                  let content: React.ReactNode;
-                  if (row.kind === "task") {
-                    content = renderTaskRow(row.task, row.siblings, index + 2);
-                  } else if (row.kind === "create") {
-                    content = (
-                      <div ref={inputRow} role="row" aria-rowindex={index + 2}>
-                        <GanttChildQuickRow
-                          key={
-                            row.target.parentTaskId
-                              ? `parent-${row.target.parentTaskId}`
-                              : `root-${row.target.anchorId}`
-                          }
-                          projectId={projectId}
-                          target={row.target}
-                          planning={planning}
-                          gridStyle={ganttGridStyle}
-                          onCreated={revealTask}
-                          onClose={closeInlineCreate}
-                          onDraftChange={onCreateDraftChange}
-                        />
-                      </div>
-                    );
-                  } else if (row.kind === "more") {
-                    const { group, limit, rows } = row.value;
-                    content = (
-                      <div
-                        role="row"
-                        aria-rowindex={index + 2}
-                        className="grid"
-                        style={ganttGridStyle}
-                      >
+                <GanttWindow
+                  positioned={positioned}
+                  retained={retained}
+                  scroll={scroll}
+                >
+                  {({ row, index, top, height }) => {
+                    const rowStyle = {
+                      top,
+                      height: row.kind === "create" ? undefined : height,
+                    };
+                    let content: React.ReactNode;
+                    if (row.kind === "task") {
+                      content = renderTaskRow(
+                        row.task,
+                        row.siblings,
+                        index + 2,
+                      );
+                    } else if (row.kind === "create") {
+                      content = (
                         <div
-                          role="gridcell"
-                          className="sticky left-0 z-10 border-r bg-background"
+                          ref={inputRow}
+                          role="row"
+                          aria-rowindex={index + 2}
                         >
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            type="button"
-                            onClick={() =>
-                              setUnscheduledLimits((previous) => ({
-                                ...previous,
-                                [group.key]: limit + UNSCHEDULED_ROW_BATCH,
-                              }))
+                          <GanttChildQuickRow
+                            key={
+                              row.target.parentTaskId
+                                ? `parent-${row.target.parentTaskId}`
+                                : `root-${row.target.anchorId}`
                             }
-                          >
-                            未日程をさらに表示（残り {rows?.remaining ?? 0} 件）
-                          </Button>
+                            projectId={projectId}
+                            target={row.target}
+                            planning={planning}
+                            gridStyle={ganttGridStyle}
+                            onCreated={revealTask}
+                            onClose={closeInlineCreate}
+                            onDraftChange={onCreateDraftChange}
+                          />
                         </div>
-                      </div>
-                    );
-                  } else {
-                    const { group, rows } = row.value;
-                    const phase = phaseByKey.get(group.key);
-                    const phaseTone = phase?.color
-                      ? phaseColors[phase.color].className
-                      : undefined;
-                    const phaseId = phase?.id;
-                    const totalUnscheduled =
-                      unscheduledByPhase.get(group.key)?.length ?? 0;
-                    const expanded = rows !== null;
-                    const start = phase?.planned_start_date;
-                    const end = phase?.planned_end_date;
-                    const periodBar =
-                      start && end && start <= end
-                        ? getTimelineBarStyle(
-                            new Date(start),
-                            new Date(end),
-                            range,
-                          )
-                        : null;
-                    const periodLabel =
-                      start && end && start <= end
-                        ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
-                        : undefined;
-                    const orderControl =
-                      canReorder && canReorderPhases && phaseId !== undefined
-                        ? getOrderControl(
-                            "phase",
-                            "phases",
-                            phaseId,
-                            group.label,
-                            displayedPhaseIds,
-                          )
-                        : undefined;
-                    content = (
-                      <div
-                        key={group.key}
-                        data-gantt-group-key={group.key}
-                        data-gantt-order-group={orderControl?.group}
-                        data-gantt-order-id={orderControl?.id}
-                        className={GANTT_ORDER_ROW}
-                      >
+                      );
+                    } else if (row.kind === "more") {
+                      const { group, limit, rows } = row.value;
+                      content = (
                         <div
                           role="row"
                           aria-rowindex={index + 2}
-                          className="grid border-b bg-muted/40"
+                          className="grid"
                           style={ganttGridStyle}
                         >
                           <div
                             role="gridcell"
-                            data-gantt-phase-drop={
-                              phase ||
-                              group.key === "shared" ||
-                              group.key === "unclassified"
-                                ? group.key
-                                : undefined
-                            }
-                            data-gantt-phase-archived={Boolean(
-                              phase?.archived_at,
-                            )}
-                            className="sticky left-0 z-10 flex h-[27px] min-w-0 items-center gap-0.5 border-r bg-muted px-2 data-[gantt-phase-active=true]:bg-primary/15 data-[gantt-phase-active=true]:ring-1 data-[gantt-phase-active=true]:ring-inset data-[gantt-phase-active=true]:ring-primary data-[gantt-phase-active=disabled]:cursor-not-allowed"
+                            className="sticky left-0 z-10 border-r bg-background"
                           >
-                            {orderControl && (
-                              <GanttOrderHandle {...orderControl} />
-                            )}
-                            <h3 className="min-w-0 break-words text-sm font-medium">
-                              <button
-                                type="button"
-                                aria-expanded={expanded}
-                                className="flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
-                                title={group.label}
-                                onClick={() =>
-                                  setClosedGroups(
-                                    (expanded
-                                      ? [...collapsedGroups, group.key]
-                                      : [...collapsedGroups].filter(
-                                          (key) => key !== group.key,
-                                        )
-                                    ).join(","),
-                                  )
-                                }
-                              >
-                                {expanded ? (
-                                  <ChevronDownIcon className="size-4 shrink-0" />
-                                ) : (
-                                  <ChevronRightIcon className="size-4 shrink-0" />
-                                )}
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
-                                />
-                                <span className="truncate">{group.label}</span>
-                                <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
-                                  {group.tasks.length}件
-                                </span>
-                              </button>
-                            </h3>
-                            {totalUnscheduled > 0 && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
-                                aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
-                                aria-expanded={unscheduledGroup === group.key}
-                                aria-controls="planning-unscheduled"
-                                onClick={(event) => {
-                                  unscheduledTrigger.current =
-                                    event.currentTarget;
-                                  onUnscheduledGroupChange(group.key);
-                                }}
-                              >
-                                未日程 {totalUnscheduled}
-                              </Button>
-                            )}
-                            {canCreate && phase && !phase.archived_at && (
-                              <GanttContextTaskButton
-                                target={{
-                                  label: phase.name,
-                                  phaseAssignment: group.key,
-                                }}
-                                projectId={projectId}
-                                planning={planning}
-                                onCreated={(task) => revealTask(task, true)}
-                              />
-                            )}
-                          </div>
-                          <div className="relative flex items-center">
-                            {periodLabel && (
-                              <span className="sr-only">{periodLabel}</span>
-                            )}
-                            {periodBar && (
-                              <div
-                                className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
-                                data-gantt-phase-summary={phaseId}
-                                style={periodBar}
-                                title={periodLabel}
-                              />
-                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              type="button"
+                              onClick={() =>
+                                setUnscheduledLimits((previous) => ({
+                                  ...previous,
+                                  [group.key]: limit + UNSCHEDULED_ROW_BATCH,
+                                }))
+                              }
+                            >
+                              未日程をさらに表示（残り {rows?.remaining ?? 0}{" "}
+                              件）
+                            </Button>
                           </div>
                         </div>
+                      );
+                    } else {
+                      const { group, rows } = row.value;
+                      const phase = phaseByKey.get(group.key);
+                      const phaseTone = phase?.color
+                        ? phaseColors[phase.color].className
+                        : undefined;
+                      const phaseId = phase?.id;
+                      const totalUnscheduled =
+                        unscheduledByPhase.get(group.key)?.length ?? 0;
+                      const expanded = rows !== null;
+                      const start = phase?.planned_start_date;
+                      const end = phase?.planned_end_date;
+                      const periodBar =
+                        start && end && start <= end
+                          ? getTimelineBarStyle(
+                              new Date(start),
+                              new Date(end),
+                              range,
+                            )
+                          : null;
+                      const periodLabel =
+                        start && end && start <= end
+                          ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
+                          : undefined;
+                      const orderControl =
+                        canReorder && canReorderPhases && phaseId !== undefined
+                          ? getOrderControl(
+                              "phase",
+                              "phases",
+                              phaseId,
+                              group.label,
+                              displayedPhaseIds,
+                            )
+                          : undefined;
+                      content = (
+                        <div
+                          key={group.key}
+                          data-gantt-group-key={group.key}
+                          data-gantt-order-group={orderControl?.group}
+                          data-gantt-order-id={orderControl?.id}
+                          className={GANTT_ORDER_ROW}
+                        >
+                          <div
+                            role="row"
+                            aria-rowindex={index + 2}
+                            className="grid border-b bg-muted/40"
+                            style={ganttGridStyle}
+                          >
+                            <div
+                              role="gridcell"
+                              data-gantt-phase-drop={
+                                phase ||
+                                group.key === "shared" ||
+                                group.key === "unclassified"
+                                  ? group.key
+                                  : undefined
+                              }
+                              data-gantt-phase-archived={Boolean(
+                                phase?.archived_at,
+                              )}
+                              className="sticky left-0 z-10 flex h-[27px] min-w-0 items-center gap-0.5 border-r bg-muted px-2 data-[gantt-phase-active=true]:bg-primary/15 data-[gantt-phase-active=true]:ring-1 data-[gantt-phase-active=true]:ring-inset data-[gantt-phase-active=true]:ring-primary data-[gantt-phase-active=disabled]:cursor-not-allowed"
+                            >
+                              {orderControl && (
+                                <GanttOrderHandle {...orderControl} />
+                              )}
+                              <h3 className="min-w-0 break-words text-sm font-medium">
+                                <button
+                                  type="button"
+                                  aria-expanded={expanded}
+                                  className="flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+                                  title={group.label}
+                                  onClick={() =>
+                                    setClosedGroups(
+                                      (expanded
+                                        ? [...collapsedGroups, group.key]
+                                        : [...collapsedGroups].filter(
+                                            (key) => key !== group.key,
+                                          )
+                                      ).join(","),
+                                    )
+                                  }
+                                >
+                                  {expanded ? (
+                                    <ChevronDownIcon className="size-4 shrink-0" />
+                                  ) : (
+                                    <ChevronRightIcon className="size-4 shrink-0" />
+                                  )}
+                                  <span
+                                    aria-hidden="true"
+                                    className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
+                                  />
+                                  <span className="truncate">
+                                    {group.label}
+                                  </span>
+                                  <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
+                                    {group.tasks.length}件
+                                  </span>
+                                </button>
+                              </h3>
+                              {totalUnscheduled > 0 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
+                                  aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
+                                  aria-expanded={unscheduledGroup === group.key}
+                                  aria-controls="planning-unscheduled"
+                                  onClick={(event) => {
+                                    unscheduledTrigger.current =
+                                      event.currentTarget;
+                                    onUnscheduledGroupChange(group.key);
+                                  }}
+                                >
+                                  未日程 {totalUnscheduled}
+                                </Button>
+                              )}
+                              {canCreate && phase && !phase.archived_at && (
+                                <GanttContextTaskButton
+                                  target={{
+                                    label: phase.name,
+                                    phaseAssignment: group.key,
+                                  }}
+                                  projectId={projectId}
+                                  planning={planning}
+                                  onCreated={(task) => revealTask(task, true)}
+                                />
+                              )}
+                            </div>
+                            <div className="relative flex items-center">
+                              {periodLabel && (
+                                <span className="sr-only">{periodLabel}</span>
+                              )}
+                              {periodBar && (
+                                <div
+                                  className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
+                                  data-gantt-phase-summary={phaseId}
+                                  style={periodBar}
+                                  title={periodLabel}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={row.key}
+                        className="absolute inset-x-0 border-b border-border/65"
+                        style={rowStyle}
+                      >
+                        {content}
                       </div>
                     );
-                  }
-                  return (
-                    <div
-                      key={row.key}
-                      className="absolute inset-x-0 border-b border-border/65"
-                      style={rowStyle}
-                    >
-                      {content}
-                    </div>
-                  );
-                })}
+                  }}
+                </GanttWindow>
               </div>
             </div>
           </div>
