@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { safeCommentLink } from "@/lib/comments/links";
 import { formatDateTime } from "@/lib/format/date";
 import type { RequirementLinkRead } from "@/lib/api/generated/model";
 
@@ -118,7 +119,7 @@ export function RequirementLinksSection({
                       {formatDateTime(link.created_at)}
                     </span>
                   </div>
-                  {link.linked_url ? (
+                  {link.linked_url && safeCommentLink(link.linked_url) ? (
                     <a
                       className="break-words text-sm font-medium underline-offset-4 hover:underline"
                       href={link.linked_url}
@@ -134,6 +135,7 @@ export function RequirementLinksSection({
                   ) : (
                     <span className="break-words text-sm font-medium">
                       {link.linked_id}
+                      {link.linked_url ? `（${link.linked_url}）` : ""}
                     </span>
                   )}
                 </div>
