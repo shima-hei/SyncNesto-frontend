@@ -1867,36 +1867,12 @@ export function ScreenDiagramEditor({
           </Dialog>
         )}
         {choice && (
-          <Dialog
-            open
-            onOpenChange={(open) => {
-              if (!open) setChoice(undefined);
-            }}
-          >
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>表示するグループを選択</DialogTitle>
-                <DialogDescription>{choice.title}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-1">
-                {groups
-                  .filter((item) => choice.group_ids?.includes(item.id))
-                  .map((item) => (
-                    <Button
-                      key={item.id}
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        focusFromTree(choice, item.id, false, item.id);
-                        setChoice(undefined);
-                      }}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-              </div>
-            </DialogContent>
-          </Dialog>
+          <DiagramGroupChoice
+            choice={choice}
+            groups={groups}
+            setChoice={setChoice}
+            focusFromTree={focusFromTree}
+          />
         )}
         {sourceChoice && (
           <Dialog
@@ -2534,4 +2510,54 @@ function useDiagramPanes(projectId: number) {
     treeSize,
     inspectorSize,
   };
+}
+
+function DiagramGroupChoice({
+  choice,
+  groups,
+  setChoice,
+  focusFromTree,
+}: {
+  choice: TreeScreen;
+  groups: CollectionRead[];
+  setChoice: (choice: undefined) => void;
+  focusFromTree: (
+    node: TreeScreen,
+    group: string,
+    multiple: boolean,
+    forcedGroup: string,
+  ) => void;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setChoice(undefined);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>表示するグループを選択</DialogTitle>
+          <DialogDescription>{choice.title}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-1">
+          {groups
+            .filter((item) => choice.group_ids?.includes(item.id))
+            .map((item) => (
+              <Button
+                key={item.id}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  focusFromTree(choice, item.id, false, item.id);
+                  setChoice(undefined);
+                }}
+              >
+                {item.name}
+              </Button>
+            ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

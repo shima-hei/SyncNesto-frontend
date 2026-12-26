@@ -2979,48 +2979,10 @@ function DesignBrowser({
                   placeholder="名称"
                 />
                 {kind === "api" && (
-                  <>
-                    <label className="grid gap-1 text-sm">
-                      HTTPメソッド
-                      <select
-                        className={selectClass}
-                        value={createDetails.method}
-                        onChange={(event) =>
-                          setCreateDetails({
-                            ...createDetails,
-                            method: event.target.value as DraftMethod | "",
-                          })
-                        }
-                      >
-                        <option value="">未定</option>
-                        {draftMethods.map((method) => (
-                          <option key={method} value={method}>
-                            {method}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                      APIパス
-                      <Input
-                        value={createDetails.path}
-                        maxLength={512}
-                        placeholder="/items"
-                        required={Boolean(createDetails.method)}
-                        onChange={(event) =>
-                          setCreateDetails({
-                            ...createDetails,
-                            path: event.target.value,
-                          })
-                        }
-                      />
-                    </label>
-                    {createDetails.path.trim() && !createDetails.method && (
-                      <p role="status" className="text-xs">
-                        パスとメソッドを一緒に入力してください。
-                      </p>
-                    )}
-                  </>
+                  <ApiCreationFields
+                    createDetails={createDetails}
+                    setCreateDetails={setCreateDetails}
+                  />
                 )}
                 {kind === "database" && (
                   <label className="grid gap-1 text-sm">
@@ -5133,4 +5095,57 @@ function useDesignCollections(projectId: number, kind: Kind, setId: string) {
   const selectedSet = sets.find((item) => item.id === setId);
 
   return { collections, groupStatus, groups, sets, selectedSet };
+}
+
+function ApiCreationFields({
+  createDetails,
+  setCreateDetails,
+}: {
+  createDetails: typeof emptyCreateDetails;
+  setCreateDetails: (value: typeof emptyCreateDetails) => void;
+}) {
+  return (
+    <>
+      <label className="grid gap-1 text-sm">
+        HTTPメソッド
+        <select
+          className={selectClass}
+          value={createDetails.method}
+          onChange={(event) =>
+            setCreateDetails({
+              ...createDetails,
+              method: event.target.value as DraftMethod | "",
+            })
+          }
+        >
+          <option value="">未定</option>
+          {draftMethods.map((method) => (
+            <option key={method} value={method}>
+              {method}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">
+        APIパス
+        <Input
+          value={createDetails.path}
+          maxLength={512}
+          placeholder="/items"
+          required={Boolean(createDetails.method)}
+          onChange={(event) =>
+            setCreateDetails({
+              ...createDetails,
+              path: event.target.value,
+            })
+          }
+        />
+      </label>
+      {createDetails.path.trim() && !createDetails.method && (
+        <p role="status" className="text-xs">
+          パスとメソッドを一緒に入力してください。
+        </p>
+      )}
+    </>
+  );
 }

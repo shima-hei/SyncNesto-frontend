@@ -2543,33 +2543,10 @@ export function ScreenListTable({
             }}
           />
         )}
-        <Dialog
-          open={copyFallback !== undefined}
-          onOpenChange={(open) => {
-            if (!open) setCopyFallback(undefined);
-          }}
-        >
-          <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>手動でコピー</DialogTitle>
-              <DialogDescription>
-                選択されたテキストを Ctrl/⌘+C でコピーしてください。
-              </DialogDescription>
-            </DialogHeader>
-            <Textarea
-              aria-label="コピーする内容"
-              className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
-              readOnly
-              value={copyFallback ?? ""}
-              rows={6}
-              autoFocus
-              onFocus={(event) => event.target.select()}
-            />
-            <DialogFooter>
-              <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ManualCopyDialog
+          copyFallback={copyFallback}
+          setCopyFallback={setCopyFallback}
+        />
       </section>
       {paste?.mode === "range" && pasteComponent}
     </div>
@@ -2701,4 +2678,42 @@ function useScreenListData(
   };
 
   return { listing, members, refresh };
+}
+
+function ManualCopyDialog({
+  copyFallback,
+  setCopyFallback,
+}: {
+  copyFallback: string | undefined;
+  setCopyFallback: (value: undefined) => void;
+}) {
+  return (
+    <Dialog
+      open={copyFallback !== undefined}
+      onOpenChange={(open) => {
+        if (!open) setCopyFallback(undefined);
+      }}
+    >
+      <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>手動でコピー</DialogTitle>
+          <DialogDescription>
+            選択されたテキストを Ctrl/⌘+C でコピーしてください。
+          </DialogDescription>
+        </DialogHeader>
+        <Textarea
+          aria-label="コピーする内容"
+          className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
+          readOnly
+          value={copyFallback ?? ""}
+          rows={6}
+          autoFocus
+          onFocus={(event) => event.target.select()}
+        />
+        <DialogFooter>
+          <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

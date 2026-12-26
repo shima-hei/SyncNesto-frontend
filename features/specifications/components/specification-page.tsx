@@ -1583,29 +1583,7 @@ function DesignEditor({
                           }}
                         />
                       ) : key === "pending" ? (
-                        <div className="space-y-1 text-sm">
-                          <p>
-                            処理未定義　
-                            {current.content.type === "screen"
-                              ? (current.content.actions?.filter(
-                                  (event) => !event.steps?.length,
-                                ).length ?? 0)
-                              : 0}
-                            件
-                          </p>
-                          <p>
-                            関連イベントのないボタン　
-                            {current.content.type === "screen"
-                              ? (current.content.artboards
-                                  ?.flatMap((board) => board.components ?? [])
-                                  .filter(
-                                    (item) =>
-                                      item.kind === "button" && !item.event_id,
-                                  ).length ?? 0)
-                              : 0}
-                            件
-                          </p>
-                        </div>
+                        <ScreenReviewCounts current={current} />
                       ) : (
                         details(key, !canEdit || !specEditing)
                       )}
@@ -2627,4 +2605,29 @@ function useDesignGroupPicker(projectId: number, row: SpecificationRead) {
     groups,
     selectedGroups,
   };
+}
+
+function ScreenReviewCounts({ current }: { current: Values }) {
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        処理未定義　
+        {current.content.type === "screen"
+          ? (current.content.actions?.filter((event) => !event.steps?.length)
+              .length ?? 0)
+          : 0}
+        件
+      </p>
+      <p>
+        関連イベントのないボタン　
+        {current.content.type === "screen"
+          ? (current.content.artboards
+              ?.flatMap((board) => board.components ?? [])
+              .filter((item) => item.kind === "button" && !item.event_id)
+              .length ?? 0)
+          : 0}
+        件
+      </p>
+    </div>
+  );
 }
