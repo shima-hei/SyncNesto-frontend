@@ -520,7 +520,7 @@ function renderRelationshipInspectorView(
       </DesignInspectorPane>
     );
 
-  return { inspector } as const;
+  return inspector;
 }
 
 function useDesignExplorer(
@@ -1211,7 +1211,7 @@ function buildExplorerTree(
     );
     return explorer;
   }
-  return { renderTree } as const;
+  return renderTree;
 }
 
 function renderDatabaseDiagramView(
@@ -1219,7 +1219,7 @@ function renderDatabaseDiagramView(
   selection: ReturnType<typeof useDiagramSelection>,
   props: DesignBrowserProps,
   diagramToolbar: ReturnType<typeof renderDiagramToolbarView>,
-  inspectorView: ReturnType<typeof renderRelationshipInspectorView>,
+  inspector: ReturnType<typeof renderRelationshipInspectorView>,
   explorer: ReturnType<typeof useDesignExplorer>,
   departure: ReturnType<typeof useDesignDeparture>,
   diagramSave: ReturnType<typeof useDiagramSave>,
@@ -1257,7 +1257,6 @@ function renderDatabaseDiagramView(
   } = selection;
   const { projectId } = props;
   const { visibleErNodes, erControls } = diagramToolbar;
-  const { inspector } = inspectorView;
   const { focusMode, toggleFocusMode } = explorer;
   const { place, diagramSaveNotice, routeSave } = diagramSave;
   const { startAt } = creationFlow;
@@ -1321,7 +1320,7 @@ function renderDatabaseDiagramView(
       </>
     );
   }
-  return { renderDiagram } as const;
+  return renderDiagram;
 }
 
 function renderDesignOutputView(
@@ -1393,7 +1392,7 @@ function renderDesignOutputView(
       </div>
     );
   }
-  return { renderOutput } as const;
+  return renderOutput;
 }
 
 function DesignBrowser(props: DesignBrowserProps) {
@@ -1403,7 +1402,7 @@ function DesignBrowser(props: DesignBrowserProps) {
   const diagramSave = useDiagramSave(props, location, historyView, catalog);
   const departure = useDesignDeparture(props.kind === "screen");
   const selection = useDiagramSelection(props, location, catalog, departure);
-  const inspectorView = renderRelationshipInspectorView(
+  const inspector = renderRelationshipInspectorView(
     catalog,
     location,
     selection,
@@ -1424,14 +1423,14 @@ function DesignBrowser(props: DesignBrowserProps) {
     catalog,
     departure,
   );
-  const creationDialogs = renderDesignCreationDialogsView(
+  const overlay = renderDesignCreationDialogsView(
     props,
     creationFlow,
     location,
     catalog,
     departure,
   );
-  const screenPanel = renderScreenPanelView(
+  const renderScreen = renderScreenPanelView(
     location,
     historyView,
     props,
@@ -1448,7 +1447,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     departure,
   );
   const listActions = renderCatalogActionsView(grid, location, props, catalog);
-  const results = renderCatalogResultsView(
+  const renderResults = renderCatalogResultsView(
     props,
     grid,
     location,
@@ -1464,7 +1463,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     creationFlow,
     catalog,
   );
-  const tree = buildExplorerTree(
+  const renderTree = buildExplorerTree(
     props,
     explorer,
     catalog,
@@ -1474,12 +1473,12 @@ function DesignBrowser(props: DesignBrowserProps) {
     selection,
     grid,
   );
-  const diagramBody = renderDatabaseDiagramView(
+  const renderDiagram = renderDatabaseDiagramView(
     location,
     selection,
     props,
     diagramToolbar,
-    inspectorView,
+    inspector,
     explorer,
     departure,
     diagramSave,
@@ -1487,14 +1486,13 @@ function DesignBrowser(props: DesignBrowserProps) {
     catalog,
   );
   const dictionary = renderDesignDictionaryView(location, grid, catalog, props);
-  const formatPanel = renderDesignOutputView(
+  const renderOutput = renderDesignOutputView(
     props,
     location,
     catalog,
     explorer,
   );
   const { kind, projectId, detail } = props;
-  const { renderScreen } = screenPanel;
   const {
     view,
     dictionaryAll,
@@ -1514,7 +1512,6 @@ function DesignBrowser(props: DesignBrowserProps) {
   const { graphAccessDenied, graph, matches, collections } = catalog;
   const { resetListSelection } = grid;
   const { clearNodes, clearEdge, newConnection } = selection;
-  const { renderTree } = tree;
   const {
     header,
     focusMode,
@@ -1523,15 +1520,10 @@ function DesignBrowser(props: DesignBrowserProps) {
     detailOutlinePane,
     leaveFocusMode,
   } = explorer;
-  const { inspector } = inspectorView;
-  const { overlay } = creationDialogs;
   const { lastCreated, creation, quickCreate, create } = creationFlow;
   const { place } = diagramSave;
-  const { renderOutput } = formatPanel;
   const { renderListActions } = listActions;
   const { dictionaryScope, renderDictionary } = dictionary;
-  const { renderDiagram } = diagramBody;
-  const { renderResults } = results;
 
   if (kind === "screen") {
     return renderScreen();

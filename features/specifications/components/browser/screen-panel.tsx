@@ -314,5 +314,5 @@ export function renderScreenPanelView(
       />
     );
   }
-  return { renderScreen } as const;
+  return renderScreen;
 }

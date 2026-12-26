@@ -668,7 +668,7 @@ export function renderDesignCreationDialogsView(
       </>
     );
 
-  return { overlay } as const;
+  return overlay;
 }
 
 function ApiCreationFields({

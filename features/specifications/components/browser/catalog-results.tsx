@@ -754,5 +754,5 @@ export function renderCatalogResultsView(
       </>
     );
   }
-  return { renderResults } as const;
+  return renderResults;
 }
