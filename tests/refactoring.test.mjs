@@ -81,3 +81,38 @@ test("見積の直リンクとケース絞り込み後の最終ページ", () =>
     col: 0,
   });
 });
+
+const departure = await load(
+  "../features/specifications/lib/design-departure.ts",
+);
+test("離脱確認は未登録を飛ばし、取消後は確認しない", () => {
+  const calls = [];
+  const check = (n) => () => {
+    calls.push(n);
+    return n !== 2;
+  };
+  assert.equal(
+    departure.canLeaveDesign(null, check(1), check(2), check(3)),
+    false,
+  );
+  assert.deepEqual(calls, [1, 2]);
+  assert.equal(departure.canLeaveDesign(null), true);
+});
+test("接続保存中は確認せず、指摘の取消時は接続を確認しない", () => {
+  const seen = [];
+  const ask = (message) => {
+    seen.push(message);
+    return false;
+  };
+  assert.equal(departure.canLeaveInspector(true, true, true, ask), false);
+  assert.equal(departure.canLeaveInspector(false, true, true, ask), false);
+  assert.deepEqual(seen, ["入力中の指摘を破棄しますか？"]);
+  assert.equal(
+    departure.canLeaveInspector(false, true, true, (message) => {
+      seen.push(message);
+      return true;
+    }),
+    true,
+  );
+  assert.equal(seen.at(-1), "編集中の接続を破棄しますか？");
+});

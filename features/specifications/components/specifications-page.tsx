@@ -1,5 +1,8 @@
 "use client";
-
+import {
+  useDesignDeparture,
+  useWorkspaceDeparture,
+} from "./browser/use-design-departure";
 import { designPage } from "@/features/specifications/lib/design-view";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -416,8 +419,8 @@ function DesignBrowser({
   const detailId = detail?.id;
   const { canCreate, canEdit } = useDesignAccess(projectId, detail);
   const browserParams = useSearchParams();
-  const inlineGuard = useRef<(() => boolean) | null>(null);
-  const listGuard = useRef<(() => boolean) | null>(null);
+  const departure = useDesignDeparture(kind === "screen");
+
   const setBrowser = (updates: Record<string, string>, push = false) => {
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(updates)) {
@@ -429,13 +432,7 @@ function DesignBrowser({
     else window.history.replaceState(null, "", href);
   };
   const group = initialGroup;
-  const setGuard = useCallback(
-    (guard: (() => boolean) | null) => {
-      inlineGuard.current = guard;
-      if (kind === "screen") listGuard.current = guard;
-    },
-    [kind],
-  );
+
   const setGroup = (group: string) => {
     setEdge(undefined);
     setSelected(new Set());
@@ -489,16 +486,7 @@ function DesignBrowser({
   const [inspectorTab, setInspectorTab] = useState<
     "overview" | "relations" | "review"
   >("overview");
-  const [inspectorReviewDirty, setInspectorReviewDirty] = useState(false);
-  const [connectionDirty, setConnectionDirty] = useState(false);
-  function allowInspectorDeparture() {
-    return (
-      !connectionSaving &&
-      (!inspectorReviewDirty ||
-        window.confirm("入力中の指摘を破棄しますか？")) &&
-      (!connectionDirty || window.confirm("編集中の接続を破棄しますか？"))
-    );
-  }
+
   const relationReturn = useRef<{
     focus: HTMLElement | SVGElement | null;
     focusKey?: string;
@@ -512,14 +500,14 @@ function DesignBrowser({
     request: number;
   }>();
   const connectionRequest = useRef(0);
-  const [connectionSaving, setConnectionSaving] = useState(false);
+
   const [name, setName] = useState("");
   const [screenAdding, setScreenAdding] = useState(false);
   const [newScreenResult, setNewScreenResult] = useState<{
     id: number;
     title: string;
   }>();
-  const screenCreateGuard = useRef<(() => boolean) | null>(null);
+
   const screenAddingTrigger = useRef<HTMLElement | null>(null);
   const layoutAddingTrigger = useRef<HTMLButtonElement | null>(null);
   const closeScreenAdd = () => {
@@ -546,7 +534,7 @@ function DesignBrowser({
   const [lastCreated, setLastCreated] = useState<SpecificationRead>();
   const createTrigger = useRef<HTMLButtonElement>(null);
   const batchTrigger = useRef<HTMLButtonElement>(null);
-  const batchGuard = useRef<(() => boolean) | null>(null);
+
   const [left, setOtherLeft] = useScreenViewPreference<boolean>(
     projectId,
     `explorer-open:${kind}`,
@@ -950,7 +938,7 @@ function DesignBrowser({
     );
   });
   const openEdge = (item: DesignEdge) => {
-    if (!allowInspectorDeparture()) return;
+    if (!departure.allowInspector()) return;
     const activeElement = document.activeElement;
     const focus =
       activeElement instanceof HTMLElement ||
@@ -1008,7 +996,7 @@ function DesignBrowser({
     });
   }
   function beginDatabaseConnection(targetId?: number) {
-    if (!allowInspectorDeparture()) return;
+    if (!departure.allowInspector()) return;
     const trigger =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -1026,7 +1014,7 @@ function DesignBrowser({
     setNewConnection({ targetId, request: connectionRequest.current });
   }
   function closeInspector() {
-    if (!allowInspectorDeparture()) return;
+    if (!departure.allowInspector()) return;
     setNewConnection(undefined);
     setRight(false);
     focusDiagramOrigin(inspectorEnter.current);
@@ -1034,7 +1022,7 @@ function DesignBrowser({
   const select = (value: number, multiple = false) => {
     if (kind === "api") {
       if (apiId !== value) {
-        if (inlineGuard.current?.() === false) return false;
+        if (!departure.allowInline()) return false;
         setBrowser(
           { api: String(value), tab: "", focus: "", version: "" },
           true,
@@ -1046,7 +1034,7 @@ function DesignBrowser({
       setBrowser({ table: String(value), dictionary: "" }, true);
       return true;
     }
-    if (!allowInspectorDeparture()) return false;
+    if (!departure.allowInspector()) return false;
     setInspectorTab("overview");
     inspectorEnter.current =
       document.activeElement instanceof HTMLElement
@@ -1315,21 +1303,13 @@ function DesignBrowser({
     ),
     message: "登録フォームの入力内容を破棄しますか？",
   });
-  const allowWorkspaceDeparture = useCallback(
-    () =>
-      inlineGuard.current?.() !== false &&
-      batchGuard.current?.() !== false &&
-      allowCreateDeparture(),
-    [allowCreateDeparture],
+  const allowWorkspaceDeparture = useWorkspaceDeparture(
+    isScreen,
+    workspaceGuardRef,
+    departure.allowWorkspace,
+    allowCreateDeparture,
   );
-  useEffect(() => {
-    if (isScreen) return;
-    workspaceGuardRef.current = allowWorkspaceDeparture;
-    return () => {
-      if (workspaceGuardRef.current === allowWorkspaceDeparture)
-        workspaceGuardRef.current = null;
-    };
-  }, [allowWorkspaceDeparture, isScreen, workspaceGuardRef]);
+
   async function reflectSavedTitles(saved: SpecificationRead[]) {
     if (!saved.length) return;
     const current = cache
@@ -1590,7 +1570,7 @@ function DesignBrowser({
     rowsSelected,
   ]);
   function rememberGrid(event: { preventDefault: () => void }, id: number) {
-    if (!allowCreateDeparture() || batchGuard.current?.() === false) {
+    if (!allowCreateDeparture() || !departure.allowBatch()) {
       event.preventDefault();
       return;
     }
@@ -1783,7 +1763,7 @@ function DesignBrowser({
       setScreenAdding(true);
     };
     const closeScreenOnDeparture = () => {
-      if (screenCreateGuard.current?.() === false) return false;
+      if (!departure.allowScreenCreate()) return false;
       if (screenAdding) setScreenAdding(false);
       return true;
     };
@@ -1801,7 +1781,7 @@ function DesignBrowser({
         expanded={diagramExpanded}
         listGroup={listGroup}
         listUnclassified={listUnclassified}
-        listGuard={listGuard}
+        listGuard={departure.listGuard}
         workspaceGuardRef={workspaceGuardRef}
         onListScopeChange={() => setListPage(1)}
         onPaneDeparture={closeScreenOnDeparture}
@@ -1814,7 +1794,7 @@ function DesignBrowser({
               groupId={(screenView === "list" ? listGroup : diagramGroup) || ""}
               canEdit={canEdit}
               close={closeScreenAdd}
-              guardRef={screenCreateGuard}
+              guardRef={departure.screenCreateGuard}
               created={(row, open) => {
                 setNewScreenResult(row);
                 closeScreenAdd();
@@ -1844,7 +1824,7 @@ function DesignBrowser({
                 id={detailId}
                 routeRole={detail.role}
                 workspaceActions={diagramReturn}
-                onGuard={setGuard}
+                onGuard={departure.registerInline}
               />
             </div>
           ) : (
@@ -1881,7 +1861,7 @@ function DesignBrowser({
                     onCreated={setNewScreenResult}
                     guardCreateDeparture={closeScreenOnDeparture}
                     diagramReturn={diagramReturn}
-                    navigationGuardRef={listGuard}
+                    navigationGuardRef={departure.listGuard}
                     active={screenView === "list"}
                   />
                 </div>
@@ -1891,7 +1871,7 @@ function DesignBrowser({
                   projectId={projectId}
                   canCreate={canCreate}
                   onCreate={addLayout}
-                  onGuard={setGuard}
+                  onGuard={departure.registerInline}
                   createdId={
                     create.data?.createdKind === "layout"
                       ? create.data.row.id
@@ -2050,7 +2030,7 @@ function DesignBrowser({
             onClick={() => {
               if (
                 (current && !detailId && !apiId) ||
-                !allowInspectorDeparture() ||
+                !departure.allowInspector() ||
                 !allowWorkspaceDeparture()
               )
                 return;
@@ -2316,10 +2296,7 @@ function DesignBrowser({
                   variant="ghost"
                   aria-label="機能グループを追加"
                   onClick={() => {
-                    if (
-                      inlineGuard.current?.() !== false &&
-                      allowCreateDeparture()
-                    )
+                    if (departure.allowInline() && allowCreateDeparture())
                       setCollectionEditor("group");
                   }}
                 >
@@ -2519,7 +2496,7 @@ function DesignBrowser({
                   }}
                   onScope={(id) => {
                     if (detailId) {
-                      if (inlineGuard.current?.() === false) return;
+                      if (!departure.allowInline()) return;
                       onNavigate({
                         view,
                         group: id,
@@ -2572,9 +2549,9 @@ function DesignBrowser({
               aria-label="関係"
               className={selectClass}
               value={logical ? "logical" : "foreign"}
-              disabled={connectionSaving}
+              disabled={departure.saving}
               onChange={(event) => {
-                if (!allowInspectorDeparture()) return;
+                if (!departure.allowInspector()) return;
                 setBrowser({
                   links: event.target.value === "logical" ? "logical" : "",
                 });
@@ -2593,7 +2570,7 @@ function DesignBrowser({
               className={selectClass}
               value={neighborhood ? "nearby" : "all"}
               onChange={(event) => {
-                if (!allowInspectorDeparture()) return;
+                if (!departure.allowInspector()) return;
                 setBrowser({
                   scope: event.target.value === "nearby" ? "nearby" : "",
                 });
@@ -2611,7 +2588,7 @@ function DesignBrowser({
                 aria-label="参照方向"
                 value={direction}
                 onChange={(event) => {
-                  if (!allowInspectorDeparture()) return;
+                  if (!departure.allowInspector()) return;
                   setBrowser({
                     direction:
                       event.target.value === "both" ? "" : event.target.value,
@@ -2628,7 +2605,7 @@ function DesignBrowser({
                 aria-label="周辺の範囲"
                 value={hops}
                 onChange={(event) => {
-                  if (!allowInspectorDeparture()) return;
+                  if (!departure.allowInspector()) return;
                   setBrowser({
                     hops: event.target.value === "2" ? "2" : "",
                   });
@@ -2648,7 +2625,7 @@ function DesignBrowser({
             variant="outline"
             size="sm"
             onClick={() => {
-              if (!allowInspectorDeparture()) return;
+              if (!departure.allowInspector()) return;
               setSummaryRelation(undefined);
               setSelected(new Set());
               setEdge(undefined);
@@ -2708,9 +2685,9 @@ function DesignBrowser({
                 variant="ghost"
                 aria-label="設計プロパティに戻る"
                 onClick={() => {
-                  if (allowInspectorDeparture()) restoreInspector();
+                  if (departure.allowInspector()) restoreInspector();
                 }}
-                disabled={connectionSaving}
+                disabled={departure.saving}
               >
                 <ArrowLeftIcon />
               </Button>
@@ -2723,7 +2700,7 @@ function DesignBrowser({
               variant="ghost"
               aria-label="インスペクターを閉じる"
               onClick={closeInspector}
-              disabled={connectionSaving}
+              disabled={departure.saving}
             >
               <XIcon />
             </Button>
@@ -2753,7 +2730,7 @@ function DesignBrowser({
                     href={detailHref(active.id)}
                     data-list-return={String(active.id)}
                     onNavigate={(event) => {
-                      if (!allowInspectorDeparture()) {
+                      if (!departure.allowInspector()) {
                         event.preventDefault();
                         return;
                       }
@@ -2767,7 +2744,7 @@ function DesignBrowser({
               <Tabs
                 value={inspectorTab}
                 onValueChange={(value) => {
-                  if (!allowInspectorDeparture()) return;
+                  if (!departure.allowInspector()) return;
                   if (
                     value === "overview" ||
                     value === "relations" ||
@@ -2857,8 +2834,8 @@ function DesignBrowser({
               id={active.id}
               detailHref={detailHref(active.id)}
               canEdit={canEdit}
-              onDirty={setInspectorReviewDirty}
-              allowNavigate={allowInspectorDeparture}
+              onDirty={departure.reportReview}
+              allowNavigate={departure.allowInspector}
             />
           )}
           {(edge ||
@@ -2886,8 +2863,8 @@ function DesignBrowser({
                     await refresh();
                     restoreInspector("edit-membership");
                   }}
-                  onConnectionSaving={setConnectionSaving}
-                  onConnectionDirty={setConnectionDirty}
+                  onConnectionSaving={departure.reportSaving}
+                  onConnectionDirty={departure.reportConnection}
                   onStartConnection={beginDatabaseConnection}
                   edge={edge}
                   newConnection={newConnection}
@@ -3069,7 +3046,7 @@ function DesignBrowser({
           kind={kind}
           title={kind === "api" ? "APIを表から登録" : "テーブルを表から登録"}
           scope={batchCreate.label}
-          guardRef={batchGuard}
+          guardRef={departure.batchGuard}
           close={closeBatch}
           refresh={refresh}
           save={async (title) => {
@@ -3186,7 +3163,7 @@ function DesignBrowser({
             routeRole={detail.role}
             workspaceActions={explorerActions}
             outlinePane={detailOutlinePane}
-            onGuard={setGuard}
+            onGuard={departure.registerInline}
           />
         ) : view === "output" ? (
           <div className="min-w-0 flex-1 space-y-3">
@@ -3503,7 +3480,7 @@ function DesignBrowser({
                           : newConnection
                             ? undefined
                             : () => {
-                                if (!allowInspectorDeparture()) return;
+                                if (!departure.allowInspector()) return;
                                 setSelected(new Set());
                                 setEdge(undefined);
                                 setBrowser({ table: "", scope: "" });
@@ -3530,7 +3507,7 @@ function DesignBrowser({
                       logical={logical}
                       busy={
                         place.isPending ||
-                        connectionSaving ||
+                        departure.saving ||
                         routeSave.isPending
                       }
                       canEdit={canEdit && !groupedEr}
@@ -3553,7 +3530,7 @@ function DesignBrowser({
                       workspaceActions={explorerActions}
                       outlinePane={detailOutlinePane}
                       inline
-                      onGuard={setGuard}
+                      onGuard={departure.registerInline}
                     />
                   </div>
                 ) : view === "dictionary" ? (
