@@ -930,17 +930,11 @@ function useDiagramSave(
 
   return { verifyDiagramSave, place, routeSave, diagramSaveNotice } as const;
 }
-function useBrowserGuards(props: DesignBrowserProps) {
-  const { kind } = props;
-  const departure = useDesignDeparture(kind === "screen");
-
-  return { departure } as const;
-}
 function useDiagramSelection(
   props: DesignBrowserProps,
   location: ReturnType<typeof useDesignLocation>,
   catalog: ReturnType<typeof useDesignCatalog>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
 ) {
   const { kind, projectId, onNavigate } = props;
   const {
@@ -964,7 +958,6 @@ function useDiagramSelection(
     graph,
     matches,
   } = catalog;
-  const { departure } = guards;
   const [multiSelected, setSelected] = useState<Set<number>>(new Set());
   const selected = multiSelected.size
     ? multiSelected
@@ -1309,7 +1302,7 @@ function renderRelationshipInspectorView(
   catalog: ReturnType<typeof useDesignCatalog>,
   location: ReturnType<typeof useDesignLocation>,
   selection: ReturnType<typeof useDiagramSelection>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
   props: DesignBrowserProps,
   diagramSave: ReturnType<typeof useDiagramSave>,
 ) {
@@ -1351,7 +1344,6 @@ function renderRelationshipInspectorView(
     beginDatabaseConnection,
     setGroup,
   } = selection;
-  const { departure } = guards;
   const { projectId, kind } = props;
   const { verifyDiagramSave, place } = diagramSave;
   const inspector = !graphAccessDenied &&
@@ -1617,7 +1609,7 @@ function renderDiagramToolbarView(
   selection: ReturnType<typeof useDiagramSelection>,
   catalog: ReturnType<typeof useDesignCatalog>,
   location: ReturnType<typeof useDesignLocation>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
 ) {
   const {
     erSummary,
@@ -1636,7 +1628,6 @@ function renderDiagramToolbarView(
   } = selection;
   const { diagram, graph, nodes, edgeList } = catalog;
   const { logical, setBrowser, neighborhood, direction, hops } = location;
-  const { departure } = guards;
   const visibleErNodes =
     erSummary?.nodes ??
     (useNearby ? diagram.filter((node) => relatedIds.has(node.id)) : diagram);
@@ -1787,7 +1778,7 @@ function useDesignCreation(
   props: DesignBrowserProps,
   selection: ReturnType<typeof useDiagramSelection>,
   catalog: ReturnType<typeof useDesignCatalog>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
 ) {
   const {
     setId,
@@ -1804,7 +1795,6 @@ function useDesignCreation(
   const { kind, projectId } = props;
   const { groupedEr, select } = selection;
   const { refresh, graphAccessDenied, selectedSet } = catalog;
-  const { departure } = guards;
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -2217,7 +2207,7 @@ function renderDesignCreationDialogsView(
   creationFlow: ReturnType<typeof useDesignCreation>,
   location: ReturnType<typeof useDesignLocation>,
   catalog: ReturnType<typeof useDesignCatalog>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
 ) {
   const { kind, projectId } = props;
   const {
@@ -2237,7 +2227,6 @@ function renderDesignCreationDialogsView(
   } = creationFlow;
   const { canCreate, group } = location;
   const { groups, graph, refresh } = catalog;
-  const { departure } = guards;
   const overlay =
     kind === "screen" ? null : (
       <>
@@ -2403,7 +2392,7 @@ function renderScreenPanelView(
   location: ReturnType<typeof useDesignLocation>,
   historyView: ReturnType<typeof useScreenHistory>,
   props: DesignBrowserProps,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
   creationFlow: ReturnType<typeof useDesignCreation>,
   catalog: ReturnType<typeof useDesignCatalog>,
   diagramSave: ReturnType<typeof useDiagramSave>,
@@ -2423,7 +2412,6 @@ function renderScreenPanelView(
     changeScreenSearch,
   } = historyView;
   const { projectId, workspaceGuardRef, detail, onNavigate } = props;
-  const { departure } = guards;
   const {
     closeScreenOnDeparture,
     screenAdding,
@@ -2690,7 +2678,7 @@ function useCatalogGrid(
   location: ReturnType<typeof useDesignLocation>,
   catalog: ReturnType<typeof useDesignCatalog>,
   creationFlow: ReturnType<typeof useDesignCreation>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
 ) {
   const { projectId, kind } = props;
   const {
@@ -2714,7 +2702,6 @@ function useCatalogGrid(
   const { cache, graphKey, graph, groups, matches, sets, selectedSet } =
     catalog;
   const { allowCreateDeparture } = creationFlow;
-  const { departure } = guards;
   const {
     width: listViewportWidth,
     elementRef: listScrollRegion,
@@ -3782,7 +3769,7 @@ function useDesignExplorer(
   props: DesignBrowserProps,
   location: ReturnType<typeof useDesignLocation>,
   selection: ReturnType<typeof useDiagramSelection>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
   creationFlow: ReturnType<typeof useDesignCreation>,
   catalog: ReturnType<typeof useDesignCatalog>,
 ) {
@@ -3799,7 +3786,6 @@ function useDesignExplorer(
   } = location;
   const { select, clearNodes, clearRelation, reviewTargets, setGroup } =
     selection;
-  const { departure } = guards;
   const { allowCreateDeparture, cancelCreation, createButtons } = creationFlow;
   const { graphAccessDenied, graph, groups, refresh } = catalog;
   const [left, setOtherLeft] = useScreenViewPreference<boolean>(
@@ -4110,7 +4096,7 @@ function buildExplorerTree(
   explorer: ReturnType<typeof useDesignExplorer>,
   catalog: ReturnType<typeof useDesignCatalog>,
   location: ReturnType<typeof useDesignLocation>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
   creationFlow: ReturnType<typeof useDesignCreation>,
   selection: ReturnType<typeof useDiagramSelection>,
   grid: ReturnType<typeof useCatalogGrid>,
@@ -4160,7 +4146,6 @@ function buildExplorerTree(
     detailId,
     detailHref,
   } = location;
-  const { departure } = guards;
   const { allowCreateDeparture, router } = creationFlow;
   const { setGroup, clearNodes, selected } = selection;
   const { dictionaryNode } = grid;
@@ -4476,7 +4461,7 @@ function renderDatabaseDiagramView(
   diagramToolbar: ReturnType<typeof renderDiagramToolbarView>,
   inspectorView: ReturnType<typeof renderRelationshipInspectorView>,
   explorer: ReturnType<typeof useDesignExplorer>,
-  guards: ReturnType<typeof useBrowserGuards>,
+  departure: ReturnType<typeof useDesignDeparture>,
   diagramSave: ReturnType<typeof useDiagramSave>,
   creationFlow: ReturnType<typeof useDesignCreation>,
   catalog: ReturnType<typeof useDesignCatalog>,
@@ -4514,7 +4499,6 @@ function renderDatabaseDiagramView(
   const { visibleErNodes, erControls } = diagramToolbar;
   const { inspector } = inspectorView;
   const { focusMode, toggleFocusMode } = explorer;
-  const { departure } = guards;
   const { place, diagramSaveNotice, routeSave } = diagramSave;
   const { startAt } = creationFlow;
   const { referenceIds, graph } = catalog;
@@ -4771,13 +4755,13 @@ function DesignBrowser(props: DesignBrowserProps) {
   const historyView = useScreenHistory(location, props);
   const catalog = useDesignCatalog(props, location, historyView);
   const diagramSave = useDiagramSave(props, location, historyView, catalog);
-  const guards = useBrowserGuards(props);
-  const selection = useDiagramSelection(props, location, catalog, guards);
+  const departure = useDesignDeparture(props.kind === "screen");
+  const selection = useDiagramSelection(props, location, catalog, departure);
   const inspectorView = renderRelationshipInspectorView(
     catalog,
     location,
     selection,
-    guards,
+    departure,
     props,
     diagramSave,
   );
@@ -4785,32 +4769,38 @@ function DesignBrowser(props: DesignBrowserProps) {
     selection,
     catalog,
     location,
-    guards,
+    departure,
   );
   const creationFlow = useDesignCreation(
     location,
     props,
     selection,
     catalog,
-    guards,
+    departure,
   );
   const creationDialogs = renderDesignCreationDialogsView(
     props,
     creationFlow,
     location,
     catalog,
-    guards,
+    departure,
   );
   const screenPanel = renderScreenPanelView(
     location,
     historyView,
     props,
-    guards,
+    departure,
     creationFlow,
     catalog,
     diagramSave,
   );
-  const grid = useCatalogGrid(props, location, catalog, creationFlow, guards);
+  const grid = useCatalogGrid(
+    props,
+    location,
+    catalog,
+    creationFlow,
+    departure,
+  );
   const listActions = renderCatalogActionsView(grid, location, props, catalog);
   const results = renderCatalogResultsView(
     props,
@@ -4824,7 +4814,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     props,
     location,
     selection,
-    guards,
+    departure,
     creationFlow,
     catalog,
   );
@@ -4833,7 +4823,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     explorer,
     catalog,
     location,
-    guards,
+    departure,
     creationFlow,
     selection,
     grid,
@@ -4845,7 +4835,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     diagramToolbar,
     inspectorView,
     explorer,
-    guards,
+    departure,
     diagramSave,
     creationFlow,
     catalog,
@@ -4891,7 +4881,6 @@ function DesignBrowser(props: DesignBrowserProps) {
   const { overlay } = creationDialogs;
   const { lastCreated, creation, quickCreate, create } = creationFlow;
   const { place } = diagramSave;
-  const { departure } = guards;
   const { renderOutput } = formatPanel;
   const { renderListActions } = listActions;
   const { dictionaryScope, renderDictionary } = dictionary;
