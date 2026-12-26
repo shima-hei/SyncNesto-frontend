@@ -286,28 +286,15 @@ export function DesignCanvas({
   const [connection, setConnection] = useState<
     (Position & { sourceId: number; targetId?: number }) | null
   >(null);
-  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
-    !sharedViewport && !historical ? projectId : 0,
-    `zoom:${viewScope}`,
-    1,
-  );
-  const [localZoom, setLocalZoom] = useState(1);
-  const legacyZoom = historical
-    ? localZoom
-    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
-  const setZoom = historical ? setLocalZoom : saveZoom;
-  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
-    !sharedViewport && !historical ? projectId : 0,
-    `pan:${viewScope}`,
-    "0,0",
-  );
-  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    const [left, top] = savedScroll.split(",").map(Number);
-    if (Number.isFinite(left) && Number.isFinite(top))
-      viewport.current?.scrollTo(left, top);
-  }, [savedScroll]);
-  useEffect(() => () => clearTimeout(releaseScroll.current), []);
+  const { legacyZoom, setZoom, setSavedScroll, releaseScroll } =
+    useCanvasViewport(
+      projectId,
+      sharedViewport,
+      historical,
+      viewScope,
+      screenDiagram,
+      viewport,
+    );
   const [routeDraft, setRouteDraft] = useState<{
     key: string;
     route: ManualRoute;
@@ -2764,4 +2751,38 @@ export function DesignCanvas({
       {canvas}
     </GridContextMenu>
   );
+}
+
+function useCanvasViewport(
+  projectId: number,
+  sharedViewport: boolean,
+  historical: boolean,
+  viewScope: string,
+  screenDiagram: boolean,
+  viewport: React.RefObject<HTMLDivElement | null>,
+) {
+  const [zoomPreference, saveZoom] = useScreenViewPreference<number>(
+    !sharedViewport && !historical ? projectId : 0,
+    `zoom:${viewScope}`,
+    1,
+  );
+  const [localZoom, setLocalZoom] = useState(1);
+  const legacyZoom = historical
+    ? localZoom
+    : Math.min(1.8, Math.max(screenDiagram ? 0.2 : 0.08, zoomPreference));
+  const setZoom = historical ? setLocalZoom : saveZoom;
+  const [savedScroll, setSavedScroll] = useScreenViewPreference<string>(
+    !sharedViewport && !historical ? projectId : 0,
+    `pan:${viewScope}`,
+    "0,0",
+  );
+  const releaseScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const [left, top] = savedScroll.split(",").map(Number);
+    if (Number.isFinite(left) && Number.isFinite(top))
+      viewport.current?.scrollTo(left, top);
+  }, [savedScroll]);
+  useEffect(() => () => clearTimeout(releaseScroll.current), []);
+
+  return { legacyZoom, setZoom, setSavedScroll, releaseScroll };
 }

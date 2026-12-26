@@ -414,10 +414,7 @@ function DesignBrowser({
   const router = useRouter();
   const cache = useQueryClient();
   const detailId = detail?.id;
-  const listRole = useCurrentProjectRole(projectId, !detail);
-  const { currentProjectRole } = detail?.role ?? listRole;
-  const canCreate = canCreateDocument(currentProjectRole);
-  const canEdit = canUpdateDocument(currentProjectRole);
+  const { canCreate, canEdit } = useDesignAccess(projectId, detail);
   const browserParams = useSearchParams();
   const inlineGuard = useRef<(() => boolean) | null>(null);
   const listGuard = useRef<(() => boolean) | null>(null);
@@ -794,21 +791,8 @@ function DesignBrowser({
       cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
     ]);
   };
-  const collections = useQuery({
-    queryKey: [...designKey(projectId), "collections"],
-    queryFn: () => readDesignCollections(projectId),
-  });
-  const groupStatus =
-    collections.isError || collections.isPending ? (
-      <DesignTreeStatus query={collections} />
-    ) : null;
-  const groups =
-    collections.data?.filter((item) => item.kind === "group") ?? [];
-  const sets =
-    collections.data?.filter(
-      (item) => item.kind === (kind === "api" ? "api_set" : "db_model"),
-    ) ?? [];
-  const selectedSet = sets.find((item) => item.id === setId);
+  const { collections, groupStatus, groups, sets, selectedSet } =
+    useDesignCollections(projectId, kind, setId);
   const graphKey = [
     ...designKey(projectId),
     kind,
@@ -5120,4 +5104,33 @@ function NodeInspector({
       )}
     </div>
   );
+}
+
+function useDesignAccess(projectId: number, detail: DesignDetail | undefined) {
+  const listRole = useCurrentProjectRole(projectId, !detail);
+  const { currentProjectRole } = detail?.role ?? listRole;
+  const canCreate = canCreateDocument(currentProjectRole);
+  const canEdit = canUpdateDocument(currentProjectRole);
+
+  return { canCreate, canEdit };
+}
+
+function useDesignCollections(projectId: number, kind: Kind, setId: string) {
+  const collections = useQuery({
+    queryKey: [...designKey(projectId), "collections"],
+    queryFn: () => readDesignCollections(projectId),
+  });
+  const groupStatus =
+    collections.isError || collections.isPending ? (
+      <DesignTreeStatus query={collections} />
+    ) : null;
+  const groups =
+    collections.data?.filter((item) => item.kind === "group") ?? [];
+  const sets =
+    collections.data?.filter(
+      (item) => item.kind === (kind === "api" ? "api_set" : "db_model"),
+    ) ?? [];
+  const selectedSet = sets.find((item) => item.id === setId);
+
+  return { collections, groupStatus, groups, sets, selectedSet };
 }

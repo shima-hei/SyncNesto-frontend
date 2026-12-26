@@ -295,78 +295,29 @@ export function ScreenListTable({
     projectId,
     "design-screen-list",
   );
-  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+  const {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  } = useScreenListFilters(
     projectId,
-    "list-sort",
-    "id",
-  );
-  const [preferredDirection, setDirection] = useScreenViewPreference<
-    "asc" | "desc"
-  >(projectId, "list-direction", "asc");
-  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
-    projectId,
-    "list-grouped",
-    false,
-  );
-  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
-  const { direction, grouped } = screenListOrder(
     params,
-    preferredDirection,
-    preferredGrouping,
+    unclassified,
+    searchValue,
+    page,
+    onPage,
   );
-  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
-    projectId,
-    "list-kind",
-    "",
-  );
-  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
-    projectId,
-    "list-status",
-    "",
-  );
-  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
-    projectId,
-    "list-assignee",
-    "",
-  );
-  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
-    projectId,
-    "list-filter-group",
-    "",
-  );
-  const historyFilters = params.get("screenFilters");
-  const filterValue: ScreenListFilterValues =
-    historyFilters === null
-      ? {
-          screenKind: preferredKind,
-          status: preferredStatus,
-          assignee: preferredAssignee,
-          group: preferredGroup,
-          unclassified,
-        }
-      : readScreenListFilters(historyFilters, unclassified);
-  const { screenKind, status, assignee, group: filterGroup } = filterValue;
-  const currentLocation: Record<string, string> = {
-    q: searchValue,
-    page: String(page),
-    screenSort: sort,
-    screenDirection: direction,
-    grouped: grouped ? "1" : "0",
-    screenFilters: encodeScreenListFilters(filterValue),
-  };
-  function applyFilters(next: ScreenListFilterValues) {
-    writeScreenListHistory(currentLocation, {
-      page: "1",
-      screenFilters: encodeScreenListFilters(next),
-      unclassified: next.unclassified ? "1" : null,
-    });
-    setScreenKind(next.screenKind);
-    setStatus(next.status);
-    setAssignee(next.assignee);
-    setFilterGroup(next.group);
-    onPage(1);
-  }
-  const clearFilters = () => applyFilters(emptyScreenListFilters);
   const [serialized, setSerialized] = useScreenViewPreference<string>(
     projectId,
     "list-columns",
@@ -457,23 +408,13 @@ export function ScreenListTable({
     screen_kind: (screenKind || undefined) as Filters["screen_kind"],
     assignee_id: assignee ? Number(assignee) : undefined,
   };
-  const listing = useQuery({
-    queryKey: [...designKey(projectId), "screen-list", filters],
-    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
-    retry: false,
-    enabled: active,
-  });
-  const members = useQuery({
-    queryKey: [...designKey(projectId), "screen-list-members"],
-    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
-    enabled: active && canEdit,
-  });
-  const refresh = async () => {
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: designKey(projectId) }),
-      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
-    ]);
-  };
+  const { listing, members, refresh } = useScreenListData(
+    projectId,
+    filters,
+    active,
+    canEdit,
+    cache,
+  );
   const save = useMutation({
     mutationFn: () => saveScreenListEdits(projectId, batch),
     onSuccess: async (result) => {
@@ -2633,4 +2574,131 @@ export function ScreenListTable({
       {paste?.mode === "range" && pasteComponent}
     </div>
   );
+}
+
+function useScreenListFilters(
+  projectId: number,
+  params: ReturnType<typeof useSearchParams>,
+  unclassified: boolean,
+  searchValue: string,
+  page: number,
+  onPage: (page: number) => void,
+) {
+  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+    projectId,
+    "list-sort",
+    "id",
+  );
+  const [preferredDirection, setDirection] = useScreenViewPreference<
+    "asc" | "desc"
+  >(projectId, "list-direction", "asc");
+  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
+    projectId,
+    "list-grouped",
+    false,
+  );
+  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
+  const { direction, grouped } = screenListOrder(
+    params,
+    preferredDirection,
+    preferredGrouping,
+  );
+  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
+    projectId,
+    "list-kind",
+    "",
+  );
+  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
+    projectId,
+    "list-status",
+    "",
+  );
+  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
+    projectId,
+    "list-assignee",
+    "",
+  );
+  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
+    projectId,
+    "list-filter-group",
+    "",
+  );
+  const historyFilters = params.get("screenFilters");
+  const filterValue: ScreenListFilterValues =
+    historyFilters === null
+      ? {
+          screenKind: preferredKind,
+          status: preferredStatus,
+          assignee: preferredAssignee,
+          group: preferredGroup,
+          unclassified,
+        }
+      : readScreenListFilters(historyFilters, unclassified);
+  const { screenKind, status, assignee, group: filterGroup } = filterValue;
+  const currentLocation: Record<string, string> = {
+    q: searchValue,
+    page: String(page),
+    screenSort: sort,
+    screenDirection: direction,
+    grouped: grouped ? "1" : "0",
+    screenFilters: encodeScreenListFilters(filterValue),
+  };
+  function applyFilters(next: ScreenListFilterValues) {
+    writeScreenListHistory(currentLocation, {
+      page: "1",
+      screenFilters: encodeScreenListFilters(next),
+      unclassified: next.unclassified ? "1" : null,
+    });
+    setScreenKind(next.screenKind);
+    setStatus(next.status);
+    setAssignee(next.assignee);
+    setFilterGroup(next.group);
+    onPage(1);
+  }
+  const clearFilters = () => applyFilters(emptyScreenListFilters);
+
+  return {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  };
+}
+
+function useScreenListData(
+  projectId: number,
+  filters: Filters,
+  active: boolean,
+  canEdit: boolean,
+  cache: ReturnType<typeof useQueryClient>,
+) {
+  const listing = useQuery({
+    queryKey: [...designKey(projectId), "screen-list", filters],
+    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
+    retry: false,
+    enabled: active,
+  });
+  const members = useQuery({
+    queryKey: [...designKey(projectId), "screen-list-members"],
+    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
+    enabled: active && canEdit,
+  });
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: designKey(projectId) }),
+      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
+    ]);
+  };
+
+  return { listing, members, refresh };
 }

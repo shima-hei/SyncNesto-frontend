@@ -302,15 +302,17 @@ export function WireframeEditor({
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [embeddedPreview, previewWidth, designPreview?.fitRequest]);
-  const [preview, setPreview] = useState(initialPreview);
-  const [previewState, setPreviewState] = useState("");
-  const [previewAudience, setPreviewAudience] = useState("");
-  const { stateNames, audiences, previewRules } = wireframePreview(
-    states,
+  const {
     preview,
+    setPreview,
     previewState,
+    setPreviewState,
     previewAudience,
-  );
+    setPreviewAudience,
+    stateNames,
+    audiences,
+    previewRules,
+  } = useWireframePreview(states, initialPreview);
   const [layersOpen, setLayersOpen] = useScreenViewPreference<boolean>(
     projectId ?? 0,
     "wireframe-layers",
@@ -2036,4 +2038,28 @@ export function WireframeEditor({
   ) : (
     panel
   );
+}
+
+function useWireframePreview(states: ScreenState[], initialPreview: boolean) {
+  const [preview, setPreview] = useState(initialPreview);
+  const [previewState, setPreviewState] = useState("");
+  const [previewAudience, setPreviewAudience] = useState("");
+  const { stateNames, audiences, previewRules } = wireframePreview(
+    states,
+    preview,
+    previewState,
+    previewAudience,
+  );
+
+  return {
+    preview,
+    setPreview,
+    previewState,
+    setPreviewState,
+    previewAudience,
+    setPreviewAudience,
+    stateNames,
+    audiences,
+    previewRules,
+  };
 }

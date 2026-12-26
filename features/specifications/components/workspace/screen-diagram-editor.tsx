@@ -244,31 +244,14 @@ export function ScreenDiagramEditor({
     "diagram-trackpad",
     false,
   );
-  const [desktopTree, setDesktopTree] = useScreenViewPreference<
-    "default" | "open" | "closed"
-  >(projectId, "workspace-tree", "default");
-  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
-  const compactTree = useSyncExternalStore(
-    subscribeCompactTree,
-    () => window.matchMedia(compactTreeQuery).matches,
-    () => false,
-  );
-  const [overlayOpen, setOverlayOpen] = useState(false);
-  const treeChoice = compactTree
-    ? overlayOpen
-      ? "open"
-      : "closed"
-    : desktopTree;
-  function setTreeChoice(choice: "open" | "closed") {
-    if (compactTree) setOverlayOpen(choice === "open");
-    else setDesktopTree(choice);
-  }
-  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
-  const inspectorSize = useScreenPaneWidth(
-    projectId,
-    "diagram-inspector-width",
-    294,
-  );
+  const {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  } = useDiagramPanes(projectId);
   const [storedMode, setMode] = useState<Mode>("select");
   const mode =
     storedMode === "connect" && (collapsed || !canEdit) ? "select" : storedMode;
@@ -2514,4 +2497,41 @@ function TargetReview({
       )}
     </>
   );
+}
+
+function useDiagramPanes(projectId: number) {
+  const [desktopTree, setDesktopTree] = useScreenViewPreference<
+    "default" | "open" | "closed"
+  >(projectId, "workspace-tree", "default");
+  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
+  const compactTree = useSyncExternalStore(
+    subscribeCompactTree,
+    () => window.matchMedia(compactTreeQuery).matches,
+    () => false,
+  );
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const treeChoice = compactTree
+    ? overlayOpen
+      ? "open"
+      : "closed"
+    : desktopTree;
+  function setTreeChoice(choice: "open" | "closed") {
+    if (compactTree) setOverlayOpen(choice === "open");
+    else setDesktopTree(choice);
+  }
+  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    "diagram-inspector-width",
+    294,
+  );
+
+  return {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  };
 }
