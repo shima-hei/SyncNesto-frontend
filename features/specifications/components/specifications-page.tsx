@@ -1305,7 +1305,7 @@ function useDiagramSelection(
     openErGroup,
   } as const;
 }
-function useRelationshipInspector(
+function renderRelationshipInspectorView(
   catalog: ReturnType<typeof useDesignCatalog>,
   location: ReturnType<typeof useDesignLocation>,
   selection: ReturnType<typeof useDiagramSelection>,
@@ -1613,7 +1613,7 @@ function useRelationshipInspector(
 
   return { inspector } as const;
 }
-function useDiagramToolbar(
+function renderDiagramToolbarView(
   selection: ReturnType<typeof useDiagramSelection>,
   catalog: ReturnType<typeof useDesignCatalog>,
   location: ReturnType<typeof useDesignLocation>,
@@ -2207,12 +2207,12 @@ function useDesignCreation(
     quickAddRow,
     cancelCreation,
     createButtons,
+    startAt,
     lastCreated,
     quickCreate,
-    startAt,
   } as const;
 }
-function useDesignCreationDialogs(
+function renderDesignCreationDialogsView(
   props: DesignBrowserProps,
   creationFlow: ReturnType<typeof useDesignCreation>,
   location: ReturnType<typeof useDesignLocation>,
@@ -2399,7 +2399,7 @@ function useDesignCreationDialogs(
 
   return { overlay } as const;
 }
-function useScreenPanel(
+function renderScreenPanelView(
   location: ReturnType<typeof useDesignLocation>,
   historyView: ReturnType<typeof useScreenHistory>,
   props: DesignBrowserProps,
@@ -3103,7 +3103,7 @@ function useCatalogGrid(
     dictionaryLayout,
   } as const;
 }
-function useCatalogActions(
+function renderCatalogActionsView(
   grid: ReturnType<typeof useCatalogGrid>,
   location: ReturnType<typeof useDesignLocation>,
   props: DesignBrowserProps,
@@ -3342,12 +3342,12 @@ function useCatalogActions(
   }
   return { listBulkActions, renderListActions } as const;
 }
-function useCatalogResults(
+function renderCatalogResultsView(
   props: DesignBrowserProps,
   grid: ReturnType<typeof useCatalogGrid>,
   location: ReturnType<typeof useDesignLocation>,
   catalog: ReturnType<typeof useDesignCatalog>,
-  listActions: ReturnType<typeof useCatalogActions>,
+  listActions: ReturnType<typeof renderCatalogActionsView>,
   creationFlow: ReturnType<typeof useDesignCreation>,
 ) {
   const { kind, projectId } = props;
@@ -4069,6 +4069,9 @@ function useDesignExplorer(
       </>
     );
   }
+  function toggleFocusMode() {
+    setMaximized((value) => !value);
+  }
   return {
     hasExplorer,
     explorerId,
@@ -4093,16 +4096,16 @@ function useDesignExplorer(
     viewNavigation,
     allowWorkspaceDeparture,
     selectFromExplorer,
-    header,
     focusMode,
+    toggleFocusMode,
+    header,
     renderCollectionEditor,
     explorerActions,
     detailOutlinePane,
-    setMaximized,
     leaveFocusMode,
   } as const;
 }
-function useDesignTree(
+function buildExplorerTree(
   props: DesignBrowserProps,
   explorer: ReturnType<typeof useDesignExplorer>,
   catalog: ReturnType<typeof useDesignCatalog>,
@@ -4466,6 +4469,303 @@ function useDesignTree(
   }
   return { renderTree } as const;
 }
+function renderDatabaseDiagramView(
+  location: ReturnType<typeof useDesignLocation>,
+  selection: ReturnType<typeof useDiagramSelection>,
+  props: DesignBrowserProps,
+  diagramToolbar: ReturnType<typeof renderDiagramToolbarView>,
+  inspectorView: ReturnType<typeof renderRelationshipInspectorView>,
+  explorer: ReturnType<typeof useDesignExplorer>,
+  guards: ReturnType<typeof useBrowserGuards>,
+  diagramSave: ReturnType<typeof useDiagramSave>,
+  creationFlow: ReturnType<typeof useDesignCreation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+) {
+  const {
+    group,
+    setId,
+    namespace,
+    page,
+    detailHref,
+    setBrowser,
+    canEdit,
+    canCreate,
+    logical,
+  } = location;
+  const {
+    groupedEr,
+    erSummary,
+    visibleEdges,
+    useNearby,
+    registerErViewport,
+    selected,
+    openErGroup,
+    select,
+    setSummaryRelation,
+    openEdge,
+    newConnection,
+    clearNodes,
+    clearEdge,
+    beginDatabaseConnection,
+    summaryRelation,
+    edge,
+  } = selection;
+  const { projectId } = props;
+  const { visibleErNodes, erControls } = diagramToolbar;
+  const { inspector } = inspectorView;
+  const { focusMode, toggleFocusMode } = explorer;
+  const { departure } = guards;
+  const { place, diagramSaveNotice, routeSave } = diagramSave;
+  const { startAt } = creationFlow;
+  const { referenceIds, graph } = catalog;
+  function renderDiagram() {
+    return (
+      <>
+        <DesignCanvas
+          key={`${group}:${setId}:${namespace}:${page}:${groupedEr ? "groups" : "tables"}`}
+          projectId={projectId}
+          nodes={visibleErNodes}
+          edges={erSummary?.edges ?? visibleEdges}
+          databaseNeighborhood={useNearby}
+          databaseWorkspace
+          inspectorOpen={Boolean(inspector)}
+          databaseControls={erControls}
+          focusMode={{
+            active: focusMode,
+            onToggle: () => toggleFocusMode(),
+          }}
+          onCaptureWorkspaceViewport={registerErViewport}
+          getDatabaseDetailHref={detailHref}
+          viewScope={`er:${group}:${setId}:${namespace}:${page}${groupedEr ? ":groups" : ""}`}
+          selected={groupedEr ? new Set<number>() : selected}
+          onSelect={groupedEr ? openErGroup : select}
+          onOpen={groupedEr ? openErGroup : undefined}
+          onEdge={groupedEr ? setSummaryRelation : openEdge}
+          onClearSelection={
+            groupedEr
+              ? () => setSummaryRelation(undefined)
+              : newConnection
+                ? undefined
+                : () => {
+                    if (!departure.allowInspector()) return;
+                    clearNodes();
+                    clearEdge();
+                    setBrowser({ table: "", scope: "" });
+                  }
+          }
+          onConnect={
+            canEdit && !groupedEr
+              ? (sourceId, targetId) => {
+                  if (select(sourceId)) beginDatabaseConnection(targetId);
+                }
+              : undefined
+          }
+          onPlace={(positions) => place.mutateAsync(positions)}
+          saveNotice={diagramSaveNotice}
+          onAdd={canCreate ? startAt : undefined}
+          referenceIds={groupedEr ? new Set<number>() : referenceIds}
+          logical={logical}
+          busy={place.isPending || departure.saving || routeSave.isPending}
+          canEdit={canEdit && !groupedEr}
+          selectedEdge={groupedEr ? summaryRelation : edge}
+        />
+        {graph.data?.has_more_references && (
+          <p role="status" className="p-2 text-sm text-muted-foreground">
+            参照先が200件を超えています。グループや検索条件を変更すると接続を絞り込めます。
+          </p>
+        )}
+      </>
+    );
+  }
+  return { renderDiagram } as const;
+}
+function renderDesignDictionaryView(
+  location: ReturnType<typeof useDesignLocation>,
+  grid: ReturnType<typeof useCatalogGrid>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  props: DesignBrowserProps,
+) {
+  const {
+    dictionaryQuery,
+    setBrowser,
+    dictionaryAll,
+    dictionarySearch,
+    dictionaryHref,
+    view,
+    pageSize,
+  } = location;
+  const { dictionaryLayout, standardDensity, setDensity, dictionaryNode } =
+    grid;
+  const { matches, graph } = catalog;
+  const { projectId } = props;
+  function renderDictionary() {
+    return (
+      <>
+        <GridToolbar label="データ辞書の操作">
+          <Input
+            className="h-8 min-w-32 max-w-xs"
+            aria-label="表示中のカラムを検索"
+            placeholder="カラム名・型・説明"
+            value={dictionaryQuery}
+            onChange={(event) =>
+              setBrowser({ columnQuery: event.target.value }, true)
+            }
+          />
+          <OrderedGridColumnSettings {...dictionaryLayout} />
+          <GridDensityButton standard={standardDensity} onChange={setDensity} />
+        </GridToolbar>
+        {dictionaryAll ? (
+          <div className="divide-y">
+            {matches.map((node) => (
+              <DatabaseDictionary
+                standardDensity={standardDensity}
+                layout={dictionaryLayout}
+                query={dictionarySearch}
+                key={node.id}
+                projectId={projectId}
+                node={node}
+                href={(column) => dictionaryHref(node, column)}
+              />
+            ))}
+            {!matches.length && (
+              <p className="p-3 text-sm text-muted-foreground">
+                対象となるテーブルがありません。
+              </p>
+            )}
+          </div>
+        ) : dictionaryNode ? (
+          <DatabaseDictionary
+            standardDensity={standardDensity}
+            layout={dictionaryLayout}
+            query={dictionarySearch}
+            projectId={projectId}
+            node={dictionaryNode}
+            tableTotal={graph.data?.total ?? 0}
+            href={(column) => dictionaryHref(dictionaryNode, column)}
+          />
+        ) : (
+          <p className="p-3 text-sm text-muted-foreground">
+            対象となるテーブルがありません。
+          </p>
+        )}
+      </>
+    );
+  }
+  function dictionaryScope() {
+    return (
+      <>
+        {" "}
+        {view === "dictionary" && (
+          <div
+            className="flex flex-wrap items-center gap-2 border-b p-2"
+            aria-label="データ辞書の表示範囲"
+          >
+            <Button
+              size="sm"
+              variant={dictionaryAll ? "ghost" : "secondary"}
+              aria-pressed={!dictionaryAll}
+              onClick={() => {
+                if (dictionaryAll)
+                  setBrowser({ dictionary: "", page: "" }, true);
+              }}
+            >
+              選択テーブル
+            </Button>
+            <Button
+              size="sm"
+              variant={dictionaryAll ? "secondary" : "ghost"}
+              aria-pressed={dictionaryAll}
+              onClick={() => {
+                if (!dictionaryAll)
+                  setBrowser({ dictionary: "all", page: "" }, true);
+              }}
+            >
+              テーブル横断
+            </Button>
+            {dictionaryAll && graph.data && (
+              <span className="text-xs text-muted-foreground" role="status">
+                対象テーブル {graph.data.total}件 · {pageSize}
+                テーブルずつ表示
+              </span>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+  return { dictionaryScope, renderDictionary } as const;
+}
+function renderDesignOutputView(
+  props: DesignBrowserProps,
+  location: ReturnType<typeof useDesignLocation>,
+  catalog: ReturnType<typeof useDesignCatalog>,
+  explorer: ReturnType<typeof useDesignExplorer>,
+) {
+  const { kind, projectId } = props;
+  const { setId, setSetId, canEdit } = location;
+  const { sets, selectedSet, refresh } = catalog;
+  const { setCollectionEditor } = explorer;
+  function renderOutput() {
+    if (kind === "screen") return null;
+    return (
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className={selectClass}
+            aria-label="対象セット・モデル"
+            value={setId}
+            onChange={(event) => setSetId(event.target.value)}
+          >
+            <option value="">
+              {kind === "api" ? "未所属のAPI" : "未所属のテーブル"}
+            </option>
+            {sets.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setCollectionEditor(
+                  selectedSet ?? (kind === "api" ? "api_set" : "db_model"),
+                )
+              }
+            >
+              {selectedSet ? "設定を編集" : "セット・モデルを追加"}
+            </Button>
+          )}
+        </div>
+        {kind === "api" && canEdit && !selectedSet && (
+          <p className="text-sm text-muted-foreground">
+            OpenAPIを取り込むには対象の仕様セットを選択してください。
+          </p>
+        )}
+        {kind === "api" && canEdit && selectedSet && (
+          <OpenApiImportPanel
+            key={`openapi-import:${selectedSet.id}`}
+            projectId={projectId}
+            collection={selectedSet}
+            onRefresh={refresh}
+          />
+        )}
+        {
+          <DesignFormats
+            key={`format-output:${setId}`}
+            projectId={projectId}
+            kind={kind}
+            collectionId={setId || undefined}
+            collections={sets}
+          />
+        }
+      </div>
+    );
+  }
+  return { renderOutput } as const;
+}
 function DesignBrowser(props: DesignBrowserProps) {
   const location = useDesignLocation(props);
   const historyView = useScreenHistory(location, props);
@@ -4473,7 +4773,7 @@ function DesignBrowser(props: DesignBrowserProps) {
   const diagramSave = useDiagramSave(props, location, historyView, catalog);
   const guards = useBrowserGuards(props);
   const selection = useDiagramSelection(props, location, catalog, guards);
-  const inspectorView = useRelationshipInspector(
+  const inspectorView = renderRelationshipInspectorView(
     catalog,
     location,
     selection,
@@ -4481,7 +4781,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     props,
     diagramSave,
   );
-  const diagramToolbar = useDiagramToolbar(
+  const diagramToolbar = renderDiagramToolbarView(
     selection,
     catalog,
     location,
@@ -4494,14 +4794,14 @@ function DesignBrowser(props: DesignBrowserProps) {
     catalog,
     guards,
   );
-  const creationDialogs = useDesignCreationDialogs(
+  const creationDialogs = renderDesignCreationDialogsView(
     props,
     creationFlow,
     location,
     catalog,
     guards,
   );
-  const screenPanel = useScreenPanel(
+  const screenPanel = renderScreenPanelView(
     location,
     historyView,
     props,
@@ -4511,8 +4811,8 @@ function DesignBrowser(props: DesignBrowserProps) {
     diagramSave,
   );
   const grid = useCatalogGrid(props, location, catalog, creationFlow, guards);
-  const listActions = useCatalogActions(grid, location, props, catalog);
-  const results = useCatalogResults(
+  const listActions = renderCatalogActionsView(grid, location, props, catalog);
+  const results = renderCatalogResultsView(
     props,
     grid,
     location,
@@ -4528,7 +4828,7 @@ function DesignBrowser(props: DesignBrowserProps) {
     creationFlow,
     catalog,
   );
-  const tree = useDesignTree(
+  const tree = buildExplorerTree(
     props,
     explorer,
     catalog,
@@ -4537,6 +4837,25 @@ function DesignBrowser(props: DesignBrowserProps) {
     creationFlow,
     selection,
     grid,
+  );
+  const diagramBody = renderDatabaseDiagramView(
+    location,
+    selection,
+    props,
+    diagramToolbar,
+    inspectorView,
+    explorer,
+    guards,
+    diagramSave,
+    creationFlow,
+    catalog,
+  );
+  const dictionary = renderDesignDictionaryView(location, grid, catalog, props);
+  const formatPanel = renderDesignOutputView(
+    props,
+    location,
+    catalog,
+    explorer,
   );
   const { kind, projectId, detail } = props;
   const { renderScreen } = screenPanel;
@@ -4549,56 +4868,16 @@ function DesignBrowser(props: DesignBrowserProps) {
     page,
     setPage,
     browserParams,
-    setId,
-    setSetId,
-    canEdit,
     group,
+    setId,
     namespace,
     q,
     state,
     setBrowser,
-    detailHref,
-    canCreate,
-    logical,
-    dictionaryQuery,
-    dictionarySearch,
-    dictionaryHref,
   } = location;
-  const {
-    graphAccessDenied,
-    graph,
-    matches,
-    sets,
-    selectedSet,
-    refresh,
-    collections,
-    referenceIds,
-  } = catalog;
-  const {
-    resetListSelection,
-    dictionaryLayout,
-    standardDensity,
-    setDensity,
-    dictionaryNode,
-  } = grid;
-  const {
-    clearNodes,
-    clearEdge,
-    groupedEr,
-    erSummary,
-    visibleEdges,
-    useNearby,
-    registerErViewport,
-    selected,
-    openErGroup,
-    select,
-    setSummaryRelation,
-    openEdge,
-    newConnection,
-    beginDatabaseConnection,
-    summaryRelation,
-    edge,
-  } = selection;
+  const { graphAccessDenied, graph, matches, collections } = catalog;
+  const { resetListSelection } = grid;
+  const { clearNodes, clearEdge, newConnection } = selection;
   const { renderTree } = tree;
   const {
     header,
@@ -4606,17 +4885,17 @@ function DesignBrowser(props: DesignBrowserProps) {
     renderCollectionEditor,
     explorerActions,
     detailOutlinePane,
-    setCollectionEditor,
-    setMaximized,
     leaveFocusMode,
   } = explorer;
   const { inspector } = inspectorView;
   const { overlay } = creationDialogs;
-  const { lastCreated, creation, quickCreate, create, startAt } = creationFlow;
-  const { place, diagramSaveNotice, routeSave } = diagramSave;
+  const { lastCreated, creation, quickCreate, create } = creationFlow;
+  const { place } = diagramSave;
   const { departure } = guards;
+  const { renderOutput } = formatPanel;
   const { renderListActions } = listActions;
-  const { visibleErNodes, erControls } = diagramToolbar;
+  const { dictionaryScope, renderDictionary } = dictionary;
+  const { renderDiagram } = diagramBody;
   const { renderResults } = results;
 
   if (kind === "screen") {
@@ -4704,60 +4983,7 @@ function DesignBrowser(props: DesignBrowserProps) {
             onGuard={departure.registerInline}
           />
         ) : view === "output" ? (
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                className={selectClass}
-                aria-label="対象セット・モデル"
-                value={setId}
-                onChange={(event) => setSetId(event.target.value)}
-              >
-                <option value="">
-                  {kind === "api" ? "未所属のAPI" : "未所属のテーブル"}
-                </option>
-                {sets.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              {canEdit && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setCollectionEditor(
-                      selectedSet ?? (kind === "api" ? "api_set" : "db_model"),
-                    )
-                  }
-                >
-                  {selectedSet ? "設定を編集" : "セット・モデルを追加"}
-                </Button>
-              )}
-            </div>
-            {kind === "api" && canEdit && !selectedSet && (
-              <p className="text-sm text-muted-foreground">
-                OpenAPIを取り込むには対象の仕様セットを選択してください。
-              </p>
-            )}
-            {kind === "api" && canEdit && selectedSet && (
-              <OpenApiImportPanel
-                key={`openapi-import:${selectedSet.id}`}
-                projectId={projectId}
-                collection={selectedSet}
-                onRefresh={refresh}
-              />
-            )}
-            {
-              <DesignFormats
-                key={`format-output:${setId}`}
-                projectId={projectId}
-                kind={kind}
-                collectionId={setId || undefined}
-                collections={sets}
-              />
-            }
-          </div>
+          renderOutput()
         ) : (
           <>
             {collections.error && <FormApiError error={collections.error} />}
@@ -4799,115 +5025,14 @@ function DesignBrowser(props: DesignBrowserProps) {
               <>
                 {renderListActions()}
 
-                {view === "dictionary" && (
-                  <div
-                    className="flex flex-wrap items-center gap-2 border-b p-2"
-                    aria-label="データ辞書の表示範囲"
-                  >
-                    <Button
-                      size="sm"
-                      variant={dictionaryAll ? "ghost" : "secondary"}
-                      aria-pressed={!dictionaryAll}
-                      onClick={() => {
-                        if (dictionaryAll)
-                          setBrowser({ dictionary: "", page: "" }, true);
-                      }}
-                    >
-                      選択テーブル
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={dictionaryAll ? "secondary" : "ghost"}
-                      aria-pressed={dictionaryAll}
-                      onClick={() => {
-                        if (!dictionaryAll)
-                          setBrowser({ dictionary: "all", page: "" }, true);
-                      }}
-                    >
-                      テーブル横断
-                    </Button>
-                    {dictionaryAll && graph.data && (
-                      <span
-                        className="text-xs text-muted-foreground"
-                        role="status"
-                      >
-                        対象テーブル {graph.data.total}件 · {pageSize}
-                        テーブルずつ表示
-                      </span>
-                    )}
-                  </div>
-                )}
+                {dictionaryScope()}
 
                 {graph.isPending ? (
                   <p className="p-4" role="status">
                     設計を読み込み中…
                   </p>
                 ) : view === "diagram" && kind !== "api" ? (
-                  <>
-                    <DesignCanvas
-                      key={`${group}:${setId}:${namespace}:${page}:${groupedEr ? "groups" : "tables"}`}
-                      projectId={projectId}
-                      nodes={visibleErNodes}
-                      edges={erSummary?.edges ?? visibleEdges}
-                      databaseNeighborhood={useNearby}
-                      databaseWorkspace
-                      inspectorOpen={Boolean(inspector)}
-                      databaseControls={erControls}
-                      focusMode={{
-                        active: focusMode,
-                        onToggle: () => setMaximized((value) => !value),
-                      }}
-                      onCaptureWorkspaceViewport={registerErViewport}
-                      getDatabaseDetailHref={detailHref}
-                      viewScope={`er:${group}:${setId}:${namespace}:${page}${groupedEr ? ":groups" : ""}`}
-                      selected={groupedEr ? new Set<number>() : selected}
-                      onSelect={groupedEr ? openErGroup : select}
-                      onOpen={groupedEr ? openErGroup : undefined}
-                      onEdge={groupedEr ? setSummaryRelation : openEdge}
-                      onClearSelection={
-                        groupedEr
-                          ? () => setSummaryRelation(undefined)
-                          : newConnection
-                            ? undefined
-                            : () => {
-                                if (!departure.allowInspector()) return;
-                                clearNodes();
-                                clearEdge();
-                                setBrowser({ table: "", scope: "" });
-                              }
-                      }
-                      onConnect={
-                        canEdit && !groupedEr
-                          ? (sourceId, targetId) => {
-                              if (select(sourceId))
-                                beginDatabaseConnection(targetId);
-                            }
-                          : undefined
-                      }
-                      onPlace={(positions) => place.mutateAsync(positions)}
-                      saveNotice={diagramSaveNotice}
-                      onAdd={canCreate ? startAt : undefined}
-                      referenceIds={
-                        groupedEr ? new Set<number>() : referenceIds
-                      }
-                      logical={logical}
-                      busy={
-                        place.isPending ||
-                        departure.saving ||
-                        routeSave.isPending
-                      }
-                      canEdit={canEdit && !groupedEr}
-                      selectedEdge={groupedEr ? summaryRelation : edge}
-                    />
-                    {graph.data?.has_more_references && (
-                      <p
-                        role="status"
-                        className="p-2 text-sm text-muted-foreground"
-                      >
-                        参照先が200件を超えています。グループや検索条件を変更すると接続を絞り込めます。
-                      </p>
-                    )}
-                  </>
+                  renderDiagram()
                 ) : kind === "api" && apiId ? (
                   <div className="min-w-0 p-2">
                     <SpecificationPage
@@ -4920,60 +5045,7 @@ function DesignBrowser(props: DesignBrowserProps) {
                     />
                   </div>
                 ) : view === "dictionary" ? (
-                  <>
-                    <GridToolbar label="データ辞書の操作">
-                      <Input
-                        className="h-8 min-w-32 max-w-xs"
-                        aria-label="表示中のカラムを検索"
-                        placeholder="カラム名・型・説明"
-                        value={dictionaryQuery}
-                        onChange={(event) =>
-                          setBrowser({ columnQuery: event.target.value }, true)
-                        }
-                      />
-                      <OrderedGridColumnSettings {...dictionaryLayout} />
-                      <GridDensityButton
-                        standard={standardDensity}
-                        onChange={setDensity}
-                      />
-                    </GridToolbar>
-                    {dictionaryAll ? (
-                      <div className="divide-y">
-                        {matches.map((node) => (
-                          <DatabaseDictionary
-                            standardDensity={standardDensity}
-                            layout={dictionaryLayout}
-                            query={dictionarySearch}
-                            key={node.id}
-                            projectId={projectId}
-                            node={node}
-                            href={(column) => dictionaryHref(node, column)}
-                          />
-                        ))}
-                        {!matches.length && (
-                          <p className="p-3 text-sm text-muted-foreground">
-                            対象となるテーブルがありません。
-                          </p>
-                        )}
-                      </div>
-                    ) : dictionaryNode ? (
-                      <DatabaseDictionary
-                        standardDensity={standardDensity}
-                        layout={dictionaryLayout}
-                        query={dictionarySearch}
-                        projectId={projectId}
-                        node={dictionaryNode}
-                        tableTotal={graph.data?.total ?? 0}
-                        href={(column) =>
-                          dictionaryHref(dictionaryNode, column)
-                        }
-                      />
-                    ) : (
-                      <p className="p-3 text-sm text-muted-foreground">
-                        対象となるテーブルがありません。
-                      </p>
-                    )}
-                  </>
+                  renderDictionary()
                 ) : (
                   renderResults()
                 )}
