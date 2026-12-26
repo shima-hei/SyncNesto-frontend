@@ -578,10 +578,10 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     focusCreate,
     viewportWidth,
     focusStart,
-    focusedRow,
-    focusedGroup,
     focusDependency,
     chartRef,
+    focusedRow,
+    focusedGroup,
     mountedLayouts,
     syncViewport,
     captureFocus,
@@ -2026,212 +2026,20 @@ function renderGanttToolbar(
   );
   return { toolbar } as const;
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
-  const links = useGanttDependencies(view, props, model, reveal);
-  const calendar = useGanttCalendar(view, props, links, model);
-  const detail = useGanttInspector(props, links, view, model);
-  const creation = useGanttCreation(props, view, model, reveal, detail);
-  const rows = useGanttRows(creation, model, props, links);
-  const sheet = useGanttSheet(props, view, rows);
-  const actionsBar = renderGanttToolbar(
-    props,
-    sheet,
-    calendar,
-    links,
-    rows,
-    reveal,
-    view,
-  );
-  const {
-    projectId,
-    planning,
-    focusTaskId,
-    isLoading,
-    displayUnit,
-    visibilityScope,
-    effortUnit,
-    canUpdate,
-    estimateStandard,
-    phases,
-    canReorder = true,
-    canCreate,
-    controls,
-    onMilestoneSelect,
-    canReorderPhases,
-    unscheduledGroup,
-  } = props;
-  const { logicalRows, gridRows, groups } = rows;
-  const {
-    inlineCreate,
-    phaseLabels,
-    dropDate,
-    rememberTrigger,
-    menuTrigger,
-    openInlineCreate,
-    unscheduledTasks,
-    dropUnscheduledTask,
-    setHighlightedDropDate,
-    creationPanels,
-    panelTasks,
-    draggingUnscheduledTaskId,
-    closeInlineCreate,
-    onCreateDraftChange,
-    moreUnscheduled,
-    unscheduledByPhase,
-    showUnscheduled,
-  } = creation;
-  const {
-    focusedRow,
-    focusedGroup,
-    layoutReady,
-    focusDependency,
-    user,
-    chartRef,
-    mountedLayouts,
-    focusChart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    recentTask,
-    normallyVisible,
-    parentTaskIds,
-    summaries,
-    hierarchyById,
-    tasks,
-  } = model;
-  const {
-    dependencyLocation,
-    range,
-    setDependencyLocation,
-    visibleById,
-    dragRange,
-    dependencyWarnings,
-    jumpToDate,
-    inspectedTaskIds,
-    dependenciesByTask,
-    focusLayout,
-    setDragRange,
-    inspectedEdge,
-    dependencySnapshot,
-    temporaryRange,
-    clearDependency,
-    dependencies,
-  } = links;
-  const {
-    columns,
-    showParentOwn,
-    showActual,
-    estimateRows,
-    widthFor,
-    sheetWidth,
-    sheetGrid,
-    methodFields,
-    layoutWidth,
-    clampSheetWidth,
-    setSheetWidthPreview,
-    setSavedSheetWidth,
-  } = sheet;
-  const {
-    getTaskUserLabel,
-    usersById,
-    openTaskDetail,
-    withReturn,
-    selectedTaskId,
-    setEstimateRow,
-    guardInspector,
-    finishInspectorIntent,
-    requestInspector,
-    inspector,
-    inspectorDialogs,
-  } = detail;
-  const {
-    revealTask,
-    setClosedTasks,
-    collapsed,
-    setClosedGroups,
-    collapsedGroups,
-  } = reveal;
-  const {
-    affectedIds,
-    ganttGridStyle,
-    timelineWidth,
-    visibleMilestones,
-    internal,
-    events,
-    setCalendarTarget,
-    calendarTarget,
-  } = calendar;
-  const { toolbar } = actionsBar;
-
-  const order = useGanttOrder(projectId);
-
-  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
-  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
-  const { batch, phaseTransfer } = planning;
-  const statuses = useBulkUpdateTasks(projectId);
-  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
-    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
-      toast.info("保存中の行が確定してから、一括変更を確認してください。");
-      return;
-    }
-    setPaste(edits);
-    setConfirmation(undefined);
-    setConfirmation(await batch.preview(edits.rows));
-  };
-  useEffect(() => {
-    if (!paste && !batch.isPending && !batch.unknown) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [paste, batch.isPending, batch.unknown]);
-
-  const [draggedRow, setDraggedRow] = useState<number>();
-  const [phaseDrag, setPhaseDrag] = useState<{
-    task: TaskRead;
-    destination: string | null;
-    count: number;
-    blocked?: string;
-  }>();
-  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
-    tasks: TaskRead[];
-    destination: string;
-    anchor: number;
-  }>();
-
+function useGanttRowNavigation(
+  rows: ReturnType<typeof useGanttRows>,
+  creation: ReturnType<typeof useGanttCreation>,
+  links: ReturnType<typeof useGanttDependencies>,
+  props: TasksGanttSectionProps,
+  view: ReturnType<typeof useGanttViewport>,
+) {
+  const { logicalRows } = rows;
+  const { inlineCreate } = creation;
+  const { dependencyLocation, range, setDependencyLocation } = links;
+  const { isLoading, displayUnit } = props;
+  const { layoutReady, focusDependency } = view;
   const { positioned, totalHeight, taskPositions, revealGridRow } =
     useGanttPositions(view, logicalRows, inlineCreate);
-
-  const retained = new Set<number>();
-  for (const id of [
-    focusedRow,
-    draggedRow,
-    focusTaskId,
-    recentTask?.id,
-    dependencyLocation?.id,
-  ]) {
-    const position = id === undefined ? undefined : taskPositions.get(id);
-    if (position) retained.add(position.index);
-  }
-  if (inlineCreate) {
-    const create = positioned.find(({ row }) => row.kind === "create");
-    if (create) retained.add(create.index);
-  }
-  if (focusedGroup) {
-    const group = positioned.find(
-      ({ row }) => row.kind === "group" && row.key === focusedGroup,
-    );
-    if (group) retained.add(group.index);
-  }
 
   useEffect(() => {
     if (!dependencyLocation || isLoading || !layoutReady) return;
@@ -2251,6 +2059,55 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     range,
     revealGridRow,
   ]);
+
+  return { revealGridRow, taskPositions, positioned, totalHeight } as const;
+}
+function useGanttEditing(
+  props: TasksGanttSectionProps,
+  rows: ReturnType<typeof useGanttRows>,
+  view: ReturnType<typeof useGanttViewport>,
+  links: ReturnType<typeof useGanttDependencies>,
+  model: ReturnType<typeof useGanttTasks>,
+  windowing: ReturnType<typeof useGanttRowNavigation>,
+  sheet: ReturnType<typeof useGanttSheet>,
+  creation: ReturnType<typeof useGanttCreation>,
+  detail: ReturnType<typeof useGanttInspector>,
+) {
+  const {
+    planning,
+    projectId,
+    visibilityScope,
+    effortUnit,
+    canUpdate,
+    estimateStandard,
+  } = props;
+  const { gridRows } = rows;
+  const { user, chartRef } = view;
+  const { visibleById } = links;
+  const { normallyVisible, parentTaskIds, summaries } = model;
+  const { revealGridRow } = windowing;
+  const { columns, showParentOwn } = sheet;
+  const { phaseLabels } = creation;
+  const { getTaskUserLabel, usersById } = detail;
+  const [paste, setPaste] = useState<ReturnType<typeof pasteGanttPlans>>();
+  const [confirmation, setConfirmation] = useState<GanttPlanningConfirmation>();
+  const { batch, phaseTransfer } = planning;
+  const statuses = useBulkUpdateTasks(projectId);
+  const previewPlan = async (edits: ReturnType<typeof pasteGanttPlans>) => {
+    if (planning.isSavingRow || phaseTransfer.busy || phaseTransfer.uncertain) {
+      toast.info("保存中の行が確定してから、一括変更を確認してください。");
+      return;
+    }
+    setPaste(edits);
+    setConfirmation(undefined);
+    setConfirmation(await batch.preview(edits.rows));
+  };
+  useEffect(() => {
+    if (!paste && !batch.isPending && !batch.unknown) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [paste, batch.isPending, batch.unknown]);
 
   const [checkedRows, setCheckedRows] = useProjectViewPreference<string>(
     projectId,
@@ -2273,21 +2130,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     const task = visibleById.get(id);
     return task && normallyVisible.has(id) ? [task] : [];
   });
-  const phaseMoveSelection = (task: TaskRead) => {
-    const items = selection.checked.has(task.id) ? selectedTasks : [task];
-    const samePhase = items.every(
-      (item) => getPlanningPhaseKey(item) === getPlanningPhaseKey(task),
-    );
-    const blocked =
-      items.length > 100
-        ? "一度に移動できるのは100件までです。"
-        : !samePhase
-          ? "同じ工程内のタスクを選択してください。"
-          : items.some(({ id }) => planning.rows[id])
-            ? "編集中の行の変更を先に確定してください。"
-            : undefined;
-    return { items, blocked };
-  };
+
   const blockedSelection = selectedTasks.some((task) =>
     Boolean(planning.rows[task.id]),
   );
@@ -2371,6 +2214,382 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
         }
       : undefined,
   });
+
+  const gridViewport = tableGrid.viewport;
+
+  const toggleSelection = (id: number, checked: boolean, extend: boolean) => {
+    selection.toggle(id, checked, extend);
+    statusSelection.current = undefined;
+  };
+  const selectVisible = (checked: boolean) => {
+    selection.selectAll(checked);
+    statusSelection.current = undefined;
+  };
+  const bulkActions = (
+    <>
+      {" "}
+      {canUpdate && (selection.checked.size > 0 || batch.unknown) && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          aria-label="WBSの一括操作"
+        >
+          <TaskBulkActions
+            projectId={projectId}
+            selectedCount={selectedTasks.length}
+            eligibleCount={blockedSelection ? 0 : selectedTasks.length}
+            selectionCleared={false}
+            requiresReturnReason={selectedTasks.some(
+              (task) => task.status !== "returned",
+            )}
+            isPending={statuses.isPending || batch.isPending || batch.unknown}
+            onClearSelection={selection.clear}
+            onApply={async (values) => {
+              if (blockedSelection || batch.unknown) return false;
+              const targets = statusSelection.current ?? selectedTasks;
+              const result = await statuses.bulkUpdateTasks(targets, values);
+              if (!result) return false;
+              statusSelection.current = undefined;
+              setStatusResult(
+                `保存 ${result.saved.length}件 / 失敗 ${result.failed.length}件 / 結果不明 ${result.unknown.length}件`,
+              );
+              selection.clear();
+              return true;
+            }}
+            actionKinds={["status"]}
+            onOpenAction={() => {
+              statusSelection.current = selectedTasks;
+            }}
+            feedback={
+              statusResult ? (
+                <span role="status">{statusResult}</span>
+              ) : undefined
+            }
+          />
+          <GanttBulkPlanning
+            projectId={projectId}
+            tasks={selectedTasks}
+            onPreview={(edits) => void previewPlan(edits)}
+            disabled={
+              blockedSelection ||
+              batch.unknown ||
+              batch.isPending ||
+              statuses.isPending
+            }
+          />
+          {hiddenSelected > 0 && (
+            <span className="text-xs text-muted-foreground">
+              表示外 {hiddenSelected}件は更新対象外
+            </span>
+          )}
+          {batch.unknown && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void batch.checkUnknown()}
+            >
+              一括保存の現在値を確認
+            </Button>
+          )}
+        </div>
+      )}
+      {!selection.checked.size && statusResult && (
+        <p className="text-xs" role="status">
+          {statusResult}
+        </p>
+      )}
+    </>
+  );
+  const editDialogs = (
+    <>
+      {" "}
+      <GridPastePreview
+        rows={paste?.preview}
+        description="開始・終了・担当・見積を確定します。「解除」は空欄として保存します。"
+        pending={batch.isPending}
+        approveDisabled={batch.unknown || planning.isSavingRow || !confirmation}
+        restoreFocus={tableGrid.restorePasteFocus}
+        onClose={() => setPaste(undefined)}
+        feedback={
+          batch.unknown ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={batch.isPending}
+              onClick={async () => {
+                if (await batch.checkUnknown()) setPaste(undefined);
+              }}
+            >
+              現在値を確認
+            </Button>
+          ) : !confirmation && paste && !batch.isPending ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void previewPlan(paste)}
+            >
+              変更内容を再確認
+            </Button>
+          ) : undefined
+        }
+        onApply={async () => {
+          if (
+            !paste ||
+            !confirmation ||
+            planning.isSavingRow ||
+            paste.rows.some((row) => planning.rows[row.task_id])
+          )
+            return;
+          if (Date.now() / 1000 > confirmation.expires_at) {
+            setConfirmation(undefined);
+            toast.error(
+              "確認の有効期限を過ぎました。変更内容を再確認してください。",
+            );
+            return;
+          }
+          const saved = await batch.save(
+            paste.rows,
+            confirmation,
+            (tasks) => planning.recordBatch(paste.before, tasks),
+            paste.before,
+          );
+          if (saved) setPaste(undefined);
+        }}
+      />
+    </>
+  );
+  return {
+    selection,
+    selectedTasks,
+    phaseTransfer,
+    batch,
+    statuses,
+    toggleSelection,
+    tableGrid,
+    bulkActions,
+    gridViewport,
+    selectVisible,
+    editDialogs,
+  } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const detail = useGanttInspector(props, links, view, model);
+  const creation = useGanttCreation(props, view, model, reveal, detail);
+  const rows = useGanttRows(creation, model, props, links);
+  const sheet = useGanttSheet(props, view, rows);
+  const actionsBar = renderGanttToolbar(
+    props,
+    sheet,
+    calendar,
+    links,
+    rows,
+    reveal,
+    view,
+  );
+  const windowing = useGanttRowNavigation(rows, creation, links, props, view);
+  const editing = useGanttEditing(
+    props,
+    rows,
+    view,
+    links,
+    model,
+    windowing,
+    sheet,
+    creation,
+    detail,
+  );
+  const {
+    projectId,
+    focusTaskId,
+    planning,
+    phases,
+    canUpdate,
+    canReorder = true,
+    effortUnit,
+    estimateStandard,
+    canCreate,
+    isLoading,
+    controls,
+    displayUnit,
+    onMilestoneSelect,
+    canReorderPhases,
+    unscheduledGroup,
+  } = props;
+  const {
+    focusedRow,
+    focusedGroup,
+    mountedLayouts,
+    focusChart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    recentTask,
+    hierarchyById,
+    normallyVisible,
+    parentTaskIds,
+    summaries,
+    tasks,
+  } = model;
+  const {
+    dependencyLocation,
+    dragRange,
+    dependencyWarnings,
+    range,
+    jumpToDate,
+    inspectedTaskIds,
+    dependenciesByTask,
+    focusLayout,
+    setDragRange,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    clearDependency,
+    dependencies,
+  } = links;
+  const { taskPositions, positioned, totalHeight } = windowing;
+  const {
+    inlineCreate,
+    phaseLabels,
+    dropDate,
+    rememberTrigger,
+    menuTrigger,
+    openInlineCreate,
+    unscheduledTasks,
+    dropUnscheduledTask,
+    setHighlightedDropDate,
+    creationPanels,
+    panelTasks,
+    draggingUnscheduledTaskId,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } = creation;
+  const {
+    selection,
+    selectedTasks,
+    phaseTransfer,
+    batch,
+    statuses,
+    toggleSelection,
+    tableGrid,
+    bulkActions,
+    gridViewport,
+    selectVisible,
+    editDialogs,
+  } = editing;
+  const { groups, logicalRows, gridRows } = rows;
+  const {
+    revealTask,
+    setClosedTasks,
+    collapsed,
+    setClosedGroups,
+    collapsedGroups,
+  } = reveal;
+  const {
+    openTaskDetail,
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    getTaskUserLabel,
+    usersById,
+    guardInspector,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } = detail;
+  const {
+    showParentOwn,
+    showActual,
+    columns,
+    estimateRows,
+    widthFor,
+    sheetWidth,
+    sheetGrid,
+    methodFields,
+    layoutWidth,
+    clampSheetWidth,
+    setSheetWidthPreview,
+    setSavedSheetWidth,
+  } = sheet;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    timelineWidth,
+    visibleMilestones,
+    internal,
+    events,
+    setCalendarTarget,
+    calendarTarget,
+  } = calendar;
+  const { toolbar } = actionsBar;
+
+  const order = useGanttOrder(projectId);
+
+  const [draggedRow, setDraggedRow] = useState<number>();
+  const [phaseDrag, setPhaseDrag] = useState<{
+    task: TaskRead;
+    destination: string | null;
+    count: number;
+    blocked?: string;
+  }>();
+  const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
+    tasks: TaskRead[];
+    destination: string;
+    anchor: number;
+  }>();
+
+  const retained = new Set<number>();
+  for (const id of [
+    focusedRow,
+    draggedRow,
+    focusTaskId,
+    recentTask?.id,
+    dependencyLocation?.id,
+  ]) {
+    const position = id === undefined ? undefined : taskPositions.get(id);
+    if (position) retained.add(position.index);
+  }
+  if (inlineCreate) {
+    const create = positioned.find(({ row }) => row.kind === "create");
+    if (create) retained.add(create.index);
+  }
+  if (focusedGroup) {
+    const group = positioned.find(
+      ({ row }) => row.kind === "group" && row.key === focusedGroup,
+    );
+    if (group) retained.add(group.index);
+  }
+
+  const phaseMoveSelection = (task: TaskRead) => {
+    const items = selection.checked.has(task.id) ? selectedTasks : [task];
+    const samePhase = items.every(
+      (item) => getPlanningPhaseKey(item) === getPlanningPhaseKey(task),
+    );
+    const blocked =
+      items.length > 100
+        ? "一度に移動できるのは100件までです。"
+        : !samePhase
+          ? "同じ工程内のタスクを選択してください。"
+          : items.some(({ id }) => planning.rows[id])
+            ? "編集中の行の変更を先に確定してください。"
+            : undefined;
+    return { items, blocked };
+  };
+
   const phaseByKey = new Map(
     phases.map((phase) => [`phase:${phase.id}`, phase]),
   );
@@ -2539,8 +2758,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                       const extend =
                         event.nativeEvent instanceof MouseEvent &&
                         event.nativeEvent.shiftKey;
-                      selection.toggle(task.id, event.target.checked, extend);
-                      statusSelection.current = undefined;
+                      toggleSelection(task.id, event.target.checked, extend);
                     }}
                   />
                 ) : undefined
@@ -2750,7 +2968,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       </div>
     );
   }
-  const gridViewport = tableGrid.viewport;
+
   return (
     <div className="@container relative flex flex-col gap-1">
       <AlertDialog
@@ -2809,75 +3027,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
 
       {toolbar}
 
-      {canUpdate && (selection.checked.size > 0 || batch.unknown) && (
-        <div
-          className="flex flex-wrap items-center gap-2"
-          aria-label="WBSの一括操作"
-        >
-          <TaskBulkActions
-            projectId={projectId}
-            selectedCount={selectedTasks.length}
-            eligibleCount={blockedSelection ? 0 : selectedTasks.length}
-            selectionCleared={false}
-            requiresReturnReason={selectedTasks.some(
-              (task) => task.status !== "returned",
-            )}
-            isPending={statuses.isPending || batch.isPending || batch.unknown}
-            onClearSelection={selection.clear}
-            onApply={async (values) => {
-              if (blockedSelection || batch.unknown) return false;
-              const targets = statusSelection.current ?? selectedTasks;
-              const result = await statuses.bulkUpdateTasks(targets, values);
-              if (!result) return false;
-              statusSelection.current = undefined;
-              setStatusResult(
-                `保存 ${result.saved.length}件 / 失敗 ${result.failed.length}件 / 結果不明 ${result.unknown.length}件`,
-              );
-              selection.clear();
-              return true;
-            }}
-            actionKinds={["status"]}
-            onOpenAction={() => {
-              statusSelection.current = selectedTasks;
-            }}
-            feedback={
-              statusResult ? (
-                <span role="status">{statusResult}</span>
-              ) : undefined
-            }
-          />
-          <GanttBulkPlanning
-            projectId={projectId}
-            tasks={selectedTasks}
-            onPreview={(edits) => void previewPlan(edits)}
-            disabled={
-              blockedSelection ||
-              batch.unknown ||
-              batch.isPending ||
-              statuses.isPending
-            }
-          />
-          {hiddenSelected > 0 && (
-            <span className="text-xs text-muted-foreground">
-              表示外 {hiddenSelected}件は更新対象外
-            </span>
-          )}
-          {batch.unknown && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void batch.checkUnknown()}
-            >
-              一括保存の現在値を確認
-            </Button>
-          )}
-        </div>
-      )}
-      {!selection.checked.size && statusResult && (
-        <p className="text-xs" role="status">
-          {statusResult}
-        </p>
-      )}
+      {bulkActions}
+
       {phaseDrag && (
         <p
           className="pointer-events-none absolute start-2 top-10 z-40 rounded-md border border-primary/25 bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm"
@@ -3052,8 +3203,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                           aria-label="表示中のタスクをすべて選択"
                           checked={selection.hasAll}
                           onChange={(event) => {
-                            selection.selectAll(event.target.checked);
-                            statusSelection.current = undefined;
+                            selectVisible(event.target.checked);
                           }}
                         />
                       )}
@@ -3444,59 +3594,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           onClose={() => setCalendarTarget(undefined)}
         />
       )}
-      <GridPastePreview
-        rows={paste?.preview}
-        description="開始・終了・担当・見積を確定します。「解除」は空欄として保存します。"
-        pending={batch.isPending}
-        approveDisabled={batch.unknown || planning.isSavingRow || !confirmation}
-        restoreFocus={tableGrid.restorePasteFocus}
-        onClose={() => setPaste(undefined)}
-        feedback={
-          batch.unknown ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={batch.isPending}
-              onClick={async () => {
-                if (await batch.checkUnknown()) setPaste(undefined);
-              }}
-            >
-              現在値を確認
-            </Button>
-          ) : !confirmation && paste && !batch.isPending ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void previewPlan(paste)}
-            >
-              変更内容を再確認
-            </Button>
-          ) : undefined
-        }
-        onApply={async () => {
-          if (
-            !paste ||
-            !confirmation ||
-            planning.isSavingRow ||
-            paste.rows.some((row) => planning.rows[row.task_id])
-          )
-            return;
-          if (Date.now() / 1000 > confirmation.expires_at) {
-            setConfirmation(undefined);
-            toast.error(
-              "確認の有効期限を過ぎました。変更内容を再確認してください。",
-            );
-            return;
-          }
-          const saved = await batch.save(
-            paste.rows,
-            confirmation,
-            (tasks) => planning.recordBatch(paste.before, tasks),
-            paste.before,
-          );
-          if (saved) setPaste(undefined);
-        }}
-      />
+      {editDialogs}
     </div>
   );
 }
