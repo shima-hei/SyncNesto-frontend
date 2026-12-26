@@ -5,7 +5,7 @@ import { useListNavigation } from "@/hooks/use-list-navigation";
 import { requirementListHref } from "../../lib/requirement-entry";
 import { useProjectObjectives } from "@/features/projects/hooks/use-project-objectives";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArchiveIcon,
@@ -121,6 +121,7 @@ function RequirementDocumentDetailContent({
   } = useFullPreviewNavigation(activeTab);
   const returnNotice = useWorkbenchReturnNavigation(editorRef, activeTab);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const actions = useRef<HTMLButtonElement>(null);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportPreview, setExportPreview] =
     useState<RequirementDocumentExportRead | null>(null);
@@ -274,6 +275,7 @@ function RequirementDocumentDetailContent({
                   variant="outline"
                   size="icon"
                   aria-label="定義書のその他の操作"
+                  ref={actions}
                 >
                   <EllipsisIcon />
                 </Button>
@@ -486,6 +488,7 @@ function RequirementDocumentDetailContent({
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={setDeleteDialogOpen}
         resourceName="要件定義書"
         description="削除すると配下の要件も利用できなくなります。保持期限内はごみ箱から復元できます。"
