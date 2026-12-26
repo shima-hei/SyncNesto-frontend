@@ -59,7 +59,7 @@ export function mcpCallbackUrl(value: string, expected: string): string {
     url.pathname !== callback.pathname
   ) {
     throw new Error(
-      "接続先を確認できません。Codexから接続をやり直してください。",
+      "接続先を確認できません。接続元のアプリから接続をやり直してください。",
     );
   }
   return url.href;
