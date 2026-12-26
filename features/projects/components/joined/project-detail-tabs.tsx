@@ -124,7 +124,7 @@ export function ProjectRecentActivities({
           asChild
           variant="ghost"
           size="sm"
-          className="ml-auto h-auto min-h-7 max-w-full shrink -mr-2.5 whitespace-normal"
+          className="ml-auto h-auto min-h-7 max-w-full shrink whitespace-normal"
         >
           <Link href={`/projects/joined/${projectId}/activities`}>
             すべて表示
