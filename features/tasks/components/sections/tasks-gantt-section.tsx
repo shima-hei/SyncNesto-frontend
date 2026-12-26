@@ -331,8 +331,8 @@ function useGanttPositions(
   return { positioned, totalHeight, taskPositions, revealGridRow };
 }
 
-function createDropDate() {
-  let value: string | null = null;
+function createDragSignal<T>(initial: T) {
+  let value = initial;
   const listeners = new Set<() => void>();
   return {
     read: () => value,
@@ -342,19 +342,19 @@ function createDropDate() {
         listeners.delete(listener);
       };
     },
-    set(date: string | null) {
-      if (value === date) return;
-      value = date;
+    set(next: T) {
+      if (value === next) return;
+      value = next;
       listeners.forEach((listener) => listener());
     },
   };
 }
-function DropDateLayer({
+function DragLayer<T>({
   source,
   children,
 }: {
-  source: ReturnType<typeof createDropDate>;
-  children: (date: string | null) => ReactNode;
+  source: ReturnType<typeof createDragSignal<T>>;
+  children: (value: T) => ReactNode;
 }) {
   return children(
     useSyncExternalStore(source.subscribe, source.read, source.read),
@@ -1042,9 +1042,9 @@ function useGanttDependencies(
     setDependencyLocation,
     visibleById,
     dragRange,
+    setDragRange,
     dependencyWarnings,
     jumpToDate,
-    setDragRange,
     temporaryRange,
     dependencies,
   } as const;
@@ -1466,7 +1466,7 @@ function useGanttCreation(
   const [draggingUnscheduledTaskId, setDraggingUnscheduledTaskId] = useState<
     number | null
   >(null);
-  const [dropDate] = useState(createDropDate);
+  const [dropDate] = useState(() => createDragSignal<string | null>(null));
   const setHighlightedDropDate = dropDate.set;
   const rememberTrigger = (trigger: HTMLButtonElement) => {
     createTrigger.current = trigger;
@@ -2371,208 +2371,44 @@ function useGanttEditing(
     editDialogs,
   } as const;
 }
-export function TasksGanttSection(props: TasksGanttSectionProps) {
-  const view = useGanttViewport(props);
-  const reveal = useGanttReveal(props, view);
-  const model = useGanttTasks(props, reveal);
-  useGanttTargetFocus(props, model, reveal, view);
-  const links = useGanttDependencies(view, props, model, reveal);
-  const calendar = useGanttCalendar(view, props, links, model);
-  const detail = useGanttInspector(props, links, view, model);
-  const creation = useGanttCreation(props, view, model, reveal, detail);
-  const rows = useGanttRows(creation, model, props, links);
-  const sheet = useGanttSheet(props, view, rows);
-  const actionsBar = renderGanttToolbar(
-    props,
-    sheet,
-    calendar,
-    links,
-    rows,
-    reveal,
-    view,
-  );
-  const windowing = useGanttRowNavigation(rows, creation, links, props, view);
-  const editing = useGanttEditing(
-    props,
-    rows,
-    view,
-    links,
-    model,
-    windowing,
-    sheet,
-    creation,
-    detail,
-  );
-  const {
-    projectId,
-    focusTaskId,
-    planning,
-    phases,
-    canUpdate,
-    canReorder = true,
-    effortUnit,
-    estimateStandard,
-    canCreate,
-    isLoading,
-    controls,
-    displayUnit,
-    onMilestoneSelect,
-    canReorderPhases,
-    unscheduledGroup,
-  } = props;
-  const {
-    focusedRow,
-    focusedGroup,
-    mountedLayouts,
-    focusChart,
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    recentTask,
-    hierarchyById,
-    normallyVisible,
-    parentTaskIds,
-    summaries,
-    tasks,
-  } = model;
-  const {
-    dependencyLocation,
-    dragRange,
-    dependencyWarnings,
-    range,
-    jumpToDate,
-    inspectedTaskIds,
-    dependenciesByTask,
-    focusLayout,
-    setDragRange,
-    inspectedEdge,
-    dependencySnapshot,
-    temporaryRange,
-    clearDependency,
-    dependencies,
-  } = links;
-  const { taskPositions, positioned, totalHeight } = windowing;
-  const {
-    inlineCreate,
-    phaseLabels,
-    dropDate,
-    rememberTrigger,
-    menuTrigger,
-    openInlineCreate,
-    unscheduledTasks,
-    dropUnscheduledTask,
-    setHighlightedDropDate,
-    creationPanels,
-    panelTasks,
-    draggingUnscheduledTaskId,
-    closeInlineCreate,
-    onCreateDraftChange,
-    moreUnscheduled,
-    unscheduledByPhase,
-    showUnscheduled,
-  } = creation;
-  const {
-    selection,
-    selectedTasks,
-    phaseTransfer,
-    batch,
-    statuses,
-    toggleSelection,
-    tableGrid,
-    bulkActions,
-    gridViewport,
-    selectVisible,
-    editDialogs,
-  } = editing;
-  const { groups, logicalRows, gridRows } = rows;
-  const {
-    revealTask,
-    setClosedTasks,
-    collapsed,
-    setClosedGroups,
-    collapsedGroups,
-  } = reveal;
-  const {
-    openTaskDetail,
-    withReturn,
-    selectedTaskId,
-    setEstimateRow,
-    getTaskUserLabel,
-    usersById,
-    guardInspector,
-    finishInspectorIntent,
-    requestInspector,
-    inspector,
-    inspectorDialogs,
-  } = detail;
-  const {
-    showParentOwn,
-    showActual,
-    columns,
-    estimateRows,
-    widthFor,
-    sheetWidth,
-    sheetGrid,
-    methodFields,
-    layoutWidth,
-    clampSheetWidth,
-    setSheetWidthPreview,
-    setSavedSheetWidth,
-  } = sheet;
-  const {
-    affectedIds,
-    ganttGridStyle,
-    timelineWidth,
-    visibleMilestones,
-    internal,
-    events,
-    setCalendarTarget,
-    calendarTarget,
-  } = calendar;
-  const { toolbar } = actionsBar;
-
+function useGanttOrdering(
+  props: TasksGanttSectionProps,
+  editing: ReturnType<typeof useGanttEditing>,
+  rows: ReturnType<typeof useGanttRows>,
+  links: ReturnType<typeof useGanttDependencies>,
+  creation: ReturnType<typeof useGanttCreation>,
+  reveal: ReturnType<typeof useGanttReveal>,
+  detail: ReturnType<typeof useGanttInspector>,
+  model: ReturnType<typeof useGanttTasks>,
+) {
+  const { projectId, planning, phases, canUpdate, canReorder = true } = props;
+  const { selection, selectedTasks, phaseTransfer, batch } = editing;
+  const { groups } = rows;
+  const { dragRange, setDragRange, range } = links;
+  const { phaseLabels } = creation;
+  const { revealTask } = reveal;
+  const { openTaskDetail } = detail;
+  const { parentTaskIds } = model;
   const order = useGanttOrder(projectId);
 
   const [draggedRow, setDraggedRow] = useState<number>();
-  const [phaseDrag, setPhaseDrag] = useState<{
-    task: TaskRead;
-    destination: string | null;
-    count: number;
-    blocked?: string;
-  }>();
+  const [phaseSignal] = useState(() =>
+    createDragSignal<
+      | {
+          task: TaskRead;
+          destination: string | null;
+          count: number;
+          blocked?: string;
+        }
+      | undefined
+    >(undefined),
+  );
+
   const [phaseMoveTarget, setPhaseMoveTarget] = useState<{
     tasks: TaskRead[];
     destination: string;
     anchor: number;
   }>();
-
-  const retained = new Set<number>();
-  for (const id of [
-    focusedRow,
-    draggedRow,
-    focusTaskId,
-    recentTask?.id,
-    dependencyLocation?.id,
-  ]) {
-    const position = id === undefined ? undefined : taskPositions.get(id);
-    if (position) retained.add(position.index);
-  }
-  if (inlineCreate) {
-    const create = positioned.find(({ row }) => row.kind === "create");
-    if (create) retained.add(create.index);
-  }
-  if (focusedGroup) {
-    const group = positioned.find(
-      ({ row }) => row.kind === "group" && row.key === focusedGroup,
-    );
-    if (group) retained.add(group.index);
-  }
 
   const phaseMoveSelection = (task: TaskRead) => {
     const items = selection.checked.has(task.id) ? selectedTasks : [task];
@@ -2637,30 +2473,13 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     if (saved) revealTask(saved, true);
   };
 
-  const renderTaskRow = (
+  const taskOrder = (
     task: TaskRead,
     siblings: number[],
-    rowIndex: number,
+    rowEditable: boolean,
   ) => {
-    const taskPath = `/projects/joined/${projectId}/tasks/${task.id}`;
-    const hierarchyPath = [task.title];
-    const seen = new Set([task.id]);
-    let ancestor = task.parent_task_id;
-    while (ancestor && !seen.has(ancestor)) {
-      const parent = hierarchyById.get(ancestor);
-      if (!parent) break;
-      seen.add(ancestor);
-      hierarchyPath.push(parent.title);
-      ancestor = parent.parent_task_id;
-    }
-    const assigneeId = Number(
-      displayedPlanningValues(planning.rows[task.id], task).assigneeId,
-    );
     const parentId = task.parent_task_id ?? null;
     const taskPhaseKey = getPlanningPhaseKey(task);
-    const temporary = !normallyVisible.has(task.id);
-    const rowEditable = canUpdate && !temporary;
-    const warnings = dependencyWarnings.get(task.id) ?? [];
     const siblingKey = `${taskPhaseKey}:${parentId ?? "root"}`;
     const canChangePhase =
       rowEditable &&
@@ -2690,7 +2509,16 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           open: (trigger) => openTaskDetail(task.id, trigger, "phase"),
           onTarget: (destination) => {
             const { items, blocked } = phaseMoveSelection(task);
-            setPhaseDrag(
+            const previous = phaseSignal.read();
+            if (
+              previous &&
+              previous.task === task &&
+              previous.destination === destination &&
+              previous.count === items.length &&
+              previous.blocked === blocked
+            )
+              return;
+            phaseSignal.set(
               destination === undefined
                 ? undefined
                 : { task, destination, count: items.length, blocked },
@@ -2712,6 +2540,364 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           },
         }
       : undefined;
+    return { orderControl, phaseMove };
+  };
+  const dragTask = (task: TaskRead, active: boolean) => {
+    setDragRange(active ? range : null);
+    setDraggedRow(active ? task.id : undefined);
+  };
+  const orderDialog = (
+    <AlertDialog
+      open={Boolean(phaseMoveTarget)}
+      onOpenChange={(open) => {
+        if (!open && !phaseTransfer.busy) setPhaseMoveTarget(undefined);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>所属工程を変更</AlertDialogTitle>
+          <AlertDialogDescription>
+            {phaseMoveTarget?.tasks.length}件を「
+            {phaseMoveTarget && phaseLabels.get(phaseMoveTarget.destination)}
+            」へ移動します。選んだタスクが対象です。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
+          {phaseMoveTarget?.tasks.map((task) => (
+            <li key={task.id}>
+              {task.task_code} {task.title}
+            </li>
+          ))}
+        </ul>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={phaseTransfer.busy}>
+            取消
+          </AlertDialogCancel>
+          <Button
+            type="button"
+            disabled={
+              !phaseMoveTarget || phaseTransfer.busy || phaseTransfer.uncertain
+            }
+            onClick={async () => {
+              if (!phaseMoveTarget) return;
+              const { tasks, destination, anchor } = phaseMoveTarget;
+              if (tasks.length === 1) {
+                setPhaseMoveTarget(undefined);
+                await moveToPhase(tasks[0], destination);
+              } else {
+                const moved = await phaseTransfer.move(tasks, destination);
+                setPhaseMoveTarget(undefined);
+                const active = moved?.find(({ id }) => id === anchor);
+                if (active) revealTask(active, true);
+              }
+            }}
+          >
+            {phaseTransfer.busy ? "変更中" : "工程を変更"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  const orderFeedback = (
+    <>
+      <DragLayer source={phaseSignal}>
+        {(phaseDrag) => (
+          <>
+            {" "}
+            {phaseDrag && (
+              <p
+                className="pointer-events-none absolute start-2 top-10 z-40 rounded-md border border-primary/25 bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm"
+                role="status"
+                data-gantt-drag-status=""
+              >
+                工程変更 · {phaseDrag.task.task_code} {phaseDrag.task.title}（
+                {phaseDrag.count}件） ·{" "}
+                {phaseLabels.get(getPlanningPhaseKey(phaseDrag.task))}
+                {phaseDrag.destination &&
+                  ` → ${phaseLabels.get(phaseDrag.destination)}`}
+                {phaseDrag.destination === getPlanningPhaseKey(phaseDrag.task)
+                  ? "（同じ工程です）"
+                  : phaseDrag.destination &&
+                      phaseByKey.get(phaseDrag.destination)?.archived_at
+                    ? "（アーカイブ済みの工程です）"
+                    : !phaseDrag.destination && " · 工程の見出しにドロップ"}
+                {phaseDrag.blocked && ` · ${phaseDrag.blocked}`}
+              </p>
+            )}
+          </>
+        )}
+      </DragLayer>{" "}
+      {phaseTransfer.uncertain && (
+        <div className="flex items-center gap-2 text-xs" role="status">
+          工程変更の結果を確認してください
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={phaseTransfer.busy}
+            onClick={() => void phaseTransfer.check()}
+          >
+            現在の所属を確認
+          </Button>
+        </div>
+      )}
+    </>
+  );
+  return {
+    draggedRow,
+    taskOrder,
+    dragTask,
+    orderDialog,
+    orderFeedback,
+    phaseByKey,
+    getOrderControl,
+    displayedPhaseIds,
+  } as const;
+}
+function getGanttRetention(
+  view: ReturnType<typeof useGanttViewport>,
+  ordering: ReturnType<typeof useGanttOrdering>,
+  props: TasksGanttSectionProps,
+  model: ReturnType<typeof useGanttTasks>,
+  links: ReturnType<typeof useGanttDependencies>,
+  windowing: ReturnType<typeof useGanttRowNavigation>,
+  creation: ReturnType<typeof useGanttCreation>,
+) {
+  const { focusedRow, focusedGroup } = view;
+  const { draggedRow } = ordering;
+  const { focusTaskId } = props;
+  const { recentTask } = model;
+  const { dependencyLocation } = links;
+  const { taskPositions, positioned } = windowing;
+  const { inlineCreate } = creation;
+  const retained = new Set<number>();
+  for (const id of [
+    focusedRow,
+    draggedRow,
+    focusTaskId,
+    recentTask?.id,
+    dependencyLocation?.id,
+  ]) {
+    const position = id === undefined ? undefined : taskPositions.get(id);
+    if (position) retained.add(position.index);
+  }
+  if (inlineCreate) {
+    const create = positioned.find(({ row }) => row.kind === "create");
+    if (create) retained.add(create.index);
+  }
+  if (focusedGroup) {
+    const group = positioned.find(
+      ({ row }) => row.kind === "group" && row.key === focusedGroup,
+    );
+    if (group) retained.add(group.index);
+  }
+
+  return { retained } as const;
+}
+export function TasksGanttSection(props: TasksGanttSectionProps) {
+  const view = useGanttViewport(props);
+  const reveal = useGanttReveal(props, view);
+  const model = useGanttTasks(props, reveal);
+  useGanttTargetFocus(props, model, reveal, view);
+  const links = useGanttDependencies(view, props, model, reveal);
+  const calendar = useGanttCalendar(view, props, links, model);
+  const detail = useGanttInspector(props, links, view, model);
+  const creation = useGanttCreation(props, view, model, reveal, detail);
+  const rows = useGanttRows(creation, model, props, links);
+  const sheet = useGanttSheet(props, view, rows);
+  const actionsBar = renderGanttToolbar(
+    props,
+    sheet,
+    calendar,
+    links,
+    rows,
+    reveal,
+    view,
+  );
+  const windowing = useGanttRowNavigation(rows, creation, links, props, view);
+  const editing = useGanttEditing(
+    props,
+    rows,
+    view,
+    links,
+    model,
+    windowing,
+    sheet,
+    creation,
+    detail,
+  );
+  const ordering = useGanttOrdering(
+    props,
+    editing,
+    rows,
+    links,
+    creation,
+    reveal,
+    detail,
+    model,
+  );
+  const retention = getGanttRetention(
+    view,
+    ordering,
+    props,
+    model,
+    links,
+    windowing,
+    creation,
+  );
+  const {
+    projectId,
+    planning,
+    canUpdate,
+    phases,
+    effortUnit,
+    estimateStandard,
+    canCreate,
+    isLoading,
+    controls,
+    displayUnit,
+    onMilestoneSelect,
+    canReorder = true,
+    canReorderPhases,
+    unscheduledGroup,
+  } = props;
+  const { hierarchyById, normallyVisible, summaries, parentTaskIds, tasks } =
+    model;
+  const {
+    dependencyWarnings,
+    range,
+    jumpToDate,
+    inspectedTaskIds,
+    dependenciesByTask,
+    focusLayout,
+    inspectedEdge,
+    dependencySnapshot,
+    temporaryRange,
+    clearDependency,
+    dependencies,
+  } = links;
+  const {
+    taskOrder,
+    dragTask,
+    orderDialog,
+    orderFeedback,
+    phaseByKey,
+    getOrderControl,
+    displayedPhaseIds,
+  } = ordering;
+  const {
+    dropDate,
+    rememberTrigger,
+    menuTrigger,
+    openInlineCreate,
+    unscheduledTasks,
+    dropUnscheduledTask,
+    setHighlightedDropDate,
+    creationPanels,
+    panelTasks,
+    draggingUnscheduledTaskId,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } = creation;
+  const {
+    withReturn,
+    selectedTaskId,
+    setEstimateRow,
+    getTaskUserLabel,
+    usersById,
+    guardInspector,
+    openTaskDetail,
+    finishInspectorIntent,
+    requestInspector,
+    inspector,
+    inspectorDialogs,
+  } = detail;
+  const {
+    mountedLayouts,
+    focusChart,
+    syncViewport,
+    captureFocus,
+    gridHeader,
+    desktopHeader,
+    rowBody,
+    scroll,
+    inputRow,
+  } = view;
+  const {
+    showParentOwn,
+    showActual,
+    columns,
+    estimateRows,
+    widthFor,
+    sheetWidth,
+    sheetGrid,
+    methodFields,
+    layoutWidth,
+    clampSheetWidth,
+    setSheetWidthPreview,
+    setSavedSheetWidth,
+  } = sheet;
+  const {
+    selection,
+    batch,
+    statuses,
+    toggleSelection,
+    tableGrid,
+    bulkActions,
+    gridViewport,
+    selectVisible,
+    editDialogs,
+  } = editing;
+  const {
+    affectedIds,
+    ganttGridStyle,
+    timelineWidth,
+    visibleMilestones,
+    internal,
+    events,
+    setCalendarTarget,
+    calendarTarget,
+  } = calendar;
+  const {
+    setClosedTasks,
+    collapsed,
+    revealTask,
+    setClosedGroups,
+    collapsedGroups,
+  } = reveal;
+  const { toolbar } = actionsBar;
+  const { logicalRows, gridRows } = rows;
+  const { taskPositions, totalHeight, positioned } = windowing;
+  const { retained } = retention;
+
+  const renderTaskRow = (
+    task: TaskRead,
+    siblings: number[],
+    rowIndex: number,
+  ) => {
+    const taskPath = `/projects/joined/${projectId}/tasks/${task.id}`;
+    const hierarchyPath = [task.title];
+    const seen = new Set([task.id]);
+    let ancestor = task.parent_task_id;
+    while (ancestor && !seen.has(ancestor)) {
+      const parent = hierarchyById.get(ancestor);
+      if (!parent) break;
+      seen.add(ancestor);
+      hierarchyPath.push(parent.title);
+      ancestor = parent.parent_task_id;
+    }
+    const assigneeId = Number(
+      displayedPlanningValues(planning.rows[task.id], task).assigneeId,
+    );
+
+    const temporary = !normallyVisible.has(task.id);
+    const rowEditable = canUpdate && !temporary;
+    const warnings = dependencyWarnings.get(task.id) ?? [];
+    const { orderControl, phaseMove } = taskOrder(task, siblings, rowEditable);
+
     return (
       <div
         key={task.id}
@@ -2720,7 +2906,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
         data-gantt-order-id={orderControl?.id}
         className={cn("h-full", GANTT_ORDER_ROW)}
       >
-        <DropDateLayer source={dropDate}>
+        <DragLayer source={dropDate}>
           {(highlightedDropDate) => (
             <GanttTaskRow
               phases={phases}
@@ -2933,8 +3119,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                 )
               }
               onDragActive={(active) => {
-                setDragRange(active ? range : null);
-                setDraggedRow(active ? task.id : undefined);
+                dragTask(task, active);
               }}
               onOpenDetail={openTaskDetail}
               onInspectDependency={(trigger) =>
@@ -2952,7 +3137,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               onDropDateClear={() => setHighlightedDropDate(null)}
             />
           )}
-        </DropDateLayer>
+        </DragLayer>
       </div>
     );
   };
@@ -2971,98 +3156,16 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
 
   return (
     <div className="@container relative flex flex-col gap-1">
-      <AlertDialog
-        open={Boolean(phaseMoveTarget)}
-        onOpenChange={(open) => {
-          if (!open && !phaseTransfer.busy) setPhaseMoveTarget(undefined);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>所属工程を変更</AlertDialogTitle>
-            <AlertDialogDescription>
-              {phaseMoveTarget?.tasks.length}件を「
-              {phaseMoveTarget && phaseLabels.get(phaseMoveTarget.destination)}
-              」へ移動します。選んだタスクが対象です。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
-            {phaseMoveTarget?.tasks.map((task) => (
-              <li key={task.id}>
-                {task.task_code} {task.title}
-              </li>
-            ))}
-          </ul>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={phaseTransfer.busy}>
-              取消
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              disabled={
-                !phaseMoveTarget ||
-                phaseTransfer.busy ||
-                phaseTransfer.uncertain
-              }
-              onClick={async () => {
-                if (!phaseMoveTarget) return;
-                const { tasks, destination, anchor } = phaseMoveTarget;
-                if (tasks.length === 1) {
-                  setPhaseMoveTarget(undefined);
-                  await moveToPhase(tasks[0], destination);
-                } else {
-                  const moved = await phaseTransfer.move(tasks, destination);
-                  setPhaseMoveTarget(undefined);
-                  const active = moved?.find(({ id }) => id === anchor);
-                  if (active) revealTask(active, true);
-                }
-              }}
-            >
-              {phaseTransfer.busy ? "変更中" : "工程を変更"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {orderDialog}
+
       {creationPanels}
 
       {toolbar}
 
       {bulkActions}
 
-      {phaseDrag && (
-        <p
-          className="pointer-events-none absolute start-2 top-10 z-40 rounded-md border border-primary/25 bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm"
-          role="status"
-          data-gantt-drag-status=""
-        >
-          工程変更 · {phaseDrag.task.task_code} {phaseDrag.task.title}（
-          {phaseDrag.count}件） ·{" "}
-          {phaseLabels.get(getPlanningPhaseKey(phaseDrag.task))}
-          {phaseDrag.destination &&
-            ` → ${phaseLabels.get(phaseDrag.destination)}`}
-          {phaseDrag.destination === getPlanningPhaseKey(phaseDrag.task)
-            ? "（同じ工程です）"
-            : phaseDrag.destination &&
-                phaseByKey.get(phaseDrag.destination)?.archived_at
-              ? "（アーカイブ済みの工程です）"
-              : !phaseDrag.destination && " · 工程の見出しにドロップ"}
-          {phaseDrag.blocked && ` · ${phaseDrag.blocked}`}
-        </p>
-      )}
-      {phaseTransfer.uncertain && (
-        <div className="flex items-center gap-2 text-xs" role="status">
-          工程変更の結果を確認してください
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={phaseTransfer.busy}
-            onClick={() => void phaseTransfer.check()}
-          >
-            現在の所属を確認
-          </Button>
-        </div>
-      )}
+      {orderFeedback}
+
       {inspectedEdge && (
         <div
           className="flex items-center justify-between gap-2 rounded-sm bg-primary/10 px-2 text-xs"
@@ -3253,7 +3356,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               >
                 WBS / タスク
               </span>
-              <DropDateLayer source={dropDate}>
+              <DragLayer source={dropDate}>
                 {(highlightedDropDate) => (
                   <GanttTimelineHeader
                     range={range}
@@ -3268,7 +3371,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                     onMilestoneSelect={onMilestoneSelect}
                   />
                 )}
-              </DropDateLayer>
+              </DragLayer>
             </div>
             {tasks.length === 0 && (
               <p
@@ -3279,7 +3382,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               </p>
             )}
             {canUpdate && panelTasks.length > 0 ? (
-              <DropDateLayer source={dropDate}>
+              <DragLayer source={dropDate}>
                 {(highlightedDropDate) => (
                   <GanttUnscheduledDropLane
                     tasks={panelTasks}
@@ -3293,7 +3396,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                     onDropDateClear={() => setHighlightedDropDate(null)}
                   />
                 )}
-              </DropDateLayer>
+              </DragLayer>
             ) : null}
             <div className="relative">
               <GanttDependencyLines
