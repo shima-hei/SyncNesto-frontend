@@ -468,21 +468,11 @@ export function CasesSection({
   );
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
-  const query = useQuery({
-    queryKey: ["test-design-cases", projectId, designId, version],
-    queryFn: () => listCases(projectId, designId),
-    retry: false,
-  });
-  const issueLinks = useQuery({
-    queryKey: ["design-issues", projectId, designId],
-    queryFn: () => listDesignIssues(projectId, designId),
-    retry: false,
-  });
-  const currentDesign = useQuery({
-    queryKey: ["test-design-current", projectId, designId],
-    queryFn: () => readDesign(projectId, designId),
-    retry: false,
-  });
+  const { query, issueLinks, currentDesign } = useCaseSources(
+    projectId,
+    designId,
+    version,
+  );
   const [selected, setSelected] = useState<TestCaseRead | null>(null);
   const detailTrigger = useRef<string | null>(null);
   const detailList = useRef<HTMLDivElement | null>(null);
@@ -2192,4 +2182,24 @@ function CaseForm({
       </FieldGroup>
     </form>
   );
+}
+
+function useCaseSources(projectId: number, designId: number, version: number) {
+  const query = useQuery({
+    queryKey: ["test-design-cases", projectId, designId, version],
+    queryFn: () => listCases(projectId, designId),
+    retry: false,
+  });
+  const issueLinks = useQuery({
+    queryKey: ["design-issues", projectId, designId],
+    queryFn: () => listDesignIssues(projectId, designId),
+    retry: false,
+  });
+  const currentDesign = useQuery({
+    queryKey: ["test-design-current", projectId, designId],
+    queryFn: () => readDesign(projectId, designId),
+    retry: false,
+  });
+
+  return { query, issueLinks, currentDesign };
 }

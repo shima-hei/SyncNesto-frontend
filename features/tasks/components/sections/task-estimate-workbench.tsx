@@ -193,17 +193,7 @@ export function TaskEstimateWorkbench({
   const pageGroups = groupEffortTasks(visible, phaseKey);
   const copied = visible.filter((task) => !collapsed.includes(phaseKey(task)));
   const ids = visible.map((t) => t.id);
-  const worksheet =
-    useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
-      projectId,
-      { task_ids: ids },
-      { query: { enabled: active && !!ids.length, retry: false } },
-    );
-  const standard = useGetEstimateStandardProjectsProjectIdEstimateStandardGet(
-    projectId,
-    { query: { enabled: active, retry: false } },
-  );
-
+  const { worksheet, standard } = useEstimateData(projectId, ids, active);
   const table = useRef<HTMLTableElement>(null);
   const hasLinkedRow = visible.some((task) => task.id === linkedId);
   const focusedEntry = useRef<number | null>(null);
@@ -1167,4 +1157,19 @@ export function TaskEstimateWorkbench({
       </div>
     </section>
   );
+}
+
+function useEstimateData(projectId: number, ids: number[], active: boolean) {
+  const worksheet =
+    useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
+      projectId,
+      { task_ids: ids },
+      { query: { enabled: active && !!ids.length, retry: false } },
+    );
+  const standard = useGetEstimateStandardProjectsProjectIdEstimateStandardGet(
+    projectId,
+    { query: { enabled: active, retry: false } },
+  );
+
+  return { worksheet, standard };
 }

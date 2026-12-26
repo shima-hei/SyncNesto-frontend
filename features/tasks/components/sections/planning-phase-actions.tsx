@@ -178,44 +178,21 @@ export function PlanningPhaseActions({
     null,
   );
   const phaseHref = useViewDetailHref("phaseDetail");
-  const restoredKey = useRef<string | undefined>(undefined);
+
   const nameFocus = useRef<{
     editor: Element | null;
     key: PhaseEditorKey;
     next?: number;
   } | null>(null);
   const lastOperation = useRef(0);
-  const storageKey =
-    canManage && userId !== undefined
-      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
-      : undefined;
-  const loadedPhases = phases.data;
-  useEffect(() => {
-    if (
-      !active ||
-      !storageKey ||
-      !loadedPhases ||
-      restoredKey.current === storageKey
-    )
-      return;
-    const frame = requestAnimationFrame(() => {
-      restoredKey.current = storageKey;
-      const saves = readPhaseNameSaves(storageKey);
-      if (!saves.length) return;
-      setNameEditors((current) => {
-        const editors = new Map(current);
-        for (const save of saves) {
-          const key = save.phaseId ?? "new";
-          const phase = loadedPhases.find((item) => item.id === save.phaseId);
-          if (!editors.has(key) && (phase || save.phaseId === null)) {
-            editors.set(key, { phase: phase ?? null, restoredSave: save });
-          }
-        }
-        return editors;
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [active, loadedPhases, storageKey]);
+  const { storageKey } = usePhaseNameRecovery(
+    projectId,
+    userId,
+    active,
+    canManage,
+    phases,
+    setNameEditors,
+  );
   useLayoutEffect(() => {
     const request = nameFocus.current;
     if (!request || nameEditors.has(request.key)) return;
@@ -1277,4 +1254,50 @@ export function PlanningPhaseActions({
       ) : null}
     </section>
   );
+}
+
+function usePhaseNameRecovery(
+  projectId: number,
+  userId: number | undefined,
+  active: boolean,
+  canManage: boolean,
+  phases: ReturnType<typeof usePlanningPhases>,
+  setNameEditors: React.Dispatch<
+    React.SetStateAction<Map<PhaseEditorKey, PhaseNameEditor>>
+  >,
+) {
+  const restoredKey = useRef<string | undefined>(undefined);
+  const storageKey =
+    canManage && userId !== undefined
+      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
+      : undefined;
+  const loadedPhases = phases.data;
+  useEffect(() => {
+    if (
+      !active ||
+      !storageKey ||
+      !loadedPhases ||
+      restoredKey.current === storageKey
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      restoredKey.current = storageKey;
+      const saves = readPhaseNameSaves(storageKey);
+      if (!saves.length) return;
+      setNameEditors((current) => {
+        const editors = new Map(current);
+        for (const save of saves) {
+          const key = save.phaseId ?? "new";
+          const phase = loadedPhases.find((item) => item.id === save.phaseId);
+          if (!editors.has(key) && (phase || save.phaseId === null)) {
+            editors.set(key, { phase: phase ?? null, restoredSave: save });
+          }
+        }
+        return editors;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, loadedPhases, storageKey]);
+
+  return { storageKey };
 }

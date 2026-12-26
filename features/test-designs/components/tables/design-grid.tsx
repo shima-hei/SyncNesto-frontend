@@ -296,30 +296,25 @@ function GridBody({
   const readingColumn =
     reading && columns.find((column) => column.key === reading.key);
   const dragging = useRef(false);
-  const [initialPoint] = useState(() => ({
-    row: Math.max(
-      0,
-      dataRows.findIndex((r) => r.id === focusRowId),
-    ),
-    col: focusColumnKey
-      ? Math.max(
-          0,
-          columns.findIndex((column) => column.key === focusColumnKey),
-        )
-      : focusRowId || appendRow
-        ? 2
-        : 0,
-  }));
-  const [selectionKind, setSelectionKind] = useState<"cell" | "row" | "column">(
-    "cell",
+  const {
+    initialPoint,
+    selectionKind,
+    setSelectionKind,
+    hasSelection,
+    setHasSelection,
+    setAnchor,
+    activeState,
+    setActive,
+    anchor,
+    active,
+  } = useGridSelection(
+    dataRows,
+    columns,
+    focusRowId,
+    focusColumnKey,
+    appendRow,
+    rows,
   );
-  const [hasSelection, setHasSelection] = useState(!!focusRowId);
-  const [anchorState, setAnchor] = useState<Point>(initialPoint);
-  const [activeState, setActive] = useState<Point>(initialPoint);
-  const clampPoint = (point: Point): Point =>
-    clampCell(point, rows.length, columns.length);
-  const anchor = clampPoint(anchorState);
-  const active = clampPoint(activeState);
   const focusedOnMount = useRef(false);
   if (!editing && currentColumns !== previous) {
     setPrevious(currentColumns);
@@ -1919,4 +1914,51 @@ function GridBody({
       {content}
     </GridContextMenu>
   );
+}
+
+function useGridSelection(
+  dataRows: GridRow[],
+  columns: GridColumn[],
+  focusRowId: string | undefined,
+  focusColumnKey: string | undefined,
+  appendRow: boolean,
+  rows: GridRow[],
+) {
+  const [initialPoint] = useState(() => ({
+    row: Math.max(
+      0,
+      dataRows.findIndex((r) => r.id === focusRowId),
+    ),
+    col: focusColumnKey
+      ? Math.max(
+          0,
+          columns.findIndex((column) => column.key === focusColumnKey),
+        )
+      : focusRowId || appendRow
+        ? 2
+        : 0,
+  }));
+  const [selectionKind, setSelectionKind] = useState<"cell" | "row" | "column">(
+    "cell",
+  );
+  const [hasSelection, setHasSelection] = useState(!!focusRowId);
+  const [anchorState, setAnchor] = useState<Point>(initialPoint);
+  const [activeState, setActive] = useState<Point>(initialPoint);
+  const clampPoint = (point: Point): Point =>
+    clampCell(point, rows.length, columns.length);
+  const anchor = clampPoint(anchorState);
+  const active = clampPoint(activeState);
+
+  return {
+    initialPoint,
+    selectionKind,
+    setSelectionKind,
+    hasSelection,
+    setHasSelection,
+    setAnchor,
+    activeState,
+    setActive,
+    anchor,
+    active,
+  };
 }

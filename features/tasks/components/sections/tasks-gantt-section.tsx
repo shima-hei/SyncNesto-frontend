@@ -259,21 +259,8 @@ export function TasksGanttSection({
   const planningPath = `/projects/joined/${projectId}/planning`;
   const router = useRouter();
   const { withReturn } = useListNavigation(planningPath);
-  const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-closed-groups",
-    "",
-  );
-  const [closedTasks, setClosedTasks] = useProjectViewPreference<string>(
-    projectId,
-    "gantt-closed-tasks",
-    "",
-  );
-  const collapsedGroups = useMemo(
-    () => closedPhaseKeys(closedGroups),
-    [closedGroups],
-  );
-  const collapsed = useMemo(() => closedTaskIds(closedTasks), [closedTasks]);
+  const { setClosedGroups, setClosedTasks, collapsedGroups, collapsed } =
+    useGanttCollapse(projectId);
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [inspectorFocus, setInspectorFocus] = useState<{
     field: GanttInspectorSection;
@@ -2868,4 +2855,24 @@ export function TasksGanttSection({
       </Sheet>
     </div>
   );
+}
+
+function useGanttCollapse(projectId: number) {
+  const [closedGroups, setClosedGroups] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-groups",
+    "",
+  );
+  const [closedTasks, setClosedTasks] = useProjectViewPreference<string>(
+    projectId,
+    "gantt-closed-tasks",
+    "",
+  );
+  const collapsedGroups = useMemo(
+    () => closedPhaseKeys(closedGroups),
+    [closedGroups],
+  );
+  const collapsed = useMemo(() => closedTaskIds(closedTasks), [closedTasks]);
+
+  return { setClosedGroups, setClosedTasks, collapsedGroups, collapsed };
 }
