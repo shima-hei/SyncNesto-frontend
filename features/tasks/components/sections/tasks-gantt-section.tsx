@@ -565,6 +565,22 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     },
     [chartRef, displayUnit],
   );
+  const handleChartKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.target !== event.currentTarget ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      event.currentTarget.scrollTo({
+        left: event.key === "Home" ? 0 : event.currentTarget.scrollWidth,
+      });
+    }
+  };
   return {
     layoutReady,
     showRecent,
@@ -583,13 +599,14 @@ function useGanttViewport(props: TasksGanttSectionProps) {
     chartRef,
     focusedRow,
     focusedGroup,
-    syncViewport,
-    captureFocus,
     gridHeader,
     desktopHeader,
+    inputRow,
+    syncViewport,
+    captureFocus,
+    handleChartKey,
     rowBody,
     scroll,
-    inputRow,
   } as const;
 }
 function useGanttReveal(
@@ -1034,7 +1051,41 @@ function useGanttDependencies(
     () => new Map(focusLayout.tasks.map((task) => [task.id, task])),
     [focusLayout.tasks],
   );
-
+  const dependencyBanner = (
+    <>
+      {" "}
+      {inspectedEdge && (
+        <div
+          className="flex items-center justify-between gap-2 rounded-sm bg-primary/10 px-2 text-xs"
+          data-gantt-dependency-focus=""
+        >
+          <span>
+            依存関係を確認中 ·{" "}
+            {dependencySnapshot.get(inspectedEdge.predecessor_task_id)
+              ?.task_code ?? "先行"}{" "}
+            →{" "}
+            {dependencySnapshot.get(inspectedEdge.successor_task_id)
+              ?.task_code ?? "後続"}
+            {temporaryRange && (
+              <>
+                {" · 一時表示 "}
+                {ganttDateLabel(toCalendarDateInput(temporaryRange.start))}〜
+                {ganttDateLabel(toCalendarDateInput(temporaryRange.end))}
+              </>
+            )}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => clearDependency(true)}
+          >
+            強調を解除
+          </Button>
+        </div>
+      )}
+    </>
+  );
   return {
     range,
     locateDependencyTask,
@@ -1051,10 +1102,10 @@ function useGanttDependencies(
     visibleById,
     dragRange,
     setDragRange,
+    dependencies,
     dependencyWarnings,
     jumpToDate,
-    temporaryRange,
-    dependencies,
+    dependencyBanner,
   } as const;
 }
 function useGanttCalendar(
@@ -1103,17 +1154,28 @@ function useGanttCalendar(
   const ganttGridStyle = {
     gridTemplateColumns: `var(--gantt-task-width) minmax(${timelineWidth}px, 1fr)`,
   };
-
+  const calendarDialog = (
+    <>
+      {" "}
+      {calendarTarget && (
+        <CalendarEventDialog
+          projectId={projectId}
+          target={calendarTarget}
+          onClose={() => setCalendarTarget(undefined)}
+        />
+      )}
+    </>
+  );
   return {
     internal,
     setCalendarTarget,
     eventsQuery,
-    affectedIds,
     ganttGridStyle,
-    timelineWidth,
     visibleMilestones,
     events,
-    calendarTarget,
+    timelineWidth,
+    affectedIds,
+    calendarDialog,
   } as const;
 }
 function useGanttInspector(
@@ -1426,12 +1488,12 @@ function useGanttInspector(
     openTaskDetail,
     getTaskUserLabel,
     usersById,
-    withReturn,
     selectedTaskId,
-    setEstimateRow,
-    guardInspector,
     finishInspectorIntent,
     requestInspector,
+    withReturn,
+    setEstimateRow,
+    guardInspector,
     inspector,
     inspectorDialogs,
   } as const;
@@ -1639,6 +1701,11 @@ function useGanttCreation(
     unscheduledLimits,
     phaseLabels,
     dropDate,
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
     rememberTrigger,
     menuTrigger,
     returnToChart,
@@ -1649,11 +1716,6 @@ function useGanttCreation(
     creationPanels,
     panelTasks,
     draggingUnscheduledTaskId,
-    closeInlineCreate,
-    onCreateDraftChange,
-    moreUnscheduled,
-    unscheduledByPhase,
-    showUnscheduled,
   } as const;
 }
 function useGanttRows(
@@ -1783,22 +1845,33 @@ function useGanttSheet(
     ),
   );
   const rowLayouts = mountedLayouts;
+  const columnStyle = {
+    "--gantt-columns": columns.visible
+      .map((column) => {
+        if (column === "selection") return "32px";
+        if (column === "wbs") return "58px";
+        if (column === "start" || column === "end")
+          return `minmax(80px,${widthFor(column)}fr)`;
+        return `minmax(${column === "task" ? 180 : 0}px,${widthFor(column)}fr)`;
+      })
+      .join(" "),
+    "--gantt-column-width": `${sheetWidth}px`,
+  } as CSSProperties;
   return {
     columns,
     showParentOwn,
     setShowParentOwn,
     showActual,
     setShowActual,
-    rowLayouts,
-    estimateRows,
-    widthFor,
-    sheetWidth,
-    sheetGrid,
     methodFields,
     layoutWidth,
     clampSheetWidth,
     setSheetWidthPreview,
     setSavedSheetWidth,
+    rowLayouts,
+    estimateRows,
+    columnStyle,
+    sheetGrid,
   } as const;
 }
 function renderGanttToolbar(
@@ -2373,12 +2446,12 @@ function useGanttEditing(
     selectedTasks,
     phaseTransfer,
     batch,
+    selectVisible,
     statuses,
     toggleSelection,
     tableGrid,
     bulkActions,
     gridViewport,
-    selectVisible,
     editDialogs,
   } as const;
 }
@@ -2656,13 +2729,13 @@ function useGanttOrdering(
   );
   return {
     draggedRow,
+    phaseByKey,
+    getOrderControl,
+    displayedPhaseIds,
     taskOrder,
     dragTask,
     orderDialog,
     orderFeedback,
-    phaseByKey,
-    getOrderControl,
-    displayedPhaseIds,
   } as const;
 }
 function getGanttRetention(
@@ -2704,6 +2777,445 @@ function getGanttRetention(
   }
 
   return { retained } as const;
+}
+function renderGanttHeading(
+  view: ReturnType<typeof useGanttViewport>,
+  calendar: ReturnType<typeof useGanttCalendar>,
+  sheet: ReturnType<typeof useGanttSheet>,
+  rows: ReturnType<typeof useGanttRows>,
+  props: TasksGanttSectionProps,
+  editing: ReturnType<typeof useGanttEditing>,
+  creation: ReturnType<typeof useGanttCreation>,
+  links: ReturnType<typeof useGanttDependencies>,
+) {
+  const { gridHeader, desktopHeader } = view;
+  const {
+    ganttGridStyle,
+    visibleMilestones,
+    internal,
+    events,
+    setCalendarTarget,
+  } = calendar;
+  const {
+    showParentOwn,
+    showActual,
+    columns,
+    methodFields,
+    layoutWidth,
+    clampSheetWidth,
+    setSheetWidthPreview,
+    setSavedSheetWidth,
+  } = sheet;
+  const { gridRows } = rows;
+  const { canUpdate, effortUnit, displayUnit, onMilestoneSelect } = props;
+  const { selection, selectVisible } = editing;
+  const { dropDate } = creation;
+  const { range } = links;
+  const headerRow = (
+    <div
+      ref={gridHeader}
+      role="row"
+      aria-rowindex={1}
+      className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-foreground"
+      style={ganttGridStyle}
+    >
+      <div
+        ref={desktopHeader}
+        className={cn(
+          "sticky left-0 z-10 hidden grid-rows-[1fr_auto] items-end border-r bg-muted @min-[50rem]:grid",
+          GANTT_COLUMNS,
+        )}
+      >
+        <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px]">
+          <span className="inline-flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-block w-4",
+                showParentOwn
+                  ? "h-1.5 rounded-sm bg-muted-foreground"
+                  : "h-2 rounded-sm border border-s-2 border-muted-foreground/70 bg-muted-foreground/15",
+              )}
+            />
+            {showParentOwn ? "親の自己予定" : "親の集約期間"}
+          </span>
+          <span>
+            <span
+              aria-hidden="true"
+              className="mr-1 inline-block h-1.5 w-4 rounded-sm bg-muted-foreground"
+            />
+            自己予定
+          </span>
+          {showActual && <span>実績期間</span>}
+          <span className="text-[var(--status-danger-fg)]">│ 今日</span>
+          <span>土日・休日</span>
+          <span className="ml-auto tabular-nums">{gridRows.length}件表示</span>
+        </div>
+        {columns.columns
+          .filter((column) => column.visible)
+          .map((column) => (
+            <span
+              key={column.id}
+              role="columnheader"
+              className="truncate px-1.5 py-1"
+            >
+              {column.id === "selection" && canUpdate && (
+                <input
+                  type="checkbox"
+                  className="mr-2 size-3 accent-primary"
+                  aria-label="表示中のタスクをすべて選択"
+                  checked={selection.hasAll}
+                  onChange={(event) => {
+                    selectVisible(event.target.checked);
+                  }}
+                />
+              )}
+              {column.id === "estimate" && methodFields.length ? (
+                <span
+                  className="grid items-end gap-1"
+                  style={{
+                    gridTemplateColumns: `repeat(${methodFields.length},minmax(0,1fr)) 4.5rem`,
+                  }}
+                >
+                  {methodFields.map((field) => (
+                    <span
+                      key={field}
+                      className="truncate"
+                      title={sheetLabels[field]}
+                    >
+                      {sheetLabels[field]}
+                    </span>
+                  ))}
+                  <span>算出（{ganttEffortLabel(effortUnit)}）</span>
+                </span>
+              ) : column.id === "selection" ? (
+                <span className="sr-only">行選択</span>
+              ) : ["estimate", "planned", "actual", "remaining"].includes(
+                  column.id,
+                ) ? (
+                `${column.label}（${ganttEffortLabel(effortUnit)}）`
+              ) : (
+                column.label
+              )}
+            </span>
+          ))}
+        <GridColumnResizeHandle
+          label="ガント表の幅"
+          width={layoutWidth}
+          clamp={clampSheetWidth}
+          onPreview={setSheetWidthPreview}
+          onResize={setSavedSheetWidth}
+        />
+      </div>
+      <span
+        role="columnheader"
+        className="sticky left-0 z-10 flex items-end border-r bg-muted px-2 py-2 @min-[50rem]:hidden"
+      >
+        WBS / タスク
+      </span>
+      <DragLayer source={dropDate}>
+        {(highlightedDropDate) => (
+          <GanttTimelineHeader
+            range={range}
+            displayUnit={displayUnit}
+            milestones={visibleMilestones}
+            events={internal ? events : undefined}
+            onCalendarEdit={
+              internal && canUpdate ? setCalendarTarget : undefined
+            }
+            highlightedDropDate={highlightedDropDate}
+            canUpdate={canUpdate}
+            onMilestoneSelect={onMilestoneSelect}
+          />
+        )}
+      </DragLayer>
+    </div>
+  );
+  return { headerRow } as const;
+}
+function renderTimelineLayers(
+  windowing: ReturnType<typeof useGanttRowNavigation>,
+  calendar: ReturnType<typeof useGanttCalendar>,
+  links: ReturnType<typeof useGanttDependencies>,
+  sheet: ReturnType<typeof useGanttSheet>,
+  model: ReturnType<typeof useGanttTasks>,
+  editing: ReturnType<typeof useGanttEditing>,
+  detail: ReturnType<typeof useGanttInspector>,
+) {
+  const { taskPositions, totalHeight } = windowing;
+  const { timelineWidth, events, visibleMilestones } = calendar;
+  const { range, dependencySnapshot, dependencies, inspectedEdge } = links;
+  const { showParentOwn } = sheet;
+  const { parentTaskIds } = model;
+  const { selection } = editing;
+  const { selectedTaskId, finishInspectorIntent, requestInspector } = detail;
+  const layers = (
+    <>
+      {" "}
+      <GanttDependencyLines
+        rows={taskPositions}
+        width={timelineWidth}
+        height={totalHeight}
+        range={range}
+        tasks={dependencySnapshot}
+        edges={dependencies}
+        hiddenParentPlans={showParentOwn ? undefined : parentTaskIds}
+        selectedTaskIds={selection.checked}
+        focusedEdgeId={inspectedEdge?.id}
+        onInspect={(edge) => {
+          const id = taskPositions.has(edge.predecessor_task_id)
+            ? edge.predecessor_task_id
+            : edge.successor_task_id;
+          const intent = {
+            kind: "task",
+            id,
+            field: "dependencies",
+            dependencyId: edge.id,
+          } as const;
+          if (selectedTaskId === id) finishInspectorIntent(intent);
+          else requestInspector(intent);
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 border-b"
+        style={{
+          left: "var(--gantt-task-width)",
+          backgroundImage:
+            "linear-gradient(to right, var(--border) 1px, transparent 1px)",
+          backgroundSize: `calc(100% / ${getInclusiveDays(range)}) 100%`,
+        }}
+      >
+        <WeekendBands range={range} />
+        {[
+          ...new Set(
+            events.flatMap((event) =>
+              event.kind === "holiday" ? [event.event_date] : [],
+            ),
+          ),
+        ].map((day) => (
+          <div
+            key={day}
+            className="absolute inset-y-0 bg-primary/10"
+            style={getDateColumnStyle(day, range)}
+          />
+        ))}
+        <GanttMilestoneLines milestones={visibleMilestones} range={range} />
+        <TodayLine range={range} />
+      </div>
+    </>
+  );
+  return { layers } as const;
+}
+function getGanttAuxiliaryRenderer(
+  view: ReturnType<typeof useGanttViewport>,
+  props: TasksGanttSectionProps,
+  calendar: ReturnType<typeof useGanttCalendar>,
+  reveal: ReturnType<typeof useGanttReveal>,
+  creation: ReturnType<typeof useGanttCreation>,
+  ordering: ReturnType<typeof useGanttOrdering>,
+  links: ReturnType<typeof useGanttDependencies>,
+) {
+  const { inputRow } = view;
+  const {
+    projectId,
+    planning,
+    canReorder = true,
+    canReorderPhases,
+    unscheduledGroup,
+    canCreate,
+  } = props;
+  const { ganttGridStyle } = calendar;
+  const { revealTask, setClosedGroups, collapsedGroups } = reveal;
+  const {
+    closeInlineCreate,
+    onCreateDraftChange,
+    moreUnscheduled,
+    unscheduledByPhase,
+    showUnscheduled,
+  } = creation;
+  const { phaseByKey, getOrderControl, displayedPhaseIds } = ordering;
+  const { range } = links;
+  const renderAuxiliary = (
+    row: Exclude<WindowEntry["row"], { kind: "task" }>,
+    index: number,
+  ) => {
+    let content: ReactNode;
+    if (row.kind === "create") {
+      content = (
+        <div ref={inputRow} role="row" aria-rowindex={index + 2}>
+          <GanttChildQuickRow
+            key={
+              row.target.parentTaskId
+                ? `parent-${row.target.parentTaskId}`
+                : `root-${row.target.anchorId}`
+            }
+            projectId={projectId}
+            target={row.target}
+            planning={planning}
+            gridStyle={ganttGridStyle}
+            onCreated={revealTask}
+            onClose={closeInlineCreate}
+            onDraftChange={onCreateDraftChange}
+          />
+        </div>
+      );
+    } else if (row.kind === "more") {
+      const { group, limit, rows } = row.value;
+      content = (
+        <div
+          role="row"
+          aria-rowindex={index + 2}
+          className="grid"
+          style={ganttGridStyle}
+        >
+          <div
+            role="gridcell"
+            className="sticky left-0 z-10 border-r bg-background"
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              type="button"
+              onClick={() => moreUnscheduled(group.key, limit)}
+            >
+              未日程をさらに表示（残り {rows?.remaining ?? 0} 件）
+            </Button>
+          </div>
+        </div>
+      );
+    } else {
+      const { group, rows } = row.value;
+      const phase = phaseByKey.get(group.key);
+      const phaseTone = phase?.color
+        ? phaseColors[phase.color].className
+        : undefined;
+      const phaseId = phase?.id;
+      const totalUnscheduled = unscheduledByPhase.get(group.key)?.length ?? 0;
+      const expanded = rows !== null;
+      const start = phase?.planned_start_date;
+      const end = phase?.planned_end_date;
+      const periodBar =
+        start && end && start <= end
+          ? getTimelineBarStyle(new Date(start), new Date(end), range)
+          : null;
+      const periodLabel =
+        start && end && start <= end
+          ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
+          : undefined;
+      const orderControl =
+        canReorder && canReorderPhases && phaseId !== undefined
+          ? getOrderControl(
+              "phase",
+              "phases",
+              phaseId,
+              group.label,
+              displayedPhaseIds,
+            )
+          : undefined;
+      content = (
+        <div
+          key={group.key}
+          data-gantt-group-key={group.key}
+          data-gantt-order-group={orderControl?.group}
+          data-gantt-order-id={orderControl?.id}
+          className={GANTT_ORDER_ROW}
+        >
+          <div
+            role="row"
+            aria-rowindex={index + 2}
+            className="grid border-b bg-muted/40"
+            style={ganttGridStyle}
+          >
+            <div
+              role="gridcell"
+              data-gantt-phase-drop={
+                phase || group.key === "shared" || group.key === "unclassified"
+                  ? group.key
+                  : undefined
+              }
+              data-gantt-phase-archived={Boolean(phase?.archived_at)}
+              className="sticky left-0 z-10 flex h-[27px] min-w-0 items-center gap-0.5 border-r bg-muted px-2 data-[gantt-phase-active=true]:bg-primary/15 data-[gantt-phase-active=true]:ring-1 data-[gantt-phase-active=true]:ring-inset data-[gantt-phase-active=true]:ring-primary data-[gantt-phase-active=disabled]:cursor-not-allowed"
+            >
+              {orderControl && <GanttOrderHandle {...orderControl} />}
+              <h3 className="min-w-0 break-words text-sm font-medium">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  className="flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+                  title={group.label}
+                  onClick={() =>
+                    setClosedGroups(
+                      (expanded
+                        ? [...collapsedGroups, group.key]
+                        : [...collapsedGroups].filter(
+                            (key) => key !== group.key,
+                          )
+                      ).join(","),
+                    )
+                  }
+                >
+                  {expanded ? (
+                    <ChevronDownIcon className="size-4 shrink-0" />
+                  ) : (
+                    <ChevronRightIcon className="size-4 shrink-0" />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
+                  />
+                  <span className="truncate">{group.label}</span>
+                  <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
+                    {group.tasks.length}件
+                  </span>
+                </button>
+              </h3>
+              {totalUnscheduled > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
+                  aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
+                  aria-expanded={unscheduledGroup === group.key}
+                  aria-controls="planning-unscheduled"
+                  onClick={(event) => {
+                    showUnscheduled(group.key, event.currentTarget);
+                  }}
+                >
+                  未日程 {totalUnscheduled}
+                </Button>
+              )}
+              {canCreate && phase && !phase.archived_at && (
+                <GanttContextTaskButton
+                  target={{
+                    label: phase.name,
+                    phaseAssignment: group.key,
+                  }}
+                  projectId={projectId}
+                  planning={planning}
+                  onCreated={(task) => revealTask(task, true)}
+                />
+              )}
+            </div>
+            <div className="relative flex items-center">
+              {periodLabel && <span className="sr-only">{periodLabel}</span>}
+              {periodBar && (
+                <div
+                  className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
+                  data-gantt-phase-summary={phaseId}
+                  style={periodBar}
+                  title={periodLabel}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return content;
+  };
+  return { renderAuxiliary } as const;
 }
 function GanttTaskEntry({
   entry,
@@ -3093,96 +3605,61 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
     windowing,
     creation,
   );
+  const heading = renderGanttHeading(
+    view,
+    calendar,
+    sheet,
+    rows,
+    props,
+    editing,
+    creation,
+    links,
+  );
+  const backdrop = renderTimelineLayers(
+    windowing,
+    calendar,
+    links,
+    sheet,
+    model,
+    editing,
+    detail,
+  );
+  const auxiliary = getGanttAuxiliaryRenderer(
+    view,
+    props,
+    calendar,
+    reveal,
+    creation,
+    ordering,
+    links,
+  );
 
-  const {
-    isLoading,
-    controls,
-    canUpdate,
-    effortUnit,
-    displayUnit,
-    onMilestoneSelect,
-    projectId,
-    planning,
-    canReorder = true,
-    canReorderPhases,
-    unscheduledGroup,
-    canCreate,
-  } = props;
-  const {
-    orderDialog,
-    orderFeedback,
-    phaseByKey,
-    getOrderControl,
-    displayedPhaseIds,
-  } = ordering;
+  const { isLoading, controls, canUpdate } = props;
+  const { orderDialog, orderFeedback } = ordering;
   const {
     creationPanels,
-    dropDate,
     panelTasks,
+    dropDate,
     draggingUnscheduledTaskId,
     dropUnscheduledTask,
     setHighlightedDropDate,
-    closeInlineCreate,
-    onCreateDraftChange,
-    moreUnscheduled,
-    unscheduledByPhase,
-    showUnscheduled,
   } = creation;
   const { toolbar } = actionsBar;
-  const { bulkActions, gridViewport, selection, selectVisible, editDialogs } =
-    editing;
-  const {
-    inspectedEdge,
-    dependencySnapshot,
-    temporaryRange,
-    clearDependency,
-    range,
-    dependencies,
-  } = links;
-  const {
-    syncViewport,
-    captureFocus,
-    gridHeader,
-    desktopHeader,
-    rowBody,
-    scroll,
-    inputRow,
-  } = view;
-  const {
-    columns,
-    widthFor,
-    sheetWidth,
-    sheetGrid,
-    showParentOwn,
-    showActual,
-    methodFields,
-    layoutWidth,
-    clampSheetWidth,
-    setSheetWidthPreview,
-    setSavedSheetWidth,
-  } = sheet;
-  const { logicalRows, gridRows } = rows;
-  const {
-    timelineWidth,
-    ganttGridStyle,
-    visibleMilestones,
-    internal,
-    events,
-    setCalendarTarget,
-    calendarTarget,
-  } = calendar;
-  const { tasks, parentTaskIds } = model;
-  const { taskPositions, totalHeight, positioned } = windowing;
-  const {
-    selectedTaskId,
-    finishInspectorIntent,
-    requestInspector,
-    inspector,
-    inspectorDialogs,
-  } = detail;
+  const { bulkActions, gridViewport, editDialogs } = editing;
+  const { dependencyBanner, range } = links;
+  const { syncViewport, captureFocus, handleChartKey, rowBody, scroll } = view;
+  const { columnStyle, sheetGrid } = sheet;
+  const { logicalRows } = rows;
+  const { timelineWidth, ganttGridStyle, visibleMilestones, calendarDialog } =
+    calendar;
+  const { headerRow } = heading;
+  const { tasks } = model;
+  const { layers } = backdrop;
+  const { totalHeight, positioned } = windowing;
   const { retained } = retention;
 
-  const { revealTask, setClosedGroups, collapsedGroups } = reveal;
+  const { renderAuxiliary } = auxiliary;
+  const { inspector, inspectorDialogs } = detail;
 
   if (isLoading) {
     return (
@@ -3208,36 +3685,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
 
       {orderFeedback}
 
-      {inspectedEdge && (
-        <div
-          className="flex items-center justify-between gap-2 rounded-sm bg-primary/10 px-2 text-xs"
-          data-gantt-dependency-focus=""
-        >
-          <span>
-            依存関係を確認中 ·{" "}
-            {dependencySnapshot.get(inspectedEdge.predecessor_task_id)
-              ?.task_code ?? "先行"}{" "}
-            →{" "}
-            {dependencySnapshot.get(inspectedEdge.successor_task_id)
-              ?.task_code ?? "後続"}
-            {temporaryRange && (
-              <>
-                {" · 一時表示 "}
-                {ganttDateLabel(toCalendarDateInput(temporaryRange.start))}〜
-                {ganttDateLabel(toCalendarDateInput(temporaryRange.end))}
-              </>
-            )}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => clearDependency(true)}
-          >
-            強調を解除
-          </Button>
-        </div>
-      )}
+      {dependencyBanner}
+
       <div className="flex min-w-0 gap-2">
         <div
           {...gridViewport}
@@ -3249,38 +3698,10 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
           aria-label="ガントの日程表"
           aria-keyshortcuts="Home End"
           tabIndex={0}
-          onKeyDown={(event) => {
-            if (
-              event.target !== event.currentTarget ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey
-            )
-              return;
-            if (event.key === "Home" || event.key === "End") {
-              event.preventDefault();
-              event.currentTarget.scrollTo({
-                left:
-                  event.key === "Home" ? 0 : event.currentTarget.scrollWidth,
-              });
-            }
-          }}
+          onKeyDown={handleChartKey}
+
           className="@container min-w-0 flex-1 max-h-[min(75dvh,60rem)] overflow-auto rounded-md border data-[gantt-reordering]:cursor-grabbing [--gantt-task-width:min(16rem,68cqi)] @min-[50rem]:[--gantt-task-width:min(var(--gantt-column-width),72cqi)] focus-visible:outline-2 focus-visible:outline-ring"
-          style={
-            {
-              "--gantt-columns": columns.visible
-                .map((column) => {
-                  if (column === "selection") return "32px";
-                  if (column === "wbs") return "58px";
-                  if (column === "start" || column === "end")
-                    return `minmax(80px,${widthFor(column)}fr)`;
-                  return `minmax(${column === "task" ? 180 : 0}px,${widthFor(column)}fr)`;
-                })
-                .join(" "),
-              "--gantt-column-width": `${sheetWidth}px`,
-            } as CSSProperties
-          }
+          style={columnStyle}
         >
           <div
             role="grid"
@@ -3292,129 +3713,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               minWidth: `calc(var(--gantt-task-width) + ${timelineWidth}px)`,
             }}
           >
-            <div
-              ref={gridHeader}
-              role="row"
-              aria-rowindex={1}
-              className="sticky top-0 z-30 grid border-b bg-muted text-xs font-medium text-foreground"
-              style={ganttGridStyle}
-            >
-              <div
-                ref={desktopHeader}
-                className={cn(
-                  "sticky left-0 z-10 hidden grid-rows-[1fr_auto] items-end border-r bg-muted @min-[50rem]:grid",
-                  GANTT_COLUMNS,
-                )}
-              >
-                <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1 text-[11px]">
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "inline-block w-4",
-                        showParentOwn
-                          ? "h-1.5 rounded-sm bg-muted-foreground"
-                          : "h-2 rounded-sm border border-s-2 border-muted-foreground/70 bg-muted-foreground/15",
-                      )}
-                    />
-                    {showParentOwn ? "親の自己予定" : "親の集約期間"}
-                  </span>
-                  <span>
-                    <span
-                      aria-hidden="true"
-                      className="mr-1 inline-block h-1.5 w-4 rounded-sm bg-muted-foreground"
-                    />
-                    自己予定
-                  </span>
-                  {showActual && <span>実績期間</span>}
-                  <span className="text-[var(--status-danger-fg)]">│ 今日</span>
-                  <span>土日・休日</span>
-                  <span className="ml-auto tabular-nums">
-                    {gridRows.length}件表示
-                  </span>
-                </div>
-                {columns.columns
-                  .filter((column) => column.visible)
-                  .map((column) => (
-                    <span
-                      key={column.id}
-                      role="columnheader"
-                      className="truncate px-1.5 py-1"
-                    >
-                      {column.id === "selection" && canUpdate && (
-                        <input
-                          type="checkbox"
-                          className="mr-2 size-3 accent-primary"
-                          aria-label="表示中のタスクをすべて選択"
-                          checked={selection.hasAll}
-                          onChange={(event) => {
-                            selectVisible(event.target.checked);
-                          }}
-                        />
-                      )}
-                      {column.id === "estimate" && methodFields.length ? (
-                        <span
-                          className="grid items-end gap-1"
-                          style={{
-                            gridTemplateColumns: `repeat(${methodFields.length},minmax(0,1fr)) 4.5rem`,
-                          }}
-                        >
-                          {methodFields.map((field) => (
-                            <span
-                              key={field}
-                              className="truncate"
-                              title={sheetLabels[field]}
-                            >
-                              {sheetLabels[field]}
-                            </span>
-                          ))}
-                          <span>算出（{ganttEffortLabel(effortUnit)}）</span>
-                        </span>
-                      ) : column.id === "selection" ? (
-                        <span className="sr-only">行選択</span>
-                      ) : [
-                          "estimate",
-                          "planned",
-                          "actual",
-                          "remaining",
-                        ].includes(column.id) ? (
-                        `${column.label}（${ganttEffortLabel(effortUnit)}）`
-                      ) : (
-                        column.label
-                      )}
-                    </span>
-                  ))}
-                <GridColumnResizeHandle
-                  label="ガント表の幅"
-                  width={layoutWidth}
-                  clamp={clampSheetWidth}
-                  onPreview={setSheetWidthPreview}
-                  onResize={setSavedSheetWidth}
-                />
-              </div>
-              <span
-                role="columnheader"
-                className="sticky left-0 z-10 flex items-end border-r bg-muted px-2 py-2 @min-[50rem]:hidden"
-              >
-                WBS / タスク
-              </span>
-              <DragLayer source={dropDate}>
-                {(highlightedDropDate) => (
-                  <GanttTimelineHeader
-                    range={range}
-                    displayUnit={displayUnit}
-                    milestones={visibleMilestones}
-                    events={internal ? events : undefined}
-                    onCalendarEdit={
-                      internal && canUpdate ? setCalendarTarget : undefined
-                    }
-                    highlightedDropDate={highlightedDropDate}
-                    canUpdate={canUpdate}
-                    onMilestoneSelect={onMilestoneSelect}
-                  />
-                )}
-              </DragLayer>
-            </div>
+            {headerRow}
+
             {tasks.length === 0 && (
               <p
                 className="sticky left-0 w-fit p-3 text-sm text-muted-foreground"
@@ -3441,60 +3741,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
               </DragLayer>
             ) : null}
             <div className="relative">
-              <GanttDependencyLines
-                rows={taskPositions}
-                width={timelineWidth}
-                height={totalHeight}
-                range={range}
-                tasks={dependencySnapshot}
-                edges={dependencies}
-                hiddenParentPlans={showParentOwn ? undefined : parentTaskIds}
-                selectedTaskIds={selection.checked}
-                focusedEdgeId={inspectedEdge?.id}
-                onInspect={(edge) => {
-                  const id = taskPositions.has(edge.predecessor_task_id)
-                    ? edge.predecessor_task_id
-                    : edge.successor_task_id;
-                  const intent = {
-                    kind: "task",
-                    id,
-                    field: "dependencies",
-                    dependencyId: edge.id,
-                  } as const;
-                  if (selectedTaskId === id) finishInspectorIntent(intent);
-                  else requestInspector(intent);
-                }}
-              />
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 border-b"
-                style={{
-                  left: "var(--gantt-task-width)",
-                  backgroundImage:
-                    "linear-gradient(to right, var(--border) 1px, transparent 1px)",
-                  backgroundSize: `calc(100% / ${getInclusiveDays(range)}) 100%`,
-                }}
-              >
-                <WeekendBands range={range} />
-                {[
-                  ...new Set(
-                    events.flatMap((event) =>
-                      event.kind === "holiday" ? [event.event_date] : [],
-                    ),
-                  ),
-                ].map((day) => (
-                  <div
-                    key={day}
-                    className="absolute inset-y-0 bg-primary/10"
-                    style={getDateColumnStyle(day, range)}
-                  />
-                ))}
-                <GanttMilestoneLines
-                  milestones={visibleMilestones}
-                  range={range}
-                />
-                <TodayLine range={range} />
-              </div>
+              {layers}
+
               <div
                 ref={rowBody}
                 role="rowgroup"
@@ -3528,201 +3776,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
                           calendar={calendar}
                         />
                       );
-                    } else if (row.kind === "create") {
-                      content = (
-                        <div
-                          ref={inputRow}
-                          role="row"
-                          aria-rowindex={index + 2}
-                        >
-                          <GanttChildQuickRow
-                            key={
-                              row.target.parentTaskId
-                                ? `parent-${row.target.parentTaskId}`
-                                : `root-${row.target.anchorId}`
-                            }
-                            projectId={projectId}
-                            target={row.target}
-                            planning={planning}
-                            gridStyle={ganttGridStyle}
-                            onCreated={revealTask}
-                            onClose={closeInlineCreate}
-                            onDraftChange={onCreateDraftChange}
-                          />
-                        </div>
-                      );
-                    } else if (row.kind === "more") {
-                      const { group, limit, rows } = row.value;
-                      content = (
-                        <div
-                          role="row"
-                          aria-rowindex={index + 2}
-                          className="grid"
-                          style={ganttGridStyle}
-                        >
-                          <div
-                            role="gridcell"
-                            className="sticky left-0 z-10 border-r bg-background"
-                          >
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              type="button"
-                              onClick={() => moreUnscheduled(group.key, limit)}
-                            >
-                              未日程をさらに表示（残り {rows?.remaining ?? 0}{" "}
-                              件）
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    } else {
-                      const { group, rows } = row.value;
-                      const phase = phaseByKey.get(group.key);
-                      const phaseTone = phase?.color
-                        ? phaseColors[phase.color].className
-                        : undefined;
-                      const phaseId = phase?.id;
-                      const totalUnscheduled =
-                        unscheduledByPhase.get(group.key)?.length ?? 0;
-                      const expanded = rows !== null;
-                      const start = phase?.planned_start_date;
-                      const end = phase?.planned_end_date;
-                      const periodBar =
-                        start && end && start <= end
-                          ? getTimelineBarStyle(
-                              new Date(start),
-                              new Date(end),
-                              range,
-                            )
-                          : null;
-                      const periodLabel =
-                        start && end && start <= end
-                          ? `工程全体の予定期間 ${formatDate(start)}〜${formatDate(end)}`
-                          : undefined;
-                      const orderControl =
-                        canReorder && canReorderPhases && phaseId !== undefined
-                          ? getOrderControl(
-                              "phase",
-                              "phases",
-                              phaseId,
-                              group.label,
-                              displayedPhaseIds,
-                            )
-                          : undefined;
-                      content = (
-                        <div
-                          key={group.key}
-                          data-gantt-group-key={group.key}
-                          data-gantt-order-group={orderControl?.group}
-                          data-gantt-order-id={orderControl?.id}
-                          className={GANTT_ORDER_ROW}
-                        >
-                          <div
-                            role="row"
-                            aria-rowindex={index + 2}
-                            className="grid border-b bg-muted/40"
-                            style={ganttGridStyle}
-                          >
-                            <div
-                              role="gridcell"
-                              data-gantt-phase-drop={
-                                phase ||
-                                group.key === "shared" ||
-                                group.key === "unclassified"
-                                  ? group.key
-                                  : undefined
-                              }
-                              data-gantt-phase-archived={Boolean(
-                                phase?.archived_at,
-                              )}
-                              className="sticky left-0 z-10 flex h-[27px] min-w-0 items-center gap-0.5 border-r bg-muted px-2 data-[gantt-phase-active=true]:bg-primary/15 data-[gantt-phase-active=true]:ring-1 data-[gantt-phase-active=true]:ring-inset data-[gantt-phase-active=true]:ring-primary data-[gantt-phase-active=disabled]:cursor-not-allowed"
-                            >
-                              {orderControl && (
-                                <GanttOrderHandle {...orderControl} />
-                              )}
-                              <h3 className="min-w-0 break-words text-sm font-medium">
-                                <button
-                                  type="button"
-                                  aria-expanded={expanded}
-                                  className="flex max-w-full min-w-0 items-center gap-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
-                                  title={group.label}
-                                  onClick={() =>
-                                    setClosedGroups(
-                                      (expanded
-                                        ? [...collapsedGroups, group.key]
-                                        : [...collapsedGroups].filter(
-                                            (key) => key !== group.key,
-                                          )
-                                      ).join(","),
-                                    )
-                                  }
-                                >
-                                  {expanded ? (
-                                    <ChevronDownIcon className="size-4 shrink-0" />
-                                  ) : (
-                                    <ChevronRightIcon className="size-4 shrink-0" />
-                                  )}
-                                  <span
-                                    aria-hidden="true"
-                                    className={`h-3 w-0.5 shrink-0 rounded-sm ${phaseTone ?? "bg-muted-foreground/50"}`}
-                                  />
-                                  <span className="truncate">
-                                    {group.label}
-                                  </span>
-                                  <span className="shrink-0 text-xs font-normal tabular-nums text-foreground">
-                                    {group.tasks.length}件
-                                  </span>
-                                </button>
-                              </h3>
-                              {totalUnscheduled > 0 && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  className="ml-auto h-7 shrink-0 px-1.5 text-xs text-muted-foreground"
-                                  aria-label={`「${group.label}」の未日程 ${totalUnscheduled}件を表示`}
-                                  aria-expanded={unscheduledGroup === group.key}
-                                  aria-controls="planning-unscheduled"
-                                  onClick={(event) => {
-                                    showUnscheduled(
-                                      group.key,
-                                      event.currentTarget,
-                                    );
-                                  }}
-                                >
-                                  未日程 {totalUnscheduled}
-                                </Button>
-                              )}
-                              {canCreate && phase && !phase.archived_at && (
-                                <GanttContextTaskButton
-                                  target={{
-                                    label: phase.name,
-                                    phaseAssignment: group.key,
-                                  }}
-                                  projectId={projectId}
-                                  planning={planning}
-                                  onCreated={(task) => revealTask(task, true)}
-                                />
-                              )}
-                            </div>
-                            <div className="relative flex items-center">
-                              {periodLabel && (
-                                <span className="sr-only">{periodLabel}</span>
-                              )}
-                              {periodBar && (
-                                <div
-                                  className={`absolute h-1.5 rounded-full ${phaseTone ?? "bg-foreground/50"}`}
-                                  data-gantt-phase-summary={phaseId}
-                                  style={periodBar}
-                                  title={periodLabel}
-                                />
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
+                    } else content = renderAuxiliary(row, index);
+
                     return (
                       <div
                         key={row.key}
@@ -3742,13 +3797,8 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
       </div>
       {inspectorDialogs}
 
-      {calendarTarget && (
-        <CalendarEventDialog
-          projectId={projectId}
-          target={calendarTarget}
-          onClose={() => setCalendarTarget(undefined)}
-        />
-      )}
+      {calendarDialog}
+
       {editDialogs}
     </div>
   );
