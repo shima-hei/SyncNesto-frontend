@@ -75,8 +75,8 @@ const proxyRequest = async (request: NextRequest, context: RouteContext) => {
   const { path: segments } = await context.params;
   const versionPrefix = segments[0] === "v1" ? "/v1" : "";
   const apiSegments = versionPrefix ? segments.slice(1) : segments;
+  // 符号化された区切りや「..」は、公開先の判定後に別のパスへ正規化されるため拒否する。
   if (
-    versionPrefix &&
     apiSegments.some(
       (segment) =>
         !segment ||
@@ -88,9 +88,7 @@ const proxyRequest = async (request: NextRequest, context: RouteContext) => {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
   }
   const upstreamPath = `/${apiSegments.join("/")}`;
-  const forwardPath = versionPrefix
-    ? `${versionPrefix}/${apiSegments.map(encodeURIComponent).join("/")}`
-    : upstreamPath;
+  const forwardPath = `${versionPrefix}/${apiSegments.map(encodeURIComponent).join("/")}`;
   const privatePublication =
     /^\/projects\/[^/]+\/(?:requirement-verification-plans|requirement-verification-requests|requirement-verdicts)(?:\/|$)/.test(
       upstreamPath,
