@@ -49,6 +49,23 @@ test("fixed approval notices lead to the canonical decision and distinguish exce
   assert.equal(notificationHref({ ...fixed, context: {} }), null);
 });
 
+test("proxy approval notices tell the reviewer and open the approved revision", () => {
+  const notice = {
+    ...item,
+    type: "design_proxy_approved",
+    target_type: "specification",
+    context: { subject_type: "revision", subject_id: "4" },
+  };
+  assert.equal(
+    notificationMessage(notice),
+    "山田さんが「ログイン」の承認をあなたの代理で記録しました",
+  );
+  assert.equal(
+    notificationHref(notice),
+    "/projects/joined/7/specifications/8?tab=history&version=4",
+  );
+});
+
 test("shared comment notices open the fixed discussion and require both scoped identifiers", () => {
   const notice = {
     ...item,

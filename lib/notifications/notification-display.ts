@@ -41,6 +41,8 @@ export function notificationMessage(notification: NotificationRead) {
       return `${actor_name}さんが「${target_title}」の回答を差し戻しました`;
     case "qa_resolved":
       return `${actor_name}さんが「${target_title}」を解決済みにしました`;
+    case "design_proxy_approved":
+      return `${actor_name}さんが「${target_title}」の承認をあなたの代理で記録しました`;
   }
 }
 
@@ -89,6 +91,12 @@ export function notificationHref(
       return task_id ? `${base}/tasks/${task_id}` : null;
     case "qa_item":
       return `${base}/qa/${targetId}`;
+    case "specification": {
+      const path = `${base}/specifications/${targetId}`;
+      return subject_type === "revision" && subject_id
+        ? `${path}?tab=history&version=${encodeURIComponent(subject_id)}`
+        : path;
+    }
     case "qa_comment":
       return notification.context.qa_item_id
         ? `${base}/qa/${notification.context.qa_item_id}`
