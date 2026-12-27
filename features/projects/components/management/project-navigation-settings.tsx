@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { SaveStatus } from "@/components/shared/forms/save-status";
+import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
+import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -60,23 +64,22 @@ export function ProjectNavigationSettings({
   const navigation = working ?? defaultProjectNavigation;
   const update = useUpdateProjectProjectsProjectIdPatch();
 
-  useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
+  const guard = useDraftLeaveGuard(
+    dirty,
+    "メニューの変更を破棄して移動しますか？",
+    update.isPending,
+  );
+  const saving = useRef(false);
 
   const save = async () => {
-    if (update.isPending || !draft || !dirty || stale) return;
+    if (saving.current || update.isPending || !draft || !dirty || stale) return;
+    saving.current = true;
     try {
       const current = await update.mutateAsync({
         projectId: project.id,
         data: { version: draft.version, navigation: draft.navigation },
       });
+      guard.markSaved();
       setDraft(null);
       setProjectDetailCache(queryClient, project.id, current);
       toast.success("案件メニューを保存しました。");
@@ -88,6 +91,8 @@ export function ProjectNavigationSettings({
       } else {
         toast.error("案件メニューを保存できませんでした。");
       }
+    } finally {
+      saving.current = false;
     }
   };
 
@@ -131,7 +136,7 @@ export function ProjectNavigationSettings({
               return (
                 <li
                   key={key}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5.5rem,9rem)_auto] items-center gap-1 px-2 py-2 sm:gap-2 sm:px-3"
+                  className="grid min-w-0 scroll-mb-24 grid-cols-[minmax(0,1fr)_minmax(5.5rem,9rem)_auto] items-center gap-1 px-2 py-2 sm:gap-2 sm:px-3"
                 >
                   <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
                     <Icon
@@ -210,7 +215,7 @@ export function ProjectNavigationSettings({
               );
             })}
           </ol>
-          <FieldGroup className="grid gap-3 sm:grid-cols-2">
+          <FieldGroup className="grid gap-3 sm:grid-cols-2 [&_button]:scroll-mb-24">
             <DefaultViewField
               id="project-requirements-view"
               label="要件を開いたとき"
@@ -247,7 +252,15 @@ export function ProjectNavigationSettings({
               ))}
             </DefaultViewField>
           </FieldGroup>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-2">
+            {dirty && (
+              <SaveStatus
+                dirty
+                saving={update.isPending}
+                conflict={stale}
+                failed={update.isError}
+              />
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -261,7 +274,10 @@ export function ProjectNavigationSettings({
               type="button"
               variant="outline"
               disabled={!dirty}
-              onClick={() => setDraft(null)}
+              onClick={() => {
+                setDraft(null);
+                update.reset();
+              }}
             >
               キャンセル
             </Button>
@@ -271,9 +287,10 @@ export function ProjectNavigationSettings({
             >
               {update.isPending ? "保存中…" : "変更を保存"}
             </Button>
-          </div>
+          </StickyFormActions>
         </fieldset>
       </form>
+      <ConfirmDialog {...guard.dialogProps} />
     </section>
   );
 }

@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, MessageSquarePlusIcon } from "lucide-react";
 import { toast } from "sonner";
+import { ActivityPanel } from "@/components/shared/detail/activity-panel";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +56,7 @@ const requiresMessage = new Set([
 export type DiscussionDraft = {
   kind: RequirementReviewThreadCreate["kind"];
   anchor?: RequirementReviewAnchor;
+  body?: string;
 };
 
 type DiscussionContext = {
@@ -73,6 +76,7 @@ export function ReviewDiscussion({
   node,
   initialThreadId,
   version,
+  fixedVersion,
   canDiscuss,
   canCorrect,
   draft,
@@ -82,6 +86,7 @@ export function ReviewDiscussion({
   node: ArtifactNodeRead;
   initialThreadId?: string;
   version: number;
+  fixedVersion: string;
   canDiscuss: boolean;
   canCorrect: boolean;
   draft: DiscussionDraft | null;
@@ -89,6 +94,9 @@ export function ReviewDiscussion({
   onHighlight: (field: string, quote: string, start: number | null) => void;
 }) {
   const [page, setPage] = useState(1);
+  const [activity, setActivity] = useState("all");
+  const [historyThread, setHistoryThread] = useState("");
+  const historyThreadSelect = useId();
   const [expanded, setExpanded] = useState<string | null>(
     initialThreadId ?? null,
   );
@@ -128,6 +136,10 @@ export function ReviewDiscussion({
     !items.some((item) => item.id === linked.id)
       ? [linked, ...items]
       : items;
+  const currentHistoryThread =
+    [historyThread, expanded].find((id) =>
+      displayedItems.some((thread) => thread.id === id),
+    ) ?? displayedItems[0]?.id;
   const linkedVisible = displayedItems.some(
     (item) => item.id === initialThreadId,
   );
@@ -153,6 +165,7 @@ export function ReviewDiscussion({
     },
     onSettled: refresh,
   });
+  useInspectorFormState(Boolean(canDiscuss && draft?.body), create.isPending);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -170,7 +183,7 @@ export function ReviewDiscussion({
     });
   }
 
-  return (
+  const messages = (
     <div className="grid min-w-0 gap-4">
       {canDiscuss && draft ? (
         <form
@@ -218,6 +231,10 @@ export function ReviewDiscussion({
           <Textarea
             id={bodyId}
             name="body"
+            value={draft.body ?? ""}
+            onChange={(event) =>
+              onDraft({ ...draft, body: event.target.value })
+            }
             required
             maxLength={4000}
             placeholder="コメント・指摘の内容"
@@ -260,6 +277,8 @@ export function ReviewDiscussion({
 
       {threads.error ? (
         <DataLoadError
+          error={threads.error}
+          isRetrying={threads.isFetching}
           resourceName="指摘・コメント"
           onRetry={() => void threads.refetch()}
         />
@@ -352,6 +371,7 @@ export function ReviewDiscussion({
                     actorName={actorName}
                     refresh={refresh}
                     threadId={thread.id}
+                    display={activity === "comments" ? "comments" : "all"}
                   />
                 ) : null}
               </CommentMessage>
@@ -363,37 +383,103 @@ export function ReviewDiscussion({
           この対象への指摘・コメントはありません。
         </p>
       )}
-      {threads.data && threads.data.total > pageSize ? (
-        <div
-          className="flex items-center justify-between gap-2"
-          aria-label="指摘・コメントのページ"
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={page === 1 || threads.isFetching}
-            onClick={() => setPage(page - 1)}
-          >
-            前へ
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            {page} / {Math.ceil(threads.data.total / pageSize)}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={
-              page * pageSize >= threads.data.total || threads.isFetching
-            }
-            onClick={() => setPage(page + 1)}
-          >
-            次へ
-          </Button>
-        </div>
-      ) : null}
     </div>
+  );
+  const pagination =
+    threads.data && threads.data.total > pageSize ? (
+      <div
+        className="flex items-center justify-between gap-2"
+        aria-label="指摘・コメントのページ"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page === 1 || threads.isFetching}
+          onClick={() => setPage(page - 1)}
+        >
+          前へ
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {page} / {Math.ceil(threads.data.total / pageSize)}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page * pageSize >= threads.data.total || threads.isFetching}
+          onClick={() => setPage(page + 1)}
+        >
+          次へ
+        </Button>
+      </div>
+    ) : null;
+  return (
+    <ActivityPanel
+      activationMode="manual"
+      supportsCombined
+      value={activity}
+      onValueChange={setActivity}
+      comments={
+        <>
+          {messages}
+          {pagination}
+        </>
+      }
+      history={
+        <section className="grid min-w-0 gap-3" aria-label="指摘の変更履歴">
+          <p className="text-xs text-muted-foreground">対象版 {fixedVersion}</p>
+          {threads.error ? (
+            <DataLoadError
+              error={threads.error}
+              isRetrying={threads.isFetching}
+              resourceName="指摘・コメント"
+              onRetry={() => void threads.refetch()}
+            />
+          ) : threads.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              履歴の対象を読み込んでいます…
+            </p>
+          ) : currentHistoryThread ? (
+            <>
+              <label
+                htmlFor={historyThreadSelect}
+                className="text-sm font-medium"
+              >
+                履歴を表示する指摘・コメント
+              </label>
+              <select
+                id={historyThreadSelect}
+                value={currentHistoryThread}
+                onChange={(event) => setHistoryThread(event.target.value)}
+                className="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-sm"
+              >
+                {displayedItems.map((thread) => (
+                  <option key={thread.id} value={thread.id}>
+                    {actorName(thread.author_id)} · {thread.body}
+                  </option>
+                ))}
+              </select>
+              <ReviewThreadDetails
+                key={currentHistoryThread}
+                projectId={projectId}
+                requestId={requestId}
+                queryKey={queryKey}
+                actorName={actorName}
+                refresh={refresh}
+                threadId={currentHistoryThread}
+                display="history"
+              />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              この対象への指摘・コメントはありません。
+            </p>
+          )}
+          {pagination}
+        </section>
+      }
+    />
   );
 }
 
@@ -404,7 +490,11 @@ function ReviewThreadDetails({
   actorName,
   refresh,
   threadId,
-}: DiscussionContext & { threadId: string }) {
+  display,
+}: DiscussionContext & {
+  threadId: string;
+  display: "all" | "comments" | "history";
+}) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const query = useQuery({
@@ -422,19 +512,29 @@ function ReviewThreadDetails({
   const [draft, setDraft] = useState<
     RequirementReviewThreadActionInput["action"] | null
   >(null);
+  const [draftBody, setDraftBody] = useState("");
   const bodyId = useId();
   const action = useMutation({
     mutationFn: (data: RequirementReviewThreadActionInput) =>
       actOnThread(projectId, requestId, threadId, data),
     onSuccess: () => {
       setDraft(null);
+      setDraftBody("");
       toast.success("変更を記録しました");
     },
     onSettled: refresh,
   });
   const detail = query.data;
+  const historyOnly = display === "history";
+  const events = detail?.events.filter(
+    (event) => display !== "comments" || event.action === "reply",
+  );
   const allowedDraft =
     draft && detail?.available_actions.includes(draft) ? draft : null;
+  useInspectorFormState(
+    !historyOnly && Boolean(allowedDraft && draftBody),
+    !historyOnly && action.isPending,
+  );
 
   function submit(
     event: FormEvent<HTMLFormElement>,
@@ -451,11 +551,13 @@ function ReviewThreadDetails({
 
   return (
     <div
-      id={`review-thread-${threadId}`}
+      id={!historyOnly ? `review-thread-${threadId}` : undefined}
       className="grid min-w-0 gap-3 border-t pt-3"
     >
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="指摘の履歴"
           onRetry={() => void query.refetch()}
         />
@@ -465,9 +567,9 @@ function ReviewThreadDetails({
         </p>
       ) : (
         <>
-          {detail.events.length ? (
+          {events?.length ? (
             <ol className="grid gap-3">
-              {detail.events.map((event) => (
+              {events.map((event) => (
                 <li key={event.id} className="min-w-0 border-s-2 ps-2 text-sm">
                   <CommentMessage
                     author={actorName(event.actor_id)}
@@ -488,7 +590,9 @@ function ReviewThreadDetails({
             </ol>
           ) : (
             <p className="text-xs text-muted-foreground">
-              返信・対応履歴はまだありません。
+              {display === "comments"
+                ? "このページに返信はありません。"
+                : "返信・対応履歴はまだありません。"}
             </p>
           )}
           {detail.event_count > pageSize ? (
@@ -515,7 +619,7 @@ function ReviewThreadDetails({
               </Button>
             </div>
           ) : null}
-          {allowedDraft ? (
+          {historyOnly ? null : allowedDraft ? (
             <form
               key={allowedDraft}
               className="grid gap-2"
@@ -527,6 +631,8 @@ function ReviewThreadDetails({
               <Textarea
                 id={bodyId}
                 name="body"
+                value={draftBody}
+                onChange={(event) => setDraftBody(event.target.value)}
                 required
                 maxLength={4000}
                 readOnly={action.isPending}
@@ -540,6 +646,7 @@ function ReviewThreadDetails({
                   onClick={() => {
                     action.reset();
                     setDraft(null);
+                    setDraftBody("");
                   }}
                 >
                   キャンセル
@@ -573,10 +680,12 @@ function ReviewThreadDetails({
               ))}
             </div>
           )}
-          <FormApiError
-            error={action.error}
-            fallbackMessage="操作を保存できませんでした。"
-          />
+          {!historyOnly && (
+            <FormApiError
+              error={action.error}
+              fallbackMessage="操作を保存できませんでした。"
+            />
+          )}
         </>
       )}
     </div>

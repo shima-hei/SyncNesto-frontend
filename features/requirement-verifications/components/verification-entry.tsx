@@ -72,6 +72,8 @@ export function VerificationEntry({
   if (query.isError)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="要件の確認表"
         onRetry={() => void query.refetch()}
       />

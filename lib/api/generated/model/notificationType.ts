@@ -19,4 +19,7 @@ export const NotificationType = {
   fixed_approval_requested: "fixed_approval_requested",
   fixed_approval_decided: "fixed_approval_decided",
   fixed_approval_cancelled: "fixed_approval_cancelled",
+  qa_answered: "qa_answered",
+  qa_returned: "qa_returned",
+  qa_resolved: "qa_resolved",
 } as const;

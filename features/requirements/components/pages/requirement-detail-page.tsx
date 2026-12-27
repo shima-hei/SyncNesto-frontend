@@ -12,6 +12,7 @@ import {
   useRelatedSpecifications,
 } from "@/features/specifications/components/related-specifications";
 import { useListNavigation } from "@/hooks/use-list-navigation";
+import { useReturnLink } from "@/hooks/use-list-return-links";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import Link from "next/link";
@@ -22,7 +23,6 @@ import {
   CopyIcon,
   EditIcon,
   EllipsisIcon,
-  MessageSquarePlusIcon,
   Trash2Icon,
 } from "lucide-react";
 
@@ -33,6 +33,7 @@ import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { RequirementPriorityBadge } from "../shared/requirement-badges";
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -79,7 +80,7 @@ import {
   isRequirementReviewTargetAnchor,
 } from "../../lib/requirement-review-anchor";
 import { RequirementApprovalsSection } from "../sections/requirement-approvals-section";
-import { RequirementItemActivity } from "../sections/requirement-item-activity";
+import { RequirementActivity } from "../sections/requirement-activity";
 import { RequirementDetailsSection } from "../sections/requirement-details-section";
 import { RequirementLinksSection } from "../sections/requirement-links-section";
 import { RequirementRelationsSection } from "../sections/requirement-relations-section";
@@ -139,7 +140,7 @@ export function RequirementDetailPage({
     requestedTab === "approvals" || requestedTab === "history";
   const activeTab =
     legacyHistory || requestedTab === "details" ? "overview" : requestedTab;
-  const [activity, setActivity] = useState("history");
+  const [activity, setActivity] = useState("all");
   const [editRequested, setEditRequested] = useUrlFilterState("edit", "");
   const [editingFromHeader, setEditing] = useState(false);
   const editing = editingFromHeader || editRequested === "1";
@@ -148,6 +149,7 @@ export function RequirementDetailPage({
     setEditing(false);
   };
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const actions = useRef<HTMLButtonElement>(null);
   const [selectedTargetAnchor, setSelectedTargetAnchor] =
     useState<RequirementCommentAnchor | null>(null);
   const [internalCommentRequest, setInternalCommentRequest] = useState(0);
@@ -202,6 +204,10 @@ export function RequirementDetailPage({
   );
   const { deleteRequirement, isPending: isDeletePending } =
     useDeleteRequirement(projectId, documentId, requirementId);
+  const listLink = useReturnLink(
+    `requirement-list:${projectId}:${documentId}:${requirementId}`,
+    Boolean(summary && !isLoading && !error),
+  );
 
   if (isLoading) {
     return <RequirementDetailSkeleton />;
@@ -299,7 +305,7 @@ export function RequirementDetailPage({
     <div className="@container/requirement-detail flex min-w-0 flex-col gap-6">
       <OverviewReturn projectId={projectId} />
       <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link href={returnTo}>
+        <Link {...listLink} href={returnTo}>
           <ArrowLeftIcon data-icon="inline-start" />
           要件一覧へ戻る
         </Link>
@@ -377,6 +383,7 @@ export function RequirementDetailPage({
                       variant="ghost"
                       size="icon"
                       aria-label="要件の操作"
+                      ref={actions}
                     >
                       <EllipsisIcon aria-hidden />
                     </Button>
@@ -472,6 +479,7 @@ export function RequirementDetailPage({
                       </Button>
                     </div>
                     <RequirementInlineEditor
+                      key={`${projectId}:${requirement.id}`}
                       projectId={projectId}
                       documentId={documentId}
                       requirement={requirement}
@@ -558,7 +566,6 @@ export function RequirementDetailPage({
                     activationMode="manual"
                     value={activity}
                     onValueChange={setActivity}
-                    historyLabel="タイムライン"
                     comments={
                       <SourceCommentTabs
                         projectId={projectId}
@@ -579,13 +586,22 @@ export function RequirementDetailPage({
                         />
                       </SourceCommentTabs>
                     }
+                    combined={
+                      <RequirementActivity
+                        key={requirementId}
+                        projectId={projectId}
+                        documentId={documentId}
+                        requirementId={requirementId}
+                      />
+                    }
                     history={
                       <>
-                        <RequirementItemActivity
+                        <RequirementActivity
                           key={requirementId}
                           projectId={projectId}
                           documentId={documentId}
                           requirementId={requirementId}
+                          historyOnly
                         />
                         <details className="mt-4 border-t pt-3">
                           <summary className="cursor-pointer text-sm font-medium">
@@ -765,6 +781,7 @@ export function RequirementDetailPage({
 
       <ResourceDeleteDialog
         open={deleteDialogOpen}
+        returnFocus={() => actions.current}
         onOpenChange={setDeleteDialogOpen}
         resourceName="要件"
         description="関連する実現内容、コメント、レビューも利用できなくなります。保持期限内はごみ箱から復元できます。"
@@ -912,11 +929,8 @@ function RequirementInfo({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{label}</span>
         {field && onSelectTargetAnchor ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2 text-xs pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+          <CommentAnchorButton
+            className="h-6 px-2 text-xs"
             onMouseDown={(event) => {
               if (window.getSelection()?.isCollapsed === false)
                 event.preventDefault();
@@ -927,10 +941,7 @@ function RequirementInfo({
                 createRequirementFieldCommentAnchor(field, label, quote),
               );
             }}
-          >
-            <MessageSquarePlusIcon data-icon="inline-start" />
-            コメント
-          </Button>
+          />
         ) : null}
       </div>
       <div ref={valueRef} className="whitespace-pre-wrap break-words text-sm">

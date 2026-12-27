@@ -29,12 +29,14 @@ export function TaskPhaseCell({
   editable,
   compact = false,
   quiet = false,
+  wrapLabel = false,
 }: {
   task: TaskRead;
   phases: PhaseRead[];
   editable: boolean;
   compact?: boolean;
   quiet?: boolean;
+  wrapLabel?: boolean;
 }) {
   const client = useQueryClient();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -95,9 +97,16 @@ export function TaskPhaseCell({
   );
   if (!editable)
     return (
-      <span className="inline-flex min-w-0 items-center gap-1">
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-center gap-1",
+          wrapLabel && "max-w-full",
+        )}
+      >
         {dot}
-        <span className="truncate">{label}</span>
+        <span className={wrapLabel ? "min-w-0 wrap-anywhere" : "truncate"}>
+          {label}
+        </span>
       </span>
     );
   return (

@@ -8,11 +8,13 @@ import { cn } from "@/lib/utils";
 type ClickableTableRowProps = React.ComponentProps<typeof TableRow> & {
   href: string;
   hasDetailLink?: boolean;
+  onRowNavigate?: () => void;
 };
 
 export function ClickableTableRow({
   href,
   hasDetailLink = false,
+  onRowNavigate,
   children,
   className,
   onClick,
@@ -22,6 +24,7 @@ export function ClickableTableRow({
   const router = useRouter();
 
   const navigate = () => {
+    onRowNavigate?.();
     router.push(href);
   };
 

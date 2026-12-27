@@ -7,6 +7,7 @@ import {
   ListFilterIcon,
   SearchIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -121,9 +122,9 @@ export function GanttControls({
   return (
     <section
       aria-label="ガントの表示設定"
-      className="flex min-w-0 flex-1 items-center gap-1.5"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 @max-[15rem]/main:basis-full"
     >
-      <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+      <div className="hidden max-w-full shrink-0 flex-wrap items-center gap-1.5 sm:flex">
         {periodNavigation}
         {zoom}
       </div>
@@ -136,7 +137,7 @@ export function GanttControls({
       >
         今日
       </Button>
-      <div className="relative min-w-16 flex-1">
+      <div className="relative min-w-16 flex-1 sm:@max-[15rem]/main:basis-full">
         <SearchIcon
           aria-hidden
           className="pointer-events-none absolute top-2 left-2 size-4 text-muted-foreground"
@@ -162,7 +163,9 @@ export function GanttControls({
             }
           >
             <ListFilterIcon data-icon="inline-start" />
-            <span className="hidden sm:inline">フィルター</span>
+            <span className="hidden sm:@min-[38rem]/main:inline">
+              フィルター
+            </span>
             {filterCount ? (
               <span className="text-xs tabular-nums">{filterCount}</span>
             ) : null}
@@ -178,7 +181,7 @@ export function GanttControls({
             {zoom}
           </div>
           {filterFields}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="gantt-start-date">表示開始日</Label>
               <Input
@@ -208,7 +211,7 @@ export function GanttControls({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:max-w-full [&>button]:whitespace-normal">
             <Button
               type="button"
               size="sm"
@@ -250,7 +253,12 @@ export function GanttControls({
               size="sm"
               variant="outline"
               disabled={!gantt}
-              onClick={() => gantt && exportGanttPdf(gantt, displayUnit)}
+              onClick={() => {
+                if (gantt && !exportGanttPdf(gantt, displayUnit))
+                  toast.error(
+                    "印刷画面を開けませんでした。ポップアップの許可を確認してください。",
+                  );
+              }}
             >
               PDF出力
             </Button>

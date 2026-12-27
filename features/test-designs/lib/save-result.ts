@@ -1,4 +1,8 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
+import type {
+  ExpectedSelectionPatch,
+  ExpectedSelectionResult,
+} from "@/lib/api/generated/model";
 import type { Design } from "./design";
 import type { DesignDraft, PendingDesignSave } from "./draft";
 
@@ -13,6 +17,50 @@ function orderedRows<T extends { id: string; position?: number }>(
         (left.position ?? 0) - (right.position ?? 0) ||
         left.id.localeCompare(right.id),
     );
+}
+
+export function expectedSelectionPatch(
+  saved: Design,
+  design: Design,
+): ExpectedSelectionPatch | null {
+  const previous = new Map(
+    (saved.expected_selections ?? []).map((row) => [row.id, row]),
+  );
+  const add: ExpectedSelectionPatch["add"] = [];
+  for (const row of design.expected_selections ?? []) {
+    const prior = previous.get(row.id);
+    if (!prior) add.push(row);
+    else if (replaceEqualDeep(prior, row) !== prior) return null;
+    previous.delete(row.id);
+  }
+  if (!add.length && !previous.size) return null;
+  // 版、設計書ID、自動採番、書式を含め、他の変更を差分保存で取り落とさない。
+  const rest = { ...design, expected_selections: saved.expected_selections };
+  if (replaceEqualDeep(saved, rest) !== saved) return null;
+  return { version: saved.version, add, remove_ids: [...previous.keys()] };
+}
+
+export function mergeExpectedSelections(
+  saved: Design,
+  design: Design,
+  result: ExpectedSelectionResult,
+): Design {
+  const expected = orderedRows(design.expected_selections);
+  if (
+    result.id !== saved.id ||
+    result.project_id !== saved.project_id ||
+    result.version !== saved.version + 1 ||
+    !Array.isArray(result.expected_selections) ||
+    replaceEqualDeep(expected, orderedRows(result.expected_selections)) !==
+      expected
+  )
+    throw new Error("保存結果と期待値の選択が一致しません");
+  return {
+    ...saved,
+    version: result.version,
+    updated_at: result.updated_at,
+    expected_selections: result.expected_selections,
+  };
 }
 
 function savedContent(design: Design) {

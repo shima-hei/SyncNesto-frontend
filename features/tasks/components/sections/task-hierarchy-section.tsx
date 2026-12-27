@@ -1,5 +1,6 @@
 "use client";
 
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -130,6 +131,12 @@ function TaskHierarchyNode({
 }) {
   const current = task.id === context.currentId;
   const [expanded, setExpanded] = useState(current || path.length > 0);
+  const linkRoot = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    linkRoot,
+    `task-tree:${task.project_id}:${context.currentId}:${task.id}`,
+    !current,
+  );
   const childrenId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -199,7 +206,7 @@ function TaskHierarchyNode({
         ) : (
           <span aria-hidden="true" className="w-7 shrink-0" />
         )}
-        <div className="min-w-24 flex-1">
+        <div ref={linkRoot} className="min-w-24 flex-1">
           {current ? (
             <span
               aria-current="page"
@@ -209,6 +216,7 @@ function TaskHierarchyNode({
             </span>
           ) : (
             <Link
+              {...returnLink(`task:${task.id}`)}
               href={context.detailHref(task.id)}
               className="rounded text-sm font-medium break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >

@@ -8,6 +8,11 @@ import {
 } from "react";
 import { ExternalLinkIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CommentPaneResizeHandle } from "@/components/shared/comments/comment-pane-resize";
+import {
+  protectComposition,
+  useWorkPaneWidth,
+} from "@/components/shared/detail/use-work-pane-width";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -19,16 +24,18 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { formatDate } from "@/lib/format/date";
-import { useTask } from "../../hooks/use-task";
+import { useProjectTask } from "../../hooks/use-task";
+import { TaskLoadError } from "../shared/task-load-error";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
-import { TaskStatusBadge, TaskRequirementBadges } from "../shared/task-badges";
+import {
+  TaskPriorityBadge,
+  TaskStatusBadge,
+  TaskRequirementBadges,
+} from "../shared/task-badges";
 import { TaskHierarchyBadge } from "../shared/task-hierarchy-badge";
 import { effortBasisLabel } from "../../lib/task-effort";
-import {
-  getTaskPriorityLabel,
-  getTaskTypeLabel,
-} from "../../constants/task-options";
-import { TaskAssignee } from "../shared/task-assignee";
+import { getTaskTypeLabel } from "../../constants/task-options";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { TaskListQuickEdit, TaskListDraftNotice } from "./task-list-quick-edit";
 import type { TaskListEditingController } from "../../hooks/use-task-list-editing";
 
@@ -63,6 +70,11 @@ export function TaskListDetailPanel({
   editor: TaskListEditingController;
 }) {
   const wide = useSyncExternalStore(subscribeWide, getWide, getServerWide);
+  const size = useWorkPaneWidth(projectId, "task-list", {
+    min: 320,
+    initial: 416,
+    max: 560,
+  });
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -89,15 +101,9 @@ export function TaskListDetailPanel({
       window.removeEventListener("resize", update);
     };
   }, [wide, taskId]);
-  const { task: loaded, isLoading, error } = useTask(taskId);
-  const task = !error && loaded?.project_id === projectId ? loaded : null;
-  const { task: parentLoaded, error: parentError } = useTask(
-    task?.parent_task_id,
-  );
-  const parent =
-    !parentError && parentLoaded?.project_id === projectId
-      ? parentLoaded
-      : null;
+  const query = useProjectTask(projectId, taskId);
+  const { task, isLoading } = query;
+  const { task: parent } = useProjectTask(projectId, task?.parent_task_id);
   const { usersById } = useTaskUserMap(projectId);
   useEffect(() => {
     if (wide && taskId) closeRef.current?.focus({ preventScroll: true });
@@ -134,9 +140,7 @@ export function TaskListDetailPanel({
             <Skeleton className="h-48 w-full" />
           </>
         ) : !task ? (
-          <p role="alert">
-            削除・権限・参照先を確認してください。名称を確認できないタスクは表示しません。
-          </p>
+          <TaskLoadError query={query} />
         ) : (
           <>
             {canUpdate ? (
@@ -166,7 +170,7 @@ export function TaskListDetailPanel({
                     <TaskStatusBadge status={task.status} />
                   </dd>
                   <dt>優先度</dt>
-                  <dd>{getTaskPriorityLabel(task.priority)}</dd>
+                  <dd>{<TaskPriorityBadge priority={task.priority} />}</dd>
                   <dt>担当者</dt>
                   <dd>
                     <TaskAssignee
@@ -245,16 +249,25 @@ export function TaskListDetailPanel({
   if (wide)
     return (
       <aside
+        id={size.pane}
+        style={{ width: size.width }}
         ref={panelRef}
         aria-labelledby="task-list-panel-title"
         className="sticky top-4 flex max-h-[calc(100dvh-5rem)] min-w-0 flex-col self-start rounded-lg border bg-background"
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            event.keyCode !== 229
+          ) {
             event.preventDefault();
+            event.stopPropagation();
             onClose();
           }
         }}
       >
+        <CommentPaneResizeHandle {...size} label="簡易詳細の幅" />
         <header className="flex items-start justify-between gap-3 border-b p-4">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{description}</p>
@@ -279,6 +292,7 @@ export function TaskListDetailPanel({
     >
       <SheetContent
         showCloseButton={false}
+        onEscapeKeyDown={protectComposition}
         className="gap-0 data-[side=right]:w-[min(100vw,28rem)] data-[side=right]:sm:max-w-none"
         onCloseAutoFocus={(event) => {
           event.preventDefault();

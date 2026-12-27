@@ -46,54 +46,42 @@ export function GridFilterPanel<Value>({
   value,
   initial,
   count,
-  onApply,
+  onChange,
   render,
 }: {
   value: Value;
   initial: Value;
   count: number;
-  onApply: (value: Value) => boolean | void;
+  onChange: (value: Value) => void;
   render: (value: Value, update: (value: Value) => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
   const mobile = useIsMobile();
-  function changeOpen(next: boolean) {
-    if (next) setDraft(value);
-    setOpen(next);
-  }
   const trigger = (
     <Button type="button" variant={count ? "secondary" : "outline"} size="sm">
       <SlidersHorizontalIcon data-icon="inline-start" /> フィルタ
       {count > 0 ? `（${count}）` : ""}
     </Button>
   );
-  const form = (
-    <form
-      className="grid gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (onApply(draft) !== false) setOpen(false);
-      }}
-    >
-      {render(draft, setDraft)}
-      <div className="flex justify-between border-t pt-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => setDraft(initial)}
-        >
-          すべて解除
-        </Button>
-        <Button type="submit" size="sm">
-          適用
-        </Button>
-      </div>
-    </form>
+  const controls = (
+    <div className="grid gap-2">
+      {render(value, onChange)}
+      {count > 0 && (
+        <div className="flex justify-start border-t pt-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => onChange(initial)}
+          >
+            すべて解除
+          </Button>
+        </div>
+      )}
+    </div>
   );
   return mobile ? (
-    <Sheet open={open} onOpenChange={changeOpen}>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="bottom"
@@ -101,11 +89,11 @@ export function GridFilterPanel<Value>({
         className="max-h-[75dvh] overflow-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <SheetTitle>フィルタ</SheetTitle>
-        {form}
+        {controls}
       </SheetContent>
     </Sheet>
   ) : (
-    <Popover open={open} onOpenChange={changeOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="start"
@@ -113,7 +101,7 @@ export function GridFilterPanel<Value>({
         className="grid max-h-[min(65dvh,30rem)] w-80 max-w-[calc(100vw-1.5rem)] gap-2 overflow-auto p-3"
       >
         <PopoverTitle>フィルタ</PopoverTitle>
-        {form}
+        {controls}
       </PopoverContent>
     </Popover>
   );

@@ -44,6 +44,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -117,6 +147,10 @@ export type ListMyTenantsTenantsGetQueryResult = NonNullable<
 >;
 export type ListMyTenantsTenantsGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の有効な組織を一覧する。
+ * @summary List My Tenants
+ */
 export function useListMyTenantsTenantsGet<
   TData = Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -143,6 +177,10 @@ export function useListMyTenantsTenantsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の有効な組織を一覧する。
+ * @summary List My Tenants
+ */
 export function useListMyTenantsTenantsGet<
   TData = Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -169,6 +207,10 @@ export function useListMyTenantsTenantsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の有効な組織を一覧する。
+ * @summary List My Tenants
+ */
 export function useListMyTenantsTenantsGet<
   TData = Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -188,9 +230,9 @@ export function useListMyTenantsTenantsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の有効な組織を一覧する。
  * @summary List My Tenants
  */
-
 export function useListMyTenantsTenantsGet<
   TData = Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -231,34 +273,13 @@ export const createTenantTenantsPost = async (
   tenantCreate: TenantCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantRead>(getCreateTenantTenantsPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(tenantCreate),
   });
 };
@@ -315,6 +336,7 @@ export type CreateTenantTenantsPostMutationVariables = {
 };
 
 /**
+ * 運営者が組織と初期Ownerを作る。
  * @summary Create Tenant
  */
 export const useCreateTenantTenantsPost = <
@@ -403,6 +425,10 @@ export type ListManagedTenantsTenantsManagementGetQueryResult = NonNullable<
 export type ListManagedTenantsTenantsManagementGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
 export function useListManagedTenantsTenantsManagementGet<
   TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -429,6 +455,10 @@ export function useListManagedTenantsTenantsManagementGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
 export function useListManagedTenantsTenantsManagementGet<
   TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -455,6 +485,10 @@ export function useListManagedTenantsTenantsManagementGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 運営者向けの組織メタデータ一覧。
+ * @summary List Managed Tenants
+ */
 export function useListManagedTenantsTenantsManagementGet<
   TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -474,9 +508,9 @@ export function useListManagedTenantsTenantsManagementGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 運営者向けの組織メタデータ一覧。
  * @summary List Managed Tenants
  */
-
 export function useListManagedTenantsTenantsManagementGet<
   TData = Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -518,34 +552,13 @@ export const issueTenantTenantsIssuancePost = async (
   tenantIssue: TenantIssue,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantIssued> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantIssued>(getIssueTenantTenantsIssuancePostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(tenantIssue),
   });
 };
@@ -602,6 +615,7 @@ export type IssueTenantTenantsIssuancePostMutationVariables = {
 };
 
 /**
+ * 運営承認後に組織と初期Ownerを発行し、案内メールを送る。
  * @summary Issue Tenant
  */
 export const useIssueTenantTenantsIssuancePost = <
@@ -644,36 +658,15 @@ export const resendTenantWelcomeTenantsTenantIdWelcomeEmailPost = async (
   tenantWelcomeRequest: TenantWelcomeRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantIssued> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantIssued>(
     getResendTenantWelcomeTenantsTenantIdWelcomeEmailPostUrl(tenantId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(tenantWelcomeRequest),
     },
   );
@@ -743,6 +736,7 @@ export type ResendTenantWelcomeTenantsTenantIdWelcomeEmailPostMutationVariables 
   { tenantId: number; data: BodyType<TenantWelcomeRequest> };
 
 /**
+ * 有効なOwnerへ案内を再送し、初回設定待ちの場合だけパスワードを再発行する。
  * @summary Resend Tenant Welcome
  */
 export const useResendTenantWelcomeTenantsTenantIdWelcomeEmailPost = <
@@ -832,6 +826,10 @@ export type GetTenantTenantsCurrentGetQueryResult = NonNullable<
 export type GetTenantTenantsCurrentGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 検証済みの現在の組織を返す。
+ * @summary Get Tenant
+ */
 export function useGetTenantTenantsCurrentGet<
   TData = Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -858,6 +856,10 @@ export function useGetTenantTenantsCurrentGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 検証済みの現在の組織を返す。
+ * @summary Get Tenant
+ */
 export function useGetTenantTenantsCurrentGet<
   TData = Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -884,6 +886,10 @@ export function useGetTenantTenantsCurrentGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 検証済みの現在の組織を返す。
+ * @summary Get Tenant
+ */
 export function useGetTenantTenantsCurrentGet<
   TData = Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -903,9 +909,9 @@ export function useGetTenantTenantsCurrentGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 検証済みの現在の組織を返す。
  * @summary Get Tenant
  */
-
 export function useGetTenantTenantsCurrentGet<
   TData = Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -946,34 +952,13 @@ export const updateTenantTenantsCurrentPatch = async (
   tenantUpdate: TenantUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantRead>(getUpdateTenantTenantsCurrentPatchUrl(), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(tenantUpdate),
   });
 };
@@ -1031,6 +1016,7 @@ export type UpdateTenantTenantsCurrentPatchMutationVariables = {
 };
 
 /**
+ * 組織設定を更新する。
  * @summary Update Tenant
  */
 export const useUpdateTenantTenantsCurrentPatch = <
@@ -1118,6 +1104,10 @@ export type ListMembersTenantsCurrentMembersGetQueryResult = NonNullable<
 export type ListMembersTenantsCurrentMembersGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 組織内ユーザーを一覧する。
+ * @summary List Members
+ */
 export function useListMembersTenantsCurrentMembersGet<
   TData = Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1144,6 +1134,10 @@ export function useListMembersTenantsCurrentMembersGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 組織内ユーザーを一覧する。
+ * @summary List Members
+ */
 export function useListMembersTenantsCurrentMembersGet<
   TData = Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1170,6 +1164,10 @@ export function useListMembersTenantsCurrentMembersGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 組織内ユーザーを一覧する。
+ * @summary List Members
+ */
 export function useListMembersTenantsCurrentMembersGet<
   TData = Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1189,9 +1187,9 @@ export function useListMembersTenantsCurrentMembersGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 組織内ユーザーを一覧する。
  * @summary List Members
  */
-
 export function useListMembersTenantsCurrentMembersGet<
   TData = Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1233,36 +1231,15 @@ export const addMemberTenantsCurrentMembersPost = async (
   tenantMemberAdd: TenantMemberAdd,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantMemberRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantMemberRead>(
     getAddMemberTenantsCurrentMembersPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(tenantMemberAdd),
     },
   );
@@ -1321,6 +1298,7 @@ export type AddMemberTenantsCurrentMembersPostMutationVariables = {
 };
 
 /**
+ * 登録済みIdentityをメール完全一致で追加する。
  * @summary Add Member
  */
 export const useAddMemberTenantsCurrentMembersPost = <
@@ -1363,36 +1341,15 @@ export const updateMemberTenantsCurrentMembersUserIdPatch = async (
   tenantMemberUpdate: TenantMemberUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantMemberRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantMemberRead>(
     getUpdateMemberTenantsCurrentMembersUserIdPatchUrl(userId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(tenantMemberUpdate),
     },
   );
@@ -1458,6 +1415,7 @@ export type UpdateMemberTenantsCurrentMembersUserIdPatchMutationVariables = {
 };
 
 /**
+ * 所属・組織内プロフィールを変更する。
  * @summary Update Member
  */
 export const useUpdateMemberTenantsCurrentMembersUserIdPatch = <
@@ -1581,6 +1539,7 @@ export type RemoveMemberTenantsCurrentMembersUserIdDeleteMutationVariables = {
 };
 
 /**
+ * 所属を削除し、同じ組織内のProject所属も無効にする。
  * @summary Remove Member
  */
 export const useRemoveMemberTenantsCurrentMembersUserIdDelete = <
@@ -1620,36 +1579,15 @@ export const createUserTenantsCurrentUsersPost = async (
   tenantUserCreate: TenantUserCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<TenantUserCreated> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<TenantUserCreated>(
     getCreateUserTenantsCurrentUsersPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(tenantUserCreate),
     },
   );
@@ -1708,6 +1646,7 @@ export type CreateUserTenantsCurrentUsersPostMutationVariables = {
 };
 
 /**
+ * 組織内の新規ユーザーを登録する。
  * @summary Create User
  */
 export const useCreateUserTenantsCurrentUsersPost = <
@@ -1833,6 +1772,7 @@ export type RequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPo
   { userId: number };
 
 /**
+ * 有効な組織内ユーザーの登録先へ、本人が選ぶ再設定リンクを送信する。
  * @summary Request Member Password Reset
  */
 export const useRequestMemberPasswordResetTenantsCurrentMembersUserIdPasswordResetPost =
@@ -1883,27 +1823,6 @@ export const requestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePost 
     emailChangeRequest: EmailChangeRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<AccountActionMessage> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<AccountActionMessage>(
       getRequestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePostUrl(
         userId,
@@ -1911,10 +1830,10 @@ export const requestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePost 
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(emailChangeRequest),
       },
     );
@@ -1995,6 +1914,7 @@ export type RequestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePostMu
   { userId: number; data: BodyType<EmailChangeRequest> };
 
 /**
+ * 管理者が申請し、旧メール承認・新メール確認の両方を本人に求める。
  * @summary Request Member Email Change
  */
 export const useRequestMemberEmailChangeTenantsCurrentMembersUserIdEmailChangePost =

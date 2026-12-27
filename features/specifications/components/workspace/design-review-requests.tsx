@@ -31,8 +31,8 @@ import {
   specificationCode,
   specificationHref,
   specificationKeys,
-  statusLabels,
 } from "../../lib/specification";
+import { DesignStatusBadge } from "./design-status-badge";
 import {
   createDesignReviewRequest,
   decideDesignReviewRequest,
@@ -275,11 +275,13 @@ function ReviewRequestForm({
                 }
                 onChange={() => toggle(design)}
               />
-              <span className="min-w-0 flex-1 break-words">{design.title}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {specificationCode(design)} · 版 {design.version} ·{" "}
-                {statusLabels[design.status]}
+              <span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
+                {design.title}
+                <span className="text-xs text-muted-foreground">
+                  {specificationCode(design)} · 版 {design.version}
+                </span>
               </span>
+              <DesignStatusBadge status={design.status} />
             </label>
           ))}
         </div>
@@ -373,6 +375,7 @@ export function DesignReviewQueue({
       )}
       {queue.error && (
         <DataLoadError
+          error={queue.error}
           resourceName="設計のレビュー・承認依頼"
           isRetrying={queue.isFetching}
           onRetry={() => void queue.refetch()}

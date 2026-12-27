@@ -106,6 +106,8 @@ export function IncludedSourcesPicker({
           </Field>
           {specifications.error || designs.error ? (
             <DataLoadError
+              error={specifications.error ?? designs.error}
+              isRetrying={specifications.isFetching || designs.isFetching}
               resourceName="設計候補"
               onRetry={() => {
                 void specifications.refetch();

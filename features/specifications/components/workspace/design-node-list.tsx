@@ -12,6 +12,8 @@ import type { CollectionRead, DesignNode } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 import { specificationCode, type Kind } from "../../lib/specification";
 
+import { DesignTreeItem } from "./design-tree-item";
+
 const rowHeight = 32;
 const padding = 6;
 const methodColors: Record<string, string> = {
@@ -42,6 +44,7 @@ export type DesignExplorerNode = Pick<
 export function DesignNodeList({
   nodes,
   selected,
+  detailHref,
   onSelect,
   sort,
   groups,
@@ -50,6 +53,7 @@ export function DesignNodeList({
 }: {
   nodes: DesignExplorerNode[];
   selected: Set<number>;
+  detailHref?: (id: number) => string;
   onSelect: (id: number) => void;
   sort: string;
   groups: CollectionRead[];
@@ -125,17 +129,17 @@ export function DesignNodeList({
 
   useLayoutEffect(() => {
     if (pending.current === null) return;
-    const button = viewport.current?.querySelector<HTMLButtonElement>(
+    const item = viewport.current?.querySelector<HTMLElement>(
       `[data-node-index="${pending.current}"]`,
     );
-    if (button) {
+    if (item) {
       pending.current = null;
-      button.focus({ preventScroll: true });
-      button.scrollIntoView({ block: "nearest", inline: "nearest" });
+      item.focus({ preventScroll: true });
+      item.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   });
 
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+  function navigate(event: KeyboardEvent<HTMLElement>, index: number) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
     const current = itemIndices.indexOf(index);
@@ -191,14 +195,14 @@ export function DesignNodeList({
           const method =
             kind === "api" ? node.subtype || "API" : specificationCode(node);
           return (
-            <button
-              type="button"
+            <DesignTreeItem
+              href={detailHref?.(node.id)}
               key={row.key}
               data-node-index={index}
               tabIndex={index === primary ? 0 : -1}
-              aria-pressed={selected.has(node.id)}
+              active={selected.has(node.id)}
               style={position}
-              onClick={() => onSelect(node.id)}
+              onSelectItem={() => onSelect(node.id)}
               onFocus={() => setFocus(row.key)}
               onKeyDown={(event) => navigate(event, index)}
               className={cn(
@@ -217,7 +221,7 @@ export function DesignNodeList({
               <span className="min-w-0 truncate" title={node.title}>
                 {preferIdentifier ? node.identifier || node.title : node.title}
               </span>
-            </button>
+            </DesignTreeItem>
           );
         })}
       </div>

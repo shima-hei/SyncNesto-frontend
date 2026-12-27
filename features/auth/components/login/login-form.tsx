@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +30,7 @@ export function LoginForm({
   const emailId = useId();
   const passwordId = useId();
   const { login, isPending, error } = useLogin(returnTo);
+  const submitting = useRef(false);
   const [errors, setErrors] = useState<LoginFormErrors>({});
   const [showPassword, setShowPassword] = useState(false);
 
@@ -38,6 +39,8 @@ export function LoginForm({
   ) => {
     event.preventDefault();
 
+    // Enter uses requestSubmit even when the submit button is disabled.
+    if (submitting.current || isPending) return;
     const formData = new FormData(event.currentTarget);
     const result = loginSchema.safeParse({
       email: formData.get("email"),
@@ -60,7 +63,12 @@ export function LoginForm({
     }
 
     setErrors({});
-    await login(result.data).catch(() => undefined);
+    submitting.current = true;
+    try {
+      await login(result.data).catch(() => undefined);
+    } finally {
+      submitting.current = false;
+    }
   };
 
   const handleEnterSubmit = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -80,6 +88,7 @@ export function LoginForm({
             method="post"
             className="p-6 md:p-8"
             onSubmit={handleSubmit}
+            aria-busy={isPending}
             autoComplete="on"
           >
             <FieldGroup>

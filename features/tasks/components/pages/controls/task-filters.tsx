@@ -6,13 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   GridFilterPopover,
-  stagedGridFilter,
+  immediateGridFilter,
   type GridFilterCondition,
 } from "@/components/shared/grids/grid-filter-popover";
 import { TASK_PRIORITY_OPTIONS } from "../../../constants/task-options";
@@ -20,10 +15,9 @@ import {
   ALL_OVERDUE,
   ALL_PRIORITIES,
   ALL_TYPES,
-  BOARD_ORDER_OPTION,
-  SORT_OPTIONS,
 } from "../../../constants/task-view-options";
 import { TaskFilterSelect } from "./task-filter-select";
+import { TaskSortControl } from "./task-sort-control";
 import { TaskStatusFilterControl } from "./task-status-filter";
 import type { TaskStatusFilter } from "../../../lib/task-list-filters";
 import { useTaskTypes } from "../../../hooks/use-task-types";
@@ -113,16 +107,17 @@ export function TaskFilters({
       <GridFilterPopover
         count={count}
         conditions={[
-          stagedGridFilter(
-            "ステータス",
-            status,
-            onStatusChange,
-            (value, change) => (
-              <TaskStatusFilterControl value={value} onChange={change} />
+          {
+            label: "ステータス",
+            controls: () => (
+              <TaskStatusFilterControl
+                value={status}
+                onChange={onStatusChange}
+              />
             ),
-          ),
+          },
           ...extraConditions,
-          stagedGridFilter(
+          immediateGridFilter(
             "優先度",
             priority,
             onPriorityChange,
@@ -138,7 +133,7 @@ export function TaskFilters({
               />
             ),
           ),
-          stagedGridFilter(
+          immediateGridFilter(
             "種別",
             taskType,
             onTaskTypeChange,
@@ -157,7 +152,7 @@ export function TaskFilters({
               />
             ),
           ),
-          stagedGridFilter(
+          immediateGridFilter(
             "期限超過",
             overdue,
             onOverdueChange,
@@ -202,24 +197,7 @@ export function TaskFilters({
           },
         ]}
       />
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button type="button" variant="outline" size="sm">
-            並び順
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start">
-          <TaskFilterSelect
-            label="並び順"
-            value={sort}
-            placeholder="並び順を選択"
-            options={
-              board ? [BOARD_ORDER_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS
-            }
-            onValueChange={onSortChange}
-          />
-        </PopoverContent>
-      </Popover>
+      <TaskSortControl sort={sort} board={board} onSortChange={onSortChange} />
       {toolbarAction}
     </div>
   );

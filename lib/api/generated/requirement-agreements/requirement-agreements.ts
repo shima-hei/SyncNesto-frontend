@@ -179,6 +179,10 @@ export type ReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGetQu
 export type ReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全件/履歴全文ではなく、表示対象IDと取得時点の状態を返す。
+ * @summary Read Requirement Agreements
+ */
 export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGet<
   TData = Awaited<
     ReturnType<
@@ -223,6 +227,10 @@ export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreemen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全件/履歴全文ではなく、表示対象IDと取得時点の状態を返す。
+ * @summary Read Requirement Agreements
+ */
 export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGet<
   TData = Awaited<
     ReturnType<
@@ -267,6 +275,10 @@ export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreemen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全件/履歴全文ではなく、表示対象IDと取得時点の状態を返す。
+ * @summary Read Requirement Agreements
+ */
 export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGet<
   TData = Awaited<
     ReturnType<
@@ -296,9 +308,9 @@ export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreemen
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全件/履歴全文ではなく、表示対象IDと取得時点の状態を返す。
  * @summary Read Requirement Agreements
  */
-
 export function useReadRequirementAgreementsProjectsProjectIdRequirementAgreementsGet<
   TData = Awaited<
     ReturnType<

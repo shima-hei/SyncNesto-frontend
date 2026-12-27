@@ -54,3 +54,38 @@ test("関連要件は所属する要件定義書を経由し、参照不可で�
     null,
   );
 });
+
+test("版の異なる下書きと旧形式の下書きは、値が異なる項目をすべて選び直す", () => {
+  const { documentDraftDifferences } = loaded.exports;
+  const old = { title: "申請", body: "変更内容" };
+  const current = { title: "申請", body: "別の内容" };
+  for (const source of [2, undefined, null]) {
+    const fields = documentDraftDifferences(old, current, source);
+    assert.deepEqual(
+      fields.map((i) => i.key),
+      ["body"],
+    );
+    assert.equal(fields[0].localValue, old.body);
+    assert.equal(fields[0].currentValue, current.body);
+  }
+});
+test("保存結果の読戻しで同じ版と変更済み、本文一致、古い応答を区別する", () => {
+  const { compareSubmittedDocument } = loaded.exports;
+  const data = { title: "記録", body: "入力" };
+  assert.equal(
+    compareSubmittedDocument({ ...data, version: 4 }, data, 3),
+    "matches",
+  );
+  assert.equal(
+    compareSubmittedDocument({ ...data, body: "以前", version: 3 }, data, 3),
+    "unchanged",
+  );
+  assert.equal(
+    compareSubmittedDocument({ ...data, title: "変更", version: 4 }, data, 3),
+    "changed",
+  );
+  assert.equal(
+    compareSubmittedDocument({ ...data, version: 2 }, data, 3),
+    "unverified",
+  );
+});

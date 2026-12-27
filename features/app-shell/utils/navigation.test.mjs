@@ -49,7 +49,7 @@ const { mainNavigation, managementNavigation } = load(
 const { getVisibleNavigationItems, isNavigationItemActive } = load(
   resolve(root, "features/app-shell/utils/navigation.ts"),
 );
-const { getBreadcrumbItems } = load(
+const { getBreadcrumbItems, breadcrumbResourceLabel } = load(
   resolve(root, "features/app-shell/utils/breadcrumbs.ts"),
 );
 
@@ -163,4 +163,61 @@ test("system and organization homes remain separate for a dual-role user", () =>
   const items = getBreadcrumbItems("/system/tenants/42");
   assert.equal(items[0].href, "/system");
   assert.equal(items[2].label, "組織詳細");
+});
+
+test("パンくずは案件、対象ID、要件の親文書が合うときだけ名称を使う", () => {
+  const entry = (path) =>
+    getBreadcrumbItems("/projects/joined/7/" + path).at(-1);
+  for (const path of [
+    "tasks/20",
+    "test-designs/20",
+    "requirements/20",
+    "documents/20",
+    "specifications/20",
+  ]) {
+    const item = entry(path);
+    const data = { id: 20, project_id: 7, name: "表示名" };
+    assert.equal(breadcrumbResourceLabel(item, data, 7), data.name);
+    assert.equal(
+      breadcrumbResourceLabel(item, { ...data, id: 21 }, 7),
+      undefined,
+    );
+    assert.equal(breadcrumbResourceLabel(item, data, 6), undefined);
+    assert.equal(
+      breadcrumbResourceLabel(item, { ...data, project_id: undefined }, 7),
+      undefined,
+    );
+  }
+  const item = entry("requirements/30/items/10");
+  const requirement = { id: 10, document_id: 30, title: "対象の要件" };
+  assert.equal(
+    breadcrumbResourceLabel(item, { requirement }, 7, 30),
+    requirement.title,
+  );
+  assert.equal(
+    breadcrumbResourceLabel(item, { requirement }, 7, 31),
+    undefined,
+  );
+  assert.equal(
+    breadcrumbResourceLabel(
+      item,
+      { requirement: { ...requirement, id: 11 } },
+      7,
+      30,
+    ),
+    undefined,
+  );
+  const workflowId = "decision";
+  const request = {
+    id: workflowId,
+    project_id: 7,
+    kind: "formal_approval",
+    title: "本文の名称",
+  };
+  assert.equal(breadcrumbResourceLabel({ workflowId }, request, 7), "正式承認");
+  assert.equal(
+    breadcrumbResourceLabel({ workflowId }, { ...request, kind: "review" }, 7),
+    "レビュー",
+  );
+  assert.equal(breadcrumbResourceLabel({ workflowId }, request, 8), undefined);
 });

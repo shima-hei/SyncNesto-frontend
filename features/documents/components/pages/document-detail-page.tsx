@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RelatedSpecifications } from "@/features/specifications/components/related-specifications";
 import { useUrlTabState } from "@/hooks/use-url-tab-state";
 import Link from "next/link";
+import { useDocumentNavigation } from "../shared/use-document-navigation";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ import {
 } from "@/lib/api/generated/documents/documents";
 import { formatDateTime } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
-import { documentKeys, documentsHref } from "../../lib/document";
+import { documentKeys } from "../../lib/document";
 import { DocumentAttachments } from "../shared/document-attachments";
 import { DocumentLinks } from "../shared/document-links";
 import { DocumentHistory } from "../shared/document-history";
@@ -38,10 +39,12 @@ export function DocumentDetailPage({
   projectId: number;
   documentId: number;
 }) {
-  const [deleting, setDeleting] = useState(false);
+  const { returnTo, editHref } = useDocumentNavigation(projectId);
+  const [deleting, setDeleting] = useState<number | null>(null);
   const [tab, setTab] = useUrlTabState({
     values: ["body", "attachments", "links", "history"] as const,
     defaultValue: "body",
+    clearOnTabChange: ["revision"],
   });
   const router = useRouter();
   const cache = useQueryClient();
@@ -52,15 +55,15 @@ export function DocumentDetailPage({
     retry: false,
   });
   const remove = useMutation({
-    mutationFn: () =>
-      deleteDocument(projectId, documentId, { version: query.data!.version }),
+    mutationFn: (version: number) =>
+      deleteDocument(projectId, documentId, { version }),
     onSuccess: async () => {
       await cache.invalidateQueries({ queryKey: documentKeys.all(projectId) });
       toast.success("ドキュメントを削除しました。");
-      router.push(documentsHref(projectId));
+      router.push(returnTo);
     },
     onError: (error) => {
-      setDeleting(false);
+      setDeleting(null);
       toast.error(getApiErrorMessage(error));
       void query.refetch();
     },
@@ -84,17 +87,18 @@ export function DocumentDetailPage({
         actions={
           <>
             <Button asChild variant="outline">
-              <Link href={documentsHref(projectId)}>一覧へ戻る</Link>
+              <Link href={returnTo}>一覧へ戻る</Link>
             </Button>
             {canEdit ? (
               <Button asChild>
-                <Link href={`${documentsHref(projectId, documentId)}/edit`}>
-                  編集
-                </Link>
+                <Link href={editHref(documentId)}>編集</Link>
               </Button>
             ) : null}
             {canDeleteDocument(currentProjectRole) ? (
-              <Button variant="outline" onClick={() => setDeleting(true)}>
+              <Button
+                variant="outline"
+                onClick={() => setDeleting(document.version)}
+              >
                 削除
               </Button>
             ) : null}
@@ -144,19 +148,18 @@ export function DocumentDetailPage({
         </TabsContent>
       </Tabs>
       <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
+        open={deleting !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeleting(null);
+        }}
         title="ドキュメントを削除しますか"
         description="本文・添付・版履歴が閲覧できなくなり、一覧からも除かれます。保持期限内はごみ箱から復元できます。"
         confirmLabel="削除"
         destructive
         isPending={remove.isPending}
-        onConfirm={() =>
-          remove
-            .mutateAsync()
-            .then(() => setDeleting(false))
-            .catch(() => undefined)
-        }
+        onConfirm={() => {
+          if (deleting !== null && !remove.isPending) remove.mutate(deleting);
+        }}
       />
     </div>
   );

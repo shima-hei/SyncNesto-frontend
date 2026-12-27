@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { replaceEqualDeep } from "@tanstack/react-query";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,7 +21,9 @@ function load(file) {
   }).outputText;
   const loaded = { exports: {} };
   const requireLocal = (name) =>
-    load(path.resolve(path.dirname(file), name + ".ts"));
+    name === "@tanstack/react-query"
+      ? { replaceEqualDeep }
+      : load(path.resolve(path.dirname(file), name + ".ts"));
   new Function("require", "module", "exports", source)(
     requireLocal,
     loaded,
@@ -31,13 +34,319 @@ function load(file) {
 }
 const clipboard = load("features/test-designs/lib/clipboard.ts");
 const tabularText = load("lib/tables/tabular-text.ts");
-const { parseTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
+const { planTaskBatch } = load("features/tasks/lib/task-batch-import.ts");
 const domain = load("features/test-designs/lib/design.ts");
+const { activityTargets, readCommentActivity } = load(
+  "features/test-designs/lib/comment-activity.ts",
+);
+
+test("投稿だけのコメントを除き、履歴は50件ずつ要求し、変更がなければ通信しない", async () => {
+  const calls = [];
+  const read = async (ids) => {
+    calls.push(ids);
+    return ids.map((comment_id) => ({
+      comment_id,
+      current_comment_version: 2,
+    }));
+  };
+  assert.deepEqual(
+    await readCommentActivity(activityTargets([{ id: 1, version: 1 }]), read),
+    [],
+  );
+  const comments = Array.from({ length: 52 }, (_, i) => ({
+    id: i + 1,
+    version: i === 0 ? 1 : 2,
+  }));
+  const rows = await readCommentActivity(activityTargets(comments), read);
+  assert.deepEqual(
+    calls.map((batch) => batch.length),
+    [50, 1],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.comment_id),
+    comments.slice(1).map((row) => row.id),
+  );
+});
+
+test("コメントの版や対象が違う履歴を表示中の投稿と混ぜない", async () => {
+  const targets = [{ id: 2, version: 4 }];
+  for (const [comment_id, current_comment_version] of [
+    [2, 5],
+    [3, 4],
+  ]) {
+    assert.equal(
+      await readCommentActivity(targets, async () => [
+        { comment_id, current_comment_version },
+      ]),
+      null,
+    );
+  }
+});
+
+const { compareDesignEdits } = load(
+  "features/test-designs/lib/design-conflict.ts",
+);
+
+test("設計の競合を同じセルで比較し、下書きにない開始値を推定しない", () => {
+  const base = {
+    id: 8,
+    project_id: 2,
+    version: 5,
+    name: "登録",
+    description: "",
+    pattern_tables: [{ id: "t", name: "ログイン" }],
+    patterns: [{ id: "p", table_id: "t", code: "P001" }],
+    items: [{ id: "i", code: "T001", content: "旧手順" }],
+    columns: [],
+    links: [],
+    factors: [],
+    levels: [],
+    values: [],
+    expected_values: [{ id: "e", name: "閲覧可能", table_id: "t" }],
+    expected_selections: [{ id: "a", pattern_id: "p", expected_value_id: "e" }],
+    layout: {},
+  };
+  const input = { ...base, name: "編集", expected_selections: [] };
+  const latest = {
+    ...base,
+    version: 6,
+    description: "注記",
+    items: [{ ...base.items[0], content: "新手順" }],
+    expected_selections: [{ ...base.expected_selections[0], id: "b" }],
+  };
+  const result = compareDesignEdits(base, input, latest, true);
+  assert.equal(result.beforeVersion, 5);
+  assert.equal(result.latestVersion, 6);
+  assert.equal(result.fields.length, 4);
+  const selection = result.fields.find((r) => r.label.includes("閲覧可能"));
+  assert.match(selection.label, /ログイン.*P001/);
+  assert.deepEqual(
+    [selection.before, selection.input, selection.latest],
+    ["選択あり", "選択なし", "選択あり"],
+  );
+  const item = result.fields.find((r) => r.label.includes("T001"));
+  assert.match(item.latest, /新手順/);
+  assert.equal(item.input, item.before);
+  const missing = compareDesignEdits(base, input, latest, false);
+  assert(
+    missing.fields.length > 0 &&
+      missing.fields.every((r) => r.before === "記録なし"),
+  );
+});
+const { expectedSelectionPatch, mergeExpectedSelections, getDesignSaveResult } =
+  load("features/test-designs/lib/save-result.ts");
+
+test("期待値の選択だけを差分保存し、複合変更・別版は全体保存に残す", () => {
+  const row = { id: "a", position: 0, pattern_id: "p", expected_value_id: "e" };
+  const saved = {
+    id: 1,
+    project_id: 2,
+    version: 4,
+    name: "テスト",
+    items: [{ id: "item", code: "T001" }],
+    layout: { widths: { code: 110 } },
+    values: [{ id: "v", level_id: "l" }],
+    expected_selections: [row],
+  };
+  const design = structuredClone(saved);
+  design.expected_selections = [
+    { id: "b", pattern_id: "p", expected_value_id: "f" },
+  ];
+  assert.deepEqual(expectedSelectionPatch(saved, design), {
+    version: 4,
+    add: design.expected_selections,
+    remove_ids: ["a"],
+  });
+  assert.equal(expectedSelectionPatch(saved, structuredClone(saved)), null);
+  for (const other of [
+    { name: "別" },
+    { project_id: 3 },
+    { id: 3 },
+    { version: 3 },
+    { items: [{ id: "item", code: "T002" }] },
+    { layout: { widths: { code: 111 } } },
+    { values: [{ id: "v", level_id: null }] },
+    { expected_selections: [{ ...row, position: 1 }] },
+  ])
+    assert.equal(expectedSelectionPatch(saved, { ...design, ...other }), null);
+  const result = {
+    id: 1,
+    project_id: 2,
+    version: 5,
+    updated_at: "2026-12-20T08:00:00Z",
+    expected_selections: [{ ...design.expected_selections[0], position: 0 }],
+  };
+  const actual = mergeExpectedSelections(saved, design, result);
+  assert.deepEqual(actual, { ...saved, ...result });
+  assert.equal(actual.values, saved.values);
+  assert.equal(saved.version, 4);
+  for (const mismatch of [
+    { id: 7 },
+    { project_id: 1 },
+    { version: 6 },
+    { expected_selections: [] },
+  ])
+    assert.throws(() =>
+      mergeExpectedSelections(saved, design, { ...result, ...mismatch }),
+    );
+  const attempt = { design, baseVersion: 4 };
+  assert.equal(getDesignSaveResult(attempt, actual), "saved");
+  assert.equal(getDesignSaveResult(attempt, saved), "unchanged");
+  assert.equal(
+    getDesignSaveResult(attempt, { ...actual, expected_selections: [] }),
+    "conflict",
+  );
+});
+const { executionStatus, caseStatusByKey } = load(
+  "features/test-designs/lib/case-status.ts",
+);
+const { frozenColumnCount, projectSelection } = load(
+  "features/test-designs/lib/grid-view.ts",
+);
+
+test("固定版の列の設定は番号だけを保存し、描画と操作には元のIDを使う", async () => {
+  const { snapshotColumnSlots, snapshotColumnKey } = load(
+    "features/test-designs/lib/snapshot-columns.ts",
+  );
+  const keys = ["code", "担当者,備考", "パターンID"];
+  const slots = snapshotColumnSlots(keys);
+  assert.deepEqual(keys.map(slots.slot), ["c0", "c1", "c2"]);
+  const calls = [];
+  const view = slots.restore({
+    columns: [{ id: "c0" }, { id: "c2" }, { id: "c1" }],
+    visible: ["c0", "c2"],
+    widths: { c0: 90, c2: 211, c1: 104 },
+    moveColumn: (...args) => calls.push(args),
+    onVisibility: (...args) => calls.push(args),
+    onWidth: (...args) => calls.push(args),
+  });
+  assert.deepEqual(view.visible, ["code", "パターンID"]);
+  assert.deepEqual(
+    view.columns.map((c) => c.id),
+    ["code", "パターンID", "担当者,備考"],
+  );
+  assert.equal(view.widths["パターンID"], 211);
+  view.moveColumn(keys[2], keys[1]);
+  view.onVisibility(keys[1], true);
+  view.onWidth(keys[2], 241);
+  assert.deepEqual(calls, [
+    ["c2", "c1"],
+    ["c1", true],
+    ["c2", 241],
+  ]);
+  const identity = [
+    "user",
+    "tenant",
+    "project",
+    "view",
+    "node",
+    "revision",
+    "items",
+  ];
+  const digest = await snapshotColumnKey(JSON.stringify(identity));
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  for (const value of identity) {
+    assert.notEqual(
+      digest,
+      await snapshotColumnKey(
+        JSON.stringify(identity.map((x) => (x === value ? x + "2" : x))),
+      ),
+    );
+  }
+});
+
+test("実行履歴はケースと同じ状態を使い、未知の過去の値も維持する", () => {
+  const { TestCaseReadStatus } = load(
+    "lib/api/generated/model/testCaseReadStatus.ts",
+  );
+  for (const key of Object.values(TestCaseReadStatus)) {
+    assert.equal(executionStatus(key), caseStatusByKey[key]);
+    assert.equal(executionStatus(key).key, key);
+  }
+  assert.equal(executionStatus("failed").tone, "danger");
+  assert.equal(executionStatus("blocked").label, "保留");
+  assert.deepEqual(executionStatus("旧結果"), {
+    tone: "neutral",
+    label: "旧結果",
+  });
+});
+
+test("テスト表は行番号と操作できる領域を残して固定し、幅が戻ると復帰する", () => {
+  assert.equal(frozenColumnCount(464, [140, 180], 2), 2);
+  assert.equal(frozenColumnCount(463, [140, 180], 2), 1);
+  assert.equal(frozenColumnCount(464, [140, 180], 2, undefined, 96), 1);
+  assert.equal(frozenColumnCount(390, [640, 180], 2), 0);
+  assert.equal(frozenColumnCount(900, [640, 180], 1), 1);
+});
+
+test("指摘先の水準・組み合わせ列が収まる幅で固定列を復帰する", () => {
+  const level = { index: 1, width: 180 };
+  const pattern = { index: 5, width: 120 };
+  const count = (viewport, target) =>
+    frozenColumnCount(viewport, [140, 180], 2, target);
+  assert.equal(count(337, level), 0);
+  assert.equal(count(368, level), 1);
+  assert.equal(count(464, level), 2);
+  assert.equal(count(370, pattern), 1);
+  assert.equal(count(487, pattern), 1);
+  assert.equal(count(488, pattern), 2);
+});
+
+test("表示列を移動したときは同じ列を追い、非表示なら識別列に戻る", () => {
+  const before = ["code", "content", "expected"];
+  const point = { row: 9, col: 1 };
+  assert.deepEqual(
+    projectSelection(before, ["code", "expected", "content"], point),
+    { row: 9, col: 2 },
+  );
+  assert.deepEqual(projectSelection(before, ["code", "expected"], point), {
+    row: 9,
+    col: 0,
+  });
+});
 const sheets = load("features/test-designs/lib/sheets.ts");
 const matrix = load("features/test-designs/lib/matrix.ts");
 const tables = load("features/test-designs/lib/pattern-tables.ts");
 const caseDiff = load("features/test-designs/lib/case-diff.ts");
-const { textHeight } = load("features/test-designs/lib/row-height.ts");
+const { textHeight, gridTextHeight } = load(
+  "features/test-designs/lib/row-height.ts",
+);
+
+test("一覧と専用編集で利用者・組織・案件・設計書・デモの下書きを分離する", () => {
+  const row = { project_id: 7, id: 23 };
+  const key = (id = 3, tenant = 5, design = row, demo = null) =>
+    domain.designDraftKey({ id, demo }, tenant, design);
+  assert.equal(key(), "3:tenant:5:7:23");
+  assert.equal(key(3, 5, row, { id: 1 }), "demo:1:3:tenant:5:7:23");
+  assert.equal(
+    new Set([
+      key(),
+      key(4),
+      key(3, 6),
+      key(3, 5, { ...row, id: 24 }),
+      key(3, 5, { ...row, project_id: 8 }),
+      key(3, 5, row, { id: 1 }),
+      key(3, 5, row, { id: 2 }),
+    ]).size,
+    7,
+  );
+});
+
+test("名称保存でも取得した項目順・組合せ・期待値・書式をそのまま送り編集開始時の版を使う", () => {
+  const content = {
+    name: "当初",
+    version: 9,
+    items: [{ code: "T010" }, { code: "T002" }],
+    values: [{ id: "v" }],
+    expected_selections: [{ id: "e" }],
+    layout: { widths: { content: 300 } },
+  };
+  const row = { ...content, id: 2, project_id: 3, updated_at: "now" };
+  const request = domain.designSaveBody({ ...row, name: "改名" }, 8);
+  assert.deepEqual(request, { ...content, name: "改名", version: 8 });
+  assert.equal(row.name, "当初");
+  assert.equal(row.version, 9);
+});
 
 test("設計変更は既存の差分処理で変更フィールドだけを表示する", () => {
   const before = {
@@ -141,6 +450,17 @@ test("実施順の列を保持しケース数列を表示しない。改行と�
   );
   assert.equal(textHeight("a\nb\nc", 180), 72);
   assert.ok(textHeight("長い日本語の操作手順を記入します", 80) > 36);
+});
+
+test("項目の表示と編集は3行以上も折り返し、長大な値では行高だけを制限する", () => {
+  const long = "操作手順と結果".repeat(1000);
+  assert.equal(gridTextHeight("items", "短文", 280), 36);
+  assert.equal(gridTextHeight("items", "確認\n変更\n保存\n再取得", 280), 92);
+  assert.equal(gridTextHeight("items", long, 280), 300);
+  assert.equal(gridTextHeight("items", "短文", 280, 2), 72);
+  assert.equal(gridTextHeight("items", "入力画面", 180, 2), 72);
+  assert.equal(gridTextHeight("items", long, 280, 2), 300);
+  assert.equal(gridTextHeight("matrix", long, 280), textHeight(long, 280));
 });
 
 test("明示的な区切り行を保存対象として挿入し、ケース数から除外する", () => {
@@ -260,6 +580,7 @@ test("複数期待値の貼り付け・個別解除・複製を保持する", ()
   ]);
   assert.equal(d.expected_selections.length, 2);
   assert.equal(matrix.matrixRows(d)[5].values.p, "●");
+  assert.deepEqual(matrix.matrixBodyRows(d), matrix.matrixRows(d).slice(4));
   const copy = matrix.duplicatePattern(d, "p");
   assert.equal(d.patterns.find((p) => p.id === copy).code, "P002");
   assert.equal(
@@ -506,6 +827,35 @@ test("10,000行を一括追加して一意なIDとコードを保持する", () 
   assert.equal(d.items[9999].content, "項目10000");
 });
 
+test("別表の組み合わせや因子値も保存上限に含め、超過時はどちらの表も変更しない", () => {
+  for (const [field, limit, error] of [
+    ["patterns", 10_000, /設計書全体.*10,000/],
+    ["values", 100_000, /設計書全体.*100,000/],
+  ]) {
+    const d = empty();
+    const a = tables.createPatternTable(d);
+    const b = tables.createPatternTable(d);
+    d.patterns.push({ id: "other", table_id: b });
+    const existing =
+      field === "values" ? { pattern_id: "other" } : { table_id: b };
+    d[field] = Array.from({ length: limit - 1 }, (_, i) => ({
+      ...existing,
+      id: field === "patterns" && !i ? "other" : String(i),
+    }));
+    const add = (v) => {
+      if (field === "values" && !v.patterns.length)
+        v.patterns.push({ id: "here" });
+      v[field].push({ id: "new-" + v[field].length, pattern_id: "here" });
+    };
+    tables.editPatternTable(d, a, add);
+    assert.equal(d[field].length, limit);
+    const snapshot = JSON.stringify(d);
+    assert.throws(() => tables.editPatternTable(d, a, add), error);
+    assert.equal(JSON.stringify(d), snapshot);
+    tables.editPatternTable(d, a, (v) => v[field].pop());
+    assert.equal(d[field].length, limit - 1);
+  }
+});
 test("生成上限まで登録済みでも再生成は重複しない", () => {
   const d = empty();
   d.factors = [{ id: "f", name: "因子" }];
@@ -522,18 +872,33 @@ test("生成上限まで登録済みでも再生成は重複しない", () => {
 test("タスクの一括登録はCSVの引用・改行、行番号、行数制限を維持する", () => {
   const input =
     '\uFEFFタスク名,説明\r\n"タスク, A","一行目\r\n二行目"\r\nタスクB,';
-  assert.deepEqual(parseTaskBatch(input, ","), [
+  assert.deepEqual(planTaskBatch(input, ",").tasks, [
     { line: 2, title: "タスク, A", description: "一行目\r\n二行目" },
     { line: 4, title: "タスクB", description: "" },
   ]);
   assert.throws(
-    () => parseTaskBatch("タスク名\n" + "追加\n".repeat(21), "\t"),
+    () => planTaskBatch("タスク名\n" + "追加\n".repeat(21), "\t"),
     /20行/,
   );
   assert.throws(
-    () => parseTaskBatch("タスク名\nタスク\t追加情報", "\t"),
+    () => planTaskBatch("タスク名\nタスク\t追加情報", "\t"),
     /2行目/,
   );
+});
+
+test("見出し順を解決し、同じ名前・説明だけを物理行番号で重複として識別する", () => {
+  const input =
+    '説明,タスク名\n"改行\nあり", 確認 \n"改行\nあり",確認\n別,確認';
+  assert.deepEqual(planTaskBatch(input, ","), {
+    headers: ["説明", "タスク名"],
+    tasks: [
+      { line: 2, title: "確認", description: "改行\nあり" },
+      { line: 4, title: "確認", description: "改行\nあり", duplicateOf: 2 },
+      { line: 6, title: "確認", description: "別" },
+    ],
+  });
+  assert.throws(() => planTaskBatch("タスク名,タスク名\nA,B", ","), /1行目/);
+  assert.throws(() => planTaskBatch("説明,タスク名\nA", ","), /2行目/);
 });
 
 test("一覧のTSVは式風の文字列をテキストにし、負数の工数は数値のまま扱う", () => {

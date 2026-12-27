@@ -17,7 +17,10 @@ import {
 import { toTaskCreate } from "../lib/task-mappers";
 import type { TaskFormValues } from "../types/task-form";
 
-export function useCreateTask(projectId: number) {
+export function useCreateTask(
+  projectId: number,
+  feedback: "toast" | "inline" = "toast",
+) {
   const router = useRouter();
   const { withReturn } = useListNavigation(
     `/projects/joined/${projectId}/tasks`,
@@ -40,10 +43,11 @@ export function useCreateTask(projectId: number) {
         }
 
         await Promise.all(invalidations);
-        toast.success(TASK_MESSAGES.task.createSuccess);
+        if (feedback === "toast")
+          toast.success(TASK_MESSAGES.task.createSuccess);
       },
       onError: () => {
-        toast.error(TASK_MESSAGES.task.createError);
+        if (feedback === "toast") toast.error(TASK_MESSAGES.task.createError);
       },
     },
   });

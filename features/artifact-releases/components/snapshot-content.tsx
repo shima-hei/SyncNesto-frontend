@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { SnapshotBoundary } from "@/components/shared/layout/snapshot-boundary";
 import type { ArtifactNodeRead } from "@/lib/api/generated/model";
+import { FixedDesignDetails } from "@/features/specifications/components/workspace/fixed-design-details";
 import type { Content } from "@/features/specifications/lib/specification";
 import { readNodes } from "../lib/api";
 
@@ -41,28 +43,36 @@ const kindLabels: Record<string, string> = {
 
 export function SnapshotNode({ node }: { node: ArtifactNodeRead }) {
   const content = node.payload.content;
-  const structured =
+  const values =
     node.node_kind === "specification" &&
     content &&
     typeof content === "object" &&
     "type" in content &&
-    ["api", "screen"].includes(String(content.type));
+    ["api", "screen", "database"].includes(String(content.type))
+      ? {
+          title: String(node.payload.title ?? ""),
+          summary: String(node.payload.summary ?? ""),
+          content: content as Content,
+        }
+      : null;
   return (
     <article className="min-w-0 border-b pb-5 last:border-b-0">
       <p className="text-xs text-muted-foreground">
         {kindLabels[node.node_kind] ?? node.node_kind}
         {node.source_version ? `・元の版 ${node.source_version}` : ""}
       </p>
-      {structured ? (
-        <SpecificationFields
-          values={{
-            title: String(node.payload.title ?? ""),
-            summary: String(node.payload.summary ?? ""),
-            content: content as Content,
-          }}
-          onChange={() => undefined}
-          readOnly
-        />
+      {values ? (
+        <div className="mt-2 min-w-0 space-y-4">
+          <SpecificationFields
+            values={values}
+            onChange={() => undefined}
+            readOnly
+            liveLinks={false}
+          />
+          {node.source_version !== null && (
+            <FixedDesignDetails values={values} version={node.source_version} />
+          )}
+        </div>
       ) : (
         <>
           {typeof node.payload.title === "string" ? (
@@ -131,40 +141,45 @@ export function SnapshotContent({
   }, [hasGraph, hasNextPage, isFetching, error, fetchNextPage]);
   const ready = query.isSuccess && !query.hasNextPage && nodes.length > 0;
   useEffect(() => onReady?.(ready), [onReady, ready]);
-  if (query.isPending) return <Skeleton className="h-24" />;
-  if (query.error)
-    return (
-      <DataLoadError
-        resourceName="固定した本文"
-        onRetry={() => void query.refetch()}
-      />
-    );
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      {nodes
-        .filter((node) => node.node_kind !== "test_design_part")
-        .map((node) =>
-          node.node_kind === "test_design" ? (
-            <TestDesignSnapshot
-              key={node.id}
-              root={node}
-              nodes={nodes}
-              projectId={projectId}
-              complete={!query.hasNextPage}
-            />
-          ) : (
-            <SnapshotNode key={node.id} node={node} />
-          ),
-        )}
-      {query.hasNextPage ? (
-        <Button
-          variant="outline"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          本文の続きを表示
-        </Button>
-      ) : null}
-    </div>
+    <SnapshotBoundary>
+      {query.isPending ? (
+        <Skeleton className="h-24" />
+      ) : query.error ? (
+        <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
+          resourceName="固定した本文"
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <>
+          {nodes
+            .filter((node) => node.node_kind !== "test_design_part")
+            .map((node) =>
+              node.node_kind === "test_design" ? (
+                <TestDesignSnapshot
+                  key={node.id}
+                  root={node}
+                  nodes={nodes}
+                  projectId={projectId}
+                  complete={!query.hasNextPage}
+                />
+              ) : (
+                <SnapshotNode key={node.id} node={node} />
+              ),
+            )}
+          {query.hasNextPage ? (
+            <Button
+              variant="outline"
+              disabled={query.isFetchingNextPage}
+              onClick={() => void query.fetchNextPage()}
+            >
+              本文の続きを表示
+            </Button>
+          ) : null}
+        </>
+      )}
+    </SnapshotBoundary>
   );
 }

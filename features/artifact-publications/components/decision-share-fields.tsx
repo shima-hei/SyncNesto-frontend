@@ -92,6 +92,8 @@ export function DecisionShareFields({
       </label>
       {candidates.error && (
         <DataLoadError
+          error={candidates.error}
+          isRetrying={candidates.isFetching}
           resourceName="共有先候補"
           onRetry={() => void candidates.refetch()}
         />

@@ -6,9 +6,7 @@
  */
 
 export type SearchProjectsSearchProjectsGetParams = {
-  /**
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   q?: string;
   /**
    * @minimum 1

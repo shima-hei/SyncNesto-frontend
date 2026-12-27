@@ -6,7 +6,9 @@
  */
 import type { IssueOverview } from "./issueOverview";
 import type { OverviewAttention } from "./overviewAttention";
+import type { OverviewAttentionGroup } from "./overviewAttentionGroup";
 import type { ProjectActivity } from "./projectActivity";
+import type { QaOverview } from "./qaOverview";
 import type { RequirementOverview } from "./requirementOverview";
 import type { TaskOverview } from "./taskOverview";
 import type { TestOverview } from "./testOverview";
@@ -16,6 +18,10 @@ export interface ProjectOverviewRead {
   tasks?: TaskOverview | null;
   tests?: TestOverview | null;
   issues?: IssueOverview | null;
+  qa?: QaOverview | null;
+  /** 期限の判定に使った暦日 */
+  today: string;
   attention: OverviewAttention[];
+  attention_groups: OverviewAttentionGroup[];
   activities: ProjectActivity[];
 }

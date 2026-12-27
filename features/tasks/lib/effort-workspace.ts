@@ -24,6 +24,70 @@ export const initialEffortFilter: EffortFilter = {
   issue: "",
 };
 
+const effortFilterParams = {
+  search: "effortSearch",
+  phase: "effortPhase",
+  assignee: "effortAssignee",
+  from: "effortFrom",
+  to: "effortTo",
+  issue: "effortIssue",
+} as const;
+
+export function readEffortFilter(
+  params: Pick<URLSearchParams, "get">,
+): EffortFilter {
+  const read = (key: keyof EffortFilter) =>
+    params.get(effortFilterParams[key]) ?? "";
+  const phase = read("phase");
+  const assignee = read("assignee");
+  const issue = read("issue");
+  const validId = (value: string) =>
+    /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
+  const validDate = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) &&
+      date.toISOString().startsWith(value)
+      ? value
+      : "";
+  };
+  return {
+    search: read("search").slice(0, 200),
+    phase:
+      phase === "shared" || phase === "unclassified" || validId(phase)
+        ? phase
+        : "",
+    assignee: assignee === "none" || validId(assignee) ? assignee : "",
+    from: validDate(read("from")),
+    to: validDate(read("to")),
+    issue: issue === "missing" || issue === "over" ? issue : "",
+  };
+}
+
+export function writeEffortFilter(
+  params: URLSearchParams,
+  filter: EffortFilter,
+) {
+  params.delete("estimatePage");
+  Object.entries(effortFilterParams).forEach(([key, param]) => {
+    const value = filter[key as keyof EffortFilter];
+    if (value) params.set(param, value.slice(0, 200));
+    else params.delete(param);
+  });
+}
+
+export function estimateDrillHref(
+  params: URLSearchParams,
+  filter: EffortFilter,
+) {
+  const next = new URLSearchParams(params);
+  next.set("planningView", "estimate");
+  next.delete("effortView");
+  next.delete("estimateTask");
+  writeEffortFilter(next, filter);
+  return "?" + next.toString();
+}
+
 export const phaseKey = (task: TaskRead) =>
   task.phase_scope === "phase"
     ? String(task.phase_id)

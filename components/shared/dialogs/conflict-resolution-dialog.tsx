@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ type ConflictChoice = "local" | "current";
 type ConflictResolutionDialogProps<TValues extends Record<string, unknown>> = {
   open: boolean;
   fields: ConflictField[];
+  comparison?: ReactNode;
   localValues: TValues;
   currentValues: TValues;
   fieldLabels: Partial<Record<keyof TValues & string, string>>;
@@ -26,6 +27,7 @@ type ConflictResolutionDialogProps<TValues extends Record<string, unknown>> = {
     Record<keyof TValues & string, (value: unknown) => string>
   >;
   isPending?: boolean;
+  requireChoice?: boolean;
   title?: string;
   description?: string;
   submitLabel?: string;
@@ -38,11 +40,13 @@ export function ConflictResolutionDialog<
 >({
   open,
   fields,
+  comparison,
   localValues,
   currentValues,
   fieldLabels,
   valueFormatters,
   isPending = false,
+  requireChoice = false,
   title = "更新内容が競合しました",
   description = "項目ごとに反映する内容を選択して、最新のversionで再度更新します。",
   submitLabel = "再更新",
@@ -50,6 +54,7 @@ export function ConflictResolutionDialog<
   onResolve,
 }: ConflictResolutionDialogProps<TValues>) {
   const [choices, setChoices] = useState<Record<string, ConflictChoice>>({});
+  const incomplete = requireChoice && fields.some(({ key }) => !choices[key]);
   const resolvedValues = getResolvedValues({
     fields,
     localValues,
@@ -74,27 +79,29 @@ export function ConflictResolutionDialog<
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
+        <div className="flex max-h-[60vh] min-w-0 flex-col gap-3 overflow-y-auto">
+          {comparison}
           {fields.length ? (
             fields.map((field) => {
-              const choice = choices[field.key] ?? "local";
+              const choice =
+                choices[field.key] ?? (requireChoice ? "" : "local");
+              const label = fieldLabels[field.key] ?? field.key;
 
               return (
                 <div
                   key={field.key}
-                  className="grid gap-3 rounded-lg border p-3 md:grid-cols-[160px_1fr]"
+                  className="grid gap-3 rounded-lg border p-3 md:grid-cols-[160px_minmax(0,1fr)]"
                 >
-                  <div className="text-sm font-medium">
-                    {fieldLabels[field.key] ?? field.key}
-                  </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="text-sm font-medium">{label}</div>
+                  <div className="flex min-w-0 flex-col gap-2">
                     <ToggleGroup
+                      aria-label={label}
                       type="single"
                       value={choice}
                       onValueChange={(value) =>
@@ -123,20 +130,26 @@ export function ConflictResolutionDialog<
                         formatter={valueFormatters?.[field.key]}
                       />
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      更新前:{" "}
-                      {formatConflictValue(
-                        field.originalValue,
-                        valueFormatters?.[field.key],
+                    <div className="text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+                      {field.originalValue === undefined ? (
+                        "編集前の値は記録されていません"
+                      ) : (
+                        <>
+                          編集前の値　
+                          {formatConflictValue(
+                            field.originalValue,
+                            valueFormatters?.[field.key],
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
                 </div>
               );
             })
-          ) : (
+          ) : comparison ? null : (
             <div className="rounded-lg border p-3 text-sm text-muted-foreground">
-              競合した項目はありません。自分の入力内容を最新versionで再送信できます。
+              同じ項目への変更はありません。最新の版に自分の変更を反映できます。
             </div>
           )}
         </div>
@@ -150,7 +163,11 @@ export function ConflictResolutionDialog<
           >
             キャンセル
           </Button>
-          <Button type="button" disabled={isPending} onClick={handleResolve}>
+          <Button
+            type="button"
+            disabled={isPending || incomplete}
+            onClick={handleResolve}
+          >
             {submitLabel}
           </Button>
         </DialogFooter>
@@ -177,7 +194,7 @@ function ConflictValue({
       }
     >
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 break-words text-sm">
+      <div className="mt-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
         {formatConflictValue(value, formatter)}
       </div>
     </div>

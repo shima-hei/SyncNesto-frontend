@@ -37,6 +37,7 @@ type RequirementTargetCommentFormProps = {
   showTargetAnchorInput?: boolean;
   targetAnchorLabel?: string;
   isPending: boolean;
+  conflict?: boolean;
   error?: Error | null;
   onSubmit: (values: RequirementTargetCommentFormValues) => Promise<unknown>;
   onSuccess?: () => void;
@@ -59,6 +60,7 @@ export function RequirementTargetCommentForm({
   showTargetAnchorInput = true,
   targetAnchorLabel,
   isPending,
+  conflict = false,
   error,
   onSubmit,
   onSuccess,
@@ -79,7 +81,7 @@ export function RequirementTargetCommentForm({
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
-    if (isPending || !values.body.trim()) return;
+    if (conflict || isPending || !values.body.trim()) return;
 
     const result = requirementTargetCommentSchema.safeParse(values);
 
@@ -229,6 +231,7 @@ export function RequirementTargetCommentForm({
             }}
           >
             <CommentSubmit
+              disabled={conflict}
               pending={isPending || media.sending}
               body={values.body}
             >

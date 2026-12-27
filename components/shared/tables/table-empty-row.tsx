@@ -10,9 +10,11 @@ export function TableEmptyRow({ colSpan, message }: TableEmptyRowProps) {
     <TableRow>
       <TableCell
         colSpan={colSpan}
-        className="h-24 text-center text-muted-foreground"
+        className="h-24 px-0 text-center whitespace-normal text-muted-foreground"
       >
-        {message}
+        <div className="sticky start-0 w-[min(100%,100cqw)] px-3 wrap-anywhere">
+          {message}
+        </div>
       </TableCell>
     </TableRow>
   );

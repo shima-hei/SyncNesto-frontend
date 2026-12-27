@@ -1,5 +1,7 @@
 "use client";
 
+import { useManagementNavigation } from "@/hooks/use-management-navigation";
+
 import { PageHeader } from "@/components/shared/layout/page-header";
 
 import { userInitialValues } from "../../constants/user-form";
@@ -7,7 +9,8 @@ import { useCreateUser } from "../../hooks/use-create-user";
 import { UserForm } from "../forms/user-form";
 
 export function UserCreatePage() {
-  const { createUser, isPending, error } = useCreateUser();
+  const { returnTo, to } = useManagementNavigation("/system/users");
+  const { createUser, isPending, error } = useCreateUser(to);
 
   return (
     <div className="flex flex-col gap-6">
@@ -17,6 +20,7 @@ export function UserCreatePage() {
       />
       <UserForm
         mode="create"
+        returnHref={returnTo}
         initialValues={userInitialValues}
         isPending={isPending}
         error={error}

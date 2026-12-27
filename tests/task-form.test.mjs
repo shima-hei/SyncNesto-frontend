@@ -566,3 +566,203 @@ test("grid paste fits the visible rectangle and ignores a selection from another
     /列数/,
   );
 });
+
+test("task paste preserves empty cells, normalizes typed values and keeps the row version", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    priority: "medium",
+    progress_percent: 20,
+    due_date: "2026-12-15",
+    assignee_id: 5,
+  };
+  const cells = [
+    { address: { id: 12, column: "status" }, value: "完了" },
+    { address: { id: 12, column: "assignee" }, value: "" },
+    { address: { id: 12, column: "due" }, value: "2028-02-29" },
+  ];
+  const plan = (blankMode) =>
+    planTaskListPaste({
+      cells,
+      tasks: new Map([[task.id, task]]),
+      before: () => "",
+      blankMode,
+      assignees: [],
+      taskTypes: [],
+    });
+  assert.deepEqual(
+    plan("keep").changes.map(({ data }) => data),
+    [
+      {
+        version: 7,
+        status: "done",
+        due_date: "2028-02-29",
+        progress_percent: 100,
+      },
+    ],
+  );
+  assert.deepEqual(
+    plan("clear").changes.map(({ data }) => data),
+    [
+      {
+        version: 7,
+        status: "done",
+        assignee_id: null,
+        due_date: "2028-02-29",
+        progress_percent: 100,
+      },
+    ],
+  );
+});
+
+test("task paste reports protected cells and rejects invalid dates, ambiguous users and a return without a reason", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    priority: "medium",
+    progress_percent: 20,
+  };
+  const planned = planTaskListPaste({
+    cells: [
+      { address: { id: 12, column: "id" }, value: "TASK-13" },
+      { address: { id: 12, column: "status" }, value: "差し戻し" },
+      { address: { id: 12, column: "assignee" }, value: "テスト担当" },
+      { address: { id: 12, column: "due" }, value: "2027-02-29" },
+    ],
+    tasks: new Map([[task.id, task]]),
+    before: () => "",
+    blankMode: "keep",
+    assignees: [
+      { value: "7", label: "テスト担当" },
+      { value: "19", label: "テスト担当" },
+    ],
+    taskTypes: [],
+  });
+  assert.equal(planned.problems.length, 4);
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:id").error,
+    /更新できない/,
+  );
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:due").error,
+    /実在する日付/,
+  );
+  assert.match(
+    planned.rows.find(({ key }) => key === "12:assignee").error,
+    /一意/,
+  );
+  assert.match(planned.problems.at(-1), /差し戻し.+理由/);
+});
+
+test("task paste accepts active phase keys or names and separates blank values from unclassified", () => {
+  const { planTaskListPaste } = load(
+    "../features/tasks/lib/task-list-paste.ts",
+  );
+  const options = [
+    { value: "unclassified", label: "未分類" },
+    { value: "shared", label: "共通作業" },
+    { value: "phase:12", label: "実装" },
+    { value: "phase:17", label: "検証" },
+    { value: "phase:18", label: "検証" },
+  ];
+  const task = {
+    id: 12,
+    task_code: "TASK-12",
+    title: "既存",
+    version: 7,
+    status: "todo",
+    phase_scope: "phase",
+    phase_id: 5,
+  };
+  const plan = (value, blankMode = "keep") =>
+    planTaskListPaste({
+      cells: [{ address: { id: 12, column: "phase" }, value }],
+      tasks: new Map([[task.id, task]]),
+      before: () => "準備",
+      blankMode,
+      assignees: [],
+      taskTypes: [],
+      phases: options,
+    });
+  for (const input of ["実装", "phase:12", "12"]) {
+    const result = plan(input);
+    assert.deepEqual(
+      result.changes.map(({ data }) => data),
+      [{ version: 7, phase_assignment: { kind: "phase", phase_id: 12 } }],
+    );
+    assert.equal(result.rows[0].after, "実装");
+  }
+  assert.deepEqual(plan("共通作業").changes[0].data.phase_assignment, {
+    kind: "shared",
+    phase_id: null,
+  });
+  assert.deepEqual(plan("").changes, []);
+  assert.deepEqual(plan("", "clear").changes[0].data.phase_assignment, {
+    kind: "unclassified",
+    phase_id: null,
+  });
+  assert.equal(plan("検証").problems.length, 1);
+  assert.equal(plan("phase:19").problems.length, 1);
+});
+
+test("a task duplicate keeps sibling placement and estimates but has no completion, actuals or requirement link", () => {
+  const source = Object.freeze({
+    id: 34,
+    project_id: 17,
+    version: 8,
+    task_code: "TASK-092",
+    title: "親の下の作業",
+    parent_task_id: 14,
+    status: "done",
+    progress_percent: 100,
+    description: "本文",
+    assignee_id: 7,
+    reporter_id: 2,
+    start_date: "2026-11-01",
+    due_date: "2026-11-08",
+    estimated_minutes: 120,
+    actual_minutes: 135,
+    actual_start_date: "2026-11-01",
+    actual_end_date: "2026-11-07",
+    requirement_id: 92,
+    comments: [{ body: "元の履歴" }],
+    dependencies: [101],
+    tags: ["調整"],
+  });
+  const result = mapper.toTaskDuplicateCreate(source, 6);
+  assert.equal(result.title, "親の下の作業 のコピー");
+  assert.equal(result.reporter_id, 6);
+  for (const k of [
+    "parent_task_id",
+    "description",
+    "assignee_id",
+    "start_date",
+    "due_date",
+    "estimated_minutes",
+    "tags",
+  ])
+    assert.deepEqual(result[k], source[k]);
+  assert.equal(result.status, "backlog");
+  assert.equal(result.progress_percent, 0);
+  for (const k of [
+    "actual_minutes",
+    "actual_start_date",
+    "actual_end_date",
+    "requirement_id",
+  ])
+    assert.equal(result[k], null);
+  for (const k of ["id", "task_code", "version", "comments", "dependencies"])
+    assert(!Object.hasOwn(result, k));
+});

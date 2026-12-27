@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = ts.transpileModule(
   fs.readFileSync(
-    new URL("../features/tasks/constants/task-options.ts", import.meta.url),
+    new URL("../lib/tasks/task-options.ts", import.meta.url),
     "utf8",
   ),
   {

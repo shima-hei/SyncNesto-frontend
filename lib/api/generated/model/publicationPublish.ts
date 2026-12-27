@@ -8,10 +8,9 @@ import type { PublicationPublishExpectedState } from "./publicationPublishExpect
 import type { PublicationRecipient } from "./publicationRecipient";
 
 /**
- * 全文・添付構成と相手・期限を確認して公開する。
+ * 判断依頼を伴わない資料共有には固有の操作IDを指定する。
  */
 export interface PublicationPublish {
-  request_id: string;
   expected_state: PublicationPublishExpectedState;
   /** @minimum 1 */
   publication_version: number;
@@ -23,4 +22,5 @@ export interface PublicationPublish {
    * @maxItems 20
    */
   recipients: PublicationRecipient[];
+  request_id: string;
 }

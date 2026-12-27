@@ -59,7 +59,7 @@ export function GanttEstimateInput({
           type="button"
           size="sm"
           variant="ghost"
-          className="grid h-7 min-w-0 flex-1 items-center justify-stretch gap-1 rounded-sm px-0 text-left text-xs tabular-nums"
+          className="grid h-7 w-full min-w-0 flex-1 border-0 items-center justify-stretch gap-1 rounded-sm px-0 text-left text-xs tabular-nums"
           style={{
             gridTemplateColumns: `repeat(${fields.length},minmax(0,1fr))`,
           }}

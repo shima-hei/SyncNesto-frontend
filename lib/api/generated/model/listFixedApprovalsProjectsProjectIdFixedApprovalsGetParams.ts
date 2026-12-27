@@ -13,9 +13,7 @@ export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams = {
   status?: string | null;
   mine?: boolean;
   scheme?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetScheme;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1

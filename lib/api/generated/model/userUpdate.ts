@@ -13,7 +13,6 @@ export interface UserUpdate {
   version: number;
   email?: string | null;
   name?: string | null;
-  password?: string | null;
   department?: string | null;
   position?: string | null;
   user_type?: UserType | null;

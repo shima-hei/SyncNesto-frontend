@@ -99,6 +99,7 @@ export function TaskEstimateBaseline({
       </h4>
       {query.isError && (
         <DataLoadError
+          error={query.error}
           resourceName="基準見積"
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}

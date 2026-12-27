@@ -14,5 +14,7 @@ export function useProject(projectId: number) {
     project: projectQuery.data ?? null,
     isLoading: projectQuery.isLoading,
     error: projectQuery.error,
+    refetch: projectQuery.refetch,
+    isFetching: projectQuery.isFetching,
   };
 }

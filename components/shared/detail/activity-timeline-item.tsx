@@ -13,9 +13,9 @@ export function ActivityTimelineItem({
 }: {
   occurredAt?: string;
   timeLabel: string;
-  actorLabel: string;
+  actorLabel: string | null;
   actorAvatarUrl?: string | null;
-  actionLabel: string;
+  actionLabel: ReactNode;
   description?: ReactNode;
   detailLabel?: string;
   children?: ReactNode;
@@ -23,9 +23,11 @@ export function ActivityTimelineItem({
   return (
     <li className="relative min-w-0 border-s py-2 ps-4 before:absolute before:start-[-0.2rem] before:top-4 before:size-1.5 before:rounded-full before:bg-muted-foreground">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm [overflow-wrap:anywhere]">
-        <span className="text-xs">
-          <UserDisplay name={actorLabel} src={actorAvatarUrl} />
-        </span>
+        {actorLabel !== null && (
+          <span className="text-xs">
+            <UserDisplay name={actorLabel} src={actorAvatarUrl} />
+          </span>
+        )}
         <time
           className="text-xs tabular-nums text-muted-foreground"
           dateTime={occurredAt}

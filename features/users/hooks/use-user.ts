@@ -13,5 +13,7 @@ export function useUser(userId: number) {
     user: userQuery.data ?? null,
     isLoading: userQuery.isLoading,
     error: userQuery.error,
+    refetch: userQuery.refetch,
+    isFetching: userQuery.isFetching,
   };
 }

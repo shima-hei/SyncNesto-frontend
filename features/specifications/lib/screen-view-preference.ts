@@ -1,8 +1,15 @@
 "use client";
 
 import type { PointerEvent } from "react";
-import { useProjectViewPreference as useScreenViewPreference } from "@/hooks/use-project-view-preference";
-export { useScreenViewPreference };
+import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
+
+export function useScreenViewPreference<T extends boolean | number | string>(
+  projectId: number,
+  field: string,
+  initial: T,
+) {
+  return useProjectViewPreference<T>(projectId, field, initial, true);
+}
 
 export function useScreenPaneWidth(
   projectId: number,

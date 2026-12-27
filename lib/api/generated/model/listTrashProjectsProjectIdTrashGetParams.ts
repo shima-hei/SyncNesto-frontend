@@ -8,9 +8,7 @@ import type { TrashKind } from "./trashKind";
 
 export type ListTrashProjectsProjectIdTrashGetParams = {
   kind?: TrashKind | null;
-  /**
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   q?: string;
   /**
    * @minimum 1

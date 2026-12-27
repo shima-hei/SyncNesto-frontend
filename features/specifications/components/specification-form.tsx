@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,11 +9,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
+import { SaveStatus } from "@/components/shared/forms/save-status";
+import { SpecificationSaveCheck } from "./specification-save-check";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
 import { getConflictCurrent, getConflictFields } from "@/lib/api/conflict";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { useFormDraft } from "@/hooks/use-form-draft";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
+import { useDesignFormGuard } from "./workspace/use-design-form-guard";
 import { useAuth } from "@/features/auth/providers/auth-provider";
 import type {
   ScreenListBatch,
@@ -63,29 +69,32 @@ export function SpecificationForm({
   const [values, setValues] = useState(initial);
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState<SpecificationRead | null>(null);
-  const [validation, setValidation] = useState("");
+  const [validateTitle, setValidateTitle] = useState(false);
+  const submitting = useRef(false);
+  const resumeInput = useRef(false);
+  const focusTitle = () =>
+    requestAnimationFrame(() =>
+      document.getElementById("specification-field-title-input")?.focus(),
+    );
+  const draftScope = createDraftScope(
+    "specifications",
+    kind,
+    row ? "update" : "create",
+    projectId,
+    row?.id,
+  );
+  const unverified = useUnverifiedCreation(
+    user?.id,
+    row ? undefined : draftScope,
+  );
   const draft = useFormDraft({
     userId: saved ? null : user?.id,
-    scope: createDraftScope(
-      "specifications",
-      kind,
-      row ? "update" : "create",
-      projectId,
-      row?.id,
-    ),
+    scope: draftScope,
     values,
     initialValues: initial,
     onRestore: setValues,
   });
   const dirty = !saved && JSON.stringify(values) !== JSON.stringify(initial);
-  useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
   useEffect(() => {
     const focus = params.get("focus");
     if (focus) {
@@ -194,8 +203,35 @@ export function SpecificationForm({
       }
       router.push(`${specificationHref(projectId, result.id)}?${next}`);
     },
-    onError: (error) =>
-      setConflict(getConflictCurrent<SpecificationRead>(error)),
+    onError: (error, { data }) => {
+      setConflict(getConflictCurrent<SpecificationRead>(error));
+      if (!row && mutationFailure(error) === "unknown") {
+        draft.flushLocalDraft();
+        unverified.record(data.title.trim());
+      }
+    },
+    onSettled: () => {
+      submitting.current = false;
+    },
+  });
+  const unknown =
+    !!unverified.title ||
+    (save.isError && mutationFailure(save.error) === "unknown");
+  const locked = save.isPending || saved || unknown;
+  useEffect(() => {
+    if (locked) return;
+    if (resumeInput.current) {
+      resumeInput.current = false;
+      document.getElementById("specification-field-title-input")?.focus();
+    } else if (save.isError && !conflict) {
+      document.getElementById("specification-save-error")?.focus();
+    }
+  }, [locked, save.isError, conflict]);
+  useDesignFormGuard({
+    dirty,
+    busy: submitting,
+    pending: save.isPending && !saved,
+    message: "未保存の入力があります。この画面を離れますか？",
   });
   const current = conflict ? initialValues(kind, conflict) : null;
   const comparison = current
@@ -217,44 +253,96 @@ export function SpecificationForm({
     <>
       <form
         className="flex min-w-0 max-w-4xl flex-col gap-6"
+        aria-busy={save.isPending}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            (event.nativeEvent.isComposing || event.keyCode === 229)
+          ) {
+            event.preventDefault();
+          }
+        }}
         onSubmit={(event) => {
           event.preventDefault();
+          if (locked || submitting.current || conflict) return;
           if (!values.title.trim()) {
-            setValidation("設計書名を入力してください。");
-            document.getElementById("specification-field-title-input")?.focus();
+            setValidateTitle(true);
+            focusTitle();
             return;
           }
-          setValidation("");
+          submitting.current = true;
+          setValidateTitle(false);
           save.mutate({ data: values });
         }}
       >
-        <Alert>
+        <Alert role="note">
           <AlertDescription>
             まず名前と目的から記入します。未確定の項目は空欄のまま保存でき、関連付けやレビューは保存後に進められます。
           </AlertDescription>
         </Alert>
-        {validation && (
-          <p role="alert" className="text-sm text-destructive">
-            {validation}
-          </p>
-        )}
-        <fieldset disabled={save.isPending} className="min-w-0">
+        <fieldset disabled={locked} className="min-w-0">
           <legend className="sr-only">{kindLabels[kind]}の内容</legend>
           <SpecificationFields
             values={values}
-            onChange={setValues}
+            titleError={
+              validateTitle && !values.title.trim()
+                ? "設計書名を入力してください。"
+                : undefined
+            }
+            onChange={(next) => {
+              if (locked) return;
+              if (save.isError) save.reset();
+              setValues(next);
+            }}
             imageProjectId={projectId}
           />
         </fieldset>
-        <FormApiError error={save.error} />
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
-          <span className="mr-auto text-xs text-muted-foreground">
-            {dirty
-              ? "未保存の変更があります。入力中の内容は下書きとして保持します。"
-              : row
-                ? `版 ${initialVersion}`
-                : "名前だけで下書きを作成できます。"}
-          </span>
+        {unverified.storageError && (
+          <p role="alert" className="text-sm text-destructive">
+            確認状態をこの端末に保存できません。移動前に設計一覧で登録結果を確認してください。
+          </p>
+        )}
+        {unknown && !draft.pendingDraft ? (
+          <SpecificationSaveCheck
+            projectId={projectId}
+            rowId={row?.id}
+            kind={kind}
+            title={unverified.title ?? values.title.trim()}
+            onResume={() => {
+              resumeInput.current = true;
+              unverified.record(null);
+              save.reset();
+            }}
+          />
+        ) : save.isError && !unknown && !conflict ? (
+          <div
+            id="specification-save-error"
+            className="scroll-mb-28"
+            tabIndex={-1}
+          >
+            <FormApiError error={save.error} />
+          </div>
+        ) : null}
+        <StickyFormActions className="flex flex-wrap items-center justify-end gap-3 border-t py-3">
+          <div className="mr-auto flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {dirty || locked || save.isError || row ? (
+              <SaveStatus
+                saving={save.isPending}
+                unknown={unknown}
+                conflict={!!conflict}
+                failed={save.isError}
+                dirty={dirty}
+                version={saved ? save.data?.version : initialVersion}
+              />
+            ) : (
+              "名前だけで下書きを作成できます。"
+            )}
+            {dirty && draft.draftState === "error" && (
+              <span role="alert" className="text-destructive">
+                下書きを保存できませんでした。
+              </span>
+            )}
+          </div>
           <Button asChild variant="outline">
             <Link
               href={
@@ -266,7 +354,7 @@ export function SpecificationForm({
               戻る
             </Link>
           </Button>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" disabled={locked}>
             {save.isPending
               ? "保存中…"
               : row
@@ -275,7 +363,7 @@ export function SpecificationForm({
                   ? "画面を登録"
                   : "保存して関連付けへ"}
           </Button>
-        </div>
+        </StickyFormActions>
       </form>
       <DraftRestoreDialog
         open={Boolean(draft.pendingDraft)}
@@ -311,6 +399,7 @@ export function SpecificationForm({
           isPending={save.isPending}
           onOpenChange={(open) => !open && setConflict(null)}
           onResolve={(resolved) => {
+            if (locked || submitting.current) return Promise.resolve();
             const data = mergeSpecifications(
               initial,
               values,
@@ -326,6 +415,7 @@ export function SpecificationForm({
               ),
             ).values;
             setValues(data);
+            submitting.current = true;
             return save
               .mutateAsync({
                 data,

@@ -141,6 +141,10 @@ export type ListSharedNotificationsSharedNotificationsGetQueryResult =
 export type ListSharedNotificationsSharedNotificationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在読める本人の通知だけを取得する。
+ * @summary List Shared Notifications
+ */
 export function useListSharedNotificationsSharedNotificationsGet<
   TData = Awaited<
     ReturnType<typeof listSharedNotificationsSharedNotificationsGet>
@@ -176,6 +180,10 @@ export function useListSharedNotificationsSharedNotificationsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める本人の通知だけを取得する。
+ * @summary List Shared Notifications
+ */
 export function useListSharedNotificationsSharedNotificationsGet<
   TData = Awaited<
     ReturnType<typeof listSharedNotificationsSharedNotificationsGet>
@@ -211,6 +219,10 @@ export function useListSharedNotificationsSharedNotificationsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める本人の通知だけを取得する。
+ * @summary List Shared Notifications
+ */
 export function useListSharedNotificationsSharedNotificationsGet<
   TData = Awaited<
     ReturnType<typeof listSharedNotificationsSharedNotificationsGet>
@@ -235,9 +247,9 @@ export function useListSharedNotificationsSharedNotificationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在読める本人の通知だけを取得する。
  * @summary List Shared Notifications
  */
-
 export function useListSharedNotificationsSharedNotificationsGet<
   TData = Awaited<
     ReturnType<typeof listSharedNotificationsSharedNotificationsGet>
@@ -364,6 +376,10 @@ export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryR
 export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
 export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
   TData = Awaited<
     ReturnType<
@@ -406,6 +422,10 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
 export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
   TData = Awaited<
     ReturnType<
@@ -448,6 +468,10 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在読める本人の未読数を取得する。
+ * @summary Shared Notification Unread Count
+ */
 export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
   TData = Awaited<
     ReturnType<
@@ -475,9 +499,9 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在読める本人の未読数を取得する。
  * @summary Shared Notification Unread Count
  */
-
 export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGet<
   TData = Awaited<
     ReturnType<
@@ -603,6 +627,7 @@ export type MarkSharedNotificationsReadSharedNotificationsReadAllPostMutationErr
   ErrorType<HTTPValidationError>;
 
 /**
+ * 現在読める通知だけを既読にする。
  * @summary Mark Shared Notifications Read
  */
 export const useMarkSharedNotificationsReadSharedNotificationsReadAllPost = <
@@ -734,6 +759,7 @@ export type MarkSharedNotificationReadSharedNotificationsEventIdReadPostMutation
   { eventId: string };
 
 /**
+ * 正本event UUIDで本人の通知だけを既読にする。
  * @summary Mark Shared Notification Read
  */
 export const useMarkSharedNotificationReadSharedNotificationsEventIdReadPost = <

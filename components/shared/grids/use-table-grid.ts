@@ -14,9 +14,25 @@ import {
   type GridRange,
 } from "@/lib/tables/grid-geometry";
 import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
-import { useGridPointerRange } from "./use-grid-pointer-range";
+import { isGridTarget, useGridPointerRange } from "./use-grid-pointer-range";
 
 export type GridValue = string | number | null | undefined;
+
+function isRangeEscape(event: KeyboardEvent) {
+  return (
+    event.key === "Escape" &&
+    event.target instanceof Element &&
+    event.target.hasAttribute("data-grid-column") &&
+    event.target
+      .closest('[role="grid"]')
+      ?.querySelector("[data-grid-selected=true]")
+  );
+}
+
+// Radix handles Escape in capture, before the focused cell can clear its range.
+export function onGridDialogEscape(event: KeyboardEvent) {
+  if (isRangeEscape(event)) event.preventDefault();
+}
 
 export function useTableGrid<
   Column extends string,
@@ -25,16 +41,15 @@ export function useTableGrid<
   rows,
   columns,
   value,
-  onSelectCells,
   onPasteCells,
   regionRef,
   scope,
   revealRow,
+  selectOnClick = true,
 }: {
   rows: readonly Row[];
   columns: readonly Column[];
   value: (address: GridAddress<Row, Column>) => GridValue;
-  onSelectCells?: () => void;
   onPasteCells?: (
     text: string,
     address: GridAddress<Row, Column>,
@@ -43,6 +58,7 @@ export function useTableGrid<
   regionRef?: RefObject<HTMLDivElement | null>;
   scope: string;
   revealRow?: (id: Row) => boolean;
+  selectOnClick?: boolean | ((address: GridAddress<Row, Column>) => boolean);
 }) {
   type Address = GridAddress<Row, Column>;
   const localRegion = useRef<HTMLDivElement>(null);
@@ -108,7 +124,6 @@ export function useTableGrid<
   }
 
   function select(anchor: Address, end: Address) {
-    onSelectCells?.();
     setState({ scope, active: end, range: { anchor, end } });
   }
 
@@ -123,7 +138,11 @@ export function useTableGrid<
     if (active) setState({ scope, active });
   }
 
-  function cell(id: Row, column: Column) {
+  function cell(
+    id: Row,
+    column: Column,
+    controls?: { editControl: string; activateControl: string },
+  ) {
     const selected =
       rect &&
       (rowIndexes.get(id) ?? -1) >= rect.top &&
@@ -147,7 +166,7 @@ export function useTableGrid<
       onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
         if (
           event.target !== event.currentTarget ||
-          event.defaultPrevented ||
+          (event.defaultPrevented && !isRangeEscape(event.nativeEvent)) ||
           event.nativeEvent.isComposing ||
           event.keyCode === 229 ||
           event.metaKey ||
@@ -169,8 +188,8 @@ export function useTableGrid<
         } else if (event.key === "Enter" || event.key === "F2") {
           const control = event.currentTarget.querySelector<HTMLElement>(
             event.key === "F2"
-              ? "button:not([disabled])"
-              : "a,button:not([disabled])",
+              ? (controls?.editControl ?? "button:not([disabled])")
+              : (controls?.activateControl ?? "a,button:not([disabled])"),
           );
           if (control) {
             event.preventDefault();
@@ -184,47 +203,62 @@ export function useTableGrid<
   function onClickCapture(event: MouseEvent<HTMLDivElement>) {
     if (
       interceptDragClick(event) ||
-      !(event.target instanceof Element) ||
+      (!selectOnClick && !event.shiftKey) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest(
-        "a,button,input,textarea,select,label,[contenteditable],[role=dialog]",
+        "a,button,input,textarea,select,label,[contenteditable],[data-grid-native-selection]",
       )
     )
       return;
     const end = getAddress(event.target);
-    if (!end) return;
+    if (
+      !end ||
+      (!event.shiftKey &&
+        typeof selectOnClick === "function" &&
+        !selectOnClick(end))
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
+    const anchor = event.shiftKey
+      ? (range?.anchor ?? getAddress(document.activeElement) ?? active ?? end)
+      : end;
     focus(end);
-    select(event.shiftKey ? (range?.anchor ?? active ?? end) : end, end);
+    select(anchor, end);
+  }
+
+  function clipboardText(current: Address, useRange = true) {
+    const cells =
+      useRange && rect
+        ? rows
+            .slice(rect.top, rect.bottom + 1)
+            .map((id) =>
+              columns
+                .slice(rect.left, rect.right + 1)
+                .map((column) => value({ id, column })),
+            )
+        : [[value(current)]];
+    return toSpreadsheetTsv(cells);
   }
 
   function onCopy(event: ClipboardEvent<HTMLDivElement>) {
     if (
-      !(event.target instanceof Element) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest("input,textarea,[contenteditable]") ||
-      (window.getSelection()?.toString() && !rect)
+      window.getSelection()?.toString()
     )
       return;
     const current = getAddress(event.target);
     if (!current) return;
-    const cells = rect
-      ? rows
-          .slice(rect.top, rect.bottom + 1)
-          .map((id) =>
-            columns
-              .slice(rect.left, rect.right + 1)
-              .map((column) => value({ id, column })),
-          )
-      : [[value(current)]];
-    event.clipboardData.setData("text/plain", toSpreadsheetTsv(cells));
+    event.clipboardData.setData("text/plain", clipboardText(current));
     event.preventDefault();
   }
 
   function onPaste(event: ClipboardEvent<HTMLDivElement>) {
     if (
       !onPasteCells ||
-      !(event.target instanceof Element) ||
-      event.target.closest("input,textarea,[contenteditable],[role=dialog]") ||
+      !isGridTarget(event.currentTarget, event.target) ||
+      event.target.closest("input,textarea,[contenteditable]") ||
       !event.clipboardData.types.includes("text/plain")
     )
       return;
@@ -237,6 +271,12 @@ export function useTableGrid<
 
   return {
     cell,
+    rows,
+    columns,
+    rect,
+    scope,
+    getAddress,
+    clipboardText,
     clear,
     moveFocusByTab,
     restorePasteFocus: () => {

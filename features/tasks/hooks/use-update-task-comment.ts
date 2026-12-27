@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ApiError } from "@/lib/api/error";
 
 import { useUpdateTaskCommentTaskCommentsCommentIdPatch } from "@/lib/api/generated/tasks/tasks";
 
@@ -23,7 +24,10 @@ export function useUpdateTaskComment(taskId: number) {
         ]);
         toast.success(TASK_MESSAGES.comment.updateSuccess);
       },
-      onError: () => {
+      onError: async (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          await invalidateTaskComments(queryClient, taskId);
+        }
         toast.error(TASK_MESSAGES.comment.updateError);
       },
     },
@@ -47,6 +51,11 @@ export function useUpdateTaskComment(taskId: number) {
   return {
     updateTaskComment,
     isPending: updateCommentMutation.isPending,
-    error: updateCommentMutation.error,
+    getUpdateError: (id: number, version: number) => {
+      const request = updateCommentMutation.variables;
+      return request?.commentId === id && request.data.version === version
+        ? updateCommentMutation.error
+        : null;
+    },
   };
 }

@@ -23,7 +23,7 @@ function load(path, dependencies = {}) {
 }
 
 const paths = load("../lib/auth/return-path.ts", {
-  "@/features/mcp/lib/navigation": load("../features/mcp/lib/navigation.ts"),
+  "@/lib/mcp/navigation": load("../lib/mcp/navigation.ts"),
 });
 const target = "/projects/joined/5/tasks/67?tab=comments#comment-57";
 

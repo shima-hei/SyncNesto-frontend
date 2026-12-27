@@ -20,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { safeCommentLink } from "@/lib/comments/links";
+import { VALIDATION_MESSAGES } from "@/lib/messages/validation-message";
 
 import {
   REQUIREMENT_LINK_STATUS_OPTIONS,
@@ -94,6 +96,16 @@ export function RequirementLinkForm({
         linkedUrl: fieldErrors.linkedUrl?.[0],
         status: fieldErrors.status?.[0],
       });
+      return;
+    }
+
+    // 制限前に保存した値は、変更しない限り他の項目を更新できるようにする。
+    if (
+      result.data.linkedUrl &&
+      result.data.linkedUrl !== initialValues.linkedUrl &&
+      !safeCommentLink(result.data.linkedUrl)
+    ) {
+      setErrors({ linkedUrl: VALIDATION_MESSAGES.webUrl });
       return;
     }
 

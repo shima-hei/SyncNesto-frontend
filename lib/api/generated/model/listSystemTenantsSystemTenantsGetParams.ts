@@ -7,9 +7,7 @@
 import type { ListSystemTenantsSystemTenantsGetStatus } from "./listSystemTenantsSystemTenantsGetStatus";
 
 export type ListSystemTenantsSystemTenantsGetParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1

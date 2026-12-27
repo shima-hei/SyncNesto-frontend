@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-
 import {
-  useDeleteDraftDraftsDraftIdDelete,
-  useListDraftsDraftsGet,
-  useUpsertDraftDraftsScopeKeyPut,
-} from "@/lib/api/generated/drafts/drafts";
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  useServerFormDraft,
+  type ServerDraftOptions,
+} from "./use-server-form-draft";
+import { getApiTenant } from "@/lib/api/tenant-context";
 import type { DraftRead } from "@/lib/api/generated/model";
 import {
   readStoredDraft,
@@ -15,6 +21,10 @@ import {
   writeStoredDraft,
 } from "@/lib/draft/draft-storage";
 import { getDraftSession, isCurrentDraftSession } from "@/lib/demo/session";
+import {
+  sameDraftContent,
+  type LocalDraftReason,
+} from "@/lib/draft/form-draft-sync";
 
 type UseFormDraftOptions<TValues> = {
   userId: number | null | undefined;
@@ -23,12 +33,7 @@ type UseFormDraftOptions<TValues> = {
   initialValues: TValues;
   schemaVersion?: number;
   debounceMs?: number;
-  serverDraft?: {
-    enabled: boolean;
-    resourceType: string;
-    resourceId?: number | null;
-    projectId?: number | null;
-  };
+  serverDraft?: ServerDraftOptions;
   onRestore: (values: TValues) => void;
 };
 
@@ -42,36 +47,35 @@ export const useFormDraft = <TValues>({
   serverDraft,
   onRestore,
 }: UseFormDraftOptions<TValues>) => {
-  const [handledDraftKey, setHandledDraftKey] = useState<string | null>(null);
+  const [handled, setHandled] = useState<{
+    key: string;
+    localOnly?: LocalDraftReason;
+  }>();
+  const handledDraftKey = handled?.key;
   const serializedValues = useMemo(() => JSON.stringify(values), [values]);
   const serializedInitialValues = useMemo(
     () => JSON.stringify(initialValues),
     [initialValues],
   );
   const draftSession = userId ? getDraftSession(userId) : null;
-  const draftKey = `${draftSession ?? "anonymous"}:${scope}:${schemaVersion}`;
-  const serverDraftEnabled = Boolean(userId && serverDraft?.enabled);
-  const serverDraftsQuery = useListDraftsDraftsGet(
-    {
-      resource_type: serverDraft?.resourceType,
-      project_id: serverDraft?.projectId ?? undefined,
-    },
-    {
-      query: {
-        enabled: serverDraftEnabled,
-        retry: false,
-      },
-    },
+  const tenant = getApiTenant();
+  const draftKey = [tenant, draftSession, scope, schemaVersion].join(":");
+  const server = useServerFormDraft(
+    userId,
+    draftSession,
+    scope,
+    schemaVersion,
+    serverDraft,
   );
-  const upsertServerDraft = useUpsertDraftDraftsScopeKeyPut();
-  const deleteServerDraft = useDeleteDraftDraftsDraftIdDelete();
-  const currentServerDraft = useMemo(() => {
-    return serverDraftsQuery.data?.items.find(
-      (item) => item.scope_key === scope,
-    );
-  }, [scope, serverDraftsQuery.data?.items]);
+  const currentServerDraft = server.draft;
+  const resourceType = serverDraft?.resourceType;
+  const resourceId = serverDraft?.resourceId;
+  const projectId = serverDraft?.projectId;
+  const timeout = useRef<number | undefined>(undefined);
+  const [storageError, setStorageError] = useState(false);
   const pendingDraft = useMemo(() => {
-    if (handledDraftKey === draftKey) {
+    // Discard needs the server record even when a local copy is available.
+    if (!scope || handledDraftKey === draftKey || server.pending) {
       return null;
     }
     return (
@@ -85,83 +89,159 @@ export const useFormDraft = <TValues>({
     handledDraftKey,
     schemaVersion,
     scope,
+    server.pending,
     userId,
   ]);
 
-  useEffect(() => {
-    if (!userId || serializedValues === serializedInitialValues) {
+  // The local copy has no server version. Never use a different draft's
+  // version for autosave or deletion, even after the dialog closes.
+  const localOnly: LocalDraftReason | undefined =
+    handled?.key === draftKey
+      ? handled.localOnly
+      : server.unverified
+        ? "unverified"
+        : pendingDraft &&
+            currentServerDraft &&
+            !sameDraftContent(pendingDraft.values, currentServerDraft.content)
+          ? "different"
+          : undefined;
+  const sync = localOnly ? undefined : server.sync;
+  const markHandled = useCallback(() => {
+    setHandled((previous) =>
+      previous?.key === draftKey ? previous : { key: draftKey, localOnly },
+    );
+  }, [draftKey, localOnly]);
+  const hasChanges = serializedValues !== serializedInitialValues;
+  // A reconnect can finish before the first debounced write. Never adopt
+  // a server version that arrived after editing began without a baseline.
+  if (
+    server.unverified &&
+    !pendingDraft &&
+    hasChanges &&
+    handledDraftKey !== draftKey
+  )
+    setHandled({ key: draftKey, localOnly: "unverified" });
+  const writeLocal = useCallback(() => {
+    if (
+      !userId ||
+      !scope ||
+      pendingDraft ||
+      server.pending ||
+      !hasChanges ||
+      tenant !== getApiTenant() ||
+      !isCurrentDraftSession(userId, draftSession)
+    )
       return;
+    const snapshot = JSON.parse(serializedValues) as TValues;
+    try {
+      writeStoredDraft(userId, scope, snapshot, schemaVersion, draftSession);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
     }
-    const timeoutId = window.setTimeout(() => {
-      if (!isCurrentDraftSession(userId, draftSession)) return;
-      writeStoredDraft(userId, scope, values, schemaVersion, draftSession);
-      setHandledDraftKey(draftKey);
-      if (serverDraftEnabled && serverDraft) {
-        upsertServerDraft.mutate({
-          scopeKey: scope,
-          data: {
-            resource_type: serverDraft.resourceType,
-            resource_id: serverDraft.resourceId ?? null,
-            project_id: serverDraft.projectId ?? null,
-            schema_version: schemaVersion,
-            content: values as Record<string, unknown>,
-            version: currentServerDraft?.version,
-          },
+    markHandled();
+    return snapshot;
+  }, [
+    markHandled,
+    draftSession,
+    hasChanges,
+    pendingDraft,
+    schemaVersion,
+    scope,
+    serializedValues,
+    server.pending,
+    tenant,
+    userId,
+  ]);
+
+  // Preserve the input immediately if a save fails before the debounce ends.
+  // The normal timer still owns server draft synchronisation.
+  const flushLocalDraft = useCallback(() => {
+    if (writeLocal() !== undefined && !sync)
+      window.clearTimeout(timeout.current);
+  }, [writeLocal, sync]);
+
+  const baseDraft = useEffectEvent(() => currentServerDraft);
+  useEffect(() => {
+    if (!userId || !scope || pendingDraft || server.pending || !hasChanges)
+      return;
+    timeout.current = window.setTimeout(() => {
+      const snapshot = writeLocal();
+      if (snapshot !== undefined && sync && resourceType) {
+        void sync.enqueue(baseDraft(), {
+          resource_type: resourceType,
+          resource_id: resourceId ?? null,
+          project_id: projectId ?? null,
+          schema_version: schemaVersion,
+          content: snapshot as Record<string, unknown>,
         });
       }
     }, debounceMs);
-
-    return () => window.clearTimeout(timeoutId);
+    return () => window.clearTimeout(timeout.current);
   }, [
     debounceMs,
-    currentServerDraft?.version,
-    draftKey,
-    draftSession,
+    writeLocal,
+    hasChanges,
     schemaVersion,
     scope,
-    serializedInitialValues,
-    serializedValues,
-    serverDraft,
-    serverDraftEnabled,
-    upsertServerDraft,
+    resourceType,
+    resourceId,
+    projectId,
+    sync,
+    server.pending,
+    pendingDraft,
     userId,
-    values,
   ]);
 
+  const restoreSelectedDraft = useCallback(
+    (selected: TValues) => {
+      if (!pendingDraft) return;
+      onRestore(selected);
+      markHandled();
+    },
+    [markHandled, onRestore, pendingDraft],
+  );
   const restoreDraft = useCallback(() => {
-    if (!pendingDraft) {
-      return;
-    }
-    onRestore(pendingDraft.values);
-    setHandledDraftKey(draftKey);
-  }, [draftKey, onRestore, pendingDraft]);
-
-  const discardDraft = useCallback(() => {
-    removeStoredDraft(userId, scope, draftSession);
-    setHandledDraftKey(draftKey);
-  }, [draftKey, draftSession, scope, userId]);
+    if (pendingDraft) restoreSelectedDraft(pendingDraft.values);
+  }, [pendingDraft, restoreSelectedDraft]);
 
   const clearDraft = useCallback(() => {
-    if (!userId || !isCurrentDraftSession(userId, draftSession)) return;
-    removeStoredDraft(userId, scope, draftSession);
-    if (currentServerDraft) {
-      deleteServerDraft.mutate({ draftId: currentServerDraft.id });
+    if (
+      !userId ||
+      !scope ||
+      tenant !== getApiTenant() ||
+      !isCurrentDraftSession(userId, draftSession)
+    )
+      return;
+    window.clearTimeout(timeout.current);
+    try {
+      removeStoredDraft(userId, scope, draftSession);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
     }
-    setHandledDraftKey(draftKey);
+    markHandled();
+    void sync?.enqueue(currentServerDraft, null);
   }, [
     currentServerDraft,
-    deleteServerDraft,
-    draftKey,
+    markHandled,
     draftSession,
+    tenant,
     scope,
+    sync,
     userId,
   ]);
 
   return {
     pendingDraft,
+    localOnly,
     restoreDraft,
-    discardDraft,
+    restoreSelectedDraft,
+    flushLocalDraft,
+    discardDraft: clearDraft,
     clearDraft,
+    draftState: storageError ? ("error" as const) : server.state,
+    loadingDraft: server.pending,
   };
 };
 

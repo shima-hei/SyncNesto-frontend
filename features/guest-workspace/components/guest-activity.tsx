@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { NotificationTarget } from "@/components/shared/notifications/notification-target";
 import Link from "next/link";
-import { Folders, Inbox, MessagesSquare } from "lucide-react";
+import {
+  Folders,
+  Inbox,
+  MessageCircleQuestion,
+  MessagesSquare,
+} from "lucide-react";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
@@ -18,6 +23,8 @@ import {
 } from "@/lib/api/generated/shared-activity/shared-activity";
 import type { GuestActivityRead } from "@/lib/api/generated/model";
 import { formatDateTime } from "@/lib/format/date";
+import { dataLoadFailure } from "@/lib/messages/api-error-message";
+import { guestActivityHref } from "../lib/guest-activity-href";
 
 export const GUEST_ACTIVITY_CHANGED = "syncnesto:guest-activity-changed";
 
@@ -39,6 +46,16 @@ const noticeKind = {
     label: "正式承認の依頼が届きました",
     icon: Inbox,
   },
+  qa_assigned: {
+    label: "質問への回答を依頼されました",
+    icon: MessageCircleQuestion,
+  },
+  qa_answered: { label: "質問に回答が届きました", icon: MessageCircleQuestion },
+  qa_returned: {
+    label: "回答が差し戻されました",
+    icon: MessageCircleQuestion,
+  },
+  qa_resolved: { label: "質問が解決しました", icon: MessageCircleQuestion },
 } satisfies Record<
   GuestActivityRead["kind"],
   { label: string; icon: typeof Inbox }
@@ -52,9 +69,8 @@ export function GuestActivity({
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [openError, setOpenError] = useState<Error | null>(null);
   const root = useRef<HTMLElement>(null);
-  const router = useRouter();
   const pageSize = unreadComments ? 4 : 15;
   const sectionTitle = unreadComments
     ? "自分宛ての未読コメント"
@@ -99,23 +115,15 @@ export function GuestActivity({
   async function open(item: GuestActivityRead) {
     if (busy || !operationSignal || operationSignal.aborted) return;
     setBusy(true);
-    setError(false);
+    setOpenError(null);
     try {
       const current = await markRead(item.id, { signal: operationSignal });
       if (operationSignal.aborted) return;
       window.dispatchEvent(new Event(GUEST_ACTIVITY_CHANGED));
-      const publication = `/shared/publications/${current.publication_id}`;
-      const href =
-        current.kind === "requirement_review_requested"
-          ? `${publication}/requirement-reviews/${current.id}`
-          : current.kind === "requirement_approval_requested"
-            ? `${publication}/requirement-approvals/${current.id}`
-            : current.thread_id
-              ? `${publication}?thread=${current.thread_id}#shared-comments`
-              : publication;
-      router.push(href);
-    } catch {
-      if (!operationSignal.aborted) setError(true);
+      return guestActivityHref(current);
+    } catch (error) {
+      if (!operationSignal.aborted)
+        setOpenError(error instanceof Error ? error : new Error());
     } finally {
       setBusy(false);
     }
@@ -124,7 +132,9 @@ export function GuestActivity({
     <section
       ref={root}
       className="grid min-w-0 gap-3 border-t pt-4"
-      aria-label={unreadComments ? sectionTitle : "資料、コメント、依頼の通知"}
+      aria-label={
+        unreadComments ? sectionTitle : "資料、コメント、依頼、Q&Aの通知"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">
@@ -157,14 +167,33 @@ export function GuestActivity({
         )}
       </div>
       <div className="grid min-w-0 gap-3">
-        {error || queryError ? (
+        {queryError ? (
           <DataLoadError
+            error={queryError}
             resourceName={sectionTitle}
             onRetry={() => {
-              setError(false);
+              setOpenError(null);
               void refresh();
             }}
           />
+        ) : openError ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 text-sm"
+          >
+            <p>{dataLoadFailure("通知の移動先", openError).message}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => {
+                setOpenError(null);
+                void refresh();
+              }}
+            >
+              通知一覧を再取得
+            </Button>
+          </div>
         ) : !value ? (
           <Skeleton className="h-16" />
         ) : !value.items.length ? (
@@ -182,11 +211,13 @@ export function GuestActivity({
                 const { icon: Icon, label } = noticeKind[item.kind];
                 return (
                   <li key={item.id}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void open(item)}
-                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-sm p-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    <NotificationTarget
+                      href={
+                        unreadComments ? undefined : guestActivityHref(item)
+                      }
+                      pending={busy}
+                      resolve={() => open(item)}
+                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-sm p-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-wait aria-disabled:opacity-60"
                     >
                       <Icon className="size-4" aria-hidden />
                       <span className="grid min-w-0 gap-1">
@@ -200,7 +231,7 @@ export function GuestActivity({
                         </span>
                       </span>
                       {!item.read_at && <Badge variant="secondary">未読</Badge>}
-                    </button>
+                    </NotificationTarget>
                   </li>
                 );
               })}

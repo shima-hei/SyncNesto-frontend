@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { LoadingState } from "@/components/shared/feedback/loading-state";
@@ -12,8 +14,14 @@ export function SystemHomePage() {
   const query = useSystemQuery(["summary"], ({ signal }) =>
     getSystemSummarySystemSummaryGet({ signal }),
   );
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    "system-home",
+    !query.isPending && !query.isFetching,
+  );
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
       <PageHeader
         title="システム管理ホーム"
         description="全組織とユーザーの利用状況を確認し、運営に必要な管理を行います。"
@@ -31,12 +39,14 @@ export function SystemHomePage() {
         <dl className="grid gap-6 border-y py-5 sm:grid-cols-2 lg:grid-cols-3">
           <SummaryValue
             label="組織"
+            returnLink={returnLink}
             href="/system/tenants"
             value={query.data.total_tenants}
             detail={`有効 ${query.data.active_tenants}・停止中 ${query.data.suspended_tenants}`}
           />
           <SummaryValue
             label="ユーザー"
+            returnLink={returnLink}
             href="/system/users"
             unit="人"
             value={query.data.total_users}
@@ -44,6 +54,7 @@ export function SystemHomePage() {
           />
           <SummaryValue
             label="有効な組織所属のないユーザー"
+            returnLink={returnLink}
             unit="人"
             href="/system/users?membership=unassigned"
             value={query.data.users_without_active_membership}
@@ -60,7 +71,9 @@ export function SystemHomePage() {
             </p>
           </div>
           <Button asChild variant="outline">
-            <Link href="/system/tenants">組織一覧を開く</Link>
+            <Link {...returnLink("menu:tenants")} href="/system/tenants">
+              組織一覧を開く
+            </Link>
           </Button>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -73,7 +86,9 @@ export function SystemHomePage() {
             </p>
           </div>
           <Button asChild variant="outline">
-            <Link href="/system/users">全ユーザー一覧を開く</Link>
+            <Link {...returnLink("menu:users")} href="/system/users">
+              全ユーザー一覧を開く
+            </Link>
           </Button>
         </div>
       </section>
@@ -87,12 +102,14 @@ function SummaryValue({
   detail,
   unit = "件",
   href,
+  returnLink,
 }: {
   label: string;
   value: number;
   detail: string;
   unit?: string;
   href?: string;
+  returnLink: ReturnType<typeof useListReturnLinks>;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -100,6 +117,7 @@ function SummaryValue({
       <dd className="text-2xl font-semibold tabular-nums">
         {href ? (
           <Link
+            {...returnLink(`summary:${href}`)}
             href={href}
             aria-label={`${label} ${value}${unit}の一覧`}
             className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"

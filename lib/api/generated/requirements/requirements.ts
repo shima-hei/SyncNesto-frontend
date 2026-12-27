@@ -81,6 +81,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -230,6 +260,24 @@ export type ListRequirementApprovalsProjectsProjectIdApprovalsGetQueryResult =
 export type ListRequirementApprovalsProjectsProjectIdApprovalsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義承認一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     target_type: 絞り込み対象の対象種別。
+ *     target_id: 絞り込み対象の対象ID。
+ *     status: 絞り込み対象のステータス。
+ *     approver_id: 絞り込み対象の承認者ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義承認のページング済み一覧。
+ * @summary List Requirement Approvals
+ */
 export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
@@ -273,6 +321,24 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義承認一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     target_type: 絞り込み対象の対象種別。
+ *     target_id: 絞り込み対象の対象ID。
+ *     status: 絞り込み対象のステータス。
+ *     approver_id: 絞り込み対象の承認者ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義承認のページング済み一覧。
+ * @summary List Requirement Approvals
+ */
 export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
@@ -315,6 +381,24 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義承認一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     target_type: 絞り込み対象の対象種別。
+ *     target_id: 絞り込み対象の対象ID。
+ *     status: 絞り込み対象のステータス。
+ *     approver_id: 絞り込み対象の承認者ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義承認のページング済み一覧。
+ * @summary List Requirement Approvals
+ */
 export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
@@ -342,9 +426,23 @@ export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義承認一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     target_type: 絞り込み対象の対象種別。
+ *     target_id: 絞り込み対象の対象ID。
+ *     status: 絞り込み対象のステータス。
+ *     approver_id: 絞り込み対象の承認者ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義承認のページング済み一覧。
  * @summary List Requirement Approvals
  */
-
 export function useListRequirementApprovalsProjectsProjectIdApprovalsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementApprovalsProjectsProjectIdApprovalsGet>
@@ -410,27 +508,6 @@ export const requestRequirementApprovalProjectsProjectIdApprovalsRequestPost =
     requirementApprovalRequestCreate: RequirementApprovalRequestCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementApprovalRead>(
       getRequestRequirementApprovalProjectsProjectIdApprovalsRequestPostUrl(
         projectId,
@@ -438,10 +515,10 @@ export const requestRequirementApprovalProjectsProjectIdApprovalsRequestPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementApprovalRequestCreate),
       },
     );
@@ -522,6 +599,16 @@ export type RequestRequirementApprovalProjectsProjectIdApprovalsRequestPostMutat
   { projectId: number; data: BodyType<RequirementApprovalRequestCreate> };
 
 /**
+ * 要件定義対象の承認を申請する。
+ *
+ * Args:
+ *     project_id: 申請対象のプロジェクトID。
+ *     approval_in: 承認申請入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された承認申請。
  * @summary Request Requirement Approval
  */
 export const useRequestRequirementApprovalProjectsProjectIdApprovalsRequestPost =
@@ -583,27 +670,6 @@ export const approveRequirementApprovalProjectsProjectIdApprovalsApprovalIdAppro
     requirementApprovalDecisionCreate: RequirementApprovalDecisionCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementApprovalRead>(
       getApproveRequirementApprovalProjectsProjectIdApprovalsApprovalIdApprovePostUrl(
         projectId,
@@ -612,10 +678,10 @@ export const approveRequirementApprovalProjectsProjectIdApprovalsApprovalIdAppro
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementApprovalDecisionCreate),
       },
     );
@@ -701,6 +767,17 @@ export type ApproveRequirementApprovalProjectsProjectIdApprovalsApprovalIdApprov
   };
 
 /**
+ * 要件定義承認申請を承認する。
+ *
+ * Args:
+ *     project_id: 承認対象のプロジェクトID。
+ *     approval_id: 承認申請ID。
+ *     decision_in: 承認判断入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     承認済みの承認申請。
  * @summary Approve Requirement Approval
  */
 export const useApproveRequirementApprovalProjectsProjectIdApprovalsApprovalIdApprovePost =
@@ -762,27 +839,6 @@ export const rejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdReject
     requirementApprovalDecisionCreate: RequirementApprovalDecisionCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementApprovalRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementApprovalRead>(
       getRejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdRejectPostUrl(
         projectId,
@@ -791,10 +847,10 @@ export const rejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdReject
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementApprovalDecisionCreate),
       },
     );
@@ -880,6 +936,17 @@ export type RejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdRejectP
   };
 
 /**
+ * 要件定義承認申請を差し戻す。
+ *
+ * Args:
+ *     project_id: 差し戻し対象のプロジェクトID。
+ *     approval_id: 承認申請ID。
+ *     decision_in: 承認判断入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     差し戻し済みの承認申請。
  * @summary Reject Requirement Approval
  */
 export const useRejectRequirementApprovalProjectsProjectIdApprovalsApprovalIdRejectPost =
@@ -930,27 +997,6 @@ export const createStandardRequirementDocumentProjectsProjectIdRequirementDocume
     standardRequirementDocumentCreate: StandardRequirementDocumentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<StandardRequirementDocumentResult> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<StandardRequirementDocumentResult>(
       getCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPostUrl(
         projectId,
@@ -958,10 +1004,10 @@ export const createStandardRequirementDocumentProjectsProjectIdRequirementDocume
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(standardRequirementDocumentCreate),
       },
     );
@@ -1042,6 +1088,7 @@ export type CreateStandardRequirementDocumentProjectsProjectIdRequirementDocumen
   { projectId: number; data: BodyType<StandardRequirementDocumentCreate> };
 
 /**
+ * 文書・標準7章・履歴を保存し、同じ送信の結果を再利用する。
  * @summary Create Standard Requirement Document
  */
 export const useCreateStandardRequirementDocumentProjectsProjectIdRequirementDocumentsStandardPost =
@@ -1101,27 +1148,6 @@ export const createRequirementDocumentProjectsProjectIdRequirementDocumentsPost 
     requirementDocumentCreate: RequirementDocumentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementDocumentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementDocumentRead>(
       getCreateRequirementDocumentProjectsProjectIdRequirementDocumentsPostUrl(
         projectId,
@@ -1129,10 +1155,10 @@ export const createRequirementDocumentProjectsProjectIdRequirementDocumentsPost 
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementDocumentCreate),
       },
     );
@@ -1213,6 +1239,16 @@ export type CreateRequirementDocumentProjectsProjectIdRequirementDocumentsPostMu
   { projectId: number; data: BodyType<RequirementDocumentCreate> };
 
 /**
+ * 要件定義書を作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     document_in: 要件定義書の作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件定義書。
  * @summary Create Requirement Document
  */
 export const useCreateRequirementDocumentProjectsProjectIdRequirementDocumentsPost =
@@ -1388,6 +1424,22 @@ export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQuer
 export type ListRequirementDocumentsProjectsProjectIdRequirementDocumentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
 export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
   TData = Awaited<
     ReturnType<
@@ -1434,6 +1486,22 @@ export function useListRequirementDocumentsProjectsProjectIdRequirementDocuments
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
 export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
   TData = Awaited<
     ReturnType<
@@ -1478,6 +1546,22 @@ export function useListRequirementDocumentsProjectsProjectIdRequirementDocuments
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
+ * @summary List Requirement Documents
+ */
 export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
   TData = Awaited<
     ReturnType<
@@ -1507,9 +1591,21 @@ export function useListRequirementDocumentsProjectsProjectIdRequirementDocuments
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義書一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書のページング済み一覧。
  * @summary List Requirement Documents
  */
-
 export function useListRequirementDocumentsProjectsProjectIdRequirementDocumentsGet<
   TData = Awaited<
     ReturnType<
@@ -1675,6 +1771,19 @@ export type ReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocument
 export type ReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義書を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義書。
+ * @summary Read Requirement Document
+ */
 export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<
@@ -1719,6 +1828,19 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義書を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義書。
+ * @summary Read Requirement Document
+ */
 export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<
@@ -1763,6 +1885,19 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義書を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義書。
+ * @summary Read Requirement Document
+ */
 export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<
@@ -1792,9 +1927,18 @@ export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsD
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義書を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義書。
  * @summary Read Requirement Document
  */
-
 export function useReadRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet<
   TData = Awaited<
     ReturnType<
@@ -1864,27 +2008,6 @@ export const updateRequirementDocumentProjectsProjectIdRequirementDocumentsDocum
     requirementDocumentUpdate: RequirementDocumentUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementDocumentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementDocumentRead>(
       getUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatchUrl(
         projectId,
@@ -1893,10 +2016,10 @@ export const updateRequirementDocumentProjectsProjectIdRequirementDocumentsDocum
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementDocumentUpdate),
       },
     );
@@ -1982,6 +2105,17 @@ export type UpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocume
   };
 
 /**
+ * 要件定義書を更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     document_id: 更新対象の要件定義書ID。
+ *     document_in: 要件定義書の更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義書。
  * @summary Update Requirement Document
  */
 export const useUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatch =
@@ -2124,6 +2258,13 @@ export type DeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocume
   { projectId: number; documentId: number };
 
 /**
+ * 要件定義書を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     document_id: 削除対象の要件定義書ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Document
  */
 export const useDeleteRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdDelete =
@@ -2185,27 +2326,6 @@ export const exportRequirementDocumentProjectsProjectIdRequirementDocumentsDocum
     requirementDocumentExportCreate: RequirementDocumentExportCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementDocumentExportRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementDocumentExportRead>(
       getExportRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdExportsPostUrl(
         projectId,
@@ -2214,10 +2334,10 @@ export const exportRequirementDocumentProjectsProjectIdRequirementDocumentsDocum
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementDocumentExportCreate),
       },
     );
@@ -2303,6 +2423,17 @@ export type ExportRequirementDocumentProjectsProjectIdRequirementDocumentsDocume
   };
 
 /**
+ * 要件定義書を出力する。
+ *
+ * Args:
+ *     project_id: 出力対象のプロジェクトID。
+ *     document_id: 出力対象の要件定義書ID。
+ *     export_in: 出力リクエスト。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義書の出力結果。
  * @summary Export Requirement Document
  */
 export const useExportRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdExportsPost =
@@ -2364,27 +2495,6 @@ export const createRequirementSectionProjectsProjectIdRequirementDocumentsDocume
     requirementSectionCreate: RequirementSectionCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementSectionRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementSectionRead>(
       getCreateRequirementSectionProjectsProjectIdRequirementDocumentsDocumentIdSectionsPostUrl(
         projectId,
@@ -2393,10 +2503,10 @@ export const createRequirementSectionProjectsProjectIdRequirementDocumentsDocume
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementSectionCreate),
       },
     );
@@ -2482,6 +2592,17 @@ export type CreateRequirementSectionProjectsProjectIdRequirementDocumentsDocumen
   };
 
 /**
+ * 要件定義セクションを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     document_id: 作成対象の要件定義書ID。
+ *     section_in: セクション作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件定義セクション。
  * @summary Create Requirement Section
  */
 export const useCreateRequirementSectionProjectsProjectIdRequirementDocumentsDocumentIdSectionsPost =
@@ -2639,6 +2760,19 @@ export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocument
 export type ListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
 export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
   TData = Awaited<
     ReturnType<
@@ -2683,6 +2817,19 @@ export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsD
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
 export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
   TData = Awaited<
     ReturnType<
@@ -2727,6 +2874,19 @@ export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsD
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
+ * @summary List Requirement Sections
+ */
 export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
   TData = Awaited<
     ReturnType<
@@ -2756,9 +2916,18 @@ export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsD
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義セクション一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     document_id: 取得対象の要件定義書ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義セクション一覧。
  * @summary List Requirement Sections
  */
-
 export function useListRequirementSectionsProjectsProjectIdRequirementDocumentsDocumentIdSectionsGet<
   TData = Awaited<
     ReturnType<
@@ -2924,6 +3093,19 @@ export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdG
 export type ReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
 export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
   TData = Awaited<
     ReturnType<
@@ -2968,6 +3150,19 @@ export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSec
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
 export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
   TData = Awaited<
     ReturnType<
@@ -3012,6 +3207,19 @@ export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSec
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
+ * @summary Read Requirement Section
+ */
 export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
   TData = Awaited<
     ReturnType<
@@ -3041,9 +3249,18 @@ export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSec
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義セクションを取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     section_id: 取得対象の要件定義セクションID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件定義セクション。
  * @summary Read Requirement Section
  */
-
 export function useReadRequirementSectionProjectsProjectIdRequirementSectionsSectionIdGet<
   TData = Awaited<
     ReturnType<
@@ -3113,27 +3330,6 @@ export const updateRequirementSectionProjectsProjectIdRequirementSectionsSection
     requirementSectionUpdate: RequirementSectionUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementSectionRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementSectionRead>(
       getUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatchUrl(
         projectId,
@@ -3142,10 +3338,10 @@ export const updateRequirementSectionProjectsProjectIdRequirementSectionsSection
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementSectionUpdate),
       },
     );
@@ -3231,6 +3427,17 @@ export type UpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionI
   };
 
 /**
+ * 要件定義セクションを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     section_id: 更新対象の要件定義セクションID。
+ *     section_in: セクション更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義セクション。
  * @summary Update Requirement Section
  */
 export const useUpdateRequirementSectionProjectsProjectIdRequirementSectionsSectionIdPatch =
@@ -3373,6 +3580,13 @@ export type DeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionI
   { projectId: number; sectionId: number };
 
 /**
+ * 要件定義セクションを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     section_id: 削除対象の要件定義セクションID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Section
  */
 export const useDeleteRequirementSectionProjectsProjectIdRequirementSectionsSectionIdDelete =
@@ -3434,27 +3648,6 @@ export const updateRequirementSectionSortOrderProjectsProjectIdRequirementDocume
     requirementSectionSortUpdate: RequirementSectionSortUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementSectionRead[]> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementSectionRead[]>(
       getUpdateRequirementSectionSortOrderProjectsProjectIdRequirementDocumentsDocumentIdSectionsSortOrderPatchUrl(
         projectId,
@@ -3463,10 +3656,10 @@ export const updateRequirementSectionSortOrderProjectsProjectIdRequirementDocume
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementSectionSortUpdate),
       },
     );
@@ -3552,6 +3745,17 @@ export type UpdateRequirementSectionSortOrderProjectsProjectIdRequirementDocumen
   };
 
 /**
+ * 要件定義セクションの表示順を更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     document_id: 更新対象の要件定義書ID。
+ *     sort_in: 表示順更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新後の要件定義セクション一覧。
  * @summary Update Requirement Section Sort Order
  */
 export const useUpdateRequirementSectionSortOrderProjectsProjectIdRequirementDocumentsDocumentIdSectionsSortOrderPatch =
@@ -3611,36 +3815,15 @@ export const createRequirementProjectsProjectIdRequirementsPost = async (
   requirementCreate: RequirementCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<RequirementRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<RequirementRead>(
     getCreateRequirementProjectsProjectIdRequirementsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(requirementCreate),
     },
   );
@@ -3710,6 +3893,16 @@ export type CreateRequirementProjectsProjectIdRequirementsPostMutationVariables 
   { projectId: number; data: BodyType<RequirementCreate> };
 
 /**
+ * 要件を作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_in: 要件の作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件。
  * @summary Create Requirement
  */
 export const useCreateRequirementProjectsProjectIdRequirementsPost = <
@@ -3771,6 +3964,7 @@ export const getListRequirementsProjectsProjectIdRequirementsGetUrl = (
  *     page_size: 1ページあたりの取得件数。
  *     document_id: 絞り込み対象の要件定義書ID。
  *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
  *     q: 検索キーワード。
  *     status: 絞り込み対象のステータス。
  *     requirement_type: 絞り込み対象の要件種別。
@@ -3869,6 +4063,31 @@ export type ListRequirementsProjectsProjectIdRequirementsGetQueryResult =
 export type ListRequirementsProjectsProjectIdRequirementsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
 export function useListRequirementsProjectsProjectIdRequirementsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
@@ -3905,6 +4124,31 @@ export function useListRequirementsProjectsProjectIdRequirementsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
 export function useListRequirementsProjectsProjectIdRequirementsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
@@ -3941,6 +4185,31 @@ export function useListRequirementsProjectsProjectIdRequirementsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
+ * @summary List Requirements
+ */
 export function useListRequirementsProjectsProjectIdRequirementsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
@@ -3966,9 +4235,30 @@ export function useListRequirementsProjectsProjectIdRequirementsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     section_id: 絞り込み対象の要件定義セクションID。
+ *     unclassified: 章に属さない要件に絞り込む。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     requirement_type: 絞り込み対象の要件種別。
+ *     priority: 絞り込み対象の優先度。
+ *     owner_id: 絞り込み対象のオーナーID。
+ *     sort: ソート指定。
+ *     sort_by: ソート対象フィールド。
+ *     sort_order: ソート順。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件のページング済み一覧。
  * @summary List Requirements
  */
-
 export function useListRequirementsProjectsProjectIdRequirementsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementsProjectsProjectIdRequirementsGet>
@@ -4416,6 +4706,19 @@ export type ReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryRes
 export type ReadRequirementProjectsProjectIdRequirementsRequirementIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件。
+ * @summary Read Requirement
+ */
 export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -4460,6 +4763,19 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件。
+ * @summary Read Requirement
+ */
 export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -4504,6 +4820,19 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件。
+ * @summary Read Requirement
+ */
 export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -4533,9 +4862,18 @@ export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した要件。
  * @summary Read Requirement
  */
-
 export function useReadRequirementProjectsProjectIdRequirementsRequirementIdGet<
   TData = Awaited<
     ReturnType<
@@ -4605,27 +4943,6 @@ export const updateRequirementProjectsProjectIdRequirementsRequirementIdPatch =
     requirementUpdate: RequirementUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementRead>(
       getUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatchUrl(
         projectId,
@@ -4634,10 +4951,10 @@ export const updateRequirementProjectsProjectIdRequirementsRequirementIdPatch =
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementUpdate),
       },
     );
@@ -4723,6 +5040,17 @@ export type UpdateRequirementProjectsProjectIdRequirementsRequirementIdPatchMuta
   };
 
 /**
+ * 要件を更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     requirement_id: 更新対象の要件ID。
+ *     requirement_in: 要件の更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件。
  * @summary Update Requirement
  */
 export const useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch =
@@ -4865,6 +5193,13 @@ export type DeleteRequirementProjectsProjectIdRequirementsRequirementIdDeleteMut
   { projectId: number; requirementId: number };
 
 /**
+ * 要件を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement
  */
 export const useDeleteRequirementProjectsProjectIdRequirementsRequirementIdDelete =
@@ -5022,6 +5357,19 @@ export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSumm
 export type ReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
 export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
   TData = Awaited<
     ReturnType<
@@ -5066,6 +5414,19 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
 export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
   TData = Awaited<
     ReturnType<
@@ -5110,6 +5471,19 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
+ * @summary Read Requirement Summary
+ */
 export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
   TData = Awaited<
     ReturnType<
@@ -5139,9 +5513,18 @@ export function useReadRequirementSummaryProjectsProjectIdRequirementsRequiremen
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件詳細画面用の集約情報を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細画面用の集約情報。
  * @summary Read Requirement Summary
  */
-
 export function useReadRequirementSummaryProjectsProjectIdRequirementsRequirementIdSummaryGet<
   TData = Awaited<
     ReturnType<
@@ -5307,6 +5690,19 @@ export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRe
 export type ListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件の改訂履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
+ */
 export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -5351,6 +5747,19 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件の改訂履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
+ */
 export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -5395,6 +5804,19 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件の改訂履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件の改訂履歴一覧。
+ * @summary List Requirement Revisions
+ */
 export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -5424,9 +5846,18 @@ export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirem
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件の改訂履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 改訂履歴を取得する要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件の改訂履歴一覧。
  * @summary List Requirement Revisions
  */
-
 export function useListRequirementRevisionsProjectsProjectIdRequirementsRequirementIdRevisionsGet<
   TData = Awaited<
     ReturnType<
@@ -5494,36 +5925,15 @@ export const createOpenIssueProjectsProjectIdOpenIssuesPost = async (
   requirementOpenIssueCreate: RequirementOpenIssueCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<RequirementOpenIssueRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<RequirementOpenIssueRead>(
     getCreateOpenIssueProjectsProjectIdOpenIssuesPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(requirementOpenIssueCreate),
     },
   );
@@ -5591,6 +6001,16 @@ export type CreateOpenIssueProjectsProjectIdOpenIssuesPostMutationVariables = {
 };
 
 /**
+ * 未決事項を作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     issue_in: 未決事項作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された未決事項。
  * @summary Create Open Issue
  */
 export const useCreateOpenIssueProjectsProjectIdOpenIssuesPost = <
@@ -5649,6 +6069,7 @@ export const getListOpenIssuesProjectsProjectIdOpenIssuesGetUrl = (
  *     document_id: 絞り込み対象の要件定義書ID。
  *     q: 検索キーワード。
  *     status: 絞り込み対象のステータス。
+ *     resolved: 解決済みかどうかで絞り込む。
  *     assignee_id: 絞り込み対象の担当者ID。
  *     due_date_from: 期限の開始日。
  *     due_date_to: 期限の終了日。
@@ -5738,6 +6159,28 @@ export type ListOpenIssuesProjectsProjectIdOpenIssuesGetQueryResult =
 export type ListOpenIssuesProjectsProjectIdOpenIssuesGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 未決事項一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     resolved: 解決済みかどうかで絞り込む。
+ *     assignee_id: 絞り込み対象の担当者ID。
+ *     due_date_from: 期限の開始日。
+ *     due_date_to: 期限の終了日。
+ *     related_requirement_id: 絞り込み対象の関連要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     未決事項のページング済み一覧。
+ * @summary List Open Issues
+ */
 export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
   TData = Awaited<
     ReturnType<typeof listOpenIssuesProjectsProjectIdOpenIssuesGet>
@@ -5774,6 +6217,28 @@ export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 未決事項一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     resolved: 解決済みかどうかで絞り込む。
+ *     assignee_id: 絞り込み対象の担当者ID。
+ *     due_date_from: 期限の開始日。
+ *     due_date_to: 期限の終了日。
+ *     related_requirement_id: 絞り込み対象の関連要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     未決事項のページング済み一覧。
+ * @summary List Open Issues
+ */
 export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
   TData = Awaited<
     ReturnType<typeof listOpenIssuesProjectsProjectIdOpenIssuesGet>
@@ -5810,6 +6275,28 @@ export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 未決事項一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     resolved: 解決済みかどうかで絞り込む。
+ *     assignee_id: 絞り込み対象の担当者ID。
+ *     due_date_from: 期限の開始日。
+ *     due_date_to: 期限の終了日。
+ *     related_requirement_id: 絞り込み対象の関連要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     未決事項のページング済み一覧。
+ * @summary List Open Issues
+ */
 export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
   TData = Awaited<
     ReturnType<typeof listOpenIssuesProjectsProjectIdOpenIssuesGet>
@@ -5835,9 +6322,27 @@ export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 未決事項一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     q: 検索キーワード。
+ *     status: 絞り込み対象のステータス。
+ *     resolved: 解決済みかどうかで絞り込む。
+ *     assignee_id: 絞り込み対象の担当者ID。
+ *     due_date_from: 期限の開始日。
+ *     due_date_to: 期限の終了日。
+ *     related_requirement_id: 絞り込み対象の関連要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     未決事項のページング済み一覧。
  * @summary List Open Issues
  */
-
 export function useListOpenIssuesProjectsProjectIdOpenIssuesGet<
   TData = Awaited<
     ReturnType<typeof listOpenIssuesProjectsProjectIdOpenIssuesGet>
@@ -5991,6 +6496,19 @@ export type ReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGetQueryResult =
 export type ReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 未決事項を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     issue_id: 取得対象の未決事項ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した未決事項。
+ * @summary Read Open Issue
+ */
 export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
   TData = Awaited<
     ReturnType<typeof readOpenIssueProjectsProjectIdOpenIssuesIssueIdGet>
@@ -6031,6 +6549,19 @@ export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 未決事項を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     issue_id: 取得対象の未決事項ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した未決事項。
+ * @summary Read Open Issue
+ */
 export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
   TData = Awaited<
     ReturnType<typeof readOpenIssueProjectsProjectIdOpenIssuesIssueIdGet>
@@ -6071,6 +6602,19 @@ export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 未決事項を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     issue_id: 取得対象の未決事項ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した未決事項。
+ * @summary Read Open Issue
+ */
 export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
   TData = Awaited<
     ReturnType<typeof readOpenIssueProjectsProjectIdOpenIssuesIssueIdGet>
@@ -6096,9 +6640,18 @@ export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 未決事項を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     issue_id: 取得対象の未決事項ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得した未決事項。
  * @summary Read Open Issue
  */
-
 export function useReadOpenIssueProjectsProjectIdOpenIssuesIssueIdGet<
   TData = Awaited<
     ReturnType<typeof readOpenIssueProjectsProjectIdOpenIssuesIssueIdGet>
@@ -6165,27 +6718,6 @@ export const updateOpenIssueProjectsProjectIdOpenIssuesIssueIdPatch = async (
   requirementOpenIssueUpdate: RequirementOpenIssueUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<RequirementOpenIssueRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<RequirementOpenIssueRead>(
     getUpdateOpenIssueProjectsProjectIdOpenIssuesIssueIdPatchUrl(
       projectId,
@@ -6194,10 +6726,10 @@ export const updateOpenIssueProjectsProjectIdOpenIssuesIssueIdPatch = async (
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(requirementOpenIssueUpdate),
     },
   );
@@ -6276,6 +6808,17 @@ export type UpdateOpenIssueProjectsProjectIdOpenIssuesIssueIdPatchMutationVariab
   };
 
 /**
+ * 未決事項を更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     issue_id: 更新対象の未決事項ID。
+ *     issue_in: 未決事項更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された未決事項。
  * @summary Update Open Issue
  */
 export const useUpdateOpenIssueProjectsProjectIdOpenIssuesIssueIdPatch = <
@@ -6412,6 +6955,13 @@ export type DeleteOpenIssueProjectsProjectIdOpenIssuesIssueIdDeleteMutationVaria
   { projectId: number; issueId: number };
 
 /**
+ * 未決事項を論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     issue_id: 削除対象の未決事項ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Open Issue
  */
 export const useDeleteOpenIssueProjectsProjectIdOpenIssuesIssueIdDelete = <
@@ -6473,27 +7023,6 @@ export const promoteOpenIssueToRequirementProjectsProjectIdOpenIssuesIssueIdProm
     requirementOpenIssuePromoteCreate: RequirementOpenIssuePromoteCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementRead>(
       getPromoteOpenIssueToRequirementProjectsProjectIdOpenIssuesIssueIdPromoteToRequirementPostUrl(
         projectId,
@@ -6502,10 +7031,10 @@ export const promoteOpenIssueToRequirementProjectsProjectIdOpenIssuesIssueIdProm
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementOpenIssuePromoteCreate),
       },
     );
@@ -6591,6 +7120,17 @@ export type PromoteOpenIssueToRequirementProjectsProjectIdOpenIssuesIssueIdPromo
   };
 
 /**
+ * 未決事項を要件へ昇格する。
+ *
+ * Args:
+ *     project_id: 対象プロジェクトID。
+ *     issue_id: 昇格対象の未決事項ID。
+ *     promote_in: 昇格入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件。
  * @summary Promote Open Issue To Requirement
  */
 export const usePromoteOpenIssueToRequirementProjectsProjectIdOpenIssuesIssueIdPromoteToRequirementPost =
@@ -6650,36 +7190,15 @@ export const createTargetCommentProjectsProjectIdCommentsPost = async (
   requirementTargetCommentCreate: RequirementTargetCommentCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<RequirementTargetCommentRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<RequirementTargetCommentRead>(
     getCreateTargetCommentProjectsProjectIdCommentsPostUrl(projectId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(requirementTargetCommentCreate),
     },
   );
@@ -6747,6 +7266,16 @@ export type CreateTargetCommentProjectsProjectIdCommentsPostMutationVariables =
   { projectId: number; data: BodyType<RequirementTargetCommentCreate> };
 
 /**
+ * 要件定義対象コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     comment_in: コメント作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件定義対象コメント。
  * @summary Create Target Comment
  */
 export const useCreateTargetCommentProjectsProjectIdCommentsPost = <
@@ -6890,6 +7419,20 @@ export type ListTargetCommentsProjectsProjectIdCommentsGetQueryResult =
 export type ListTargetCommentsProjectsProjectIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
 export function useListTargetCommentsProjectsProjectIdCommentsGet<
   TData = Awaited<
     ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
@@ -6926,6 +7469,20 @@ export function useListTargetCommentsProjectsProjectIdCommentsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
 export function useListTargetCommentsProjectsProjectIdCommentsGet<
   TData = Awaited<
     ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
@@ -6962,6 +7519,20 @@ export function useListTargetCommentsProjectsProjectIdCommentsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
+ * @summary List Target Comments
+ */
 export function useListTargetCommentsProjectsProjectIdCommentsGet<
   TData = Awaited<
     ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
@@ -6987,9 +7558,19 @@ export function useListTargetCommentsProjectsProjectIdCommentsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義対象コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     target_type: コメント対象種別。
+ *     target_id: コメント対象ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義対象コメント一覧。
  * @summary List Target Comments
  */
-
 export function useListTargetCommentsProjectsProjectIdCommentsGet<
   TData = Awaited<
     ReturnType<typeof listTargetCommentsProjectsProjectIdCommentsGet>
@@ -7055,27 +7636,6 @@ export const updateTargetCommentProjectsProjectIdCommentsCommentIdPatch =
     requirementTargetCommentUpdate: RequirementTargetCommentUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementTargetCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementTargetCommentRead>(
       getUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchUrl(
         projectId,
@@ -7084,10 +7644,10 @@ export const updateTargetCommentProjectsProjectIdCommentsCommentIdPatch =
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementTargetCommentUpdate),
       },
     );
@@ -7170,6 +7730,17 @@ export type UpdateTargetCommentProjectsProjectIdCommentsCommentIdPatchMutationVa
   };
 
 /**
+ * 要件定義対象コメントを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     comment_in: コメント更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
  * @summary Update Target Comment
  */
 export const useUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatch = <
@@ -7312,6 +7883,13 @@ export type DeleteTargetCommentProjectsProjectIdCommentsCommentIdDeleteMutationV
   { projectId: number; commentId: number };
 
 /**
+ * 要件定義対象コメントを論理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     comment_id: 削除対象のコメントID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Target Comment
  */
 export const useDeleteTargetCommentProjectsProjectIdCommentsCommentIdDelete = <
@@ -7375,27 +7953,6 @@ export const resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
     requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementTargetCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementTargetCommentRead>(
       getResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostUrl(
         projectId,
@@ -7404,10 +7961,10 @@ export const resolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementTargetCommentStateUpdate),
       },
     );
@@ -7493,6 +8050,17 @@ export type ResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePostMut
   };
 
 /**
+ * 要件定義対象コメントを解決済みにする。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
  * @summary Resolve Target Comment
  */
 export const useResolveTargetCommentProjectsProjectIdCommentsCommentIdResolvePost =
@@ -7554,27 +8122,6 @@ export const reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
     requirementTargetCommentStateUpdate: RequirementTargetCommentStateUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementTargetCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementTargetCommentRead>(
       getReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostUrl(
         projectId,
@@ -7583,10 +8130,10 @@ export const reopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementTargetCommentStateUpdate),
       },
     );
@@ -7672,6 +8219,17 @@ export type ReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPostMutat
   };
 
 /**
+ * 要件定義対象コメントを未解決に戻す。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     comment_id: 更新対象のコメントID。
+ *     state_in: 状態更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件定義対象コメント。
  * @summary Reopen Target Comment
  */
 export const useReopenTargetCommentProjectsProjectIdCommentsCommentIdReopenPost =
@@ -7733,27 +8291,6 @@ export const createRequirementDetailProjectsProjectIdRequirementsRequirementIdDe
     requirementDetailCreate: RequirementDetailCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementDetailRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementDetailRead>(
       getCreateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsPostUrl(
         projectId,
@@ -7762,10 +8299,10 @@ export const createRequirementDetailProjectsProjectIdRequirementsRequirementIdDe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementDetailCreate),
       },
     );
@@ -7851,6 +8388,17 @@ export type CreateRequirementDetailProjectsProjectIdRequirementsRequirementIdDet
   };
 
 /**
+ * 要件詳細を作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     detail_in: 要件詳細の作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件詳細。
  * @summary Create Requirement Detail
  */
 export const useCreateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsPost =
@@ -8008,6 +8556,19 @@ export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDeta
 export type ListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件詳細一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細一覧。
+ * @summary List Requirement Details
+ */
 export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
@@ -8052,6 +8613,19 @@ export function useListRequirementDetailsProjectsProjectIdRequirementsRequiremen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件詳細一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細一覧。
+ * @summary List Requirement Details
+ */
 export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
@@ -8096,6 +8670,19 @@ export function useListRequirementDetailsProjectsProjectIdRequirementsRequiremen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件詳細一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細一覧。
+ * @summary List Requirement Details
+ */
 export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
@@ -8125,9 +8712,18 @@ export function useListRequirementDetailsProjectsProjectIdRequirementsRequiremen
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件詳細一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件詳細一覧。
  * @summary List Requirement Details
  */
-
 export function useListRequirementDetailsProjectsProjectIdRequirementsRequirementIdDetailsGet<
   TData = Awaited<
     ReturnType<
@@ -8199,27 +8795,6 @@ export const updateRequirementDetailProjectsProjectIdRequirementsRequirementIdDe
     requirementDetailUpdate: RequirementDetailUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementDetailRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementDetailRead>(
       getUpdateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdPatchUrl(
         projectId,
@@ -8229,10 +8804,10 @@ export const updateRequirementDetailProjectsProjectIdRequirementsRequirementIdDe
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementDetailUpdate),
       },
     );
@@ -8320,6 +8895,18 @@ export type UpdateRequirementDetailProjectsProjectIdRequirementsRequirementIdDet
   };
 
 /**
+ * 要件詳細を更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     requirement_id: 更新対象の要件ID。
+ *     detail_id: 更新対象の要件詳細ID。
+ *     detail_in: 要件詳細の更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件詳細。
  * @summary Update Requirement Detail
  */
 export const useUpdateRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdPatch =
@@ -8466,6 +9053,14 @@ export type DeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDet
   { projectId: number; requirementId: number; detailId: number };
 
 /**
+ * 要件詳細を物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     detail_id: 削除対象の要件詳細ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Detail
  */
 export const useDeleteRequirementDetailProjectsProjectIdRequirementsRequirementIdDetailsDetailIdDelete =
@@ -8527,27 +9122,6 @@ export const createRequirementLinkProjectsProjectIdRequirementsRequirementIdLink
     requirementLinkCreate: RequirementLinkCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementLinkRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementLinkRead>(
       getCreateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksPostUrl(
         projectId,
@@ -8556,10 +9130,10 @@ export const createRequirementLinkProjectsProjectIdRequirementsRequirementIdLink
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementLinkCreate),
       },
     );
@@ -8645,6 +9219,17 @@ export type CreateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinks
   };
 
 /**
+ * 要件リンクを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     link_in: 要件リンクの作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件リンク。
  * @summary Create Requirement Link
  */
 export const useCreateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksPost =
@@ -8802,6 +9387,19 @@ export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksG
 export type ListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
 export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -8846,6 +9444,19 @@ export function useListRequirementLinksProjectsProjectIdRequirementsRequirementI
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
 export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -8890,6 +9501,19 @@ export function useListRequirementLinksProjectsProjectIdRequirementsRequirementI
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
+ * @summary List Requirement Links
+ */
 export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -8919,9 +9543,18 @@ export function useListRequirementLinksProjectsProjectIdRequirementsRequirementI
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件リンク一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件リンク一覧。
  * @summary List Requirement Links
  */
-
 export function useListRequirementLinksProjectsProjectIdRequirementsRequirementIdLinksGet<
   TData = Awaited<
     ReturnType<
@@ -8982,27 +9615,6 @@ export const updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLink
     requirementLinkUpdate: RequirementLinkUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementLinkRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementLinkRead>(
       getUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatchUrl(
         projectId,
@@ -9012,10 +9624,10 @@ export const updateRequirementLinkProjectsProjectIdRequirementsRequirementIdLink
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementLinkUpdate),
       },
     );
@@ -9103,6 +9715,7 @@ export type UpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinks
   };
 
 /**
+ * 要件リンクを更新する。
  * @summary Update Requirement Link
  */
 export const useUpdateRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdPatch =
@@ -9249,6 +9862,14 @@ export type DeleteRequirementLinkProjectsProjectIdRequirementsRequirementIdLinks
   { projectId: number; requirementId: number; linkId: number };
 
 /**
+ * 要件リンクを物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     link_id: 削除対象の要件リンクID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Link
  */
 export const useDeleteRequirementLinkProjectsProjectIdRequirementsRequirementIdLinksLinkIdDelete =
@@ -9310,27 +9931,6 @@ export const createRequirementRelationProjectsProjectIdRequirementsRequirementId
     requirementRelationCreate: RequirementRelationCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementRelationRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementRelationRead>(
       getCreateRequirementRelationProjectsProjectIdRequirementsRequirementIdRelationsPostUrl(
         projectId,
@@ -9339,10 +9939,10 @@ export const createRequirementRelationProjectsProjectIdRequirementsRequirementId
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementRelationCreate),
       },
     );
@@ -9428,6 +10028,17 @@ export type CreateRequirementRelationProjectsProjectIdRequirementsRequirementIdR
   };
 
 /**
+ * 要件関連を作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 関連元の要件ID。
+ *     relation_in: 要件関連の作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件関連。
  * @summary Create Requirement Relation
  */
 export const useCreateRequirementRelationProjectsProjectIdRequirementsRequirementIdRelationsPost =
@@ -9585,6 +10196,19 @@ export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRe
 export type ListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
 export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
   TData = Awaited<
     ReturnType<
@@ -9629,6 +10253,19 @@ export function useListRequirementRelationsProjectsProjectIdRequirementsRequirem
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
 export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
   TData = Awaited<
     ReturnType<
@@ -9673,6 +10310,19 @@ export function useListRequirementRelationsProjectsProjectIdRequirementsRequirem
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
+ * @summary List Requirement Relations
+ */
 export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
   TData = Awaited<
     ReturnType<
@@ -9702,9 +10352,18 @@ export function useListRequirementRelationsProjectsProjectIdRequirementsRequirem
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件関連一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件関連一覧。
  * @summary List Requirement Relations
  */
-
 export function useListRequirementRelationsProjectsProjectIdRequirementsRequirementIdRelationsGet<
   TData = Awaited<
     ReturnType<
@@ -9859,6 +10518,14 @@ export type DeleteRequirementRelationProjectsProjectIdRequirementsRequirementIdR
   { projectId: number; requirementId: number; relationId: number };
 
 /**
+ * 要件関連を物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 関連元の要件ID。
+ *     relation_id: 削除対象の要件関連ID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Relation
  */
 export const useDeleteRequirementRelationProjectsProjectIdRequirementsRequirementIdRelationsRelationIdDelete =
@@ -9920,27 +10587,6 @@ export const createRequirementCommentProjectsProjectIdRequirementsRequirementIdC
     requirementCommentCreate: RequirementCommentCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementCommentRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementCommentRead>(
       getCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPostUrl(
         projectId,
@@ -9949,10 +10595,10 @@ export const createRequirementCommentProjectsProjectIdRequirementsRequirementIdC
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementCommentCreate),
       },
     );
@@ -10038,6 +10684,17 @@ export type CreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCo
   };
 
 /**
+ * 要件コメントを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     comment_in: 要件コメントの作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件コメント。
  * @summary Create Requirement Comment
  */
 export const useCreateRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsPost =
@@ -10195,6 +10852,19 @@ export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCom
 export type ListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
+ */
 export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -10239,6 +10909,19 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
+ */
 export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -10283,6 +10966,19 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件コメント一覧。
+ * @summary List Requirement Comments
+ */
 export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -10312,9 +11008,18 @@ export function useListRequirementCommentsProjectsProjectIdRequirementsRequireme
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件コメント一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件コメント一覧。
  * @summary List Requirement Comments
  */
-
 export function useListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGet<
   TData = Awaited<
     ReturnType<
@@ -10469,6 +11174,14 @@ export type DeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCo
   { projectId: number; requirementId: number; commentId: number };
 
 /**
+ * 要件コメントを物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     comment_id: 削除対象の要件コメントID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Comment
  */
 export const useDeleteRequirementCommentProjectsProjectIdRequirementsRequirementIdCommentsCommentIdDelete =
@@ -10530,27 +11243,6 @@ export const createRequirementReviewProjectsProjectIdRequirementsRequirementIdRe
     requirementReviewCreate: RequirementReviewCreate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementReviewRead>(
       getCreateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsPostUrl(
         projectId,
@@ -10559,10 +11251,10 @@ export const createRequirementReviewProjectsProjectIdRequirementsRequirementIdRe
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewCreate),
       },
     );
@@ -10648,6 +11340,17 @@ export type CreateRequirementReviewProjectsProjectIdRequirementsRequirementIdRev
   };
 
 /**
+ * 要件レビューを作成する。
+ *
+ * Args:
+ *     project_id: 作成対象のプロジェクトID。
+ *     requirement_id: 作成対象の要件ID。
+ *     review_in: 要件レビューの作成入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成された要件レビュー。
  * @summary Create Requirement Review
  */
 export const useCreateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsPost =
@@ -10805,6 +11508,19 @@ export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdRevi
 export type ListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件レビュー一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
+ */
 export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -10849,6 +11565,19 @@ export function useListRequirementReviewsProjectsProjectIdRequirementsRequiremen
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件レビュー一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
+ */
 export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -10893,6 +11622,19 @@ export function useListRequirementReviewsProjectsProjectIdRequirementsRequiremen
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件レビュー一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件レビュー一覧。
+ * @summary List Requirement Reviews
+ */
 export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -10922,9 +11664,18 @@ export function useListRequirementReviewsProjectsProjectIdRequirementsRequiremen
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件レビュー一覧を取得する。
+ *
+ * Args:
+ *     project_id: 取得対象のプロジェクトID。
+ *     requirement_id: 取得対象の要件ID。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件レビュー一覧。
  * @summary List Requirement Reviews
  */
-
 export function useListRequirementReviewsProjectsProjectIdRequirementsRequirementIdReviewsGet<
   TData = Awaited<
     ReturnType<
@@ -10996,27 +11747,6 @@ export const updateRequirementReviewProjectsProjectIdRequirementsRequirementIdRe
     requirementReviewUpdate: RequirementReviewUpdate,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<RequirementReviewRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<RequirementReviewRead>(
       getUpdateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdPatchUrl(
         projectId,
@@ -11026,10 +11756,10 @@ export const updateRequirementReviewProjectsProjectIdRequirementsRequirementIdRe
       {
         ...options,
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(requirementReviewUpdate),
       },
     );
@@ -11117,6 +11847,18 @@ export type UpdateRequirementReviewProjectsProjectIdRequirementsRequirementIdRev
   };
 
 /**
+ * 要件レビューを更新する。
+ *
+ * Args:
+ *     project_id: 更新対象のプロジェクトID。
+ *     requirement_id: 更新対象の要件ID。
+ *     review_id: 更新対象の要件レビューID。
+ *     review_in: 要件レビューの更新入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された要件レビュー。
  * @summary Update Requirement Review
  */
 export const useUpdateRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdPatch =
@@ -11263,6 +12005,14 @@ export type DeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdRev
   { projectId: number; requirementId: number; reviewId: number };
 
 /**
+ * 要件レビューを物理削除する。
+ *
+ * Args:
+ *     project_id: 削除対象のプロジェクトID。
+ *     requirement_id: 削除対象の要件ID。
+ *     review_id: 削除対象の要件レビューID。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
  * @summary Delete Requirement Review
  */
 export const useDeleteRequirementReviewProjectsProjectIdRequirementsRequirementIdReviewsReviewIdDelete =
@@ -11437,6 +12187,27 @@ export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryResult =
 export type ListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
 export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
@@ -11480,6 +12251,27 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
 export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
@@ -11522,6 +12314,27 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
+ * @summary List Requirement Change Logs
+ */
 export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>
@@ -11549,9 +12362,26 @@ export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 要件定義変更履歴一覧を取得する。
+ *
+ * Args:
+ *     project_id: 一覧取得対象のプロジェクトID。
+ *     page: 取得ページ番号。
+ *     page_size: 1ページあたりの取得件数。
+ *     document_id: 絞り込み対象の要件定義書ID。
+ *     target_type: 絞り込み対象の変更対象種別。
+ *     target_id: 絞り込み対象の変更対象ID。
+ *     action: 絞り込み対象の操作種別。
+ *     changed_by: 絞り込み対象の変更ユーザーID。
+ *     changed_at_from: 変更日時の開始日時。
+ *     changed_at_to: 変更日時の終了日時。
+ *     _: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     要件定義変更履歴のページング済み一覧。
  * @summary List Requirement Change Logs
  */
-
 export function useListRequirementChangeLogsProjectsProjectIdChangeLogsGet<
   TData = Awaited<
     ReturnType<typeof listRequirementChangeLogsProjectsProjectIdChangeLogsGet>

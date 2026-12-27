@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +44,7 @@ export function DesignBulkGroups({
   groups: CollectionRead[];
   refresh: () => Promise<unknown>;
 }) {
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [targets, setTargets] = useState<Row[]>([]);
   const [group, setGroup] = useState("");
@@ -208,10 +209,13 @@ export function DesignBulkGroups({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-labelledby={`${id}-title`}
         className="grid w-80 max-w-[calc(100vw-1.5rem)] gap-2"
       >
         <div className="flex items-center justify-between gap-2">
-          <PopoverTitle>{targets.length}件の所属を変更</PopoverTitle>
+          <PopoverTitle id={`${id}-title`}>
+            {targets.length}件の所属を変更
+          </PopoverTitle>
           <Button
             type="button"
             variant="ghost"
@@ -224,9 +228,10 @@ export function DesignBulkGroups({
           </Button>
         </div>
         <DesignBulkTargets rows={targets} />
-        <label className="grid gap-1 text-xs">
-          グループ
+        <div className="grid gap-1 text-xs">
+          <label htmlFor={`${id}-group`}>グループ</label>
           <select
+            id={`${id}-group`}
             className="h-8 rounded border bg-background px-2 text-sm"
             value={group}
             disabled={pending || outcomes.length > 0}
@@ -242,10 +247,11 @@ export function DesignBulkGroups({
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs">
-          変更方法
+        </div>
+        <div className="grid gap-1 text-xs">
+          <label htmlFor={`${id}-mode`}>変更方法</label>
           <select
+            id={`${id}-mode`}
             className="h-8 rounded border bg-background px-2 text-sm"
             value={mode}
             disabled={pending || outcomes.length > 0}
@@ -257,7 +263,7 @@ export function DesignBulkGroups({
             <option value="add">現在の所属に追加</option>
             <option value="replace">選択したグループに置き換え</option>
           </select>
-        </label>
+        </div>
         {removals > 0 && !outcomes.length && (
           <label className="flex items-start gap-2 text-xs text-(--status-warning-fg)">
             <input

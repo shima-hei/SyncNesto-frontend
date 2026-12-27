@@ -1,24 +1,36 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { parseTsv, toTsv } from "@/features/test-designs/lib/clipboard";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
+import { toSpreadsheetTsv } from "@/lib/tables/tabular-text";
+import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { GridDensityButton } from "@/components/shared/grids/grid-density";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { useTableGrid } from "@/components/shared/grids/use-table-grid";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
+import type { GridAddress, GridRange } from "@/lib/tables/grid-geometry";
+import {
+  applyDesignValue as apply,
+  designClipboardValue,
+  prepareDesignPaste,
+  type Row,
+  type Column,
+} from "../../lib/design-grid-paste";
+import { useDesignGridView } from "./use-design-grid-view";
 import { cn } from "@/lib/utils";
 import { reviewElementId } from "../../lib/specification";
 
-export type Row = { id?: string; name?: string };
-export type Column<T> = {
-  key: keyof T & string;
-  label: string;
-  choices?: readonly (readonly [string, string])[];
-  type?: "text" | "number" | "boolean";
-  nullable?: boolean;
-  emptyLabel?: string;
-  format?: (row: T) => string;
-  displayOnly?: boolean;
-};
+export type { Row, Column } from "../../lib/design-grid-paste";
+export { DesignGridScope } from "./use-design-grid-view";
 
 export function DesignGrid<T extends Row>({
   rows,
@@ -54,47 +66,76 @@ export function DesignGrid<T extends Row>({
   detailsBelow?: boolean;
 }) {
   const [selected, setSelected] = useState<string>();
-  const [cellFocus, setCellFocus] = useState<string>();
-  const [editing, setEditing] = useState<{ path: string; text: string }>();
-  const [hidden, setHidden] = useState<string[]>(initiallyHidden);
+  const [editing, setEditing] = useState<{
+    path: string;
+    text: string;
+    initial: string;
+  }>();
+  // F2編集中の値は確定まで親の設計データに含まれない。
+  useInspectorFormState(editing?.text !== editing?.initial, false);
+  const original = useRef<{ path: string; value: T[keyof T] } | null>(null);
   const [batchSize, setBatchSize] = useState(2);
   const [message, setMessage] = useState("");
-  const shown = columns.filter((column) => !hidden.includes(column.key));
-  const firstCell =
-    rows.length && shown.length
-      ? `${path}/${rows[0].id}/${shown[0].key}`
-      : undefined;
-  const cellPosition =
-    cellFocus &&
-    shown.some((column) => cellFocus.endsWith(`/${column.key}`)) &&
-    rows.some((row) => cellFocus.startsWith(`${path}/${row.id}/`))
-      ? cellFocus
-      : firstCell;
+  const {
+    grid,
+    drag,
+    standard,
+    setStandard,
+    identity,
+    shown,
+    tableWidth,
+    occupied,
+    offsets,
+    widthLimited,
+    scrollable,
+    container,
+  } = useDesignGridView(path, columns, initiallyHidden);
+  const rowIds = rows.map((row, at) => row.id ?? "unidentified:" + at);
+  const byId = new Map(rowIds.map((id, at) => [id, rows[at]]));
+  const byKey = new Map<string, Column<T>>(
+    shown.map((column) => [column.key, column]),
+  );
+  const limit = bulkLimit ?? 100;
+  const [pending, setPending] = useState<{
+    identity: string;
+    source: string;
+    plan: ReturnType<typeof prepareDesignPaste<T>>;
+  }>();
+  const [clearBlanks, setClearBlanks] = useState(false);
+  const restore = useRef<HTMLElement | null>(null);
+  const stale =
+    !!pending &&
+    (readOnly ||
+      identity !== pending.identity ||
+      JSON.stringify(rows) !== pending.source);
+  const preview = pending?.plan.preview(clearBlanks);
+  const cells = useTableGrid<string, string>({
+    rows: rowIds,
+    columns: grid.visible,
+    scope: JSON.stringify([identity, rowIds, readOnly]),
+    regionRef: container,
+    selectOnClick: readOnly,
+    value: ({ id, column }) =>
+      designClipboardValue(byId.get(id)!, byKey.get(column)!),
+    onPasteCells: readOnly ? undefined : paste,
+  });
   const focusCell = (at: number, offset: number) => {
-    const row = rows[at];
-    const column = shown[offset];
-    if (!row || !column) return false;
-    document
-      .getElementById(reviewElementId(`${path}/${row.id}/${column.key}`))
+    const row = rows[at],
+      column = shown[offset];
+    if (!row || !column) return;
+    container.current
+      ?.querySelector<HTMLElement>(
+        '[data-grid-row="' +
+          CSS.escape(rowIds[at]) +
+          '"][data-grid-column="' +
+          CSS.escape(column.key) +
+          '"]',
+      )
       ?.focus();
-    return true;
   };
   const activeId = selected ?? highlightedId;
   const active = rows.find((item) => item.id === activeId);
   const index = active ? rows.indexOf(active) : -1;
-  const apply = (row: T, column: Column<T>, value: string): T => ({
-    ...row,
-    [column.key]:
-      column.nullable && value === ""
-        ? null
-        : column.type === "boolean"
-          ? /^(true|1|yes|はい|必須)$/i.test(value.trim())
-          : column.type === "number"
-            ? value === ""
-              ? null
-              : Number(value)
-            : value,
-  });
   const update = (at: number, row: T) =>
     onChange(rows.map((entry, index) => (index === at ? row : entry)));
   const reorder = (delta: number) => {
@@ -103,70 +144,92 @@ export function DesignGrid<T extends Row>({
     [next[index], next[index + delta]] = [next[index + delta], next[index]];
     onChange(next);
   };
-  async function copy(entries: T[]) {
+  async function copy(content: string, success: string) {
     try {
-      const content = toTsv(
-        entries.map((row) =>
-          shown.map(({ key, format }) => {
-            const value = format ? format(row) : String(row[key] ?? "");
-            return { value: /^[=+@-]/.test(value) ? `'${value}` : value };
-          }),
-        ),
-      );
       await navigator.clipboard.writeText(content);
-      setMessage(`${entries.length}行をコピーしました。`);
+      setMessage(success);
     } catch {
       setMessage("クリップボードへコピーできませんでした。");
     }
   }
+  function copyRows(entries: T[]) {
+    return copy(
+      toSpreadsheetTsv(
+        entries.map((row) =>
+          shown.map((column) => designClipboardValue(row, column)),
+        ),
+      ),
+      entries.length + "行をコピーしました。",
+    );
+  }
 
-  function paste(text: string, at: number, offset: number) {
-    const table = text.length <= 500_000 ? parseTsv(text) : [];
+  function paste(
+    text: string,
+    current: GridAddress<string, string>,
+    range?: GridRange<string, string>,
+  ) {
+    if (readOnly || pending) return;
+    const row = byId.get(current.id);
+    const column = byKey.get(current.column);
+    if (!row || !column) return;
     if (
-      !table.length ||
-      table.length > 100 ||
-      at + table.length > (bulkLimit ?? 250)
+      editing &&
+      (editing.path !== `${path}/${row.id}/${column.key}` ||
+        editing.text !==
+          String(row[column.key] ?? (column.type === "boolean" ? false : "")))
     ) {
-      setMessage("貼り付ける行数または内容の上限を超えています。");
+      setMessage(
+        "編集中のセルを確定または取り消してから範囲を貼り付けてください。",
+      );
       return;
     }
-    const next = [...rows];
-    for (const [line, cells] of table.entries()) {
-      let row = next[at + line] ?? create();
-      for (const [index, raw] of cells.entries()) {
-        const column = shown[offset + index];
-        if (!column) {
-          setMessage("貼り付け先の表示列を確認してください。");
-          return;
+    try {
+      const plan = prepareDesignPaste({
+        text,
+        rows,
+        columns: shown,
+        current,
+        range,
+        create,
+        limit,
+      });
+      setMessage("");
+      if (plan.single) {
+        const { at, column, value } = plan.single;
+        const next = apply(rows[at], column, value);
+        if (editCell) {
+          setEditing({
+            path: `${path}/${rows[at].id}/${column.key}`,
+            text: String(next[column.key] ?? ""),
+            initial: String(
+              rows[at][column.key] ?? (column.type === "boolean" ? false : ""),
+            ),
+          });
+        } else if (next[column.key] !== rows[at][column.key]) {
+          update(at, next);
         }
-        if (column.displayOnly) continue;
-        const value = raw.replace(/^'(?=[=+@-])/, "");
-        if (column.choices && !column.nullable && !value) continue;
-        const option = column.choices?.find(
-          ([key, label]) => key === value || label === value,
-        );
-        if (
-          (column.choices && value !== "" && !option) ||
-          (column.type === "number" &&
-            value !== "" &&
-            (!/^\d+$/.test(value.trim()) ||
-              !Number.isSafeInteger(Number(value)))) ||
-          (column.type === "boolean" &&
-            !/^(true|false|1|0|yes|no|はい|いいえ|必須|任意)$/i.test(
-              value.trim(),
-            ))
-        ) {
-          setMessage(
-            `${line + 1}行目の「${column.label}」の値を確認してください。`,
-          );
-          return;
-        }
-        row = apply(row, column, option?.[0] ?? value);
+        return;
       }
-      next[at + line] = row;
+      const activeElement = document.activeElement;
+      restore.current = editing
+        ? (activeElement?.closest("td") ?? null)
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      setEditing(undefined);
+      setClearBlanks(false);
+      setPending({ identity, source: JSON.stringify(rows), plan });
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "貼り付け先を確認してください。",
+      );
     }
-    onChange(next);
-    setMessage(`${table.length}行を貼り付けました。`);
+  }
+  function showDetails(row: T) {
+    setSelected(row.id);
+    if (row.id) onRowSelect?.(row.id);
   }
 
   return (
@@ -176,31 +239,19 @@ export function DesignGrid<T extends Row>({
         !detailsBelow && "xl:grid-cols-[minmax(0,1fr)_auto]",
       )}
     >
-      <div className="min-w-0 overflow-auto rounded-md border">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/35 p-2">
-          <h3 className="px-1 text-sm font-medium">{label}</h3>
-          <details className="relative z-10 text-xs">
-            <summary className="cursor-pointer">列の表示</summary>
-            <div className="absolute right-0 z-10 w-max space-y-1 rounded-md border bg-popover p-2">
-              {columns.map((column) => (
-                <label className="flex items-center gap-2" key={column.key}>
-                  <input
-                    type="checkbox"
-                    className="accent-primary"
-                    checked={!hidden.includes(column.key)}
-                    onChange={(event) =>
-                      setHidden((previous) =>
-                        event.target.checked
-                          ? previous.filter((name) => name !== column.key)
-                          : [...previous, column.key],
-                      )
-                    }
-                  />
-                  {column.label}
-                </label>
-              ))}
-            </div>
-          </details>
+      <div className="min-w-0 rounded-md border">
+        <GridToolbar
+          label={label + "の表示設定"}
+          className="border-b bg-muted/35 p-2"
+        >
+          <h3 className="me-auto px-1 text-sm font-medium">
+            {label}{" "}
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {rows.length}件
+            </span>
+          </h3>
+          <OrderedGridColumnSettings {...grid} widthLimited={widthLimited} />
+          <GridDensityButton standard={standard} onChange={setStandard} />
           {bulkLimit && (
             <div className="flex flex-wrap items-center gap-1">
               <Button
@@ -208,7 +259,7 @@ export function DesignGrid<T extends Row>({
                 size="sm"
                 variant="ghost"
                 disabled={!rows.length || !shown.length}
-                onClick={() => void copy(rows)}
+                onClick={() => void copyRows(rows)}
               >
                 表示列をコピー
               </Button>
@@ -218,7 +269,7 @@ export function DesignGrid<T extends Row>({
                   size="sm"
                   variant="ghost"
                   disabled={!shown.length}
-                  onClick={() => void copy([active])}
+                  onClick={() => void copyRows([active])}
                 >
                   選択行をコピー
                 </Button>
@@ -262,7 +313,7 @@ export function DesignGrid<T extends Row>({
             <Button
               size="sm"
               variant="outline"
-              disabled={bulkLimit !== undefined && rows.length >= bulkLimit}
+              disabled={rows.length >= limit}
               onClick={() => {
                 const item = create();
                 onChange([...rows, item]);
@@ -273,263 +324,452 @@ export function DesignGrid<T extends Row>({
               {label}を追加
             </Button>
           )}
-        </div>
+        </GridToolbar>
+        {scrollable && (
+          <p className="border-b px-3 py-1 text-end text-xs text-muted-foreground">
+            表を左右にスクロール
+          </p>
+        )}
         {message && (
           <p className="px-3 py-2 text-xs" role="status">
             {message}
           </p>
         )}
-        <table
-          className="w-full min-w-[27rem] table-fixed text-left text-sm"
-          style={
-            bulkLimit || detailsBelow
-              ? { minWidth: Math.max(432, shown.length * 118 + 44) }
-              : undefined
-          }
-        >
-          <thead className="border-b bg-muted/15 text-xs text-muted-foreground">
-            <tr>
-              <th className="w-10 p-2">
-                <span className="sr-only">対象行</span>
-              </th>
-              {shown.map((column) => (
-                <th key={column.key} scope="col" className="p-2 font-medium">
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((row, at) => (
-              <tr
-                key={row.id ?? at}
-                id={row.id ? reviewElementId(`${path}/${row.id}`) : undefined}
-                tabIndex={row.id ? -1 : undefined}
-                className={cn(
-                  "focus:outline focus:outline-ring",
-                  (row.id === selected ||
-                    (row.id && row.id === highlightedId)) &&
-                    "bg-primary/5",
-                )}
-              >
-                <td className="p-1">
-                  <Button
-                    variant={row.id === activeId ? "secondary" : "ghost"}
-                    size="icon-sm"
-                    aria-label={`${row.name || at + 1}の詳細`}
-                    aria-pressed={row.id === activeId}
-                    onClick={() => {
-                      setSelected(row.id);
-                      if (row.id) onRowSelect?.(row.id);
+        <GridCellContextMenu
+          wrapGrid={(content) => (
+            <GridColumnContextMenu {...grid}>{content}</GridColumnContextMenu>
+          )}
+          grid={cells}
+          columnLabel={(_, index) => shown[index].label}
+          copy={(text) => void copy(text, "コピーしました。")}
+          beforeCopy={({ address, cell }) => (
+            <>
+              {!readOnly &&
+                cell &&
+                byKey.has(address.column) &&
+                !byKey.get(address.column)?.displayOnly && (
+                  <GridContextMenuItem
+                    afterClose
+                    onSelect={() => {
+                      if (
+                        !cell.isConnected ||
+                        cell.dataset.gridRow !== address.id ||
+                        cell.dataset.gridColumn !== address.column
+                      )
+                        return;
+                      if (editCell) cell.click();
+                      else
+                        cell
+                          .querySelector<HTMLElement>("input,select")
+                          ?.focus();
                     }}
                   >
-                    {at + 1}
-                  </Button>
-                </td>
-                {shown.map((column, offset) => {
-                  const value = row[column.key];
-                  const cellPath = `${path}/${row.id}/${column.key}`;
-                  const cellLabel = `${at + 1}行目 ${column.label}`;
-                  const locked = readOnly || column.displayOnly;
-                  const inEdit = editCell && editing?.path === cellPath;
-                  const editorValue = inEdit
-                    ? editing.text
-                    : String(value ?? "");
-                  const change = (next: string) => {
-                    if (inEdit) setEditing({ path: cellPath, text: next });
-                    else update(at, apply(row, column, next));
-                  };
-                  const finish = (cancel = false) => {
-                    if (
-                      inEdit &&
-                      !cancel &&
-                      editorValue !== String(value ?? "")
-                    )
-                      update(at, apply(row, column, editorValue));
-                    setEditing(undefined);
-                  };
-                  const begin = () =>
-                    setEditing({
-                      path: cellPath,
-                      text: String(
-                        value ?? (column.type === "boolean" ? false : ""),
-                      ),
-                    });
-                  return (
-                    <td
-                      key={column.key}
-                      id={reviewElementId(cellPath)}
-                      tabIndex={
-                        editCell && !readOnly && cellPosition === cellPath
-                          ? 0
-                          : -1
-                      }
-                      className="border-l p-1 text-sm focus:outline-ring"
-                      onFocus={() => {
-                        if (editCell && !readOnly) setCellFocus(cellPath);
-                      }}
-                      onDoubleClick={() => {
-                        if (editCell && !locked && !inEdit) begin();
-                      }}
-                      onBlur={(event) => {
+                    セルを編集
+                  </GridContextMenuItem>
+                )}
+            </>
+          )}
+          afterCopy={({ address }) => (
+            <>
+              <GridContextMenuItem
+                afterClose
+                onSelect={() => {
+                  const row = byId.get(address.id);
+                  if (row) showDetails(row);
+                }}
+              >
+                行の詳細を表示
+              </GridContextMenuItem>
+            </>
+          )}
+        >
+          <div
+            {...cells.viewport}
+            className="min-w-0 overflow-auto rounded-b-md [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-selected=true]]:inset-ring [&_[data-grid-selected=true]]:inset-ring-ring"
+            style={{ scrollPaddingInlineStart: occupied }}
+          >
+            <table
+              aria-label={label}
+              role="grid"
+              aria-multiselectable
+              aria-readonly={readOnly}
+              className="table-fixed border-separate border-spacing-0 text-left text-sm"
+              style={{ width: tableWidth }}
+            >
+              <thead className="bg-muted/15 text-xs text-muted-foreground">
+                <tr>
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-10 w-10 bg-muted p-2"
+                  >
+                    <span className="sr-only">対象行</span>
+                  </th>
+                  {grid.columns
+                    .filter((column) => column.visible)
+                    .map((column) => (
+                      <th
+                        key={column.id}
+                        scope="col"
+                        data-grid-column-header={column.id}
+                        className={cn(
+                          "relative bg-muted/60 p-2 pe-3 font-medium",
+                          offsets.has(column.id) && "sticky z-10 bg-muted",
+                        )}
+                        style={{
+                          width: grid.widths[column.id],
+                          left: offsets.get(column.id),
+                        }}
+                        {...drag.target(column.id)}
+                      >
+                        <span
+                          className="block truncate"
+                          {...(column.canMove
+                            ? drag.handle(column.id, column.label)
+                            : {})}
+                        >
+                          {column.label}
+                        </span>
+                        <GridColumnResizeHandle
+                          label={column.label}
+                          width={grid.widths[column.id]}
+                          autoSize
+                          clamp={clampGridColumnWidth}
+                          onPreview={(width) =>
+                            grid.previewWidth(column.id, width)
+                          }
+                          onResize={(width) => grid.onWidth(column.id, width)}
+                        />
+                      </th>
+                    ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, at) => (
+                  <tr
+                    key={row.id ?? at}
+                    id={
+                      row.id ? reviewElementId(`${path}/${row.id}`) : undefined
+                    }
+                    tabIndex={row.id ? -1 : undefined}
+                    className={cn(
+                      "focus:outline focus:outline-ring",
+                      (row.id === selected ||
+                        (row.id && row.id === highlightedId)) &&
+                        "bg-primary/5",
+                    )}
+                  >
+                    <td className="sticky left-0 z-10 border-t bg-background p-1">
+                      <Button
+                        variant={row.id === activeId ? "secondary" : "ghost"}
+                        size="icon-sm"
+                        aria-label={`${row.name || at + 1}の詳細`}
+                        aria-pressed={row.id === activeId}
+                        onClick={() => showDetails(row)}
+                      >
+                        {at + 1}
+                      </Button>
+                    </td>
+                    {shown.map((column, offset) => {
+                      const value = row[column.key];
+                      const cellPath = `${path}/${row.id}/${column.key}`;
+                      const cellLabel = `${at + 1}行目 ${column.label}`;
+                      const locked = readOnly || column.displayOnly;
+                      const cell = cells.cell(rowIds[at], column.key);
+                      const inEdit =
+                        !locked && editCell && editing?.path === cellPath;
+                      const editorValue = inEdit
+                        ? editing.text
+                        : String(value ?? "");
+                      const change = (next: string) => {
+                        if (inEdit) setEditing({ ...editing, text: next });
+                        else update(at, apply(row, column, next));
+                      };
+                      const finish = (cancel = false) => {
                         if (
                           inEdit &&
-                          !event.currentTarget.contains(event.relatedTarget)
+                          !cancel &&
+                          editorValue !==
+                            String(
+                              value ?? (column.type === "boolean" ? false : ""),
+                            )
                         )
-                          finish();
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          !editCell ||
-                          readOnly ||
-                          event.nativeEvent.isComposing ||
-                          event.defaultPrevented
-                        )
-                          return;
-                        const offsetForTab =
-                          at * shown.length +
-                          offset +
-                          (event.shiftKey ? -1 : 1);
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          if (locked) return;
-                          if (inEdit) {
-                            focusCell(at, offset);
-                            finish();
-                          } else begin();
-                        } else if (event.key === "Escape" && inEdit) {
-                          event.preventDefault();
-                          focusCell(at, offset);
-                          finish(true);
-                        } else if (
-                          event.key === "Tab" &&
-                          offsetForTab >= 0 &&
-                          offsetForTab < rows.length * shown.length
-                        ) {
-                          event.preventDefault();
-                          if (inEdit) finish();
-                          focusCell(
-                            Math.floor(offsetForTab / shown.length),
-                            offsetForTab % shown.length,
-                          );
-                        } else if (
-                          !inEdit &&
-                          event.target === event.currentTarget
-                        ) {
-                          const move = {
-                            ArrowLeft: [0, -1],
-                            ArrowRight: [0, 1],
-                            ArrowUp: [-1, 0],
-                            ArrowDown: [1, 0],
-                          }[event.key];
-                          if (move && focusCell(at + move[0], offset + move[1]))
-                            event.preventDefault();
-                        }
-                      }}
-                      onPaste={(event) => {
-                        if (readOnly) return;
-                        const text = event.clipboardData.getData("text/plain");
-                        if (!/[\t\n]/.test(text)) return;
-                        event.preventDefault();
-                        if (inEdit) setEditing(undefined);
-                        if (bulkLimit) {
-                          paste(text, at, offset);
-                          return;
-                        }
-                        const previous = [...rows];
-                        const pasted = text
-                          .replace(/\r/g, "")
-                          .replace(/\n$/, "")
-                          .split("\n")
-                          .slice(0, 100);
-                        pasted.forEach((line, index) => {
-                          const destination = at + index;
-                          const item = previous[destination] ?? create();
-                          previous[destination] = line
-                            .split("\t")
-                            .reduce((current, entry, colIndex) => {
-                              const target = shown[offset + colIndex];
-                              if (
-                                !target ||
-                                target.displayOnly ||
-                                (target.choices &&
-                                  !target.choices.some(
-                                    ([key]) => key === entry,
-                                  ) &&
-                                  entry !== "")
-                              )
-                                return current;
-                              return apply(current, target, entry);
-                            }, item);
+                          update(at, apply(row, column, editorValue));
+                        setEditing(undefined);
+                      };
+                      const begin = () => {
+                        cells.clear();
+                        const initial = String(
+                          value ?? (column.type === "boolean" ? false : ""),
+                        );
+                        setEditing({
+                          path: cellPath,
+                          text: initial,
+                          initial,
                         });
-                        onChange(previous);
-                      }}
-                    >
-                      {locked || (editCell && !inEdit) ? (
-                        <span
-                          className="block min-w-0 break-words p-1"
-                          title={column.format?.(row)}
+                      };
+                      return (
+                        <td
+                          key={column.key}
+                          id={reviewElementId(cellPath)}
+                          {...cell}
+                          aria-readonly={!!locked}
+                          className={cn(
+                            "border-l border-t p-1 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                            standard && "py-2",
+                            offsets.has(column.key) &&
+                              "sticky z-[1] bg-background",
+                            (row.id === selected || row.id === highlightedId) &&
+                              "bg-muted",
+                          )}
+                          style={{ left: offsets.get(column.key) }}
+                          onClick={(event) => {
+                            if (
+                              event.defaultPrevented ||
+                              event.shiftKey ||
+                              event.metaKey ||
+                              event.ctrlKey ||
+                              event.altKey ||
+                              locked ||
+                              inEdit ||
+                              (event.target instanceof Element &&
+                                event.target.closest("input,select"))
+                            )
+                              return;
+                            if (editCell) begin();
+                            else
+                              event.currentTarget
+                                .querySelector<HTMLElement>("input,select")
+                                ?.focus();
+                          }}
+                          onBlur={(event) => {
+                            if (
+                              inEdit &&
+                              !event.currentTarget.contains(event.relatedTarget)
+                            )
+                              finish();
+                          }}
+                          onKeyDown={(event) => {
+                            if (
+                              event.defaultPrevented ||
+                              guardCellComposition(event) ||
+                              event.altKey ||
+                              event.ctrlKey ||
+                              event.metaKey
+                            )
+                              return;
+                            cell.onKeyDown(event);
+                            if (event.defaultPrevented || readOnly) return;
+                            if (!editCell) {
+                              if (
+                                !locked &&
+                                event.target instanceof HTMLInputElement &&
+                                event.target.type !== "checkbox" &&
+                                (event.key === "Escape" ||
+                                  event.key === "Enter")
+                              ) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                const start = original.current;
+                                if (
+                                  event.key === "Escape" &&
+                                  start?.path === cellPath &&
+                                  start.value !== value
+                                )
+                                  update(at, {
+                                    ...row,
+                                    [column.key]: start.value,
+                                  });
+                                focusCell(at, offset);
+                                return;
+                              }
+                              if (
+                                !locked &&
+                                event.target === event.currentTarget &&
+                                (event.key === "Enter" || event.key === "F2")
+                              ) {
+                                event.preventDefault();
+                                event.currentTarget
+                                  .querySelector<HTMLElement>("input,select")
+                                  ?.focus();
+                              }
+                              return;
+                            }
+                            const next =
+                              at * shown.length +
+                              offset +
+                              (event.shiftKey ? -1 : 1);
+                            if (
+                              event.key === "Enter" ||
+                              (event.key === "F2" && !inEdit)
+                            ) {
+                              event.preventDefault();
+                              if (locked) return;
+                              if (inEdit) {
+                                focusCell(at, offset);
+                                finish();
+                              } else begin();
+                            } else if (event.key === "Escape" && inEdit) {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              focusCell(at, offset);
+                              finish(true);
+                            } else if (
+                              event.key === "Tab" &&
+                              next >= 0 &&
+                              next < rows.length * shown.length
+                            ) {
+                              event.preventDefault();
+                              focusCell(
+                                Math.floor(next / shown.length),
+                                next % shown.length,
+                              );
+                            }
+                          }}
+                          onPaste={(event) => {
+                            if (
+                              readOnly ||
+                              !(
+                                event.target instanceof HTMLInputElement ||
+                                event.target instanceof HTMLSelectElement
+                              )
+                            )
+                              return;
+                            const text =
+                              event.clipboardData.getData("text/plain");
+                            if (
+                              !/[\t\r\n]/.test(text) &&
+                              column.type !== "boolean" &&
+                              !column.choices
+                            )
+                              return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            paste(text, { id: rowIds[at], column: column.key });
+                          }}
                         >
-                          {column.format
-                            ? column.format(row)
-                            : column.type === "boolean"
-                              ? value
-                                ? "はい"
-                                : "いいえ"
-                              : (column.choices?.find(
-                                  ([key]) => key === value,
-                                )?.[1] ??
-                                String(
-                                  value == null || value === ""
-                                    ? (column.emptyLabel ?? "")
-                                    : value,
-                                ))}
-                        </span>
-                      ) : column.type === "boolean" ? (
-                        <input
-                          className="ml-2 accent-primary"
-                          type="checkbox"
-                          autoFocus={inEdit}
-                          aria-label={cellLabel}
-                          checked={
-                            inEdit ? editorValue === "true" : Boolean(value)
-                          }
-                          onChange={(event) =>
-                            change(String(event.target.checked))
-                          }
-                        />
-                      ) : column.choices ? (
-                        <select
-                          className="h-8 w-full min-w-0 rounded bg-transparent px-1"
-                          autoFocus={inEdit}
-                          aria-label={cellLabel}
-                          value={editorValue}
-                          onChange={(event) => change(event.target.value)}
-                        >
-                          <option value="">未設定</option>
-                          {column.choices.map(([key, title]) => (
-                            <option value={key} key={key}>
-                              {title}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <Input
-                          className="h-8 border-transparent bg-transparent shadow-none focus-visible:border-input"
-                          type={column.type === "number" ? "number" : "text"}
-                          autoFocus={inEdit}
-                          aria-label={cellLabel}
-                          value={editorValue}
-                          onChange={(event) => change(event.target.value)}
-                        />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                          {locked || (editCell && !inEdit) ? (
+                            <span
+                              className="block min-w-0 wrap-anywhere p-1"
+                              title={column.format?.(row)}
+                            >
+                              {column.format
+                                ? column.format(row)
+                                : column.type === "boolean"
+                                  ? value
+                                    ? "はい"
+                                    : "いいえ"
+                                  : (column.choices?.find(
+                                      ([key]) => key === value,
+                                    )?.[1] ??
+                                    String(
+                                      value == null || value === ""
+                                        ? (column.emptyLabel ?? "")
+                                        : value,
+                                    ))}
+                            </span>
+                          ) : column.type === "boolean" ? (
+                            <input
+                              className="ml-2 accent-primary"
+                              type="checkbox"
+                              autoFocus={inEdit}
+                              aria-label={cellLabel}
+                              checked={
+                                inEdit ? editorValue === "true" : Boolean(value)
+                              }
+                              onChange={(event) =>
+                                change(String(event.target.checked))
+                              }
+                            />
+                          ) : column.choices ? (
+                            <select
+                              data-grid-fit-value=""
+                              className="h-8 w-full min-w-0 rounded bg-transparent px-1"
+                              autoFocus={inEdit}
+                              aria-label={cellLabel}
+                              value={editorValue}
+                              onChange={(event) => change(event.target.value)}
+                            >
+                              <option value="">未設定</option>
+                              {column.choices.map(([key, title]) => (
+                                <option value={key} key={key}>
+                                  {title}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              data-grid-fit-value=""
+                              className="h-8 border-transparent bg-transparent shadow-none focus-visible:border-input"
+                              type={
+                                column.type === "number" ? "number" : "text"
+                              }
+                              onFocus={() => {
+                                if (!editCell)
+                                  original.current = { path: cellPath, value };
+                              }}
+                              onBlur={() => {
+                                original.current = null;
+                              }}
+                              autoFocus={inEdit}
+                              aria-label={cellLabel}
+                              value={editorValue}
+                              onChange={(event) => change(event.target.value)}
+                            />
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </GridCellContextMenu>
+        <GridPastePreview
+          rows={preview?.changes}
+          description={
+            label + "の下書きだけを変更します。設計書は別途保存してください。"
+          }
+          applyLabel="下書きに反映"
+          approveDisabled={stale || !preview?.updated}
+          options={
+            pending?.plan.hasBlanks && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={clearBlanks}
+                  onChange={(event) => setClearBlanks(event.target.checked)}
+                />
+                空欄で既存の値を消去する
+              </label>
+            )
+          }
+          feedback={
+            stale ? (
+              <p role="alert">
+                表示や内容が変わりました。貼り付けをやり直してください。
+              </p>
+            ) : !preview?.updated ? (
+              <p role="status">
+                反映できる変更がないか、入力に誤りがあります。
+              </p>
+            ) : undefined
+          }
+          onClose={() => setPending(undefined)}
+          restoreFocus={() => {
+            if (restore.current?.isConnected) restore.current.focus();
+            else
+              container.current
+                ?.querySelector<HTMLElement>('[data-grid-column][tabindex="0"]')
+                ?.focus();
+          }}
+          onApply={() => {
+            if (stale || !preview?.updated) return;
+            onChange(preview.updated);
+            setPending(undefined);
+            setMessage("下書きに反映しました。設計書は未保存です。");
+          }}
+        />
         {!rows.length && (
           <p className="p-3 text-sm text-muted-foreground">
             登録済みの項目はありません。

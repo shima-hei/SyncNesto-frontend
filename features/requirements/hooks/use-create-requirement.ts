@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 import { toast } from "sonner";
 
 import { useCreateRequirementProjectsProjectIdRequirementsPost } from "@/lib/api/generated/requirements/requirements";
@@ -17,12 +18,18 @@ export function useCreateRequirement(projectId: number, documentId: number) {
   const createRequirementMutation =
     useCreateRequirementProjectsProjectIdRequirementsPost({
       mutation: {
+        retry: false,
         onSuccess: async () => {
           await invalidateRequirementList(queryClient, projectId);
-          toast.success(REQUIREMENT_MESSAGES.requirement.createSuccess);
+          toast.success(REQUIREMENT_MESSAGES.requirement.createSuccess, {
+            position: "top-center",
+          });
         },
-        onError: () => {
-          toast.error(REQUIREMENT_MESSAGES.requirement.createError);
+        onError: (err) => {
+          if (mutationFailure(err) === "unknown") return;
+          toast.error(REQUIREMENT_MESSAGES.requirement.createError, {
+            position: "top-center",
+          });
         },
       },
     });
@@ -45,6 +52,10 @@ export function useCreateRequirement(projectId: number, documentId: number) {
   return {
     createRequirement,
     isPending: createRequirementMutation.isPending,
-    error: createRequirementMutation.error,
+    error:
+      createRequirementMutation.error &&
+      mutationFailure(createRequirementMutation.error) !== "unknown"
+        ? createRequirementMutation.error
+        : null,
   };
 }

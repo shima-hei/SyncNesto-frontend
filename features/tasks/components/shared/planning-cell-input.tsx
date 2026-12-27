@@ -11,6 +11,7 @@ import {
 import { isVersionConflictError } from "@/lib/api/conflict";
 import { ApiError } from "@/lib/api/error";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
 
 export type CellExit = "stay" | "blur" | "next" | "previous";
 
@@ -174,7 +175,7 @@ export function PlanningCellInput({
       }}
       onBlur={() => void finish("blur")}
       onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+        if (guardCellComposition(e)) return;
         if (e.key === "Escape") {
           e.stopPropagation();
           e.preventDefault();

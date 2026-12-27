@@ -4,7 +4,7 @@ import { useListTaskChangeLogsTasksTaskIdChangeLogsGet } from "@/lib/api/generat
 
 const PAGE_SIZE = 20;
 
-export function useTaskChangeLogs(taskId: number, page = 1) {
+export function useTaskChangeLogs(taskId: number, page = 1, enabled = true) {
   const changeLogsQuery = useListTaskChangeLogsTasksTaskIdChangeLogsGet(
     taskId,
     {
@@ -13,6 +13,7 @@ export function useTaskChangeLogs(taskId: number, page = 1) {
     },
     {
       query: {
+        enabled,
         retry: false,
         placeholderData: (previousData) => previousData,
       },

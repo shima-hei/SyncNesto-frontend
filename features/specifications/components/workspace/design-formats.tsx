@@ -4,6 +4,14 @@ import { useId, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
+import {
+  importSelections,
+  selectableOperation,
+} from "../../lib/openapi-import";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import type {
   CollectionRead,
@@ -299,71 +307,126 @@ export function DesignFormats({
   );
 }
 
+class OpenApiInputError extends Error {}
+
+type OpenApiAttempt = {
+  version: number;
+  selections: Record<string, number> | null;
+};
+
+async function readOpenApiInput(source: string) {
+  if (!source.trim() || new TextEncoder().encode(source).length > 600_000) {
+    throw new OpenApiInputError("600KB以内のOpenAPIファイルを選択してください");
+  }
+  const { parseDocument } = await import("yaml");
+  let document: unknown;
+  try {
+    const parsed = parseDocument(source, {
+      schema: "core",
+      strict: true,
+      stringKeys: true,
+      uniqueKeys: true,
+    });
+    if (parsed.errors.length || parsed.warnings.length) throw new Error();
+    document = parsed.toJS({ maxAliasCount: 0 });
+  } catch {
+    throw new OpenApiInputError(
+      "JSONまたはYAMLの構文、重複キー、タグを確認してください。",
+    );
+  }
+  if (!document || typeof document !== "object" || Array.isArray(document))
+    throw new OpenApiInputError("OpenAPI文書を指定してください");
+  return document as CollectionReadConfiguration;
+}
+
 export function OpenApiImportPanel({
   projectId,
   collection,
-  onImported,
+  onRefresh,
 }: {
   projectId: number;
   collection: CollectionRead;
-  onImported: () => void;
+  onRefresh: () => Promise<void>;
 }) {
   const field = useId();
   const [source, setSource] = useState("");
   const fileRead = useRef(0);
-  const [plan, setPlan] = useState<OpenApiChange[] | null>(null);
-  const [selected, setSelected] = useState<Record<string, number>>({});
+  const [reading, setReading] = useState(false);
+  const [preview, setPreview] = useState<{
+    changes: OpenApiChange[];
+    version: number;
+  } | null>(null);
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState("");
-  const [previewVersion, setPreviewVersion] = useState<number>();
+  const inFlight = useRef(false);
+  const selected = importSelections(preview?.changes ?? [], excluded);
   const process = useMutation({
-    mutationFn: async (apply: boolean) => {
-      if (!source.trim() || new TextEncoder().encode(source).length > 600_000)
-        throw new Error("600KB以内のOpenAPIファイルを選択してください");
-      const { parseDocument } = await import("yaml");
-      const parsed = parseDocument(source, {
-        schema: "core",
-        strict: true,
-        stringKeys: true,
-        uniqueKeys: true,
-      });
-      if (parsed.errors.length || parsed.warnings.length)
-        throw new Error("JSONまたはYAMLの構文・タグを確認してください");
-      const document: unknown = parsed.toJS({ maxAliasCount: 0 });
-      if (!document || typeof document !== "object" || Array.isArray(document))
-        throw new Error("OpenAPI文書を指定してください");
-      return importOpenApi(projectId, {
+    retry: false,
+    mutationFn: async (attempt: OpenApiAttempt) =>
+      importOpenApi(projectId, {
         collection_id: collection.id,
-        collection_version: (apply ? previewVersion : collection.version) ?? 1,
-        document: document as CollectionReadConfiguration,
-        selections: apply ? selected : null,
-      });
-    },
-    onSuccess: (result, apply) => {
-      if (apply) {
-        setPlan(null);
-        setNotice(`${result.applied ?? 0}件を下書きへ反映しました。`);
-        onImported();
+        collection_version: attempt.version,
+        document: await readOpenApiInput(source),
+        selections: attempt.selections,
+      }),
+    onSuccess: async (result, attempt) => {
+      if (attempt.selections === null) {
+        setPreview({ changes: result.changes, version: attempt.version });
       } else {
-        setPreviewVersion(collection.version ?? 1);
-        setPlan(result.changes);
-        setSelected(
-          Object.fromEntries(
-            result.changes
-              .filter(
-                (change) => change.action === "add" || change.action === "edit",
-              )
-              .map((change) => [change.key, change.version ?? 0]),
-          ),
-        );
+        setPreview(null);
+        setNotice((result.applied ?? 0) + "件を下書きへ反映しました。");
+        await onRefresh();
       }
     },
+    onError: async (error, attempt) => {
+      if (error instanceof OpenApiInputError) return;
+      const state = mutationFailure(error);
+      if (
+        state === "conflict" ||
+        (attempt.selections !== null && state === "unknown")
+      ) {
+        setPreview(null);
+        await onRefresh();
+      }
+    },
+    onSettled: () => {
+      inFlight.current = false;
+    },
   });
+  const errorState =
+    process.error && !(process.error instanceof OpenApiInputError)
+      ? mutationFailure(process.error)
+      : null;
+  const uncertain =
+    errorState === "unknown" && process.variables?.selections != null;
+  const busy = reading || process.isPending;
+  const changeSource = (value: string) => {
+    fileRead.current++;
+    setReading(false);
+    process.reset();
+    setNotice("");
+    setPreview(null);
+    if (value !== source) setExcluded(new Set());
+    setSource(value);
+  };
+  const submit = (apply: boolean) => {
+    if (busy || inFlight.current || !source.trim()) return;
+    if (apply && (!preview || !Object.keys(selected).length)) return;
+    inFlight.current = true;
+    setNotice("");
+    if (!apply) setPreview(null);
+    process.mutate(
+      apply && preview
+        ? { version: preview.version, selections: selected }
+        : { version: collection.version ?? 1, selections: null },
+    );
+  };
   return (
-    <details className="space-y-3 rounded-md border p-3">
+    <details className="min-w-0 space-y-3 rounded-md border p-3">
       <summary className="cursor-pointer text-sm font-medium">
         OpenAPIを取り込む
       </summary>
-      <label htmlFor={field} className="block text-sm">
+      <label htmlFor={field} className="block text-sm wrap-anywhere">
         JSON・YAMLファイル（{collection.name}）
       </label>
       <input
@@ -376,21 +439,32 @@ export function OpenApiImportPanel({
           const file = event.currentTarget.files?.[0];
           if (!file) return;
           const request = ++fileRead.current;
-          setPlan(null);
-          setSource("");
+          event.currentTarget.value = "";
+          process.reset();
+          setPreview(null);
+          setNotice("");
+          setReading(false);
           if (file.size > 600_000) {
-            setNotice("600KB以内のファイルを選択してください。");
+            setNotice(
+              source
+                ? "ファイルが600KBを超えています。前の原文を保持しています。"
+                : "600KB以内のファイルを選択してください。",
+            );
             return;
           }
+          setReading(true);
           try {
             const text = await file.text();
-            if (fileRead.current === request) {
-              setSource(text);
-              setNotice("");
-            }
+            if (fileRead.current === request) changeSource(text);
           } catch {
-            if (fileRead.current === request)
-              setNotice("ファイルを読み込めませんでした。");
+            if (fileRead.current === request) {
+              setReading(false);
+              setNotice(
+                source
+                  ? "ファイルを読み込めませんでした。前の原文を保持しています。"
+                  : "ファイルを読み込めませんでした。",
+              );
+            }
           }
         }}
       />
@@ -401,42 +475,35 @@ export function OpenApiImportPanel({
         rows={6}
         readOnly={process.isPending}
         maxLength={600_000}
-        onChange={(event) => {
-          fileRead.current += 1;
-          setSource(event.target.value);
-          setPlan(null);
-        }}
+        onChange={(event) => changeSource(event.target.value)}
       />
       <Button
         size="sm"
         variant="outline"
-        disabled={!source.trim() || process.isPending}
-        onClick={() => process.mutate(false)}
+        disabled={!source.trim() || busy}
+        onClick={() => submit(false)}
       >
         差分を確認
       </Button>
-      {plan && (
+      {preview && (
         <div className="space-y-2">
           <p className="text-sm">
             選択した操作と、ファイル内の仕様セット設定を下書きに反映します。
           </p>
           <ul className="divide-y">
-            {plan.map((item) => (
+            {preview.changes.map((item) => (
               <li key={item.key} className="py-2 text-sm">
-                <label className="flex items-center gap-3">
+                <label className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 wrap-anywhere sm:grid-cols-[auto_5rem_minmax(0,1.4fr)_minmax(0,1fr)]">
                   <input
                     type="checkbox"
-                    className="accent-primary"
+                    className="row-span-3 mt-1 accent-primary sm:row-span-1"
                     checked={Object.hasOwn(selected, item.key)}
-                    disabled={
-                      item.action === "same" || item.action === "retain"
-                    }
+                    disabled={busy || !selectableOperation(item)}
                     onChange={(event) => {
-                      const next = { ...selected };
-                      if (event.target.checked)
-                        next[item.key] = item.version ?? 0;
-                      else delete next[item.key];
-                      setSelected(next);
+                      const next = new Set(excluded);
+                      if (event.target.checked) next.delete(item.key);
+                      else next.add(item.key);
+                      setExcluded(next);
                     }}
                   />
                   <span>
@@ -449,27 +516,60 @@ export function OpenApiImportPanel({
                       }[item.action]
                     }
                   </span>
-                  <strong>{item.key}</strong>
-                  <span>{item.title}</span>
+                  <strong className="font-mono text-xs leading-5">
+                    {item.key}
+                  </strong>
+                  <span className="text-muted-foreground">{item.title}</span>
                 </label>
               </li>
             ))}
           </ul>
           <Button
             size="sm"
-            disabled={process.isPending || !Object.keys(selected).length}
-            onClick={() => process.mutate(true)}
+            disabled={busy || !Object.keys(selected).length}
+            onClick={() => submit(true)}
           >
             選択内容を反映
           </Button>
         </div>
       )}
-      {notice && (
+      {busy ? (
+        <MutationFeedback
+          state="pending"
+          label={
+            reading
+              ? "ファイルを読込中…"
+              : process.variables?.selections
+                ? "反映中…"
+                : "差分を確認中…"
+          }
+        />
+      ) : notice ? (
         <p role="status" className="text-sm">
           {notice}
         </p>
+      ) : null}
+      {process.error instanceof OpenApiInputError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {process.error.message}
+        </p>
+      ) : uncertain || errorState === "conflict" ? (
+        <div className="grid gap-1 text-sm">
+          <MutationFeedback
+            state={uncertain ? "unknown" : "conflict"}
+            label={
+              uncertain
+                ? "反映結果を確認できませんでした。"
+                : "対象の版が変わっています。"
+            }
+          />
+          <p>
+            原文と除外した操作を保持しています。「差分を確認」で最新の内容と照合してください。
+          </p>
+        </div>
+      ) : (
+        <FormApiError error={process.error} />
       )}
-      <FormApiError error={process.error} />
     </details>
   );
 }
