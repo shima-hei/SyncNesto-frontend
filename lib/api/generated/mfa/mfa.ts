@@ -40,6 +40,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -113,6 +143,10 @@ export type ReadMfaFlowAuthFlowGetQueryResult = NonNullable<
 >;
 export type ReadMfaFlowAuthFlowGetQueryError = ErrorType<unknown>;
 
+/**
+ * プロフィールや組織を含めず、次に必要な認証だけを返す。
+ * @summary Read Mfa Flow
+ */
 export function useReadMfaFlowAuthFlowGet<
   TData = Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
   TError = ErrorType<unknown>,
@@ -139,6 +173,10 @@ export function useReadMfaFlowAuthFlowGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロフィールや組織を含めず、次に必要な認証だけを返す。
+ * @summary Read Mfa Flow
+ */
 export function useReadMfaFlowAuthFlowGet<
   TData = Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
   TError = ErrorType<unknown>,
@@ -165,6 +203,10 @@ export function useReadMfaFlowAuthFlowGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * プロフィールや組織を含めず、次に必要な認証だけを返す。
+ * @summary Read Mfa Flow
+ */
 export function useReadMfaFlowAuthFlowGet<
   TData = Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
   TError = ErrorType<unknown>,
@@ -184,9 +226,9 @@ export function useReadMfaFlowAuthFlowGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * プロフィールや組織を含めず、次に必要な認証だけを返す。
  * @summary Read Mfa Flow
  */
-
 export function useReadMfaFlowAuthFlowGet<
   TData = Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
   TError = ErrorType<unknown>,
@@ -227,34 +269,13 @@ export const setupTotpAuthMfaTotpSetupPost = async (
   mfaName: MfaName,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaTotpSetup> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaTotpSetup>(getSetupTotpAuthMfaTotpSetupPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(mfaName),
   });
 };
@@ -311,6 +332,7 @@ export type SetupTotpAuthMfaTotpSetupPostMutationVariables = {
 };
 
 /**
+ * 別の認証アプリとして独立した秘密を発行する。
  * @summary Setup Totp
  */
 export const useSetupTotpAuthMfaTotpSetupPost = <
@@ -350,34 +372,13 @@ export const verifyMfaCodeAuthMfaVerifyCodePost = async (
   mfaCode: MfaCode,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaFlowRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaFlowRead>(getVerifyMfaCodeAuthMfaVerifyCodePostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(mfaCode),
   });
 };
@@ -434,6 +435,7 @@ export type VerifyMfaCodeAuthMfaVerifyCodePostMutationVariables = {
 };
 
 /**
+ * TOTPまたは復旧コードを一度だけ検証する。
  * @summary Verify Mfa Code
  */
 export const useVerifyMfaCodeAuthMfaVerifyCodePost = <
@@ -474,36 +476,15 @@ export const registerPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = async (
   mfaName: MfaName,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaRegistrationOptions> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaRegistrationOptions>(
     getRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(mfaName),
     },
   );
@@ -580,6 +561,7 @@ export type RegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPostMutationVari
   { data: BodyType<MfaName> };
 
 /**
+ * 登録用challengeを固定のRPと本人へ結び付ける。
  * @summary Register Passkey Options
  */
 export const useRegisterPasskeyOptionsAuthMfaPasskeysRegisterOptionsPost = <
@@ -705,6 +687,7 @@ export type AuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPostMuta
   ErrorType<unknown>;
 
 /**
+ * 本人の登録済みPasskeyだけに認証を要求する。
  * @summary Authenticate Passkey Options
  */
 export const useAuthenticatePasskeyOptionsAuthMfaPasskeysAuthenticateOptionsPost =
@@ -752,36 +735,15 @@ export const verifyMfaPasskeyAuthMfaPasskeysVerifyPost = async (
   mfaPasskeyResponse: MfaPasskeyResponse,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaFlowRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaFlowRead>(
     getVerifyMfaPasskeyAuthMfaPasskeysVerifyPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(mfaPasskeyResponse),
     },
   );
@@ -841,6 +803,7 @@ export type VerifyMfaPasskeyAuthMfaPasskeysVerifyPostMutationVariables = {
 };
 
 /**
+ * 署名・origin・RP・UVと一度限りのchallengeを検証する。
  * @summary Verify Mfa Passkey
  */
 export const useVerifyMfaPasskeyAuthMfaPasskeysVerifyPost = <
@@ -931,6 +894,7 @@ export type FinishMfaAuthMfaFinishPostMutationResult = NonNullable<
 export type FinishMfaAuthMfaFinishPostMutationError = ErrorType<unknown>;
 
 /**
+ * 復旧コードの保存確認後に初回登録を完了する。
  * @summary Finish Mfa
  */
 export const useFinishMfaAuthMfaFinishPost = <
@@ -1013,6 +977,10 @@ export type ReadMfaStatusAuthMfaGetQueryResult = NonNullable<
 >;
 export type ReadMfaStatusAuthMfaGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 本人の登録済み認証手段を返す。
+ * @summary Read Mfa Status
+ */
 export function useReadMfaStatusAuthMfaGet<
   TData = Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1039,6 +1007,10 @@ export function useReadMfaStatusAuthMfaGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の登録済み認証手段を返す。
+ * @summary Read Mfa Status
+ */
 export function useReadMfaStatusAuthMfaGet<
   TData = Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1065,6 +1037,10 @@ export function useReadMfaStatusAuthMfaGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 本人の登録済み認証手段を返す。
+ * @summary Read Mfa Status
+ */
 export function useReadMfaStatusAuthMfaGet<
   TData = Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1084,9 +1060,9 @@ export function useReadMfaStatusAuthMfaGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 本人の登録済み認証手段を返す。
  * @summary Read Mfa Status
  */
-
 export function useReadMfaStatusAuthMfaGet<
   TData = Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -1179,6 +1155,7 @@ export type StartMfaManagementAuthMfaManagePostMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * 直近認証済みの本人に追加登録を許可する。
  * @summary Start Mfa Management
  */
 export const useStartMfaManagementAuthMfaManagePost = <
@@ -1218,36 +1195,15 @@ export const startMfaReauthenticationAuthMfaReauthPost = async (
   mfaPassword: MfaPassword,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaFlowRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaFlowRead>(
     getStartMfaReauthenticationAuthMfaReauthPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(mfaPassword),
     },
   );
@@ -1307,6 +1263,7 @@ export type StartMfaReauthenticationAuthMfaReauthPostMutationVariables = {
 };
 
 /**
+ * パスワードと登録済み認証器を再確認する。
  * @summary Start Mfa Reauthentication
  */
 export const useStartMfaReauthenticationAuthMfaReauthPost = <
@@ -1414,6 +1371,7 @@ export type RemoveMfaFactorAuthMfaFactorsFactorIdDeleteMutationVariables = {
 };
 
 /**
+ * 最後の認証器を残し、削除後は全接続を失効する。
  * @summary Remove Mfa Factor
  */
 export const useRemoveMfaFactorAuthMfaFactorsFactorIdDelete = <
@@ -1456,36 +1414,15 @@ export const renameMfaFactorAuthMfaFactorsFactorIdPatch = async (
   mfaName: MfaName,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<void>(
     getRenameMfaFactorAuthMfaFactorsFactorIdPatchUrl(factorId),
     {
       ...options,
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(mfaName),
     },
   );
@@ -1551,6 +1488,7 @@ export type RenameMfaFactorAuthMfaFactorsFactorIdPatchMutationVariables = {
 };
 
 /**
+ * 本人の認証器の表示名を変更する。
  * @summary Rename Mfa Factor
  */
 export const useRenameMfaFactorAuthMfaFactorsFactorIdPatch = <
@@ -1641,6 +1579,7 @@ export type CancelMfaAuthMfaCancelPostMutationResult = NonNullable<
 export type CancelMfaAuthMfaCancelPostMutationError = ErrorType<unknown>;
 
 /**
+ * 通常セッションを維持したまま限定状態だけを取り消す。
  * @summary Cancel Mfa
  */
 export const useCancelMfaAuthMfaCancelPost = <
@@ -1737,6 +1676,7 @@ export type RegenerateMfaCodesAuthMfaRecoveryCodesPostMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * 直近認証後に復旧コードを一度だけ表示する。
  * @summary Regenerate Mfa Codes
  */
 export const useRegenerateMfaCodesAuthMfaRecoveryCodesPost = <
@@ -1776,34 +1716,13 @@ export const recoverMfaAuthMfaRecoverPost = async (
   mfaRecover: MfaRecover,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<MfaFlowRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<MfaFlowRead>(getRecoverMfaAuthMfaRecoverPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(mfaRecover),
   });
 };
@@ -1860,6 +1779,7 @@ export type RecoverMfaAuthMfaRecoverPostMutationVariables = {
 };
 
 /**
+ * 運営者の承認済みリンクとパスワードを検証する。
  * @summary Recover Mfa
  */
 export const useRecoverMfaAuthMfaRecoverPost = <
@@ -1902,36 +1822,15 @@ export const approveMfaRecoveryUsersUserIdMfaRecoveryPost = async (
   mfaRecoveryApproval: MfaRecoveryApproval,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<void>(
     getApproveMfaRecoveryUsersUserIdMfaRecoveryPostUrl(userId),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(mfaRecoveryApproval),
     },
   );
@@ -1997,6 +1896,7 @@ export type ApproveMfaRecoveryUsersUserIdMfaRecoveryPostMutationVariables = {
 };
 
 /**
+ * 別の運営者が本人確認の根拠を記録して再登録を支援する。
  * @summary Approve Mfa Recovery
  */
 export const useApproveMfaRecoveryUsersUserIdMfaRecoveryPost = <

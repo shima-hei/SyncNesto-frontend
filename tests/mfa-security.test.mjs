@@ -65,9 +65,7 @@ test("Server Guardは限定Cookieを業務認証として扱わず、追加認�
   const cookies = new Set(["mfa_flow", "csrf_token"]);
   const server = load("../lib/auth/server.ts", {
     "@/lib/auth/return-path": load("../lib/auth/return-path.ts", {
-      "@/features/mcp/lib/navigation": load(
-        "../features/mcp/lib/navigation.ts",
-      ),
+      "@/lib/mcp/navigation": load("../lib/mcp/navigation.ts"),
     }),
     "next/headers": {
       cookies: async () => ({ has: (name) => cookies.has(name) }),
@@ -96,9 +94,7 @@ test("旧通常セッションのMFA_REQUIREDは再ログインを要求する",
   const oldFetch = globalThis.fetch;
   const server = load("../lib/auth/server.ts", {
     "@/lib/auth/return-path": load("../lib/auth/return-path.ts", {
-      "@/features/mcp/lib/navigation": load(
-        "../features/mcp/lib/navigation.ts",
-      ),
+      "@/lib/mcp/navigation": load("../lib/mcp/navigation.ts"),
     }),
     "next/headers": {
       headers: async () => new Headers(),

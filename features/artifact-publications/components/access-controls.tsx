@@ -1,6 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useDialogReturnFocus } from "@/components/shared/dialogs/use-dialog-return-focus";
+
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useListReturnKey } from "@/hooks/use-list-return-focus";
+import { useGuestHistoryReturn } from "../hooks/use-guest-history-return";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import {
+  guestHistoryKey,
+  guestHistoryScope,
+  guestHistoryTarget,
+  type HistoryTab,
+} from "../lib/guest-history";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -35,14 +46,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
+import { onGridDialogEscape } from "@/components/shared/grids/use-table-grid";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import {
   MutationFeedback,
@@ -50,9 +56,13 @@ import {
 } from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
+import { PaginatedEmptyState } from "@/components/shared/navigation/paginated-empty-state";
 import { displayDate } from "@/features/artifact-releases/lib/display";
 import type {
   GuestParticipationRead,
+  GuestPublicationGrantRead,
+  PublicationGrantRead,
+  PublicationEventRead,
   PublicationPublish,
   PublicationRead,
   PublicationRevoke,
@@ -105,6 +115,10 @@ const reasonLabel = (reason: string | null | undefined) =>
   reason ??
   "—";
 
+const eventActor = (event: PublicationEventRead) =>
+  event.actor_kind === "system_guard"
+    ? "システムによる停止・記録"
+    : `${event.actor_label ?? "記録された本人"}（ID ${event.actor_id}）`;
 export function RevokeAccessDialog({
   label,
   description,
@@ -221,9 +235,15 @@ export function PublicationAccessPanel({
   fullContentReady: boolean;
 }) {
   const cache = useQueryClient();
-  const [page, setPage] = useState(1);
+  const [recipientPage, setRecipientPage] = useUrlFilterState(
+    "recipientPage",
+    1,
+  );
+  const [filteredPage, setFilteredPage] = useState(1);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
+  // A recipient name and the page of its search results stay inside this panel.
+  const page = search ? filteredPage : recipientPage;
   const [selected, setSelected] = useState<Record<string, SelectedRecipient>>(
     {},
   );
@@ -235,8 +255,8 @@ export function PublicationAccessPanel({
   );
   const identity = publication.content.id;
   const state = publication.state ?? "prepared";
-  const [grantPage, setGrantPage] = useState(1);
-  const [eventPage, setEventPage] = useState(1);
+  const [grantPage, setGrantPage] = useUrlFilterState("grantPage", 1);
+  const [eventPage, setEventPage] = useUrlFilterState("eventPage", 1);
   const recipients = useQuery({
     queryKey: [
       "publication-access",
@@ -378,7 +398,8 @@ export function PublicationAccessPanel({
                 onSubmit={(event) => {
                   event.preventDefault();
                   setSearch(q);
-                  setPage(1);
+                  setFilteredPage(1);
+                  setRecipientPage(1);
                 }}
               >
                 <Field className="min-w-48 flex-1">
@@ -402,6 +423,8 @@ export function PublicationAccessPanel({
               ) : recipients.error ? (
                 <DataLoadError
                   resourceName="公開先候補"
+                  error={recipients.error}
+                  isRetrying={recipients.isFetching}
                   onRetry={() => void recipients.refetch()}
                 />
               ) : (
@@ -411,55 +434,69 @@ export function PublicationAccessPanel({
                       公開先を選ぶには、案件のメンバー画面で外部の関係者を招待し、本人の参加が完了する必要があります。
                     </p>
                   ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>選択</TableHead>
-                          <TableHead>相手・参加期限</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {recipients.data.items.map((part) => (
-                          <TableRow key={part.id}>
-                            <TableCell>
-                              <Checkbox
-                                aria-label={`${part.display_label}を公開先に選択`}
-                                checked={!!selected[part.id]}
-                                disabled={
-                                  !selected[part.id] && values.length >= 20
-                                }
-                                onCheckedChange={(checked) => {
-                                  setAck(false);
-                                  setSelected((previous) => {
-                                    const next = { ...previous };
-                                    if (checked === true)
-                                      next[part.id] = {
-                                        participant: part,
-                                        expires: defaultExpiry(part.expires_at),
-                                      };
-                                    else delete next[part.id];
-                                    return next;
-                                  });
-                                }}
-                              />
-                            </TableCell>
-                            <TableCell>
+                    <EntityListTable
+                      projectId={projectId}
+                      preference="publication-recipients"
+                      label="公開先候補"
+                      sortParam="recipientSort"
+                      rows={recipients.data.items}
+                      identifier="person"
+                      title="person"
+                      pinnable="expires"
+                      {...listColumns<
+                        GuestParticipationRead,
+                        "person" | "expires"
+                      >("page", {
+                        person: {
+                          label: "相手",
+                          width: 232,
+                          required: true,
+                          text: (part) => part.display_label,
+                          render: (part) => (
+                            <div className="whitespace-normal break-words">
                               {part.display_label}
-                              <p className="text-xs text-muted-foreground">
-                                参加期限 {displayDate(part.expires_at)}
-                              </p>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                            </div>
+                          ),
+                        },
+                        expires: {
+                          label: "参加期限",
+                          width: 201,
+                          required: true,
+                          text: (part) => displayDate(part.expires_at),
+                          sortBy: (part) => part.expires_at,
+                        },
+                      })}
+                      actionLabel="選択"
+                      actionWidth={74}
+                      rowActions={(part) => (
+                        <Checkbox
+                          aria-label={`${part.display_label}を公開先に選択`}
+                          checked={!!selected[part.id]}
+                          disabled={!selected[part.id] && values.length >= 20}
+                          onCheckedChange={(checked) => {
+                            setAck(false);
+                            setSelected((previous) => {
+                              const next = { ...previous };
+                              if (checked === true)
+                                next[part.id] = {
+                                  participant: part,
+                                  expires: defaultExpiry(part.expires_at),
+                                };
+                              else delete next[part.id];
+                              return next;
+                            });
+                          }}
+                        />
+                      )}
+                      emptyMessage="公開先の候補はありません。"
+                    />
                   )}
                   <DataPagination
                     page={page}
                     pageSize={20}
                     total={recipients.data.total}
                     currentCount={recipients.data.items.length}
-                    onPageChange={setPage}
+                    onPageChange={search ? setFilteredPage : setRecipientPage}
                   />
                 </>
               )}
@@ -538,7 +575,10 @@ export function PublicationAccessPanel({
                   onCheckedChange={(value) => setAck(value === true)}
                   disabled={!fullContentReady}
                 />
-                <FieldLabel htmlFor="publication-full-ack">
+                <FieldLabel
+                  htmlFor="publication-full-ack"
+                  className="peer-disabled:opacity-70"
+                >
                   本文全体・設計・テストデータ・全添付構成を確認し、この相手への公開に問題がないことを確認しました
                 </FieldLabel>
               </Field>
@@ -716,27 +756,70 @@ export function PublicationAccessPanel({
         ) : grants.error ? (
           <DataLoadError
             resourceName="公開許可"
+            error={grants.error}
+            isRetrying={grants.isFetching}
             onRetry={() => void grants.refetch()}
           />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>相手</TableHead>
-                  <TableHead>状態・期限</TableHead>
-                  <TableHead>操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {grants.data.items.map((grant) => (
-                  <TableRow key={grant.id}>
-                    <TableCell>{grant.display_label}</TableCell>
-                    <TableCell>
+            <EntityListTable
+              projectId={projectId}
+              preference="publication-grants"
+              label="閲覧許可"
+              sortParam="grantSort"
+              rows={grants.data.items}
+              identifier="person"
+              title="person"
+              pinnable="state"
+              {...listColumns<
+                PublicationGrantRead,
+                "person" | "state" | "scope"
+              >("page", {
+                person: {
+                  label: "相手",
+                  width: 200,
+                  required: true,
+                  text: (grant) => grant.display_label,
+                  render: (grant) => (
+                    <div className="whitespace-normal break-words">
+                      {grant.display_label}
+                    </div>
+                  ),
+                },
+                state: {
+                  label: "状態・期限",
+                  width: 203,
+                  required: true,
+                  text: (grant) =>
+                    participationLabel(grant.effective_status) +
+                    " " +
+                    displayDate(grant.expires_at) +
+                    "まで",
+                  render: (grant) => (
+                    <div className="whitespace-normal">
                       {participationLabel(grant.effective_status)}
                       <p className="text-xs text-muted-foreground">
                         {displayDate(grant.expires_at)}まで
                       </p>
+                    </div>
+                  ),
+                },
+                scope: {
+                  label: "許可の範囲",
+                  width: 220,
+                  required: true,
+                  text: (grant) =>
+                    [
+                      grant.decision_only
+                        ? "判断依頼に付随する共有"
+                        : "資料の共有",
+                      grant.comment_allowed ? "投稿可" : "閲覧のみ",
+                      grant.download_allowed === false
+                        ? "ダウンロード不可"
+                        : "ダウンロード可",
+                    ].join("・"),
+                  render: (grant) => (
+                    <div className="whitespace-normal">
                       <p className="text-xs text-muted-foreground">
                         {grant.decision_only
                           ? "判断依頼に付随する共有"
@@ -748,31 +831,31 @@ export function PublicationAccessPanel({
                           ? "ダウンロード不可"
                           : "ダウンロード可"}
                       </p>
-                    </TableCell>
-                    <TableCell>
-                      {grant.status === "active" ? (
-                        <RevokeAccessDialog
-                          label={`${grant.display_label}への許可を停止`}
-                          description="この許可だけを停止します。他の相手への許可には影響しません。"
-                          version={grant.version}
-                          onConfirm={(data) =>
-                            revokeGrant(projectId, identity, grant.id, data)
-                          }
-                          onRefresh={refresh}
-                        />
-                      ) : (
-                        reasonLabel(grant.revocation_reason)
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {!grants.data.total ? (
-              <p className="text-sm text-muted-foreground">
-                閲覧許可はまだありません。
-              </p>
-            ) : null}
+                    </div>
+                  ),
+                },
+              })}
+              actionWidth={236}
+              rowActions={(grant) => (
+                <div className="whitespace-normal break-words [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
+                  {grant.status === "active" ? (
+                    <RevokeAccessDialog
+                      label={`${grant.display_label}への許可を停止`}
+                      description="この許可だけを停止します。他の相手への許可には影響しません。"
+                      version={grant.version}
+                      onConfirm={(data) =>
+                        revokeGrant(projectId, identity, grant.id, data)
+                      }
+                      onRefresh={refresh}
+                    />
+                  ) : (
+                    reasonLabel(grant.revocation_reason)
+                  )}
+                </div>
+              )}
+              emptyMessage="閲覧許可はまだありません。"
+            />
+
             <DataPagination
               page={grantPage}
               pageSize={20}
@@ -793,37 +876,60 @@ export function PublicationAccessPanel({
         ) : events.error ? (
           <DataLoadError
             resourceName="公開履歴"
+            error={events.error}
+            isRetrying={events.isFetching}
             onRetry={() => void events.refetch()}
           />
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>日時</TableHead>
-                  <TableHead>操作・判断者</TableHead>
-                  <TableHead>理由</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {events.data.items.map((event) => (
-                  <TableRow key={event.id}>
-                    <TableCell>{displayDate(event.occurred_at)}</TableCell>
-                    <TableCell>
+            <EntityListTable
+              projectId={projectId}
+              preference="publication-events"
+              label="閲覧許可の記録"
+              sortParam="eventSort"
+              rows={events.data.items}
+              identifier="time"
+              title="action"
+              pinnable="action"
+              {...listColumns<
+                PublicationEventRead,
+                "time" | "action" | "reason"
+              >("page", {
+                time: {
+                  label: "日時",
+                  width: 194,
+                  required: true,
+                  text: (event) => displayDate(event.occurred_at),
+                  sortBy: (event) => event.occurred_at,
+                },
+                action: {
+                  label: "操作・判断者",
+                  width: 263,
+                  required: true,
+                  text: (event) =>
+                    eventLabel(event.event_kind) + " " + eventActor(event),
+                  render: (event) => (
+                    <div className="whitespace-normal break-words">
                       {eventLabel(event.event_kind)}
                       <p className="text-xs text-muted-foreground">
-                        {event.actor_kind === "system_guard"
-                          ? "システムによる停止・記録"
-                          : `${event.actor_label ?? "記録された本人"}（ID ${event.actor_id}）`}
+                        {eventActor(event)}
                       </p>
-                    </TableCell>
-                    <TableCell className="whitespace-normal break-words">
+                    </div>
+                  ),
+                },
+                reason: {
+                  label: "理由",
+                  width: 278,
+                  text: (event) => reasonLabel(event.reason),
+                  render: (event) => (
+                    <div className="whitespace-normal break-words">
                       {reasonLabel(event.reason)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </div>
+                  ),
+                },
+              })}
+              emptyMessage="閲覧許可の記録はありません。"
+            />
             <DataPagination
               page={eventPage}
               pageSize={20}
@@ -841,12 +947,22 @@ export function PublicationAccessPanel({
 export function GuestParticipationsPanel({
   projectId,
   canManage,
+  active,
 }: {
   projectId: number;
   canManage: boolean;
+  active: boolean;
 }) {
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<GuestParticipationRead>();
+  const [page, setPage] = useUrlFilterState("guestPage", 1);
+  const panel = useRef<HTMLElement>(null);
+  const dialogFocus = useDialogReturnFocus();
+  const readKey = useListReturnKey(guestHistoryScope(projectId));
+  const [history, setHistory] = useState<{
+    id: string;
+    tab: HistoryTab;
+    pages: Record<HistoryTab, number>;
+    restore?: boolean;
+  }>();
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: ["guest-participations", projectId, page],
@@ -854,9 +970,69 @@ export function GuestParticipationsPanel({
     enabled: canManage,
     retry: false,
   });
+  const selected =
+    active && query.isSuccess
+      ? query.data.items.find((row) => row.id === history?.id)
+      : undefined;
+  const restore = useEffectEvent(() => {
+    const key = readKey();
+    if (
+      !key ||
+      !active ||
+      !panel.current ||
+      !query.isSuccess ||
+      query.isFetching ||
+      history
+    )
+      return;
+    const target = guestHistoryTarget(key, query.data.items);
+    const trigger =
+      target &&
+      Array.from(
+        panel.current.querySelectorAll<HTMLButtonElement>(
+          "button[data-guest-history]",
+        ),
+      ).find((button) => button.dataset.guestHistory === target.id);
+    if (
+      !trigger ||
+      !target ||
+      (document.activeElement && panel.current.contains(document.activeElement))
+    ) {
+      readKey(true);
+      return;
+    }
+    dialogFocus.remember(trigger);
+    setHistory({
+      id: target.id,
+      tab: target.tab,
+      pages: { grants: 1, decisions: 1, [target.tab]: target.page },
+      restore: true,
+    });
+  });
+  useEffect(() => {
+    if (
+      !active ||
+      !canManage ||
+      !query.isSuccess ||
+      query.isFetching ||
+      !readKey()
+    )
+      return;
+    // Wait for the authorized rows and their dialog triggers to be mounted.
+    const frame = requestAnimationFrame(() => restore());
+    return () => cancelAnimationFrame(frame);
+  }, [
+    active,
+    canManage,
+    query.isSuccess,
+    query.isFetching,
+    query.data,
+    readKey,
+  ]);
   if (!canManage) return null;
   return (
     <section
+      ref={panel}
       className="flex min-w-0 flex-col gap-3"
       aria-label="外部ゲストの参加資格"
     >
@@ -869,83 +1045,114 @@ export function GuestParticipationsPanel({
       ) : query.error ? (
         <DataLoadError
           resourceName="外部参加資格"
+          error={query.error}
+          isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
+        />
+      ) : page > 1 && !query.data.items.length ? (
+        <PaginatedEmptyState
+          page={page}
+          total={query.data.total}
+          message="登録された外部参加資格はありません。"
+          isFetching={query.isFetching}
+          onPageChange={setPage}
         />
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>本人・世代</TableHead>
-                <TableHead>状態・期限</TableHead>
-                <TableHead>操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data.items.map((part) => (
-                <TableRow key={part.id}>
-                  <TableCell>
+          <EntityListTable
+            projectId={projectId}
+            preference="guest-participations"
+            label="外部ゲストの参加資格"
+            sortParam="guestSort"
+            rows={query.data.items}
+            identifier="person"
+            title="person"
+            pinnable="state"
+            {...listColumns<
+              GuestParticipationRead,
+              "person" | "state" | "expires"
+            >("page", {
+              person: {
+                label: "本人・世代",
+                width: 248,
+                required: true,
+                text: (part) =>
+                  part.display_label + "・参加" + part.generation + "回目",
+                render: (part) => (
+                  <div className="whitespace-normal break-words">
                     {part.display_label}・参加{part.generation}回目
-                  </TableCell>
-                  <TableCell>
-                    {participationLabel(part.effective_status)}
-                    <p className="text-xs text-muted-foreground">
-                      {displayDate(part.expires_at)}まで
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelected(part)}
-                      >
-                        共有資料・判断履歴
-                      </Button>
-                      {part.effective_status === "active" && (
-                        <ParticipationExpiryDialog
-                          key={part.version}
-                          projectId={projectId}
-                          participant={part}
-                          onRefresh={() => query.refetch()}
-                        />
-                      )}
-                      {part.status === "active" ? (
-                        <RevokeAccessDialog
-                          label={`${part.display_label}の参加を失効`}
-                          description="この参加世代への閲覧許可もすべて失効します。"
-                          version={part.version}
-                          onConfirm={(data) =>
-                            revokeParticipation(projectId, part.id, data)
-                          }
-                          onRefresh={async () => {
-                            await Promise.all([
-                              query.refetch(),
-                              cache.invalidateQueries({
-                                queryKey: [
-                                  "guest-participation-grants",
-                                  projectId,
-                                  part.id,
-                                ],
-                              }),
-                            ]);
-                          }}
-                        />
-                      ) : (
-                        reasonLabel(part.revocation_reason)
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {!query.data.total ? (
-            <p className="text-sm text-muted-foreground">
-              登録された外部参加資格はありません。
-            </p>
-          ) : null}
+                  </div>
+                ),
+              },
+              state: {
+                label: "状態",
+                width: 114,
+                required: true,
+                text: (part) => participationLabel(part.effective_status),
+              },
+              expires: {
+                label: "参加期限",
+                width: 198,
+                text: (part) => displayDate(part.expires_at),
+                sortBy: (part) => part.expires_at,
+              },
+            })}
+            actionWidth={334}
+            rowActions={(part) => (
+              <div className="flex flex-wrap items-center gap-2 whitespace-normal break-words [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-guest-history={part.id}
+                  onClick={(event) => {
+                    dialogFocus.remember(event.currentTarget);
+                    setHistory({
+                      id: part.id,
+                      tab: "grants",
+                      pages: { grants: 1, decisions: 1 },
+                    });
+                  }}
+                >
+                  共有資料・判断履歴
+                </Button>
+                {part.effective_status === "active" && (
+                  <ParticipationExpiryDialog
+                    key={part.version}
+                    projectId={projectId}
+                    participant={part}
+                    onRefresh={() => query.refetch()}
+                  />
+                )}
+                {part.status === "active" ? (
+                  <RevokeAccessDialog
+                    label={`${part.display_label}の参加を失効`}
+                    description="この参加世代への閲覧許可もすべて失効します。"
+                    version={part.version}
+                    onConfirm={(data) =>
+                      revokeParticipation(projectId, part.id, data)
+                    }
+                    onRefresh={async () => {
+                      await Promise.all([
+                        query.refetch(),
+                        cache.invalidateQueries({
+                          queryKey: [
+                            "guest-participation-grants",
+                            projectId,
+                            part.id,
+                          ],
+                        }),
+                      ]);
+                    }}
+                  />
+                ) : (
+                  reasonLabel(part.revocation_reason)
+                )}
+              </div>
+            )}
+            emptyMessage="登録された外部参加資格はありません。"
+          />
+
           <DataPagination
             page={page}
             pageSize={20}
@@ -958,20 +1165,40 @@ export function GuestParticipationsPanel({
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
-          if (!open) setSelected(undefined);
+          if (!open) {
+            readKey(true);
+            setHistory(undefined);
+          }
         }}
       >
-        {selected && (
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+        {selected && history && (
+          <DialogContent
+            onOpenAutoFocus={(event) => {
+              if (
+                history.restore &&
+                event.currentTarget instanceof HTMLElement
+              ) {
+                event.preventDefault();
+                event.currentTarget.focus();
+              }
+            }}
+            onCloseAutoFocus={dialogFocus.onCloseAutoFocus}
+            onEscapeKeyDown={onGridDialogEscape}
+            className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl"
+          >
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="pr-8 leading-snug wrap-anywhere">
                 {selected.display_label}の共有資料・判断履歴
               </DialogTitle>
               <DialogDescription>
                 参加{selected.generation}回目
               </DialogDescription>
             </DialogHeader>
-            <Tabs defaultValue="grants" key={selected.id}>
+            <Tabs
+              defaultValue={history.tab}
+              key={selected.id}
+              onValueChange={() => readKey(true)}
+            >
               <TabsList aria-label="ゲストの共有と判断">
                 <TabsTrigger value="grants">共有資料</TabsTrigger>
                 <TabsTrigger value="decisions">判断依頼</TabsTrigger>
@@ -980,12 +1207,26 @@ export function GuestParticipationsPanel({
                 <ParticipationGrants
                   projectId={projectId}
                   participationId={selected.id}
+                  page={history.pages.grants}
+                  onPageChange={(grants) =>
+                    setHistory({
+                      ...history,
+                      pages: { ...history.pages, grants },
+                    })
+                  }
                 />
               </TabsContent>
               <TabsContent value="decisions">
                 <ParticipationDecisions
                   projectId={projectId}
                   participationId={selected.id}
+                  page={history.pages.decisions}
+                  onPageChange={(decisions) =>
+                    setHistory({
+                      ...history,
+                      pages: { ...history.pages, decisions },
+                    })
+                  }
                 />
               </TabsContent>
             </Tabs>
@@ -999,11 +1240,15 @@ export function GuestParticipationsPanel({
 function ParticipationGrants({
   projectId,
   participationId,
+  page,
+  onPageChange,
 }: {
   projectId: number;
   participationId: string;
+  page: number;
+  onPageChange: (page: number) => void;
 }) {
-  const [page, setPage] = useState(1);
+  const root = useRef<HTMLDivElement>(null);
   const query = useQuery({
     queryKey: ["guest-participation-grants", projectId, participationId, page],
     queryFn: ({ signal }) =>
@@ -1015,35 +1260,64 @@ function ParticipationGrants({
       ),
     retry: false,
   });
+  const remember = useGuestHistoryReturn(
+    root,
+    projectId,
+    participationId,
+    "grants",
+    page,
+    query.isSuccess && !query.isFetching,
+  );
+  const keyFor = (grant: GuestPublicationGrantRead) =>
+    guestHistoryKey(participationId, "grants", page, grant.id);
   if (query.isError)
     return (
       <DataLoadError
         resourceName="共有資料"
+        error={query.error}
+        isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
       />
     );
   if (!query.data) return <Skeleton className="h-16" />;
   if (!query.data.items.length)
     return (
-      <p className="text-sm text-muted-foreground">
-        共有された資料はありません。
-      </p>
+      <PaginatedEmptyState
+        page={page}
+        total={query.data.total}
+        message="共有された資料はありません。"
+        isFetching={query.isFetching}
+        onPageChange={onPageChange}
+      />
     );
   return (
-    <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>固定版</TableHead>
-            <TableHead>許可の状態</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {query.data.items.map((grant) => (
-            <TableRow key={grant.id}>
-              <TableCell className="whitespace-normal">
+    <div ref={root} className="grid min-w-0 gap-3">
+      <EntityListTable
+        projectId={projectId}
+        preference="guest-grants"
+        onNavigate={(grant) => remember(keyFor(grant))}
+        label="共有資料"
+        sortParam="guestGrantSort"
+        rows={query.data.items}
+        identifier="title"
+        title="title"
+        pinnable="state"
+        {...listColumns<GuestPublicationGrantRead, "title" | "state">("page", {
+          title: {
+            label: "固定版",
+            width: 270,
+            required: true,
+            text: (grant) =>
+              grant.publication_title +
+              " " +
+              displayDate(grant.captured_at) +
+              "の版",
+            render: (grant) => (
+              <div className="whitespace-normal break-words">
                 <Link
                   href={`/projects/joined/${projectId}/artifact-publications?publication=${grant.publication_id}`}
+                  data-list-return={keyFor(grant)}
+                  onNavigate={() => remember(keyFor(grant))}
                   className="underline underline-offset-4"
                 >
                   {grant.publication_title}
@@ -1051,29 +1325,45 @@ function ParticipationGrants({
                 <p className="text-xs text-muted-foreground">
                   {displayDate(grant.captured_at)}の版
                 </p>
-              </TableCell>
-              <TableCell>
+              </div>
+            ),
+          },
+          state: {
+            label: "許可の状態",
+            width: 190,
+            required: true,
+            text: (grant) =>
+              participationLabel(grant.effective_status) +
+              " " +
+              (grant.decision_only ? "判断依頼に付随する共有" : "資料の共有"),
+            render: (grant) => (
+              <div className="whitespace-normal">
                 {participationLabel(grant.effective_status)}
                 <p className="text-xs text-muted-foreground">
                   {grant.decision_only
                     ? "判断依頼に付随する共有"
                     : "資料の共有"}
                 </p>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              </div>
+            ),
+          },
+        })}
+        getHref={(grant) =>
+          `/projects/joined/${projectId}/artifact-publications?publication=${grant.publication_id}`
+        }
+        linkOnly
+        emptyMessage="共有された資料はありません。"
+      />
       {query.data.total > 20 && (
         <DataPagination
           page={page}
           total={query.data.total}
           currentCount={query.data.items.length}
           pageSize={20}
-          onPageChange={setPage}
+          onPageChange={onPageChange}
         />
       )}
-    </>
+    </div>
   );
 }
 

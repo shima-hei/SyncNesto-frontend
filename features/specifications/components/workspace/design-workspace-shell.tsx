@@ -112,6 +112,7 @@ export function DesignWorkspaceHeader({
 
 export function DesignExplorer({
   title,
+  hidden = false,
   actions,
   search,
   views,
@@ -119,12 +120,14 @@ export function DesignExplorer({
   children,
 }: {
   title: string;
+  hidden?: boolean;
   actions?: ReactNode;
   search?: ReactNode;
   views: ReactNode;
   classification?: ReactNode;
   children?: ReactNode;
 }) {
+  if (hidden) return null;
   return (
     <nav aria-label={title} data-design-explorer="" className="space-y-2">
       <div className="flex min-h-7 items-center justify-between gap-2">

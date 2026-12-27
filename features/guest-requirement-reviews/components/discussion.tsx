@@ -194,6 +194,8 @@ export function GuestReviewDiscussion({
       ) : null}
       {threads.error ? (
         <DataLoadError
+          error={threads.error}
+          isRetrying={threads.isFetching}
           resourceName="指摘・コメント"
           onRetry={() => void threads.refetch()}
         />
@@ -312,6 +314,8 @@ function Thread({
           <div className="grid gap-2 pt-2">
             {replies.error ? (
               <DataLoadError
+                error={replies.error}
+                isRetrying={replies.isFetching}
                 resourceName="返信"
                 onRetry={() => void replies.refetch()}
               />

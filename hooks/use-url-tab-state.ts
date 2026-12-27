@@ -7,12 +7,14 @@ type UseUrlTabStateOptions<TValue extends string> = {
   values: readonly TValue[];
   defaultValue: TValue;
   paramName?: string;
+  clearOnTabChange?: readonly string[];
 };
 
 export function useUrlTabState<TValue extends string>({
   values,
   defaultValue,
   paramName = "tab",
+  clearOnTabChange,
 }: UseUrlTabStateOptions<TValue>) {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,13 +39,22 @@ export function useUrlTabState<TValue extends string>({
         params.set(paramName, nextValue);
       }
 
+      clearOnTabChange?.forEach((key) => params.delete(key));
       const query = params.toString();
 
       router.replace(query ? `${pathname}?${query}` : pathname, {
         scroll: false,
       });
     },
-    [defaultValue, paramName, pathname, router, searchParams, validValues],
+    [
+      clearOnTabChange,
+      defaultValue,
+      paramName,
+      pathname,
+      router,
+      searchParams,
+      validValues,
+    ],
   );
 
   return [value, setValue] as const;

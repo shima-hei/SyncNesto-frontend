@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -32,6 +33,8 @@ export function SiteBreadcrumbs() {
   const returnTo = useSearchParams().get("returnTo");
   const items = getBreadcrumbItems(pathname);
   const labels = useBreadcrumbLabels(items);
+  const root = useRef<HTMLElement>(null);
+  const returnLink = useListReturnLinks(root, `breadcrumbs:${pathname}`, true);
   const ancestors = items.flatMap((item, index) =>
     item.href
       ? [{ href: safeListReturn(returnTo, item.href), label: labels[index] }]
@@ -40,6 +43,7 @@ export function SiteBreadcrumbs() {
 
   return (
     <Breadcrumb
+      ref={root}
       aria-label="パンくずリスト"
       className="@container/breadcrumbs min-w-0"
     >
@@ -107,6 +111,7 @@ export function SiteBreadcrumbs() {
                     className="truncate rounded-sm hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <Link
+                      {...returnLink(`ancestor:${index}`)}
                       href={safeListReturn(returnTo, item.href)}
                       title={label}
                     >

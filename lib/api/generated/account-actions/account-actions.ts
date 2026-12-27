@@ -27,6 +27,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 export const getRequestPasswordResetAuthPasswordResetRequestPostUrl = () => {
   return `/auth/password-reset/request`;
 };
@@ -39,36 +69,15 @@ export const requestPasswordResetAuthPasswordResetRequestPost = async (
   passwordResetRequest: PasswordResetRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getRequestPasswordResetAuthPasswordResetRequestPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(passwordResetRequest),
     },
   );
@@ -135,6 +144,7 @@ export type RequestPasswordResetAuthPasswordResetRequestPostMutationVariables =
   { data: BodyType<PasswordResetRequest> };
 
 /**
+ * 存在の有無に依存しない応答後、登録先メールへの案内を送信する。
  * @summary Request Password Reset
  */
 export const useRequestPasswordResetAuthPasswordResetRequestPost = <
@@ -176,36 +186,15 @@ export const inspectAccountActionAuthAccountActionsInspectPost = async (
   accountActionToken: AccountActionToken,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionInspection> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionInspection>(
     getInspectAccountActionAuthAccountActionsInspectPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(accountActionToken),
     },
   );
@@ -274,6 +263,7 @@ export type InspectAccountActionAuthAccountActionsInspectPostMutationVariables =
   { data: BodyType<AccountActionToken> };
 
 /**
+ * 表示だけでは確認リンクを使用しない。
  * @summary Inspect Account Action
  */
 export const useInspectAccountActionAuthAccountActionsInspectPost = <
@@ -317,36 +307,15 @@ export const confirmPasswordResetAuthPasswordResetConfirmPost = async (
   passwordResetConfirm: PasswordResetConfirm,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getConfirmPasswordResetAuthPasswordResetConfirmPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(passwordResetConfirm),
     },
   );
@@ -413,6 +382,7 @@ export type ConfirmPasswordResetAuthPasswordResetConfirmPostMutationVariables =
   { data: BodyType<PasswordResetConfirm> };
 
 /**
+ * 未ログインの本人が新しいパスワードを設定する。
  * @summary Confirm Password Reset
  */
 export const useConfirmPasswordResetAuthPasswordResetConfirmPost = <
@@ -454,36 +424,15 @@ export const requestMyEmailChangeAuthEmailChangeRequestPost = async (
   emailChangeRequest: EmailChangeRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getRequestMyEmailChangeAuthEmailChangeRequestPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(emailChangeRequest),
     },
   );
@@ -549,6 +498,7 @@ export type RequestMyEmailChangeAuthEmailChangeRequestPostMutationVariables = {
 };
 
 /**
+ * 本人が現在のメールでの承認を申請する。
  * @summary Request My Email Change
  */
 export const useRequestMyEmailChangeAuthEmailChangeRequestPost = <
@@ -590,36 +540,15 @@ export const approveEmailChangeAuthEmailChangeApprovePost = async (
   accountActionToken: AccountActionToken,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getApproveEmailChangeAuthEmailChangeApprovePostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(accountActionToken),
     },
   );
@@ -680,6 +609,7 @@ export type ApproveEmailChangeAuthEmailChangeApprovePostMutationVariables = {
 };
 
 /**
+ * 旧メールの受信者が承認すると、新メールへ確認を送信する。
  * @summary Approve Email Change
  */
 export const useApproveEmailChangeAuthEmailChangeApprovePost = <
@@ -719,36 +649,15 @@ export const confirmEmailChangeAuthEmailChangeConfirmPost = async (
   accountActionToken: AccountActionToken,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getConfirmEmailChangeAuthEmailChangeConfirmPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(accountActionToken),
     },
   );
@@ -809,6 +718,7 @@ export type ConfirmEmailChangeAuthEmailChangeConfirmPostMutationVariables = {
 };
 
 /**
+ * 新メールの受信者が確認して初めて変更を確定する。
  * @summary Confirm Email Change
  */
 export const useConfirmEmailChangeAuthEmailChangeConfirmPost = <

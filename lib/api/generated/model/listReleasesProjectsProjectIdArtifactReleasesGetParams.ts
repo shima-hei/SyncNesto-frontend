@@ -9,9 +9,7 @@ import type { ListReleasesProjectsProjectIdArtifactReleasesGetSourceKind } from 
 export type ListReleasesProjectsProjectIdArtifactReleasesGetParams = {
   source_kind?: ListReleasesProjectsProjectIdArtifactReleasesGetSourceKind;
   source_id?: number | null;
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   page?: number;
   /**
    * @minimum 1

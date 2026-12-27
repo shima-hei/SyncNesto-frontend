@@ -54,7 +54,7 @@ export const requirementLinkSchema = z.object({
     .string()
     .min(1, VALIDATION_MESSAGES.selectRequired("成果物の種類")),
   linkedId: z.string().min(1, VALIDATION_MESSAGES.required("参照先")),
-  linkedUrl: z.string(),
+  linkedUrl: z.string().trim(),
   status: z.string().min(1, VALIDATION_MESSAGES.selectRequired("成果物状態")),
 });
 

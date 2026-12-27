@@ -10,15 +10,17 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { DesignGrid } from "./design-grid";
+import type { SnapshotTable } from "../../lib/snapshot-columns";
 import {
   type Design,
   generatePatterns,
+  isLargePatternGeneration,
   removePatterns,
 } from "../../lib/design";
 import { addRow } from "../../lib/sheets";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import {
-  matrixRows,
+  matrixBodyRows,
   editMatrix,
   duplicatePattern,
   removeMatrixRows,
@@ -31,7 +33,9 @@ import {
 } from "../../lib/pattern-comments";
 
 export function PatternMatrix({
+  snapshot,
   viewOnly = false,
+  tableId,
   design,
   change,
   readOnly,
@@ -43,6 +47,8 @@ export function PatternMatrix({
   onOpenComments,
 }: {
   viewOnly?: boolean;
+  snapshot?: SnapshotTable;
+  tableId?: string;
   design: Design;
   change: (mutate: (d: Design) => void) => void;
   readOnly: boolean;
@@ -58,7 +64,7 @@ export function PatternMatrix({
     col: focus?.columnKey ?? "",
   });
   const { confirm, confirmDialogProps } = useConfirmAction();
-  const rows = useMemo(() => matrixRows(design).slice(4), [design]);
+  const rows = useMemo(() => matrixBodyRows(design), [design]);
   const factorId =
     design.levels.find((level) => level.id === selected.row)?.factor_id ??
     (selected.row.startsWith("factor:")
@@ -92,7 +98,13 @@ export function PatternMatrix({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <DesignGrid
+        snapshot={snapshot}
         viewOnly={viewOnly}
+        viewScope={
+          tableId
+            ? { projectId: design.project_id, designId: design.id, tableId }
+            : undefined
+        }
         sheet="matrix"
         toggleOnClick
         toggleStartRow={0}
@@ -138,7 +150,20 @@ export function PatternMatrix({
                   description:
                     "この表の因子から未登録の組み合わせを追加します。上限は10,000列・100,000個の因子値です。",
                   confirmLabel: "追加",
-                  onConfirm: () => change(generatePatterns),
+                  onConfirm: async () => {
+                    // Paint the disabled confirmation and spinner before expanding a large product.
+                    if (
+                      document.visibilityState === "visible" &&
+                      isLargePatternGeneration(design)
+                    ) {
+                      await new Promise<void>((resolve) =>
+                        requestAnimationFrame(() =>
+                          requestAnimationFrame(() => resolve()),
+                        ),
+                      );
+                    }
+                    change(generatePatterns);
+                  },
                 })
               }
             >

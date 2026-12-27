@@ -29,6 +29,7 @@ export function useDiagramViewport(
   bounds: Bounds | undefined,
   measured: boolean,
   trackpad: boolean,
+  inspectorOpen: boolean,
 ) {
   const [stored, save] = useScreenViewPreference<string>(
     projectId,
@@ -38,6 +39,7 @@ export function useDiagramViewport(
   const [view, setView] = useState(initialView);
   const current = useRef(initialView);
   const area = useRef<Area>({ width: 0, height: 0 });
+  const previousInspectorOpen = useRef(inspectorOpen);
   const initialized = useRef(false);
   const [ready, setReady] = useState(false);
   const pending = useRef<Viewport | null>(null);
@@ -95,6 +97,8 @@ export function useDiagramViewport(
       const next = { width: canvas.clientWidth, height: canvas.clientHeight };
       if (!next.width || !next.height) return;
       const previous = area.current;
+      const inspectorChanged = previousInspectorOpen.current !== inspectorOpen;
+      previousInspectorOpen.current = inspectorOpen;
       area.current = next;
       if (
         initialized.current &&
@@ -106,14 +110,17 @@ export function useDiagramViewport(
         apply(
           {
             ...position,
-            x: position.x + (next.width - previous.width) / 2,
+            // Opening details must not move the node under a pointer mid-click.
+            x: inspectorChanged
+              ? position.x
+              : position.x + (next.width - previous.width) / 2,
             y: position.y + (next.height - previous.height) / 2,
           },
           pending.current !== null,
         );
       }
     },
-    [apply],
+    [apply, inspectorOpen],
   );
   useLayoutEffect(() => {
     const canvas = element.current;

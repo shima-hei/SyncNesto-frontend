@@ -46,6 +46,7 @@ export function RequirementTestItemsSection({
         </p>
       ) : query.isError ? (
         <DataLoadError
+          error={query.error}
           resourceName="関連テスト項目"
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}

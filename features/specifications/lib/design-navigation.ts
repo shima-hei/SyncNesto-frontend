@@ -41,7 +41,11 @@ export function designListHref(
 ) {
   const next = new URLSearchParams({ kind });
   const view = current.get(detail ? "from" : "view");
-  if (view && views[kind].includes(view)) next.set("view", view);
+  if (!detail && kind === "screen" && view === "layouts") {
+    next.set("view", "list");
+  } else if (view && views[kind].includes(view)) {
+    next.set("view", view);
+  }
   for (const key of filters) {
     const value = current.get(key);
     if (value || (key === "q" && kind === "screen" && value === ""))
@@ -70,4 +74,18 @@ export function designDetailHref(
     if (anchor.focus) next.set("focus", anchor.focus);
   }
   return `${specificationHref(projectId, id)}?${next}`;
+}
+
+// Keep the open document, review anchor, filters and the edit or read route.
+export function designRevisionSearch(search: string, version: number) {
+  const params = new URLSearchParams(search);
+  if (
+    params.get("tab") !== "history" ||
+    !Number.isSafeInteger(version) ||
+    version < 1 ||
+    params.get("version") === String(version)
+  )
+    return;
+  params.set("version", String(version));
+  return "?" + params;
 }

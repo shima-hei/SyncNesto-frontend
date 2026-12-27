@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
 import { getConflictCurrent } from "@/lib/api/conflict";
 import type { UserRead } from "@/lib/api/generated/model";
@@ -18,6 +19,7 @@ export function useUpdateUser(userId: number) {
   const [conflictCurrent, setConflictCurrent] = useState<UserRead | null>(null);
   const updateUserMutation = useUpdateUserUsersUserIdPatch({
     mutation: {
+      retry: false,
       onSuccess: async (user) => {
         setConflictCurrent(null);
         setUserDetailCache(queryClient, userId, user);
@@ -30,13 +32,14 @@ export function useUpdateUser(userId: number) {
       onError: (error) => {
         const current = getConflictCurrent<UserRead>(error);
 
+        setConflictCurrent(current);
         if (current) {
-          setConflictCurrent(current);
           toast.error(USER_MESSAGES.conflict);
           return;
         }
 
-        toast.error(USER_MESSAGES.updateError);
+        if (mutationFailure(error) !== "unknown")
+          toast.error(USER_MESSAGES.updateError);
       },
     },
   });

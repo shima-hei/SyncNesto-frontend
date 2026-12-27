@@ -14,4 +14,6 @@ export const ListProjectMemberUsersProjectsProjectIdMemberUsersGetMentionPermiss
     "requirement:read": "requirement:read",
     "task:read": "task:read",
     "test_plan:read": "test_plan:read",
+    "qa:read": "qa:read",
+    "todo:read": "todo:read",
   } as const;

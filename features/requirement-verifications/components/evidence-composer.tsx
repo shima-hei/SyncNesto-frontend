@@ -367,6 +367,8 @@ export function EvidenceComposer({
                       </FieldLabel>
                       {candidates.isError ? (
                         <DataLoadError
+                          error={candidates.error}
+                          isRetrying={candidates.isFetching}
                           resourceName="実行候補"
                           onRetry={() => void candidates.refetch()}
                         />
@@ -561,6 +563,8 @@ export function EvidenceComposer({
                     </FieldLabel>
                     {docs.isError ? (
                       <DataLoadError
+                        error={docs.error}
+                        isRetrying={docs.isFetching}
                         resourceName="文書"
                         onRetry={() => void docs.refetch()}
                       />
@@ -619,6 +623,8 @@ export function EvidenceComposer({
                   <p>添付を読込中…</p>
                 ) : attachments.isError ? (
                   <DataLoadError
+                    error={attachments.error}
+                    isRetrying={attachments.isFetching}
                     resourceName="添付"
                     onRetry={() => void attachments.refetch()}
                   />

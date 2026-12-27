@@ -1,6 +1,7 @@
 "use client";
 
 import { useListTaskCommentsTasksTaskIdCommentsGet } from "@/lib/api/generated/tasks/tasks";
+import { commentReadState } from "@/lib/comments/read-state";
 
 export function useTaskComments(taskId: number) {
   const commentsQuery = useListTaskCommentsTasksTaskIdCommentsGet(taskId, {
@@ -10,8 +11,10 @@ export function useTaskComments(taskId: number) {
   });
 
   return {
-    comments: commentsQuery.data ?? [],
+    ...commentReadState(commentsQuery),
     isLoading: commentsQuery.isLoading,
+    isFetching: commentsQuery.isFetching,
+    refetch: commentsQuery.refetch,
     error: commentsQuery.error,
   };
 }

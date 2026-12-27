@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { InspectorFormRegistration } from "@/components/shared/detail/inspector-form-guard";
 
 export function DesignDetailShell({
   title,
@@ -10,6 +11,7 @@ export function DesignDetailShell({
   returnHref,
   returnLabel,
   onNavigate,
+  register,
   actions,
   navigation,
   children,
@@ -20,6 +22,7 @@ export function DesignDetailShell({
   returnHref: string;
   returnLabel: string;
   onNavigate?: ComponentProps<typeof Link>["onNavigate"];
+  register: React.ContextType<typeof InspectorFormRegistration>;
   actions: ReactNode;
   navigation: ReactNode;
   children: ReactNode;
@@ -64,11 +67,13 @@ export function DesignDetailShell({
             {actions}
           </div>
         </div>
-        <div className="flex min-w-0 items-center justify-between gap-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 pb-1">
           {navigation}
         </div>
       </header>
-      {children}
+      <InspectorFormRegistration value={register}>
+        {children}
+      </InspectorFormRegistration>
     </div>
   );
 }

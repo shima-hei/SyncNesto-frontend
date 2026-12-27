@@ -23,7 +23,7 @@ import {
 import {
   getTaskStatusLabel,
   MILESTONE_STATUS_OPTIONS,
-} from "@/features/tasks/constants/task-options";
+} from "@/lib/tasks/task-options";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

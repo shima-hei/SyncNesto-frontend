@@ -39,6 +39,36 @@ import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K,
@@ -77,34 +107,13 @@ export const loginUserAuthLoginPost = async (
   userLogin: UserLogin,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<UserLoginResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<UserLoginResponse>(getLoginUserAuthLoginPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(userLogin),
   });
 };
@@ -161,6 +170,15 @@ export type LoginUserAuthLoginPostMutationVariables = {
 };
 
 /**
+ * ユーザーログインを行う。
+ *
+ * Args:
+ *     user_in: ユーザーログインリクエストの入力値。
+ *     response: HTTPレスポンス。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ログイン成功レスポンス。
  * @summary Login User
  */
 export const useLoginUserAuthLoginPost = <
@@ -257,6 +275,12 @@ export type LogoutUserAuthLogoutPostMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * ユーザーログアウトを行う。
+ *
+ * Args:
+ *     response: HTTPレスポンス。
+ *     access_token: 認証Cookieに含まれるアクセストークン。
+ *     db: DBセッション。
  * @summary Logout User
  */
 export const useLogoutUserAuthLogoutPost = <
@@ -346,6 +370,17 @@ export type ReadCurrentUserAuthMeGetQueryResult = NonNullable<
 >;
 export type ReadCurrentUserAuthMeGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * 現在のログインユーザーを取得する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     現在のログインユーザー情報。
+ * @summary Read Current User
+ */
 export function useReadCurrentUserAuthMeGet<
   TData = Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -372,6 +407,17 @@ export function useReadCurrentUserAuthMeGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のログインユーザーを取得する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     現在のログインユーザー情報。
+ * @summary Read Current User
+ */
 export function useReadCurrentUserAuthMeGet<
   TData = Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -398,6 +444,17 @@ export function useReadCurrentUserAuthMeGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 現在のログインユーザーを取得する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     現在のログインユーザー情報。
+ * @summary Read Current User
+ */
 export function useReadCurrentUserAuthMeGet<
   TData = Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -417,9 +474,16 @@ export function useReadCurrentUserAuthMeGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 現在のログインユーザーを取得する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     現在のログインユーザー情報。
  * @summary Read Current User
  */
-
 export function useReadCurrentUserAuthMeGet<
   TData = Awaited<ReturnType<typeof readCurrentUserAuthMeGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -468,34 +532,13 @@ export const updateCurrentUserAuthMePatch = async (
   userProfileUpdate: UserProfileUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<CurrentUserRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<CurrentUserRead>(getUpdateCurrentUserAuthMePatchUrl(), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(userProfileUpdate),
   });
 };
@@ -553,6 +596,15 @@ export type UpdateCurrentUserAuthMePatchMutationVariables = {
 };
 
 /**
+ * 現在のログインユーザーのプロフィールを更新する。
+ *
+ * Args:
+ *     user_in: 本人プロフィール更新リクエストの入力値。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された現在のログインユーザー情報。
  * @summary Update Current User
  */
 export const useUpdateCurrentUserAuthMePatch = <
@@ -592,36 +644,15 @@ export const completeInitialPasswordAuthInitialPasswordPost = async (
   initialPasswordConfirm: InitialPasswordConfirm,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<AccountActionMessage> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<AccountActionMessage>(
     getCompleteInitialPasswordAuthInitialPasswordPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(initialPasswordConfirm),
     },
   );
@@ -687,6 +718,7 @@ export type CompleteInitialPasswordAuthInitialPasswordPostMutationVariables = {
 };
 
 /**
+ * 初回ログインの本人が設定を完了し、全セッションを失効する。
  * @summary Complete Initial Password
  */
 export const useCompleteInitialPasswordAuthInitialPasswordPost = <
@@ -802,6 +834,15 @@ export type UpdateCurrentUserAvatarAuthMeAvatarPutMutationVariables = {
 };
 
 /**
+ * 現在のログインユーザーのアイコン画像を更新する。
+ *
+ * Args:
+ *     file: アップロードされた画像ファイル。
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された現在のログインユーザー情報。
  * @summary Update Current User Avatar
  */
 export const useUpdateCurrentUserAvatarAuthMeAvatarPut = <
@@ -904,6 +945,14 @@ export type DeleteCurrentUserAvatarAuthMeAvatarDeleteMutationError =
   ErrorType<HTTPValidationError>;
 
 /**
+ * 現在のログインユーザーのアイコン画像を削除する。
+ *
+ * Args:
+ *     current_user: 認証済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新された現在のログインユーザー情報。
  * @summary Delete Current User Avatar
  */
 export const useDeleteCurrentUserAvatarAuthMeAvatarDelete = <
@@ -944,36 +993,15 @@ export const planCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = async (
   fileUploadRequest: FileUploadRequest,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<FileUploadPlan> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<FileUploadPlan>(
     getPlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostUrl(),
     {
       ...options,
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...getHeaders(options?.headers),
-      },
+      headers: getHeaders(
+        { "Content-Type": "application/json" },
+        options?.headers,
+      ),
       body: JSON.stringify(fileUploadRequest),
     },
   );
@@ -1042,6 +1070,7 @@ export type PlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPostMutationVariabl
   { data: BodyType<FileUploadRequest> };
 
 /**
+ * 本人のアイコン送信方式を返す。
  * @summary Plan Current User Avatar Upload
  */
 export const usePlanCurrentUserAvatarUploadAuthMeAvatarUploadPlanPost = <
@@ -1089,36 +1118,15 @@ export const completeCurrentUserAvatarUploadAuthMeAvatarUploadCompletePost =
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CurrentUserRead> => {
-    const getHeaders = (
-      h?: NonNullable<RequestInit["headers"]>,
-    ): Record<string, string | readonly string[]> => {
-      if (!h) return {};
-      if (h instanceof Headers) return Object.fromEntries(h.entries());
-      if (Symbol.iterator in h) {
-        return Object.fromEntries(
-          Array.from(
-            h as Iterable<Iterable<string>>,
-            (entry) => Array.from(entry) as [string, string],
-          ),
-        );
-      }
-      const headers: Record<string, string | readonly string[]> = {};
-      for (const [name, value] of Object.entries<
-        string | readonly string[] | undefined
-      >(h)) {
-        if (value !== undefined) headers[name] = value;
-      }
-      return headers;
-    };
     return apiClient<CurrentUserRead>(
       getCompleteCurrentUserAvatarUploadAuthMeAvatarUploadCompletePostUrl(),
       {
         ...options,
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getHeaders(options?.headers),
-        },
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
         body: JSON.stringify(fileUploadComplete),
       },
     );
@@ -1196,6 +1204,7 @@ export type CompleteCurrentUserAvatarUploadAuthMeAvatarUploadCompletePostMutatio
   { data: BodyType<FileUploadComplete> };
 
 /**
+ * 本人が直接送信したアイコンを検証して登録する。
  * @summary Complete Current User Avatar Upload
  */
 export const useCompleteCurrentUserAvatarUploadAuthMeAvatarUploadCompletePost =

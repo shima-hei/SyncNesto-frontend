@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
 import { getConflictCurrent } from "@/lib/api/conflict";
 import type { ProjectRead } from "@/lib/api/generated/model";
@@ -23,6 +24,7 @@ export function useUpdateProject(projectId: number) {
   );
   const updateProjectMutation = useUpdateProjectProjectsProjectIdPatch({
     mutation: {
+      retry: false,
       onSuccess: async (project) => {
         setConflictCurrent(null);
         setProjectDetailCache(queryClient, projectId, project);
@@ -32,13 +34,14 @@ export function useUpdateProject(projectId: number) {
       onError: (error) => {
         const current = getConflictCurrent<ProjectRead>(error);
 
+        setConflictCurrent(current);
         if (current) {
-          setConflictCurrent(current);
           toast.error(PROJECT_MESSAGES.conflict);
           return;
         }
 
-        toast.error(PROJECT_MESSAGES.project.updateError);
+        if (mutationFailure(error) !== "unknown")
+          toast.error(PROJECT_MESSAGES.project.updateError);
       },
     },
   });

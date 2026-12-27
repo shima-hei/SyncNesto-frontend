@@ -14,6 +14,49 @@ const loaded = { exports: {} };
 new Function("module", "exports", source)(loaded, loaded.exports);
 const { auditParams, EMPTY_FILTERS, eventLabel } = loaded.exports;
 
+test("監査の適用済み条件とページを主体別に保持し、不正な入力で上書きしない", () => {
+  const entries = new Map();
+  const mod = { exports: {} };
+  new Function("module", "exports", "sessionStorage", source)(
+    mod,
+    mod.exports,
+    {
+      getItem: (key) => entries.get(key),
+      setItem: (key, value) => entries.set(key, value),
+      removeItem: (key) => entries.delete(key),
+    },
+  );
+  const { applyAuditSearch, readAuditSearch } = mod.exports;
+  const filters = { ...EMPTY_FILTERS, actor: "42", event: "future.action" };
+  const applied = applyAuditSearch("a", filters, 500);
+  assert.equal(applied.params.page, 500);
+  assert.deepEqual(readAuditSearch("a"), applied);
+  assert.deepEqual(readAuditSearch("b").applied, EMPTY_FILTERS);
+  assert.throws(() => applyAuditSearch("a", filters, 501));
+  assert.throws(() => applyAuditSearch("a", { ...filters, actor: "0" }));
+  assert.deepEqual(readAuditSearch("a"), applied);
+  applyAuditSearch("a", EMPTY_FILTERS);
+  assert.equal(entries.size, 0);
+  for (const saved of [
+    "{",
+    JSON.stringify({ ...filters, page: 501 }),
+    JSON.stringify({ ...filters, page: 1, event: "x".repeat(101) }),
+    JSON.stringify({ ...filters, page: 1, actor: 42 }),
+  ]) {
+    entries.set("a", saved);
+    assert.deepEqual(readAuditSearch("a").params, auditParams(EMPTY_FILTERS));
+  }
+});
+
+test("監査ログでケースの生成・実行結果の保存・設計内容の更新を区別する", () => {
+  assert.equal(eventLabel("test_design.cases_generated"), "テストケース生成");
+  assert.equal(eventLabel("test_design.case_updated"), "テスト実行結果の保存");
+  assert.equal(
+    eventLabel("test_design.case_refreshed"),
+    "テストケースの設計内容更新",
+  );
+});
+
 test("監査検索の終了日は、夏時間の切り替わる日でも翌日の現地午前0時になる", () => {
   const before = process.env.TZ;
   process.env.TZ = "America/New_York";

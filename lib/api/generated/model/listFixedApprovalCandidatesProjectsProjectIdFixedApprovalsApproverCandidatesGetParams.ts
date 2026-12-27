@@ -10,9 +10,7 @@ export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCa
     release_id: string;
     preservation_id?: string | null;
     q?: string | null;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

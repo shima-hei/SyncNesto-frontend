@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTaskOrigin } from "@/hooks/use-task-origin";
-import { MessageSquarePlusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { ResourceDeleteDialog } from "@/components/shared/dialogs/resource-delete-dialog";
 import { RelatedItemsGroup } from "@/components/shared/detail/related-items-group";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 
 import { formatDate } from "@/lib/format/date";
@@ -142,16 +143,9 @@ export function RequirementRelatedTasksSection({
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
                     {onSelectCommentAnchor ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+                      <CommentAnchorButton
                         onClick={() => onSelectCommentAnchor(commentAnchor)}
-                      >
-                        <MessageSquarePlusIcon data-icon="inline-start" />
-                        コメント
-                      </Button>
+                      />
                     ) : null}
                     {canCreate && relation ? (
                       <Button

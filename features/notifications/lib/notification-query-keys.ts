@@ -1,4 +1,1 @@
-export const notificationUnreadCountKey = (
-  userId?: number,
-  projectId?: number,
-) => ["notifications", userId, "unread-count", projectId] as const;
+export * from "@/lib/notifications/notification-query-keys";

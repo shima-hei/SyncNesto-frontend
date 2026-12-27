@@ -28,6 +28,7 @@ export function useRequirementDocuments(
     pageSize: documentsQuery.data?.page_size ?? params.page_size ?? 20,
     isLoading: documentsQuery.isLoading,
     isFetching: documentsQuery.isFetching,
+    isPlaceholderData: documentsQuery.isPlaceholderData,
     error: documentsQuery.error,
     refetch: documentsQuery.refetch,
   };

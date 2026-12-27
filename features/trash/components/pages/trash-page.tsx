@@ -10,7 +10,6 @@ import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
-import { TableEmptyRow } from "@/components/shared/tables/table-empty-row";
 import { TableListSkeleton } from "@/components/shared/tables/table-list-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,30 +22,82 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EntityListTable } from "@/components/shared/grids/entity-list-table";
+import { listColumns } from "@/components/shared/grids/list-columns";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   listTrashProjectsProjectIdTrashGet as listTrash,
   restoreTrashProjectsProjectIdTrashKindResourceIdRestorePost as restoreTrash,
 } from "@/lib/api/generated/trash/trash";
-import type { TrashItem, TrashKind } from "@/lib/api/generated/model";
+import type { TrashItem } from "@/lib/api/generated/model";
 import { ApiError } from "@/lib/api/error";
 import { formatDateTime } from "@/lib/format/date";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
-import { restoredHref, TRASH_LABELS } from "../../lib/trash";
+import {
+  restoredHref,
+  TRASH_LABELS,
+  TRASH_MAX_PAGE,
+  trashKindFilter,
+} from "../../lib/trash";
+
+const PAGE_SIZE = 20;
+
+const trashColumns = listColumns<
+  { id: string; item: TrashItem },
+  "title" | "deleted" | "expires"
+>("page", {
+  title: {
+    label: "削除データ",
+    width: 340,
+    required: true,
+    text: ({ item }) =>
+      [item.title, TRASH_LABELS[item.kind], item.blocked_reason]
+        .filter(Boolean)
+        .join(" "),
+    sortBy: ({ item }) => item.title,
+    render: ({ item }) => (
+      <div className="flex min-w-0 whitespace-normal flex-col items-start gap-1">
+        <span className="font-medium break-all">{item.title}</span>
+        <Badge variant="secondary">{TRASH_LABELS[item.kind]}</Badge>
+        <span className="text-xs text-muted-foreground md:hidden">
+          削除 {formatDateTime(item.deleted_at)}
+          <br />
+          保持期限{" "}
+          {item.expires_at ? formatDateTime(item.expires_at) : "期限なし"}
+        </span>
+        {item.blocked_reason ? (
+          <span className="text-sm text-muted-foreground">
+            {item.blocked_reason}
+          </span>
+        ) : null}
+      </div>
+    ),
+  },
+  deleted: {
+    label: "削除日時",
+    width: 194,
+    text: ({ item }) => formatDateTime(item.deleted_at),
+    sortBy: ({ item }) => item.deleted_at,
+  },
+  expires: {
+    label: "保持期限",
+    width: 194,
+    text: ({ item }) =>
+      item.expires_at ? formatDateTime(item.expires_at) : "期限なし",
+    sortBy: ({ item }) => item.expires_at ?? "",
+  },
+});
 
 export function TrashPage({ projectId }: { projectId: number }) {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  const [kind, setKind] = useState<TrashKind | "all">("all");
+  const [requestedPage, setPage] = useUrlFilterState("page", 1);
+  const page = requestedPage <= TRASH_MAX_PAGE ? requestedPage : 1;
+  const [queryText, setQ] = useUrlFilterState("q", "", 200);
+  const q = queryText.trim();
+  const [search, setSearch] = useListSearchInput(q);
+  const [rawKind, setKind] = useUrlFilterState("kind", "all");
+  const kind = trashKindFilter(rawKind);
   const [restoring, setRestoring] = useState<TrashItem | null>(null);
   const [restored, setRestored] = useState<TrashItem | null>(null);
   const { tenant } = useTenant();
@@ -56,7 +107,12 @@ export function TrashPage({ projectId }: { projectId: number }) {
     queryFn: ({ signal }) =>
       listTrash(
         projectId,
-        { page, page_size: 20, q, kind: kind === "all" ? undefined : kind },
+        {
+          page,
+          page_size: PAGE_SIZE,
+          q,
+          kind: kind === "all" ? undefined : kind,
+        },
         { signal },
       ),
   });
@@ -103,6 +159,28 @@ export function TrashPage({ projectId }: { projectId: number }) {
         </Button>
       ) : null}
       <SearchFilterBar
+        variant="compact"
+        applied={{
+          query: q,
+          clearQuery: () => {
+            setPage(1);
+            setQ("");
+            setSearch("");
+          },
+          filters:
+            kind === "all"
+              ? []
+              : [
+                  {
+                    key: "kind",
+                    label: "種類 " + TRASH_LABELS[kind],
+                    onRemove: () => {
+                      setPage(1);
+                      setKind("all");
+                    },
+                  },
+                ],
+        }}
         searchValue={search}
         searchLabel="削除データを検索"
         searchPlaceholder="名前で検索"
@@ -118,7 +196,7 @@ export function TrashPage({ projectId }: { projectId: number }) {
           <Select
             value={kind}
             onValueChange={(value) => {
-              setKind(value as TrashKind | "all");
+              setKind(trashKindFilter(value));
               setPage(1);
             }}
           >
@@ -140,6 +218,8 @@ export function TrashPage({ projectId }: { projectId: number }) {
       </SearchFilterBar>
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="ごみ箱"
           onRetry={() => void query.refetch()}
         />
@@ -148,86 +228,51 @@ export function TrashPage({ projectId }: { projectId: number }) {
           {query.isPending ? (
             <TableListSkeleton widths={["w-48", "w-24", "w-24"]} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>削除データ</TableHead>
-                  <TableHead className="hidden md:table-cell">
-                    削除日時
-                  </TableHead>
-                  <TableHead className="hidden md:table-cell">
-                    保持期限
-                  </TableHead>
-                  <TableHead>復元</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.length ? (
-                  items.map((item) => (
-                    <TableRow key={`${item.kind}:${item.id}`}>
-                      <TableCell className="whitespace-normal">
-                        <div className="flex min-w-0 flex-col items-start gap-1">
-                          <span className="font-medium break-all">
-                            {item.title}
-                          </span>
-                          <Badge variant="secondary">
-                            {TRASH_LABELS[item.kind]}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground md:hidden">
-                            削除 {formatDateTime(item.deleted_at)}
-                            <br />
-                            保持期限{" "}
-                            {item.expires_at
-                              ? formatDateTime(item.expires_at)
-                              : "期限なし"}
-                          </span>
-                          {item.blocked_reason ? (
-                            <span className="text-sm text-muted-foreground">
-                              {item.blocked_reason}
-                            </span>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {formatDateTime(item.deleted_at)}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {item.expires_at
-                          ? formatDateTime(item.expires_at)
-                          : "期限なし"}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={!item.can_restore || mutation.isPending}
-                          aria-label={`${item.title}を復元`}
-                          onClick={() => setRestoring(item)}
-                        >
-                          <RotateCcwIcon data-icon="inline-start" />
-                          復元
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableEmptyRow
-                    colSpan={4}
-                    message="権限の範囲内に、条件に一致する削除データはありません。"
-                  />
-                )}
-              </TableBody>
-            </Table>
+            <EntityListTable
+              projectId={projectId}
+              preference="trash"
+              label="削除データ"
+              identifier="title"
+              title="title"
+              pinnable="deleted"
+              rows={items.map((item) => ({
+                id: `${item.kind}:${item.id}`,
+                item,
+              }))}
+              {...trashColumns}
+              actionWidth={110}
+              actionLabel="復元"
+              rowActions={({ item }) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!item.can_restore || mutation.isPending}
+                  aria-label={`${item.title}を復元`}
+                  onClick={() => setRestoring(item)}
+                >
+                  <RotateCcwIcon data-icon="inline-start" />
+                  復元
+                </Button>
+              )}
+              emptyMessage="権限の範囲内に、条件に一致する削除データはありません。"
+            />
           )}
           <DataPagination
             page={page}
-            pageSize={20}
+            pageSize={PAGE_SIZE}
+            maxPage={TRASH_MAX_PAGE}
             total={query.data?.total ?? 0}
             currentCount={items.length}
             isFetching={query.isFetching}
             isLoading={query.isPending}
             onPageChange={setPage}
           />
+          {page === TRASH_MAX_PAGE &&
+          (query.data?.total ?? 0) > page * PAGE_SIZE ? (
+            <p className="text-xs text-muted-foreground">
+              表示上限に達しました。名前や種類で絞り込んでください。
+            </p>
+          ) : null}
         </>
       )}
       <ConfirmDialog

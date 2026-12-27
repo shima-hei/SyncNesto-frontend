@@ -1,10 +1,15 @@
 "use client";
 
+import { estimatePage } from "@/features/tasks/lib/planning-view";
+import Link from "next/link";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
+import { useListNavigation } from "@/hooks/use-list-navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   CornerDownRightIcon,
+  PanelRightOpenIcon,
 } from "lucide-react";
 import { TaskPhaseCell } from "../shared/task-phase-cell";
 import { PlanningAssigneeCell } from "../shared/planning-assignee-cell";
@@ -27,12 +32,27 @@ import {
   sheetLabels,
   draftError,
   type SheetMethod,
+  type SheetField,
 } from "../../lib/estimate-worksheet";
 import { getGanttTaskTree } from "../../lib/planning-phases";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
-import { GridColumnSettings } from "@/components/shared/grids/grid-column-settings";
-import { useGridColumnPreferences } from "@/hooks/use-grid-column-preferences";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import {
+  OrderedGridColumnSettings,
+  type OrderedGridColumnOption,
+} from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
+import {
+  useGridColumnPreferences,
+  type GridColumns,
+} from "@/hooks/use-grid-column-preferences";
 import { GridPastePreview } from "@/components/shared/grids/grid-paste-preview";
 import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -49,6 +69,7 @@ import {
   isActiveEffort,
   phaseKey,
   sumMeasure,
+  type Measure,
 } from "../../lib/effort-workspace";
 import { formatEstimateHours, taskPhaseLabel } from "../../lib/task-effort";
 import {
@@ -68,6 +89,32 @@ const resultColumns = {
   actual: { label: "実績工数", width: 96 },
   remaining: { label: "残工数", width: 96 },
 };
+const contextColumns = {
+  title: { label: "タスク", width: 232, required: true },
+  phase: { label: "工程", width: 125 },
+  assignee: { label: "担当", width: 148 },
+  status: { label: "状態", width: 108 },
+} as const;
+type ContextColumn = keyof typeof contextColumns;
+type EstimateColumn = ContextColumn | SheetField | Measure;
+const inputColumns = Object.fromEntries(
+  Object.entries(sheetLabels).map(([field, label]) => [
+    field,
+    { label, width: field === "referenceWork" ? 160 : 90, required: true },
+  ]),
+) as GridColumns<SheetField>;
+const resultLabels = new Map(
+  effortMeasures.map((measure) => [measure.key, measure]),
+);
+
+function isContextColumn(column: EstimateColumn): column is ContextColumn {
+  return Object.hasOwn(contextColumns, column);
+}
+
+function isResultColumn(column: EstimateColumn): column is Measure {
+  return Object.hasOwn(resultColumns, column);
+}
+
 export function mayLeaveEffortEditor() {
   if (document.querySelector('[data-effort-pending="true"]')) return false;
   return (
@@ -107,7 +154,10 @@ export function TaskEstimateWorkbench({
   linkedId: number | null;
   onSelect: (id: number | null) => void;
 }) {
-  const [requestedPage, setPage] = useState<number | null>(null);
+  const [requestedPage, setPage] = useUrlFilterState<number | null>(
+    "estimatePage",
+    null,
+  );
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [editing, setEditing] = useState<{
     task: TaskRead;
@@ -138,31 +188,12 @@ export function TaskEstimateWorkbench({
     return orderedTasks;
   });
   const highlightedId = currentId ?? linkedId;
-  const page = Math.min(
-    requestedPage ??
-      Math.max(
-        1,
-        Math.floor(
-          ordered.findIndex((task) => task.id === highlightedId) / PAGE,
-        ) + 1,
-      ),
-    Math.max(1, Math.ceil(ordered.length / PAGE)),
-  );
+  const page = estimatePage(ordered, requestedPage, highlightedId, PAGE);
   const visible = ordered.slice((page - 1) * PAGE, page * PAGE);
   const pageGroups = groupEffortTasks(visible, phaseKey);
   const copied = visible.filter((task) => !collapsed.includes(phaseKey(task)));
   const ids = visible.map((t) => t.id);
-  const worksheet =
-    useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
-      projectId,
-      { task_ids: ids },
-      { query: { enabled: active && !!ids.length, retry: false } },
-    );
-  const standard = useGetEstimateStandardProjectsProjectIdEstimateStandardGet(
-    projectId,
-    { query: { enabled: active, retry: false } },
-  );
-
+  const { worksheet, standard } = useEstimateData(projectId, ids, active);
   const table = useRef<HTMLTableElement>(null);
   const hasLinkedRow = visible.some((task) => task.id === linkedId);
   const focusedEntry = useRef<number | null>(null);
@@ -184,13 +215,16 @@ export function TaskEstimateWorkbench({
       title.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }, [active, hasLinkedRow, linkedId]);
-  const resultLayout = useGridColumnPreferences(
+  const resultLayout = useOrderedGridColumns<Measure>(
     projectId,
     "effort-worksheet-results",
     resultColumns,
+    "estimated",
+    null,
+    { primaryFixed: false },
   );
-  const visibleMeasures = effortMeasures.filter(({ key }) =>
-    resultLayout.visible.includes(key),
+  const visibleMeasures = resultLayout.visible.map((key) =>
+    resultLabels.get(key)!,
   );
   const sheet = useEstimateWorksheet(
     table,
@@ -203,6 +237,112 @@ export function TaskEstimateWorkbench({
     visibleMeasures.map(({ key }) => key),
   );
   const method = sheet.method;
+  const metadata = useGridColumnPreferences(
+    projectId,
+    "effort-worksheet-context",
+    contextColumns,
+    "",
+    true,
+  );
+  const inputLayout = useGridColumnPreferences(
+    projectId,
+    `effort-worksheet-input-${method}`,
+    inputColumns,
+    "",
+    true,
+  );
+  const [titleFixed, setTitleFixed] = useProjectViewPreference<boolean>(
+    projectId,
+    "effort-worksheet-title-fixed",
+    true,
+    true,
+  );
+  const { width: viewportWidth, measureRef: measureViewport } =
+    useGridViewportWidth();
+  const [preview, setPreview] = useState<{
+    column: EstimateColumn;
+    width: number;
+  }>();
+  const titleWidth =
+    preview?.column === "title" ? preview.width : metadata.widths.title;
+  const pinTitle = titleFixed && titleWidth <= viewportWidth - 120;
+  const contextOption = (
+    id: ContextColumn,
+  ): OrderedGridColumnOption<EstimateColumn> => ({
+    ...contextColumns[id],
+    id,
+    width: metadata.widths[id],
+    visible: metadata.visible.includes(id),
+    canMove: false,
+    canFix: id === "title",
+    fixed: id === "title" && titleFixed,
+  });
+  const leadingOptions = (["title", "phase", "assignee"] as const).map(
+    contextOption,
+  );
+  const statusOption = contextOption("status");
+  const entryOptions = (method === "simple" ? [] : sheet.fields).map((id) => ({
+    ...inputColumns[id],
+    id,
+    width: inputLayout.widths[id],
+    visible: true,
+    canMove: false,
+  }));
+  const displayColumns = [
+    ...leadingOptions,
+    ...entryOptions,
+    ...resultLayout.columns,
+    statusOption,
+  ];
+  const displayed = displayColumns.filter((column) => column.visible);
+  const widthOf = (column: OrderedGridColumnOption<EstimateColumn>) =>
+    preview?.column === column.id ? preview.width : column.width;
+  const totalWidth = displayed.reduce(
+    (sum, column) => sum + widthOf(column),
+    0,
+  );
+  const spanBeforeResults =
+    leadingOptions.filter((column) => column.visible).length -
+    1 +
+    entryOptions.length;
+  function updateWidth(column: EstimateColumn, width: number) {
+    if (isContextColumn(column)) metadata.onWidth(column, width);
+    else if (isResultColumn(column)) resultLayout.onWidth(column, width);
+    else inputLayout.onWidth(column, width);
+  }
+  const columnSettings = {
+    columns: displayColumns,
+    widthLimited: viewportWidth > 0 && titleFixed && !pinTitle,
+    onWidth: updateWidth,
+    onFixed(id: EstimateColumn, fixed: boolean) {
+      if (id === "title") setTitleFixed(fixed);
+    },
+    onVisibility(id: EstimateColumn, visible: boolean) {
+      sheet.clearSelection();
+      if (isContextColumn(id)) metadata.onVisibility(id, visible);
+      else if (isResultColumn(id)) resultLayout.onVisibility(id, visible);
+    },
+    onMove(id: EstimateColumn, direction: -1 | 1) {
+      if (!isResultColumn(id)) return;
+      sheet.clearSelection();
+      resultLayout.onMove(id, direction);
+    },
+    reset() {
+      sheet.clearSelection();
+      metadata.reset();
+      inputLayout.reset();
+      resultLayout.reset();
+      setTitleFixed(true);
+    },
+  };
+  const drag = useGridColumnDrag<EstimateColumn>((from, to) => {
+    if (!isResultColumn(from) || !isResultColumn(to)) return;
+    sheet.clearSelection();
+    resultLayout.moveColumn(from, to);
+  });
+  const { withReturn } = useListNavigation(
+    "/projects/joined/" + projectId + "/planning",
+  );
   const current = allTasks.find((t) => t.id === currentId);
 
   const restore = () =>
@@ -280,7 +420,7 @@ export function TaskEstimateWorkbench({
       !mayLeaveEffortEditor()
     )
       return;
-    setPage(page);
+    setPage(page === 1 ? null : page);
     trigger.current = button;
     onSelect(task.id);
   };
@@ -296,6 +436,7 @@ export function TaskEstimateWorkbench({
       )}
       {standard.isError && (
         <DataLoadError
+          error={standard.error}
           resourceName="案件の標準見積方式"
           isRetrying={standard.isFetching}
           onRetry={() => void standard.refetch()}
@@ -313,45 +454,7 @@ export function TaskEstimateWorkbench({
           allTasks={allTasks}
         />
       )}
-      <Dialog
-        open={!!sheet.conversion}
-        onOpenChange={(open) => {
-          if (!open) sheet.cancelConversion();
-        }}
-      >
-        {sheet.conversion && (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>表示方式で再見積</DialogTitle>
-              <DialogDescription>
-                {sheet.conversion.title} の入力方式を変更します。
-              </DialogDescription>
-            </DialogHeader>
-            <div className="rounded-md border p-3 text-sm">
-              <div>
-                保存済み　
-                {estimateMethodLabels[sheet.conversion.base.current.method!]}　
-                {formatEstimateHours(sheet.conversion.base.current.minutes)}
-              </div>
-              <div>
-                再見積　{estimateMethodLabels[sheet.conversion.values.method]}
-              </div>
-            </div>
-            <p className="text-sm">
-              {sheet.conversion.values.optimistic
-                ? "記録済みの3点を引き継ぎ、選択方式で試算します。"
-                : "この方式で使用する値を一覧に入力してください。"}
-              「変更を保存」で新しい改訂を追加します。過去の改訂・基準見積・計画は保持されます。
-            </p>
-            <DialogFooter>
-              <Button variant="outline" onClick={sheet.cancelConversion}>
-                キャンセル
-              </Button>
-              <Button onClick={sheet.confirmConversion}>一覧で再入力</Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
+      <EstimateConversionDialog sheet={sheet} />
       <GridPastePreview
         title="見積の貼り付けを確認"
         description="一覧の未保存の入力に反映します。「変更を保存」で確定します。"
@@ -370,6 +473,7 @@ export function TaskEstimateWorkbench({
       <EstimateTotals tasks={tasks} />
       {worksheet.isError && (
         <DataLoadError
+          error={worksheet.error}
           resourceName="見積の入力値"
           isRetrying={worksheet.isFetching}
           onRetry={() => void worksheet.refetch()}
@@ -378,7 +482,7 @@ export function TaskEstimateWorkbench({
       <GridToolbar>
         {filters}
         <div className="flex flex-wrap items-center gap-1">
-          <GridColumnSettings {...resultLayout} />
+          <OrderedGridColumnSettings {...columnSettings} />
           <TableCopyButton
             count={copied.length}
             label="表示中の保存済み工数をコピー"
@@ -474,14 +578,25 @@ export function TaskEstimateWorkbench({
       </div>
       <div className={styles.split}>
         <div className={styles.gridArea + " min-w-0"}>
-          <div
-            className={styles.scroller}
-            tabIndex={0}
-            role="region"
-            aria-label="見積表をスクロール"
+          <GridColumnContextMenu
+            {...columnSettings}
+            viewport={{
+              ref: measureViewport,
+              style: {
+                scrollPaddingInlineStart: pinTitle
+                  ? widthOf(leadingOptions[0])
+                  : 0,
+              },
+              className: styles.scroller,
+              tabIndex: 0,
+              role: "region",
+              "aria-label": "見積表をスクロール",
+            }}
           >
             <table
+              {...sheet.pointer}
               className={styles.sheet + " " + styles.estimateSheet}
+              style={{ width: totalWidth, minWidth: totalWidth }}
               ref={table}
               aria-label="タスクの見積一覧"
               onKeyDown={(event) => {
@@ -540,49 +655,58 @@ export function TaskEstimateWorkbench({
               data-method={method}
             >
               <colgroup>
-                <col className={styles.titleColumn} />
-                <col className={styles.phaseColumn} />
-                <col className={styles.assigneeColumn} />
-                {method !== "simple" &&
-                  sheet.fields.map((field) => (
-                    <col
-                      key={field}
-                      style={{
-                        width: field === "referenceWork" ? "10rem" : "5.6rem",
-                      }}
-                    />
-                  ))}
-                {visibleMeasures.map(({ key }) => (
-                  <col key={key} style={{ width: resultLayout.widths[key] }} />
+                {displayed.map((column) => (
+                  <col key={column.id} style={{ width: widthOf(column) }} />
                 ))}
-                <col className={styles.statusColumn} />
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col" className={styles.rowTitle}>
-                    タスク
-                  </th>
-                  <th scope="col">工程</th>
-                  <th scope="col">担当</th>
-                  {method !== "simple" &&
-                    sheet.fields.map((field) => (
+                  {displayed.map((column) => {
+                    const { id, canMove } = column;
+                    const hasEntry =
+                      !isContextColumn(id) && !isResultColumn(id);
+                    const label =
+                      id === "estimated" && method !== "simple"
+                        ? "算出見積"
+                        : column.label;
+                    return (
                       <th
                         scope="col"
-                        key={field}
-                        data-number
-                        className={styles.entryHead}
+                        data-grid-column-header={id}
+                        key={id}
+                        data-number={isContextColumn(id) ? undefined : ""}
+                        className={cn(
+                          id === "title" && pinTitle && styles.rowTitle,
+                          hasEntry && styles.entryHead,
+                        )}
+                        {...(canMove ? drag.target(id) : {})}
                       >
-                        {sheetLabels[field]}
+                        <span
+                          className={cn(
+                            "block truncate",
+                            canMove && "cursor-grab",
+                          )}
+                          {...(canMove ? drag.handle(id, label) : {})}
+                        >
+                          {label}
+                        </span>
+                        <GridColumnResizeHandle
+                          label={label}
+                          width={widthOf(column)}
+                          onPreview={(width) =>
+                            setPreview(
+                              width === undefined
+                                ? undefined
+                                : { column: id, width },
+                            )
+                          }
+                          onResize={(width) => updateWidth(id, width)}
+                          clamp={clampGridColumnWidth}
+                          autoSize
+                        />
                       </th>
-                    ))}
-                  {visibleMeasures.map((m) => (
-                    <th scope="col" key={m.key} data-number>
-                      {m.key === "estimated" && method !== "simple"
-                        ? "算出見積"
-                        : m.label}
-                    </th>
-                  ))}
-                  <th scope="col">状態</th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -592,7 +716,10 @@ export function TaskEstimateWorkbench({
                   return (
                     <Fragment key={key}>
                       <tr className={styles.group}>
-                        <th scope="row">
+                        <th
+                          scope="row"
+                          style={{ position: pinTitle ? "sticky" : "relative" }}
+                        >
                           <button
                             className={styles.groupButton}
                             aria-expanded={!closed}
@@ -618,14 +745,14 @@ export function TaskEstimateWorkbench({
                             </small>
                           </button>
                         </th>
-                        <td
-                          colSpan={
-                            2 + (method === "simple" ? 0 : sheet.fields.length)
-                          }
-                          className="text-xs text-muted-foreground"
-                        >
-                          工程小計
-                        </td>
+                        {spanBeforeResults > 0 && (
+                          <td
+                            colSpan={spanBeforeResults}
+                            className="text-xs text-muted-foreground"
+                          >
+                            工程小計
+                          </td>
+                        )}
                         {visibleMeasures.map((m) => {
                           const t = sumMeasure(all, m.key);
                           return (
@@ -638,7 +765,7 @@ export function TaskEstimateWorkbench({
                             </td>
                           );
                         })}
-                        <td />
+                        {statusOption.visible && <td />}
                       </tr>
                       {!closed &&
                         items.map((task) => {
@@ -693,21 +820,11 @@ export function TaskEstimateWorkbench({
                               data-task={task.id}
                               data-selected={highlightedId === task.id}
                             >
-                              <th scope="row" className={styles.rowTitle}>
-                                <button
-                                  data-cell="title"
-                                  aria-expanded={currentId === task.id}
-                                  disabled={!!draft || sheet.pending}
-                                  title={
-                                    task.parent_summary
-                                      ? task.parent_summary.title +
-                                        " › " +
-                                        task.title
-                                      : task.title
-                                  }
-                                  className="flex min-h-8 max-w-full items-center gap-1 text-left"
-                                  onClick={(e) => select(task, e.currentTarget)}
-                                >
+                              <th
+                                scope="row"
+                                className={cn(pinTitle && styles.rowTitle)}
+                              >
+                                <div className="flex min-w-0 items-center gap-1 text-left">
                                   {task.parent_task_id && (
                                     <CornerDownRightIcon
                                       aria-label="子タスク"
@@ -715,29 +832,75 @@ export function TaskEstimateWorkbench({
                                       className="shrink-0 text-muted-foreground"
                                     />
                                   )}
-                                  <span className="truncate">{task.title}</span>
-                                </button>
+                                  <Link
+                                    href={withReturn(
+                                      "/projects/joined/" +
+                                        projectId +
+                                        "/tasks/" +
+                                        task.id,
+                                    )}
+                                    prefetch={false}
+                                    onNavigate={(event) => {
+                                      if (!mayLeaveEffortEditor())
+                                        event.preventDefault();
+                                    }}
+                                    title={
+                                      task.parent_summary
+                                        ? task.parent_summary.title +
+                                          " › " +
+                                          task.title
+                                        : task.title
+                                    }
+                                    className="min-w-0 truncate rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                  >
+                                    {task.title}
+                                  </Link>
+                                  <Button
+                                    type="button"
+                                    data-cell="title"
+                                    size="icon-xs"
+                                    variant="ghost"
+                                    className="ml-auto shrink-0"
+                                    aria-label={
+                                      task.title.trim() + "の見積を表示"
+                                    }
+                                    title="見積を表示"
+                                    aria-expanded={currentId === task.id}
+                                    disabled={!!draft || sheet.pending}
+                                    onClick={(event) =>
+                                      select(task, event.currentTarget)
+                                    }
+                                  >
+                                    <PanelRightOpenIcon />
+                                  </Button>
+                                </div>
                               </th>
-                              <td>
-                                <TaskPhaseCell
-                                  task={task}
-                                  phases={phases}
-                                  editable={canUpdate && !planning.pendingDraft}
-                                />
-                              </td>
-                              <td>
-                                <PlanningAssigneeCell
-                                  task={task}
-                                  planning={planning}
-                                  editable={canUpdate}
-                                  name={getTaskUserLabel(assigneeId)}
-                                  avatarUrl={
-                                    assigneeId
-                                      ? usersById.get(assigneeId)?.avatar_url
-                                      : undefined
-                                  }
-                                />
-                              </td>
+                              {metadata.visible.includes("phase") && (
+                                <td>
+                                  <TaskPhaseCell
+                                    task={task}
+                                    phases={phases}
+                                    editable={
+                                      canUpdate && !planning.pendingDraft
+                                    }
+                                  />
+                                </td>
+                              )}
+                              {metadata.visible.includes("assignee") && (
+                                <td>
+                                  <PlanningAssigneeCell
+                                    task={task}
+                                    planning={planning}
+                                    editable={canUpdate}
+                                    name={getTaskUserLabel(assigneeId)}
+                                    avatarUrl={
+                                      assigneeId
+                                        ? usersById.get(assigneeId)?.avatar_url
+                                        : undefined
+                                    }
+                                  />
+                                </td>
+                              )}
                               {method !== "simple" &&
                                 (entries ? (
                                   sheet.fields.map((field) => (
@@ -891,9 +1054,11 @@ export function TaskEstimateWorkbench({
                                   </td>
                                 );
                               })}
-                              <td>
-                                <TaskStatusBadge status={task.status} />
-                              </td>
+                              {statusOption.visible && (
+                                <td>
+                                  <TaskStatusBadge status={task.status} />
+                                </td>
+                              )}
                             </tr>
                           );
                         })}
@@ -902,18 +1067,14 @@ export function TaskEstimateWorkbench({
                 })}
                 {!tasks.length && (
                   <tr>
-                    <td
-                      colSpan={
-                        8 + (method === "simple" ? 0 : sheet.fields.length)
-                      }
-                    >
+                    <td colSpan={displayed.length}>
                       条件に一致するタスクはありません。
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </GridColumnContextMenu>
           <div className="flex flex-wrap justify-between gap-2 px-1 py-2 text-xs text-muted-foreground">
             <span>{tasks.length}件</span>
             <span>
@@ -928,7 +1089,8 @@ export function TaskEstimateWorkbench({
               total={ordered.length}
               currentCount={visible.length}
               onPageChange={(p) => {
-                if (!editing) setPage(p);
+                if (!editing)
+                  setPage(p === 1 && !linkedId && !currentId ? null : p);
               }}
             />
           )}
@@ -956,5 +1118,68 @@ export function TaskEstimateWorkbench({
         )}
       </div>
     </section>
+  );
+}
+
+function useEstimateData(projectId: number, ids: number[], active: boolean) {
+  const worksheet =
+    useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet(
+      projectId,
+      { task_ids: ids },
+      { query: { enabled: active && !!ids.length, retry: false } },
+    );
+  const standard = useGetEstimateStandardProjectsProjectIdEstimateStandardGet(
+    projectId,
+    { query: { enabled: active, retry: false } },
+  );
+
+  return { worksheet, standard };
+}
+
+function EstimateConversionDialog({
+  sheet,
+}: {
+  sheet: ReturnType<typeof useEstimateWorksheet>;
+}) {
+  return (
+    <Dialog
+      open={!!sheet.conversion}
+      onOpenChange={(open) => {
+        if (!open) sheet.cancelConversion();
+      }}
+    >
+      {sheet.conversion && (
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>表示方式で再見積</DialogTitle>
+            <DialogDescription>
+              {sheet.conversion.title} の入力方式を変更します。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border p-3 text-sm">
+            <div>
+              保存済み　
+              {estimateMethodLabels[sheet.conversion.base.current.method!]}　
+              {formatEstimateHours(sheet.conversion.base.current.minutes)}
+            </div>
+            <div>
+              再見積　{estimateMethodLabels[sheet.conversion.values.method]}
+            </div>
+          </div>
+          <p className="text-sm">
+            {sheet.conversion.values.optimistic
+              ? "記録済みの3点を引き継ぎ、選択方式で試算します。"
+              : "この方式で使用する値を一覧に入力してください。"}
+            「変更を保存」で新しい改訂を追加します。過去の改訂・基準見積・計画は保持されます。
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={sheet.cancelConversion}>
+              キャンセル
+            </Button>
+            <Button onClick={sheet.confirmConversion}>一覧で再入力</Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
+    </Dialog>
   );
 }

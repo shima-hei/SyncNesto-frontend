@@ -1,5 +1,7 @@
 "use client";
 
+import { diagramScope } from "@/features/specifications/lib/design-view";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
 import {
   useCallback,
   useDeferredValue,
@@ -9,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type MutableRefObject,
   type ReactNode,
@@ -89,6 +92,7 @@ import {
   DesignInspectorContent,
   DesignInspectorPane,
 } from "./design-inspector-shell";
+import type { TreeScreen } from "../../lib/screen-tree";
 import {
   DiagramMemberships,
   DiagramTree,
@@ -119,7 +123,7 @@ type InspectorReturn = {
   diagramReview: boolean;
   jumped: string;
   scroll: number;
-  focus?: HTMLElement;
+  focus?: HTMLElement | SVGElement;
   focusKey?: string;
   restoreViewport?: () => void;
 };
@@ -129,9 +133,15 @@ const emptyEdges: DesignEdge[] = [];
 const emptyNodes: DesignNode[] = [];
 const emptyReferences = new Set<number>();
 
+const compactTreeQuery = "(width < 64rem)";
+function subscribeCompactTree(listener: () => void) {
+  const query = window.matchMedia(compactTreeQuery);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+
 export function ScreenDiagramEditor({
   projectId,
-  userId,
   view,
   renderAlternate,
   rightPane,
@@ -152,6 +162,7 @@ export function ScreenDiagramEditor({
   graphError,
   onRetry,
   onNavigate,
+  detailHref,
   onOpen,
   onAddScreen,
   createdId,
@@ -162,10 +173,9 @@ export function ScreenDiagramEditor({
   onSave,
   footerAlert,
   dialogs,
-  groupLoading,
+  groupStatus,
 }: {
   projectId: number;
-  userId?: number;
   view: "diagram" | "list" | "layouts";
   renderAlternate: (diagramReturn: ReactNode) => ReactNode;
   rightPane?: ReactNode;
@@ -186,6 +196,7 @@ export function ScreenDiagramEditor({
   graphError?: Error | null;
   onRetry: () => void;
   onNavigate: (updates: Record<string, string>) => void;
+  detailHref: (id: number) => string;
   onOpen: (id: number) => void;
   onAddScreen: () => void;
   createdId?: number;
@@ -196,15 +207,13 @@ export function ScreenDiagramEditor({
   onSave: () => Promise<void>;
   footerAlert?: ReactNode;
   dialogs?: ReactNode;
-  groupLoading: boolean;
+  groupStatus?: ReactNode;
 }) {
-  const collapsed = !groupId && !screenId && !expanded;
-  const contextKey = screenId
-    ? `screen:${screenId}`
-    : groupId || (collapsed ? "overview" : "all");
-  const selectionReturnKey = userId
-    ? `syncnesto:diagram-return:${userId}:${projectId}:${contextKey}`
-    : undefined;
+  const { collapsed, contextKey } = diagramScope(groupId, screenId, expanded);
+  const selectionReturnKey = useProjectViewKey(
+    projectId,
+    `diagram-return:${contextKey}`,
+  ).key;
   const [common, setCommon] = useScreenViewPreference<boolean>(
     projectId,
     "common",
@@ -235,15 +244,14 @@ export function ScreenDiagramEditor({
     "diagram-trackpad",
     false,
   );
-  const [treeChoice, setTreeChoice] = useScreenViewPreference<
-    "default" | "open" | "closed"
-  >(projectId, "workspace-tree", "default");
-  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
-  const inspectorSize = useScreenPaneWidth(
-    projectId,
-    "diagram-inspector-width",
-    294,
-  );
+  const {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  } = useDiagramPanes(projectId);
   const [storedMode, setMode] = useState<Mode>("select");
   const mode =
     storedMode === "connect" && (collapsed || !canEdit) ? "select" : storedMode;
@@ -324,7 +332,7 @@ export function ScreenDiagramEditor({
   const [confirmExpand, setConfirmExpand] = useState(false);
   const [groupChange, setGroupChange] = useState<GroupChange | null>(null);
   const [classify, setClassify] = useState(false);
-  const [choice, setChoice] = useState<DesignNode>();
+  const [choice, setChoice] = useState<TreeScreen>();
   const [sourceChoice, setSourceChoice] = useState(false);
   const [sourceSearch, setSourceSearch] = useState("");
   const [jumped, setJumped] = useState("");
@@ -705,11 +713,8 @@ export function ScreenDiagramEditor({
   }
 
   function toggleTree() {
-    const compact = window.innerWidth < 1024;
-    const open =
-      treeChoice === "open" || (treeChoice === "default" && !compact);
-    setTreeChoice(open ? "closed" : "open");
-    if (compact && !open)
+    setTreeChoice(showTree ? "closed" : "open");
+    if (compactTree && !showTree)
       requestAnimationFrame(() =>
         treeSearch.current?.focus({ preventScroll: true }),
       );
@@ -771,7 +776,7 @@ export function ScreenDiagramEditor({
   }
 
   function focusFromTree(
-    node: DesignNode,
+    node: TreeScreen,
     treeGroup: string,
     multiple = false,
     forcedGroup?: string,
@@ -822,7 +827,8 @@ export function ScreenDiagramEditor({
       const priorInspectorFocus = lastInspectorFocus.current;
       const trigger =
         origin ??
-        (focused instanceof HTMLElement && workspace.current?.contains(focused)
+        ((focused instanceof HTMLElement || focused instanceof SVGElement) &&
+        workspace.current?.contains(focused)
           ? focused
           : priorInspectorFocus?.isConnected
             ? priorInspectorFocus
@@ -992,6 +998,7 @@ export function ScreenDiagramEditor({
         // Navigation remains available without session storage.
       }
     }
+    if (compactTree) setOverlayOpen(false);
     onOpen(id);
   };
   const launchAdd = () => {
@@ -1148,7 +1155,7 @@ export function ScreenDiagramEditor({
       aria-label="画面構成ツリー"
       title="画面構成ツリー"
       aria-controls={treePaneId}
-      aria-pressed={treeChoice === "open"}
+      aria-pressed={showTree}
       onClick={toggleTree}
     >
       <PanelLeftIcon />
@@ -1214,7 +1221,7 @@ export function ScreenDiagramEditor({
                     event.nativeEvent.isComposing ||
                     !(event.target instanceof Node) ||
                     !event.currentTarget.contains(event.target) ||
-                    window.innerWidth >= 1024
+                    !compactTree
                   )
                     return;
                   event.preventDefault();
@@ -1228,10 +1235,11 @@ export function ScreenDiagramEditor({
                 }}
               >
                 <DiagramTree
+                  detailHref={view === "diagram" ? undefined : detailHref}
                   searchRef={treeSearch}
                   projectId={projectId}
                   groups={groups}
-                  nodes={rawNodes}
+                  groupStatus={groupStatus}
                   group={
                     view === "list"
                       ? listGroup
@@ -1251,10 +1259,9 @@ export function ScreenDiagramEditor({
                   onGroup={openGroup}
                   onView={openView}
                   onSelect={(node, group, multiple) => {
-                    if (view === "diagram")
-                      focusFromTree(node, group, multiple);
-                    else openDetail(node.id);
-                    if (window.innerWidth < 1024) setTreeChoice("closed");
+                    if (view !== "diagram") return openDetail(node.id);
+                    focusFromTree(node, group, multiple);
+                    if (compactTree) setOverlayOpen(false);
                   }}
                   onOpen={(node) => openDetail(node.id)}
                   onSave={async () => {
@@ -1696,8 +1703,14 @@ export function ScreenDiagramEditor({
               </DesignDiagramToolbar>
             </header>
             {graphError ? (
-              <DataLoadError resourceName="画面遷移図" onRetry={onRetry} />
-            ) : loading || (groupLoading && collapsed) ? (
+              <DataLoadError
+                error={graphError}
+                resourceName="画面遷移図"
+                onRetry={onRetry}
+              />
+            ) : groupStatus && collapsed ? (
+              groupStatus
+            ) : loading ? (
               <p role="status" className="p-4 text-sm">
                 図を読み込み中…
               </p>
@@ -1730,6 +1743,7 @@ export function ScreenDiagramEditor({
                 saveNotice={saveNotice}
                 canEdit={canEdit && !collapsed}
                 screenDiagram
+                inspectorOpen={showWideInspector}
                 vertical={vertical}
                 previewNodes={previewNodes}
                 viewScope={contextKey}
@@ -1774,6 +1788,8 @@ export function ScreenDiagramEditor({
                   <div className="border-t p-3 text-sm" role="status">
                     {all.isError ? (
                       <DataLoadError
+                        error={all.error}
+                        isRetrying={all.isFetching}
                         resourceName="プロジェクトの遷移"
                         onRetry={() => void all.refetch()}
                       />
@@ -1851,36 +1867,12 @@ export function ScreenDiagramEditor({
           </Dialog>
         )}
         {choice && (
-          <Dialog
-            open
-            onOpenChange={(open) => {
-              if (!open) setChoice(undefined);
-            }}
-          >
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>表示するグループを選択</DialogTitle>
-                <DialogDescription>{choice.title}</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-1">
-                {groups
-                  .filter((item) => choice.group_ids?.includes(item.id))
-                  .map((item) => (
-                    <Button
-                      key={item.id}
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        focusFromTree(choice, item.id, false, item.id);
-                        setChoice(undefined);
-                      }}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-              </div>
-            </DialogContent>
-          </Dialog>
+          <DiagramGroupChoice
+            choice={choice}
+            groups={groups}
+            setChoice={setChoice}
+            focusFromTree={focusFromTree}
+          />
         )}
         {sourceChoice && (
           <Dialog
@@ -1903,6 +1895,8 @@ export function ScreenDiagramEditor({
               <div className="max-h-64 space-y-1 overflow-auto">
                 {availableSources.isError && (
                   <DataLoadError
+                    error={availableSources.error}
+                    isRetrying={availableSources.isFetching}
                     resourceName="遷移元候補"
                     onRetry={() => void availableSources.refetch()}
                   />
@@ -2308,6 +2302,8 @@ function EdgeDetails({
           </dl>
           {source.error && (
             <DataLoadError
+              error={source.error}
+              isRetrying={source.isFetching}
               resourceName="遷移仕様"
               onRetry={() => void source.refetch()}
             />
@@ -2371,6 +2367,8 @@ function TargetReview({
   if (row.isError)
     return (
       <DataLoadError
+        error={row.error}
+        isRetrying={row.isFetching}
         resourceName="指摘対象"
         onRetry={() => void row.refetch()}
       />
@@ -2437,6 +2435,8 @@ function TargetReview({
             </DialogHeader>
             {historical.isError ? (
               <DataLoadError
+                error={historical.error}
+                isRetrying={historical.isFetching}
                 resourceName="指摘時の版"
                 onRetry={() => void historical.refetch()}
               />
@@ -2472,5 +2472,92 @@ function TargetReview({
         </Dialog>
       )}
     </>
+  );
+}
+
+function useDiagramPanes(projectId: number) {
+  const [desktopTree, setDesktopTree] = useScreenViewPreference<
+    "default" | "open" | "closed"
+  >(projectId, "workspace-tree", "default");
+  // A compact overlay belongs to its tab. Opening it must not obscure a new detail tab.
+  const compactTree = useSyncExternalStore(
+    subscribeCompactTree,
+    () => window.matchMedia(compactTreeQuery).matches,
+    () => false,
+  );
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const treeChoice = compactTree
+    ? overlayOpen
+      ? "open"
+      : "closed"
+    : desktopTree;
+  function setTreeChoice(choice: "open" | "closed") {
+    if (compactTree) setOverlayOpen(choice === "open");
+    else setDesktopTree(choice);
+  }
+  const treeSize = useScreenPaneWidth(projectId, "screen-tree-width", 222);
+  const inspectorSize = useScreenPaneWidth(
+    projectId,
+    "diagram-inspector-width",
+    294,
+  );
+
+  return {
+    compactTree,
+    setOverlayOpen,
+    treeChoice,
+    setTreeChoice,
+    treeSize,
+    inspectorSize,
+  };
+}
+
+function DiagramGroupChoice({
+  choice,
+  groups,
+  setChoice,
+  focusFromTree,
+}: {
+  choice: TreeScreen;
+  groups: CollectionRead[];
+  setChoice: (choice: undefined) => void;
+  focusFromTree: (
+    node: TreeScreen,
+    group: string,
+    multiple: boolean,
+    forcedGroup: string,
+  ) => void;
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setChoice(undefined);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>表示するグループを選択</DialogTitle>
+          <DialogDescription>{choice.title}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-1">
+          {groups
+            .filter((item) => choice.group_ids?.includes(item.id))
+            .map((item) => (
+              <Button
+                key={item.id}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  focusFromTree(choice, item.id, false, item.id);
+                  setChoice(undefined);
+                }}
+              >
+                {item.name}
+              </Button>
+            ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

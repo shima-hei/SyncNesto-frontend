@@ -81,6 +81,8 @@ export function TransitionForm({
   if (source.isError)
     return (
       <DataLoadError
+        error={source.error}
+        isRetrying={source.isFetching}
         resourceName="遷移元"
         onRetry={() => void source.refetch()}
       />

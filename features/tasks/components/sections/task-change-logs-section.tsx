@@ -37,7 +37,11 @@ export function TaskChangeLogsSection({ taskId }: TaskChangeLogsSectionProps) {
   const visibleChangeLogs = getVisibleChangeLogs(changeLogs);
   if (error)
     return (
-      <DataLoadError resourceName="変更履歴" onRetry={() => void refetch()} />
+      <DataLoadError
+        error={error}
+        resourceName="変更履歴"
+        onRetry={() => void refetch()}
+      />
     );
 
   return (
@@ -72,7 +76,7 @@ export function TaskChangeLogsSection({ taskId }: TaskChangeLogsSectionProps) {
   );
 }
 
-function TaskChangeLogItem({
+export function TaskChangeLogItem({
   changeLog,
   typeName,
 }: {

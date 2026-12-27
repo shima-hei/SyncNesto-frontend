@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/popover";
 import { searchProjectsSearchProjectsGet as searchProjects } from "@/lib/api/generated/search/search";
 import { useTenant } from "@/features/tenants/providers/tenant-provider";
+import { SEARCH_MAX_PAGE } from "../../lib/search";
 
 export function SearchProjectSelect({
   value,
@@ -143,7 +144,7 @@ export function SearchProjectSelect({
                 size="sm"
                 disabled={
                   page * 50 >= (query.data?.total ?? 0) ||
-                  page >= 500 ||
+                  page >= SEARCH_MAX_PAGE ||
                   query.isFetching
                 }
                 onClick={() => setPage(page + 1)}

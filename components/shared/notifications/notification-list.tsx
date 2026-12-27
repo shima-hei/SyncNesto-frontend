@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import {
   notificationDateGroup,
   notificationHref,
-} from "@/features/notifications/lib/notification-display";
-import { useNotificationMutations } from "@/features/notifications/hooks/use-notifications";
+} from "@/lib/notifications/notification-display";
+import { useNotificationMutations } from "@/lib/notifications/hooks/use-notifications";
 import type { NotificationRead } from "@/lib/api/generated/model";
 
 import { NotificationItem } from "./notification-item";
@@ -16,17 +15,20 @@ import { NotificationItem } from "./notification-item";
 export function NotificationList({
   items,
   compact = false,
+  showExcerpt = true,
   groupByDate = false,
+  linked = false,
   onNavigate,
   onRead,
 }: {
   items: NotificationRead[];
   compact?: boolean;
+  showExcerpt?: boolean;
   groupByDate?: boolean;
+  linked?: boolean;
   onNavigate?: () => void;
   onRead?: () => void;
 }) {
-  const router = useRouter();
   const { markRead } = useNotificationMutations();
   const open = async (notification: NotificationRead, navigate: boolean) => {
     try {
@@ -40,12 +42,11 @@ export function NotificationList({
         onRead?.();
       }
       const href = navigate ? notificationHref(current) : null;
-      if (href) {
-        onNavigate?.();
-        router.push(href);
-      }
+      if (navigate && !href) toast.error("通知の対象を開けません。");
+      return href;
     } catch {
       toast.error("通知を既読にできませんでした。もう一度お試しください。");
+      return null;
     }
   };
   if (!items.length)
@@ -72,8 +73,11 @@ export function NotificationList({
                 <NotificationItem
                   notification={notification}
                   compact={compact}
+                  showExcerpt={showExcerpt}
                   pending={markRead.isPending}
-                  onOpen={() => void open(notification, true)}
+                  linked={linked}
+                  onOpen={() => open(notification, true)}
+                  onNavigate={onNavigate}
                   onMarkRead={() => void open(notification, false)}
                 />
               </li>

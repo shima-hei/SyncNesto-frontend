@@ -9,6 +9,7 @@ export type TaskSaveRecovery = {
 export function TaskFormActions({
   submitLabel = "変更を保存",
   isPending,
+  dirty = false,
   disabled,
   onCancel,
   cancelDisabled,
@@ -16,6 +17,7 @@ export function TaskFormActions({
 }: {
   submitLabel?: string;
   isPending: boolean;
+  dirty?: boolean;
   disabled?: boolean;
   onCancel?: () => void;
   cancelDisabled?: boolean;
@@ -25,7 +27,15 @@ export function TaskFormActions({
     <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
       <div className="min-w-20">
         <MutationFeedback
-          state={recovery ? "unknown" : isPending ? "pending" : "idle"}
+          state={
+            recovery
+              ? "unknown"
+              : isPending
+                ? "pending"
+                : dirty
+                  ? "dirty"
+                  : "idle"
+          }
         />
       </div>
       <div className="ml-auto flex flex-wrap justify-end gap-2">

@@ -1,3 +1,5 @@
+import { useListReturnLinks } from "@/hooks/use-list-return-links";
+import { useRef } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
@@ -18,6 +20,7 @@ import {
   specificationHref,
   statusLabels,
 } from "../../lib/specification";
+import { DesignStatusBadge } from "./design-status-badge";
 import { DesignReviewQueue } from "./design-review-requests";
 
 export function DesignOverview({ projectId }: { projectId: number }) {
@@ -34,13 +37,26 @@ export function DesignOverview({ projectId }: { projectId: number }) {
   });
   const provisional = useQuery({
     queryKey: [...designKey(projectId), "overview-provisional"],
+    retry: false,
     queryFn: () =>
       searchDesignApis(projectId, { maturity: "provisional", page_size: 5 }),
   });
+  const root = useRef<HTMLDivElement>(null);
+  const returnLink = useListReturnLinks(
+    root,
+    `design-overview:${projectId}`,
+    overview.isSuccess && !overview.isFetching,
+  );
+  const apiLink = useListReturnLinks(
+    root,
+    `design-provisional:${projectId}`,
+    overview.isSuccess && provisional.isSuccess && !provisional.isFetching,
+  );
   if (overview.isPending) return <p role="status">設計概要を読み込み中…</p>;
   if (overview.error)
     return (
       <DataLoadError
+        error={overview.error}
         resourceName="設計概要"
         isRetrying={overview.isFetching}
         onRetry={() => void overview.refetch()}
@@ -72,7 +88,8 @@ export function DesignOverview({ projectId }: { projectId: number }) {
         {specificationCode(item)}
       </span>
       <Link
-        className="min-w-0 truncate hover:underline"
+        className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        {...returnLink(`${tab ?? "pending"}:${item.id}`)}
         href={{
           pathname: specificationHref(projectId, item.id),
           query: tab ? { tab } : undefined,
@@ -81,22 +98,24 @@ export function DesignOverview({ projectId }: { projectId: number }) {
       >
         {item.title}
       </Link>
-      <span className="text-xs text-muted-foreground">
-        {statusLabels[item.status]}
-      </span>
+      <DesignStatusBadge status={item.status} />
     </li>
   );
   return (
-    <div className="space-y-7">
+    <div ref={root} className="space-y-7">
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href={`${specificationHref(projectId)}?kind=screen`}>
+          <Link
+            {...returnLink("open-screen")}
+            href={`${specificationHref(projectId)}?kind=screen`}
+          >
             画面設計を開く
           </Link>
         </Button>
         {last && (
           <Button asChild size="sm" variant="outline">
             <Link
+              {...returnLink(`resume:${last[1]}`)}
               href={`${specificationHref(projectId, Number(last[1]))}?tab=${last[2]}`}
             >
               前回開いた画面を再開
@@ -113,6 +132,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
           return (
             <Link
               key={kind}
+              {...returnLink(`kind:${kind}`)}
               href={`${specificationHref(projectId)}?kind=${kind}`}
               className="group block min-w-0 border-b pb-3"
             >
@@ -216,7 +236,8 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                   className="flex items-center justify-between gap-3 py-2 text-sm"
                 >
                   <Link
-                    className="truncate hover:underline"
+                    className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    {...returnLink(`recent:${item.id}`)}
                     href={specificationHref(projectId, item.id)}
                   >
                     {item.title}
@@ -240,12 +261,24 @@ export function DesignOverview({ projectId }: { projectId: number }) {
           <h2 className="border-b pb-2 text-base font-semibold">
             契約が未確定のAPI
           </h2>
-          {provisional.data?.items.length ? (
+          {provisional.isError ? (
+            <DataLoadError
+              resourceName="契約未確定のAPI"
+              error={provisional.error}
+              isRetrying={provisional.isFetching}
+              onRetry={() => void provisional.refetch()}
+            />
+          ) : provisional.isPending ? (
+            <p role="status" className="mb-5 py-2 text-muted-foreground">
+              契約未確定のAPIを取得中…
+            </p>
+          ) : provisional.data.items.length ? (
             <ul className="mb-5 divide-y">
               {provisional.data.items.map((api) => (
                 <li className="flex justify-between gap-2 py-2" key={api.id}>
                   <Link
-                    className="min-w-0 truncate hover:underline"
+                    className="min-w-0 rounded-sm wrap-anywhere underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    {...apiLink(`api:${api.id}`)}
                     href={`${specificationHref(projectId, api.id)}?tab=usage`}
                   >
                     {api.title}
@@ -258,11 +291,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
             </ul>
           ) : (
             <p className="mb-5 py-2 text-muted-foreground">
-              {provisional.isPending
-                ? "取得中…"
-                : provisional.isError
-                  ? "契約の状態を取得できませんでした。"
-                  : "契約未確定のAPIはありません。"}
+              契約未確定のAPIはありません。
             </p>
           )}
           <h2 className="border-b pb-2 text-base font-semibold">
@@ -283,6 +312,7 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                   <th className="py-2 font-normal">
                     <Link
                       className="wrap-anywhere hover:underline"
+                      {...returnLink(`group:${group.id}`)}
                       href={`${specificationHref(projectId)}?kind=screen&group=${group.id}`}
                     >
                       {group.name}
@@ -291,6 +321,8 @@ export function DesignOverview({ projectId }: { projectId: number }) {
                   {(["screen", "api", "database"] as const).map((kind) => (
                     <td className="tabular-nums" key={kind}>
                       <Link
+                        {...returnLink(`count:${kind}:${group.id}`)}
+                        aria-label={`${group.name}の${kindLabels[kind]} ${group_counts[group.id]?.[kind] ?? 0}件`}
                         href={`${specificationHref(projectId)}?kind=${kind}&group=${group.id}`}
                       >
                         {group_counts[group.id]?.[kind] ?? 0}

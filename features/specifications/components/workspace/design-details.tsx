@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ChangeEvent } from "react";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import {
+  SectionLinks,
+  sectionTargetClass,
+} from "@/components/shared/navigation/section-links";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,7 +69,7 @@ import {
   TextField,
 } from "../specification-fields";
 import { DesignReferenceField } from "./design-reference-field";
-import { DesignGrid } from "./design-grid";
+import { DesignGrid, DesignGridScope } from "./design-grid";
 import { DesignFormats } from "./design-formats";
 import { ApiReferenceDocument } from "./api-schema-reference";
 import { ApiOperationEditor } from "./api-operation-editor";
@@ -191,31 +195,8 @@ export function detailsTab(kind: Content["type"], path: string): string {
     : "content";
 }
 
-export function DesignDetails({
-  projectId: scopedProjectId,
-  id,
-  version,
-  values,
-  onChange,
-  readOnly,
-  tab,
-  onReview,
-  revision,
-  dirty = false,
-  canRegisterParts = false,
-  focusPath,
-  focusQuote,
-  onSelectProcessingStep,
-  registerApi,
-  defaultGroup,
-  openSpecification,
-  openField,
-  openCanvas,
-  startLayout,
-  layoutOnly = false,
-  selectedPreviewField,
-  onPreviewField,
-}: {
+type DesignDetailsProps = {
+  inline?: boolean;
   id?: number;
   version?: number;
   values: Values;
@@ -240,7 +221,45 @@ export function DesignDetails({
 } & (
   | { projectId: number; revision?: number }
   | { projectId?: never; revision: number; readOnly: true }
-)) {
+);
+export function DesignDetails(props: DesignDetailsProps) {
+  const { projectId, id, version, revision, focusPath } = props;
+  const mode = revision != null ? "history" : props.readOnly ? "read" : "edit";
+  const variant = props.inline ? `inline-${mode}` : mode;
+  return (
+    <DesignGridScope.Provider
+      value={{ projectId, id, version, revision, focusPath, variant }}
+    >
+      <DesignDetailsBody {...props} />
+    </DesignGridScope.Provider>
+  );
+}
+
+function DesignDetailsBody({
+  projectId: scopedProjectId,
+  id,
+  version,
+  values,
+  onChange,
+  readOnly,
+  tab,
+  onReview,
+  revision,
+  dirty = false,
+  canRegisterParts = false,
+  focusPath,
+  focusQuote,
+  onSelectProcessingStep,
+  registerApi,
+  defaultGroup,
+  openSpecification,
+  openField,
+  openCanvas,
+  startLayout,
+  layoutOnly = false,
+  selectedPreviewField,
+  onPreviewField,
+}: DesignDetailsProps) {
   const projectId = scopedProjectId ?? 0;
   const { content } = values;
   const formatCollections = useQuery({
@@ -1039,6 +1058,8 @@ function ApiContract({
       : Boolean(collectionId && live.isPending),
     failed: revision ? fixed.isError : live.isError,
   };
+  // 現行版は従来の直リンクを維持。履歴は背後の現行版と同じ文書内に残る。
+  const prefix = revision ? `api-contract-${id}-v${revision}` : "api-contract";
   const sections =
     section === "responses"
       ? (["responses", "request"] as const)
@@ -1046,19 +1067,20 @@ function ApiContract({
   return (
     <ApiReferenceDocument.Provider value={value}>
       <div className="space-y-3">
-        <nav className="flex gap-3 text-sm" aria-label="契約内を移動">
-          <a href="#api-contract-request" className="text-primary underline">
-            リクエスト
-          </a>
-          <a href="#api-contract-responses" className="text-primary underline">
-            レスポンス
-          </a>
-        </nav>
+        <SectionLinks
+          label={revision ? `版${revision}の契約内を移動` : "契約内を移動"}
+          className="gap-x-3 border-y-0 py-0"
+          sections={[
+            { id: `${prefix}-request`, name: "リクエスト" },
+            { id: `${prefix}-responses`, name: "レスポンス" },
+          ]}
+        />
         {sections.map((tab) => (
           <section
             key={tab}
-            id={`api-contract-${tab}`}
-            className="min-w-0 scroll-mt-24 space-y-2 rounded-md border p-3"
+            id={`${prefix}-${tab}`}
+            tabIndex={-1}
+            className={`min-w-0 scroll-mt-24 space-y-2 rounded-md border p-3 ${sectionTargetClass}`}
           >
             <h2 className="font-semibold">
               {tab === "request" ? "リクエスト" : "レスポンス"}

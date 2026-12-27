@@ -63,6 +63,7 @@ export function SharedLayoutUses({
         {uses.isPending && <p role="status">読み込み中…</p>}
         {uses.isError && (
           <DataLoadError
+            error={uses.error}
             resourceName="共通レイアウトの適用画面"
             isRetrying={uses.isFetching}
             onRetry={() => void uses.refetch()}

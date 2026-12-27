@@ -1,4 +1,11 @@
-import { type Design, type DesignContent, uid, nextCode } from "./design";
+import {
+  type Design,
+  type DesignContent,
+  uid,
+  nextCode,
+  MAX_PATTERNS,
+  MAX_PATTERN_VALUES,
+} from "./design";
 
 export function caseCount(d: Design, itemId: string) {
   const item = d.items.find((i) => i.id === itemId);
@@ -71,6 +78,17 @@ export function editPatternTable(
   const old = tableDesign(d, id);
   const view = structuredClone(old);
   mutate(view);
+  // The update request contains every table. Check growth before replacing any rows.
+  const addedPatterns = view.patterns.length - old.patterns.length;
+  const addedValues = view.values.length - old.values.length;
+  if (addedPatterns > 0 && d.patterns.length + addedPatterns > MAX_PATTERNS)
+    throw new Error(
+      "設計書全体の生成上限は組み合わせ10,000件です。ほかの表を含めて組み合わせを減らしてください。",
+    );
+  if (addedValues > 0 && d.values.length + addedValues > MAX_PATTERN_VALUES)
+    throw new Error(
+      "設計書全体の生成上限は因子値100,000個です。ほかの表を含めて因子や組み合わせを減らしてください。",
+    );
   for (const key of ["factors", "patterns", "expected_values"] as const) {
     const rows = view[key] ?? [];
     rows.forEach((r) => (r.table_id = id));

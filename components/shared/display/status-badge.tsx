@@ -24,7 +24,7 @@ export type StatusTone =
   | "returned";
 export type IndicatorTone = StatusTone | "changed";
 
-const toneClasses: Record<IndicatorTone, string> = {
+export const statusToneClasses: Record<IndicatorTone, string> = {
   neutral:
     "border-[var(--status-neutral-border)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-fg)]",
   info: "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info-fg)]",
@@ -71,7 +71,7 @@ export function StatusBadge({
     <Badge
       asChild={asChild}
       variant="outline"
-      className={cn(toneClasses[tone], className)}
+      className={cn(statusToneClasses[tone], className)}
     >
       {children}
     </Badge>

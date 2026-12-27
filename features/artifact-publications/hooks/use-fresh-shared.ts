@@ -8,12 +8,17 @@ import {
   useState,
 } from "react";
 import { useAuth } from "@/features/auth/providers/auth-provider";
+import { createRequestQueue } from "@/lib/api/request-queue";
 import { subscribeAuthSessionInvalid } from "@/lib/auth/session-events";
 import {
   sharedAuthChannel,
   SHARED_AUTH_EVENT,
   SHARED_AUTH_STORAGE_KEY,
 } from "@/lib/auth/shared-access-events";
+
+// Multiple panels refresh on the same visibility or session change. Keep
+// masking immediate and recheck the session when each panel gets its turn.
+const readShared = createRequestQueue(2);
 
 export function useFreshShared<T>(
   key: string,
@@ -42,11 +47,13 @@ export function useFreshShared<T>(
     const active = new AbortController();
     controller.current = active;
     try {
-      const auth = await refetchUser();
-      if (!auth.data || auth.error)
-        throw auth.error ?? new Error("ログインを確認してください");
-      if (active.signal.aborted || current !== ticket.current) return;
-      const value = await load(active.signal);
+      const value = await readShared(active.signal, async () => {
+        const auth = await refetchUser();
+        if (!auth.data || auth.error)
+          throw auth.error ?? new Error("ログインを確認してください");
+        active.signal.throwIfAborted();
+        return load(active.signal);
+      });
       if (!active.signal.aborted && current === ticket.current)
         setState({ key, value, operationSignal: active.signal });
     } catch (error) {

@@ -10,7 +10,9 @@ export interface GuestActivityRead {
   id: string;
   kind: GuestActivityReadKind;
   title: string;
-  publication_id: string;
+  publication_id: string | null;
+  participation_id?: string | null;
+  qa_item_id?: number | null;
   thread_id: string | null;
   created_at: string;
   expires_at: string;

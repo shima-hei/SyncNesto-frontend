@@ -13,6 +13,7 @@ export interface NotificationContext {
   requirement_id?: number | null;
   task_id?: number | null;
   design_id?: number | null;
+  qa_item_id?: number | null;
   subject_type?: string | null;
   subject_id?: string | null;
   approval_id?: string | null;

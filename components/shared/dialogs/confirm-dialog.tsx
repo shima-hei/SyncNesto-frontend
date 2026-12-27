@@ -21,6 +21,7 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   destructive?: boolean;
   isPending?: boolean;
+  returnFocus?: () => HTMLElement | null;
   onConfirm: () => Promise<void> | void;
 };
 
@@ -33,6 +34,7 @@ export function ConfirmDialog({
   cancelLabel = "キャンセル",
   destructive = false,
   isPending = false,
+  returnFocus,
   onConfirm,
 }: ConfirmDialogProps) {
   const handleConfirm = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -42,7 +44,14 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          const target = returnFocus?.();
+          if (!target?.isConnected || target.matches(":disabled")) return;
+          event.preventDefault();
+          target.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

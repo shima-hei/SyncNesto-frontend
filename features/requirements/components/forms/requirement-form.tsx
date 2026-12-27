@@ -1,15 +1,25 @@
 "use client";
 
+import {
+  MutationFeedback,
+  mutationFailure,
+} from "@/components/shared/forms/mutation-feedback";
+import { useUnverifiedCreation } from "@/hooks/use-unverified-creation";
+import { RequirementPriorityBadge } from "../shared/requirement-badges";
+import { RequirementCreateCheck } from "./requirement-create-check";
+import { StickyFormActions } from "@/components/shared/forms/sticky-form-actions";
 import { LinkTextarea } from "@/components/shared/smart-links/link-textarea";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { initialRequirementValues } from "../../constants/requirement-form";
 import { useListNavigation } from "@/hooks/use-list-navigation";
 import Link from "next/link";
 
 import { ConflictResolutionDialog } from "@/components/shared/dialogs/conflict-resolution-dialog";
-import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
+import { RequirementDraftRestoreDialog } from "./requirement-draft-restore-dialog";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
-import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { useDraftLeaveGuard } from "@/components/shared/navigation/use-draft-leave-guard";
+import { RequirementDraftStatus } from "./requirement-draft-status";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -30,7 +40,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/providers/auth-provider";
-import { getConflictFields } from "@/lib/api/conflict";
+import {
+  compareRequirementEdit,
+  requirementDraft,
+} from "../../lib/requirement-edit";
+import { canApproveRequirement } from "@/features/auth/utils/authorization";
+import { useCurrentProjectRole } from "@/features/projects/hooks/use-current-project-role";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { cn } from "@/lib/utils";
 import type { UserSummary } from "@/lib/api/generated/model";
@@ -38,8 +53,8 @@ import type { UserSummary } from "@/lib/api/generated/model";
 import { REQUIREMENT_CONFLICT_FIELD_LABELS } from "../../constants/requirement-conflict-fields";
 import {
   REQUIREMENT_PRIORITY_OPTIONS,
-  REQUIREMENT_STATUS_OPTIONS,
   REQUIREMENT_TYPE_OPTIONS,
+  getSelectableRequirementStatusOptions,
 } from "../../constants/requirement-options";
 import { useRequirementSections } from "../../hooks/use-requirement-sections";
 import { useRequirementDocument } from "../../hooks/use-requirement-document";
@@ -58,6 +73,8 @@ type RequirementFormProps = {
   initialOwner?: UserSummary | null;
   draftScope?: string;
   draftResourceId?: number | null;
+  sourceVersion?: number;
+  conflictVersion?: number;
   className?: string;
   isPending: boolean;
   error?: Error | null;
@@ -78,6 +95,8 @@ export function RequirementForm({
   initialOwner,
   draftScope,
   draftResourceId = null,
+  sourceVersion,
+  conflictVersion,
   className,
   isPending,
   error,
@@ -109,11 +128,15 @@ export function RequirementForm({
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<RequirementFormErrors>({});
   const { user } = useAuth();
+  const [cleanValues, setCleanValues] = useState(initialValues);
+  const draftValues = requirementDraft(cleanValues, values, sourceVersion);
+  const { currentProjectRole } = useCurrentProjectRole(projectId);
+  const canApprove = canApproveRequirement(currentProjectRole);
   const draft = useFormDraft({
     userId: user?.id ?? null,
     scope: draftScope ?? "",
-    values,
-    initialValues,
+    values: draftValues,
+    initialValues: requirementDraft(cleanValues, cleanValues, sourceVersion),
     serverDraft: draftScope
       ? {
           enabled: true,
@@ -124,18 +147,32 @@ export function RequirementForm({
       : undefined,
     onRestore: setValues,
   });
-  const conflictFields = conflictValues
-    ? getConflictFields({
-        original: initialValues as unknown as Record<string, unknown>,
-        local: values as unknown as Record<string, unknown>,
-        current: conflictValues as unknown as Record<string, unknown>,
-      })
-    : [];
+  const submitting = useRef(false);
+  const unverified = useUnverifiedCreation(
+    user?.id,
+    mode === "create" ? draftScope : undefined,
+  );
+  const blocked = isPending || draft.loadingDraft || !!unverified.title;
+  const focusTitle = useRef(false);
+  useLayoutEffect(() => {
+    if (blocked || !focusTitle.current) return;
+    focusTitle.current = false;
+    document.getElementById(titleId)?.focus();
+  }, [blocked, cleanValues, titleId]);
+  const dirty = JSON.stringify(cleanValues) !== JSON.stringify(values);
+  const guard = useDraftLeaveGuard(
+    dirty,
+    "要件にはまだ保存されていません。移動すると、下書きに反映されていない入力が失われます。",
+    isPending,
+  );
+  const conflict =
+    conflictValues && compareRequirementEdit(conflictValues, draftValues);
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
+    if (submitting.current || blocked) return;
 
     const result = requirementSchema.safeParse(values);
 
@@ -167,22 +204,31 @@ export function RequirementForm({
       mode === "create" &&
       (event.nativeEvent.submitter as HTMLElement | null)?.dataset
         .continueCreating === "true";
-    await onSubmit(result.data, { continueCreating })
-      .then(() => {
-        draft.clearDraft();
-        if (continueCreating) {
-          setValues({
-            ...initialRequirementValues,
-            sectionId: values.sectionId,
-            requirementType: values.requirementType,
-            category: values.category,
-            priority: values.priority,
-            ownerId: values.ownerId,
-          });
-          document.getElementById(titleId)?.focus();
-        }
-      })
-      .catch(() => undefined);
+    submitting.current = true;
+    try {
+      await onSubmit(result.data, { continueCreating });
+    } catch (failure) {
+      if (mode === "create" && mutationFailure(failure) === "unknown")
+        unverified.record(result.data.title);
+      return;
+    } finally {
+      submitting.current = false;
+    }
+    draft.clearDraft();
+    if (!continueCreating) guard.markSaved();
+    if (continueCreating) {
+      const next = {
+        ...initialRequirementValues,
+        sectionId: values.sectionId,
+        requirementType: values.requirementType,
+        category: values.category,
+        priority: values.priority,
+        ownerId: values.ownerId,
+      };
+      focusTitle.current = true;
+      setValues(next);
+      setCleanValues(next);
+    }
   };
 
   const updateValue = <TKey extends keyof RequirementFormValues>(
@@ -203,12 +249,31 @@ export function RequirementForm({
     <>
       <form
         className={cn(
-          "@container/requirement-form min-w-0 max-w-4xl",
+          "@container/requirement-form flex min-w-0 max-w-4xl flex-col gap-5",
           className,
         )}
         onSubmit={handleSubmit}
       >
-        <FieldGroup>
+        {unverified.title && !draft.pendingDraft && (
+          <RequirementCreateCheck
+            projectId={projectId}
+            documentId={documentId}
+            title={unverified.title}
+            onResume={() => {
+              focusTitle.current = true;
+              unverified.record(null);
+            }}
+          />
+        )}
+        {unverified.storageError && (
+          <p role="alert" className="text-sm text-destructive">
+            確認状態をこの端末に保存できません。移動前に要件一覧で登録結果を確認してください。
+          </p>
+        )}
+        <FieldSet
+          className="@container/field-group min-w-0 gap-5"
+          disabled={blocked}
+        >
           <div className="flex min-w-0 flex-col gap-2 text-sm">
             <p className="break-words text-muted-foreground">
               要件定義書:{" "}
@@ -374,7 +439,7 @@ export function RequirementForm({
                       <SelectGroup>
                         {REQUIREMENT_PRIORITY_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                            <RequirementPriorityBadge priority={option.value} />
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -400,7 +465,10 @@ export function RequirementForm({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        {REQUIREMENT_STATUS_OPTIONS.map((option) => (
+                        {getSelectableRequirementStatusOptions(
+                          canApprove,
+                          initialValues.status,
+                        ).map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
                           </SelectItem>
@@ -469,31 +537,48 @@ export function RequirementForm({
             </FieldGroup>
           </details>
 
-          <details className="border-t pt-4">
-            <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              承認情報を確認・編集（任意）
-            </summary>
-            <FieldGroup className="mt-4 grid gap-4 @min-[32rem]/requirement-form:grid-cols-2">
-              <RequirementUserSelectField
-                projectId={projectId}
-                label="承認者"
-                value={values.approvedBy}
-                onChange={(value) => updateValue("approvedBy", value)}
-              />
-              <Field>
-                <FieldLabel htmlFor={approvedAtId}>承認日時</FieldLabel>
-                <Input
-                  id={approvedAtId}
-                  name="approvedAt"
-                  type="datetime-local"
-                  value={values.approvedAt}
-                  onChange={(event) =>
-                    updateValue("approvedAt", event.target.value)
-                  }
-                />
-              </Field>
-            </FieldGroup>
-          </details>
+          {canApprove || values.approvedBy || values.approvedAt ? (
+            <details className="border-t pt-4">
+              <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                {canApprove ? "承認情報を確認・編集（任意）" : "承認情報を確認"}
+              </summary>
+              <FieldSet disabled={!canApprove} className="min-w-0">
+                <FieldGroup className="mt-4 grid gap-4 @min-[32rem]/requirement-form:grid-cols-2">
+                  <RequirementUserSelectField
+                    projectId={projectId}
+                    label="承認者"
+                    value={values.approvedBy}
+                    onChange={(value) => updateValue("approvedBy", value)}
+                  />
+                  <Field>
+                    <FieldLabel htmlFor={approvedAtId}>承認日時</FieldLabel>
+                    <Input
+                      id={approvedAtId}
+                      name="approvedAt"
+                      type="datetime-local"
+                      value={values.approvedAt}
+                      onChange={(event) =>
+                        updateValue("approvedAt", event.target.value)
+                      }
+                    />
+                  </Field>
+                </FieldGroup>
+              </FieldSet>
+              {!canApprove ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => {
+                    updateValue("approvedBy", "");
+                    updateValue("approvedAt", "");
+                  }}
+                >
+                  承認情報を取り下げる
+                </Button>
+              ) : null}
+            </details>
+          ) : null}
 
           {mode === "update" ? (
             <details className="border-t pt-4">
@@ -528,51 +613,69 @@ export function RequirementForm({
               </FieldGroup>
             </details>
           ) : null}
+        </FieldSet>
+        <FormApiError error={error} />
 
-          <FormApiError error={error} />
-
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-background py-3">
-            <MutationFeedback state={isPending ? "pending" : "idle"} />
-            <Button asChild variant="outline">
-              <Link href={listPath}>要件一覧へ戻る</Link>
+        <StickyFormActions className="flex flex-wrap items-center justify-end gap-2 border-t py-3">
+          {unverified.title ? (
+            <MutationFeedback
+              state="unknown"
+              label="作成結果を確認してください"
+            />
+          ) : (
+            <RequirementDraftStatus
+              dirty={dirty}
+              saving={isPending}
+              draft={draft}
+            />
+          )}
+          <Button asChild variant="outline">
+            <Link href={listPath}>要件一覧へ戻る</Link>
+          </Button>
+          <Button type="submit" disabled={blocked}>
+            {mode === "create" ? "要件を作成" : "変更を保存"}
+          </Button>
+          {mode === "create" && (
+            <Button
+              type="submit"
+              variant="outline"
+              data-continue-creating="true"
+              disabled={blocked}
+            >
+              保存して続けて作成
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {mode === "create" ? "要件を作成" : "変更を保存"}
-            </Button>
-            {mode === "create" && (
-              <Button
-                type="submit"
-                variant="outline"
-                data-continue-creating="true"
-                disabled={isPending}
-              >
-                保存して続けて作成
-              </Button>
-            )}
-          </div>
-        </FieldGroup>
+          )}
+        </StickyFormActions>
       </form>
 
-      {conflictValues && onCloseConflict && onResolveConflict ? (
+      {conflict && conflictValues && onCloseConflict && onResolveConflict ? (
         <ConflictResolutionDialog
+          key={conflictVersion}
           open
-          fields={conflictFields}
-          localValues={values}
+          requireChoice
+          description={
+            conflict.fields.length
+              ? "両方で編集した項目を選んでください。自分が編集していない項目は最新の内容を残します。"
+              : "自分が編集していない項目は最新の内容を残します。"
+          }
+          fields={conflict.fields}
+          localValues={conflict.local}
           currentValues={conflictValues}
           fieldLabels={REQUIREMENT_CONFLICT_FIELD_LABELS}
           isPending={isPending}
           onOpenChange={(open) => !open && onCloseConflict()}
           onResolve={async (resolvedValues) => {
-            setValues(resolvedValues);
             await onResolveConflict(resolvedValues);
+            guard.markSaved();
+            draft.clearDraft();
           }}
         />
       ) : null}
-      <DraftRestoreDialog
-        open={Boolean(draftScope && draft.pendingDraft)}
-        updatedAt={draft.pendingDraft?.updatedAt}
-        onRestore={draft.restoreDraft}
-        onDiscard={draft.discardDraft}
+      <ConfirmDialog {...guard.dialogProps} confirmLabel="保存せずに移動" />
+      <RequirementDraftRestoreDialog
+        draft={draft}
+        current={mode === "update" ? initialValues : undefined}
+        fieldLabels={REQUIREMENT_CONFLICT_FIELD_LABELS}
       />
     </>
   );

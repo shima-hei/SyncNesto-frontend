@@ -130,6 +130,8 @@ export function EvidenceSetDetails({
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
             {query.isError ? (
               <DataLoadError
+                error={query.error}
+                isRetrying={query.isFetching}
                 resourceName="保全記録"
                 onRetry={() => void query.refetch()}
               />
@@ -323,6 +325,8 @@ export function EvidenceSetDetails({
                     </div>
                     {entry.isError ? (
                       <DataLoadError
+                        error={entry.error}
+                        isRetrying={entry.isFetching}
                         resourceName="固定した根拠"
                         onRetry={() => void entry.refetch()}
                       />

@@ -19,4 +19,6 @@ export const TrashKind = {
   document: "document",
   specification: "specification",
   document_attachment: "document_attachment",
+  qa_item: "qa_item",
+  todo: "todo",
 } as const;

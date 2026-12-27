@@ -31,6 +31,9 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
     "未解決のレビュー指摘があります。修正内容を確認して指摘を解決してから承認してください。",
   SPECIFICATION_REVIEW_FIELDS_REQUIRED:
     "目的と、APIのパスまたは画面URLを入力してからレビューを依頼してください。",
+  QA_GUEST_QUESTION_LIMIT:
+    "登録できる質問の上限に達しました。解決した質問が増えると、また登録できます。",
+  QA_GUEST_COMMENT_LIMIT: "この質問に投稿できるコメントの上限に達しました。",
   DUPLICATE_RESOURCE: "同じ内容のデータが既に存在します。",
   VERSION_CONFLICT: "他の更新と競合しました。内容を確認してください。",
   APPROVAL_SCOPE_CONFLICT:
@@ -93,6 +96,40 @@ export const getApiErrorMessage = (
 
   return fallbackMessage;
 };
+
+export function dataLoadFailure(resource: string, error: unknown) {
+  if (error instanceof ApiError) {
+    if (
+      error.status === 401 ||
+      (error.status === 403 &&
+        [
+          "MFA_REQUIRED",
+          "PASSWORD_CHANGE_REQUIRED",
+          "INITIAL_PASSWORD_EXPIRED",
+          "CSRF_TOKEN_INVALID",
+          "INVALID_CSRF_TOKEN",
+        ].includes(error.code ?? ""))
+    ) {
+      return { message: getApiErrorMessage(error), canRetry: false };
+    }
+    if (error.status === 403) {
+      return {
+        message: `${resource}を閲覧する権限がありません。`,
+        canRetry: false,
+      };
+    }
+    if (error.status === 404) {
+      return {
+        message: `${resource}が見つからないか、閲覧できません。`,
+        canRetry: false,
+      };
+    }
+  }
+  return {
+    message: `${resource}を取得できませんでした。通信状態を確認してください。`,
+    canRetry: true,
+  };
+}
 
 export const getLoginApiErrorMessage = (error: unknown) => {
   if (error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {

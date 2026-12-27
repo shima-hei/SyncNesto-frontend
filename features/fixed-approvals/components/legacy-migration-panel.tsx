@@ -104,6 +104,8 @@ export function LegacyMigrationPanel({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="従来の承認記録"
         onRetry={() => void query.refetch()}
       />

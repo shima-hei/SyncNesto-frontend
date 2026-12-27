@@ -8,6 +8,30 @@ export type DesignCommentTarget = Pick<
   TestDesignCommentCreate,
   "target_type" | "target_id" | "field"
 >;
+
+export function patternNotificationTarget(
+  designId: number,
+  comments: readonly TestDesignCommentRead[],
+  commentId: string,
+): DesignCommentTarget | undefined {
+  const comment = comments.find((entry) => String(entry.id) === commentId);
+  if (
+    !comment ||
+    comment.design_id !== designId ||
+    comment.deleted_at ||
+    comment.target_status === "missing" ||
+    !comment.target_id
+  )
+    return;
+  const { target_type, target_id, field } = comment;
+  switch (target_type) {
+    case "factor":
+    case "factor_level":
+    case "expected_value":
+    case "combination":
+      return { target_type, target_id, field };
+  }
+}
 export function commentTargetKey(target: {
   target_type: string;
   target_id?: string | null;

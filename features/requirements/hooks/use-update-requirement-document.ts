@@ -6,7 +6,16 @@ import { toast } from "sonner";
 
 import { getConflictCurrent } from "@/lib/api/conflict";
 import type { RequirementDocumentRead } from "@/lib/api/generated/model";
-import { useUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatch } from "@/lib/api/generated/requirements/requirements";
+import {
+  useUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatch,
+  readRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdGet as readCurrent,
+  updateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatch as saveChanges,
+} from "@/lib/api/generated/requirements/requirements";
+import { getRequirementDocumentFormValues } from "../constants/requirement-form";
+import {
+  hasRequirementChanges,
+  requirementChanges,
+} from "../lib/requirement-edit";
 
 import { REQUIREMENT_MESSAGES } from "../constants/requirement-messages";
 import {
@@ -28,7 +37,11 @@ export function useUpdateRequirementDocument(
     useUpdateRequirementDocumentProjectsProjectIdRequirementDocumentsDocumentIdPatch(
       {
         mutation: {
-          onSuccess: async (document) => {
+          mutationFn: ({ projectId, documentId, data }) =>
+            hasRequirementChanges(data)
+              ? saveChanges(projectId, documentId, data)
+              : readCurrent(projectId, documentId),
+          onSuccess: async (document, { data }) => {
             setConflictCurrent(null);
             setRequirementDocumentDetailCache(
               queryClient,
@@ -43,7 +56,9 @@ export function useUpdateRequirementDocument(
               invalidateRequirementDocumentList(queryClient, projectId),
               invalidateRequirementChangeLogs(queryClient, projectId),
             ]);
-            toast.success(REQUIREMENT_MESSAGES.document.updateSuccess);
+            if (hasRequirementChanges(data))
+              toast.success(REQUIREMENT_MESSAGES.document.updateSuccess);
+            else toast.info("変更がないため、最新の内容を読み込みました。");
           },
           onError: (error) => {
             const current = getConflictCurrent<RequirementDocumentRead>(error);
@@ -62,12 +77,18 @@ export function useUpdateRequirementDocument(
 
   const updateRequirementDocument = async (
     values: RequirementDocumentFormValues,
-    version: number,
+    base: RequirementDocumentRead,
   ) => {
     return updateDocumentMutation.mutateAsync({
       projectId,
       documentId,
-      data: toRequirementDocumentUpdate(values, version),
+      data: requirementChanges(
+        toRequirementDocumentUpdate(
+          getRequirementDocumentFormValues(base),
+          base.version,
+        ),
+        toRequirementDocumentUpdate(values, base.version),
+      ),
     });
   };
 

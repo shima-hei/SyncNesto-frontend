@@ -15,12 +15,15 @@ import {
   type TableDelimiter,
 } from "@/lib/tables/tabular-text";
 import { ScreenWorkPane } from "./screen-work-pane";
+import { useDesignFormGuard } from "./use-design-form-guard";
 
 type PreviewRow = { line: number; title: string };
 type RowResult = { state: "success" | "error" | "unknown"; note: string };
 const limits = { rows: 20, bytes: 1024 * 1024 };
 
 export function DesignBatchCreate({
+  projectId,
+  kind,
   title,
   scope,
   save,
@@ -28,6 +31,8 @@ export function DesignBatchCreate({
   close,
   guardRef,
 }: {
+  projectId: number;
+  kind: "api" | "database";
   title: string;
   scope: string;
   save: (title: string) => Promise<string>;
@@ -60,20 +65,16 @@ export function DesignBatchCreate({
       mounted.current = false;
     };
   }, []);
-  useEffect(() => {
-    const allow = () =>
-      !busy.current &&
-      (!dirty || window.confirm("一括登録の入力と確認結果を閉じますか？"));
-    guardRef.current = allow;
-    const before = (event: BeforeUnloadEvent) => {
-      if (dirty || busy.current) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", before);
-    return () => {
-      if (guardRef.current === allow) guardRef.current = null;
-      window.removeEventListener("beforeunload", before);
-    };
-  }, [dirty, guardRef]);
+  const allow = useDesignFormGuard({
+    busy,
+    dirty,
+    pending,
+    guardRef,
+    message: "一括登録の入力と確認結果を閉じますか？",
+  });
+  const cancel = () => {
+    if (allow()) close();
+  };
 
   function validate() {
     setError("");
@@ -176,13 +177,13 @@ export function DesignBatchCreate({
   }
   return (
     <ScreenWorkPane
+      projectId={projectId}
+      preference={`design:${kind}:batch`}
       title={title}
       busy={pending}
-      close={() => {
-        if (guardRef.current?.() !== false) close();
-      }}
+      close={cancel}
     >
-      <div className="grid max-h-[75dvh] gap-3 overflow-y-auto p-4">
+      <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
         <p className="text-sm text-muted-foreground">
           {scope} に名称だけで下書きを登録します。1回20件まで。
         </p>
@@ -256,7 +257,10 @@ export function DesignBatchCreate({
           />
         </label>
         {mapping && !hasResults && (
-          <fieldset className="grid gap-2 rounded-md border p-2 text-sm">
+          <fieldset
+            disabled={pending}
+            className="grid gap-2 rounded-md border p-2 text-sm"
+          >
             <legend>列の対応</legend>
             <label className="flex items-center gap-2">
               <input
@@ -296,11 +300,6 @@ export function DesignBatchCreate({
             {error}
           </p>
         )}
-        {!hasResults && (
-          <Button type="button" variant="outline" onClick={validate}>
-            登録内容を確認
-          </Button>
-        )}
         {!!preview.length && (
           <>
             <ul className="divide-y border-y text-sm" aria-label="登録する設計">
@@ -319,19 +318,44 @@ export function DesignBatchCreate({
               ))}
             </ul>
             {pending && <MutationFeedback state="pending" />}
-            {!hasResults && (
-              <Button disabled={pending} onClick={() => void register()}>
-                {preview.length}件を登録
-              </Button>
-            )}
-            {hasResults && !pending && (
-              <Button variant="outline" onClick={resume}>
-                {unresolved ? "照合して残りを編集" : "未登録行を編集"}
-              </Button>
-            )}
           </>
         )}
       </div>
+      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={cancel}
+        >
+          {hasResults ? "閉じる" : "キャンセル"}
+        </Button>
+        {hasResults ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={resume}
+          >
+            {unresolved ? "照合して残りを編集" : "未登録行を編集"}
+          </Button>
+        ) : preview.length ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={pending}
+            onClick={() => void register()}
+          >
+            {preview.length}件を登録
+          </Button>
+        ) : (
+          <Button type="button" size="sm" disabled={pending} onClick={validate}>
+            登録内容を確認
+          </Button>
+        )}
+      </footer>
     </ScreenWorkPane>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { UserDisplay } from "@/components/shared/display/user-avatar";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api/error";
 import { toast } from "sonner";
 import { PaperclipIcon, UploadCloudIcon } from "lucide-react";
 
@@ -25,18 +26,21 @@ import {
 } from "@/lib/api/generated/test-collaboration/test-collaboration";
 import { fileUploadMetadata, uploadWithPlan } from "@/lib/api/file-upload";
 import { formatDateTime } from "@/lib/format/date";
+import type { TestCaseRead, TestEvidenceRead } from "@/lib/api/generated/model";
+import { issueOrigin } from "../../lib/case-location";
+import { CaseIssues } from "./case-issues";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { mutationFailure } from "@/components/shared/forms/mutation-feedback";
 
+import { ChangeLogDiffRows } from "@/components/shared/change-log/change-log-card";
+import {
+  getCaseDesignSummary,
+  getCaseDesignDiff,
+  type CaseSource,
+} from "../../lib/case-diff";
 import { useConfirmAction } from "../../hooks/use-confirm-action";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
-
-const labels: Record<string, string> = {
-  not_run: "未実行",
-  in_progress: "実施中",
-  passed: "成功",
-  failed: "失敗",
-  blocked: "保留",
-  not_applicable: "対象外",
-};
+import { CaseStatusBadge } from "../shared/case-status-badge";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 20;
@@ -52,9 +56,14 @@ const allowedTypes = new Set([
 type PendingFile = {
   id: string;
   file: File;
-  state: "pending" | "uploading" | "failed";
+  state: "pending" | "uploading" | "failed" | "unknown";
   error?: string;
+  attempt?: UploadAttempt;
+  matches?: TestEvidenceRead[];
 };
+
+type UploadAttempt =
+  { mode: "direct"; token: string } | { mode: "server"; knownIds: Set<string> };
 
 function EvidenceThumbnail({
   projectId,
@@ -132,24 +141,51 @@ function EvidenceFiles({
   caseId,
   executionId,
   editable,
+  current = true,
+  savingResult = false,
+  onPendingChange,
 }: {
   projectId: number;
   designId: number;
   caseId: string;
   executionId: string;
   editable: boolean;
+  current?: boolean;
+  savingResult?: boolean;
+  onPendingChange?: (value: boolean) => void;
 }) {
   const client = useQueryClient();
+  const { user } = useAuth();
   const { confirm, confirmDialogProps } = useConfirmAction();
   const fileInput = useRef<HTMLInputElement>(null);
+  const writing = useRef(false);
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hasUnknown = pending.some(({ state }) => state === "unknown");
+  useEffect(() => {
+    onPendingChange?.(pending.length > 0 || busy);
+    return () => onPendingChange?.(false);
+  }, [onPendingChange, pending.length, busy]);
   const key = ["test-evidence", projectId, designId, caseId, executionId];
   const query = useQuery({
     queryKey: key,
     queryFn: () => listEvidence(projectId, designId, caseId, executionId),
+    // 保存中に旧履歴が届いたとき、移動元の添付を新たに読み始めない。
+    enabled: (entry) => !savingResult || entry.state.data !== undefined,
   });
+  const readEvidence = () =>
+    listEvidence(projectId, designId, caseId, executionId);
+  const complete = (upload_token: string) =>
+    completeEvidenceUpload(projectId, designId, caseId, executionId, {
+      upload_token,
+    });
+  const updatePending = (id: string, update: Partial<PendingFile>) =>
+    setPending((current) =>
+      current.map((item) => (item.id === id ? { ...item, ...update } : item)),
+    );
+  const removePending = (id: string) =>
+    setPending((current) => current.filter((item) => item.id !== id));
   async function refresh() {
     await client.invalidateQueries({ queryKey: key });
     await client.invalidateQueries({
@@ -157,6 +193,8 @@ function EvidenceFiles({
     });
   }
   async function run(action: () => Promise<unknown>) {
+    if (writing.current) return;
+    writing.current = true;
     setBusy(true);
     try {
       await action();
@@ -168,10 +206,12 @@ function EvidenceFiles({
           : "エビデンスを操作できませんでした",
       );
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
   function addFiles(files: File[]) {
+    if (!current || writing.current || hasUnknown) return;
     const available = MAX_FILES - (query.data?.length ?? 0) - pending.length;
     if (files.length > available) {
       toast.error(`1回の実行に添付できるファイルは${MAX_FILES}件までです`);
@@ -193,62 +233,101 @@ function EvidenceFiles({
     ]);
   }
   async function uploadPending() {
-    const targets = pending.filter((item) => item.state !== "uploading");
-    if (!targets.length) return;
+    if (!current || writing.current || !pending.length || hasUnknown) return;
+    writing.current = true;
     setBusy(true);
-    for (const item of targets) {
-      setPending((current) =>
-        current.map((entry) =>
-          entry.id === item.id ? { ...entry, state: "uploading" } : entry,
-        ),
-      );
-      try {
-        const plan = await planEvidenceUpload(
-          projectId,
-          designId,
-          caseId,
-          executionId,
-          fileUploadMetadata(item.file, item.file.name),
-        );
-        await uploadWithPlan(
-          item.file,
-          plan,
-          () =>
-            uploadEvidence(projectId, designId, caseId, executionId, {
-              file: item.file,
-            }),
-          (upload_token) =>
-            completeEvidenceUpload(projectId, designId, caseId, executionId, {
-              upload_token,
-            }),
-        );
-        setPending((current) =>
-          current.filter((entry) => entry.id !== item.id),
-        );
-      } catch (error) {
-        setPending((current) =>
-          current.map((entry) =>
-            entry.id === item.id
-              ? {
-                  ...entry,
-                  state: "failed",
-                  error:
-                    error instanceof Error
-                      ? error.message
-                      : "アップロードできませんでした",
-                }
-              : entry,
-          ),
-        );
+    try {
+      let serverKnownIds: Set<string> | undefined;
+      for (const item of pending) {
+        updatePending(item.id, { state: "uploading" });
+        let attempt: UploadAttempt | undefined;
+        try {
+          const plan = await planEvidenceUpload(
+            projectId,
+            designId,
+            caseId,
+            executionId,
+            fileUploadMetadata(item.file, item.file.name),
+          );
+          const saved = await uploadWithPlan(
+            item.file,
+            plan,
+            async () => {
+              serverKnownIds ??= new Set(
+                (await readEvidence()).map(({ id }) => id),
+              );
+              attempt = { mode: "server", knownIds: serverKnownIds };
+              return uploadEvidence(projectId, designId, caseId, executionId, {
+                file: item.file,
+              });
+            },
+            (token) => {
+              attempt = { mode: "direct", token };
+              return complete(token);
+            },
+          );
+          serverKnownIds?.add(saved.id);
+          removePending(item.id);
+        } catch (error) {
+          if (attempt && mutationFailure(error) === "unknown") {
+            updatePending(item.id, {
+              state: "unknown",
+              attempt,
+              matches: undefined,
+            });
+            break;
+          }
+          updatePending(item.id, {
+            state: "failed",
+            error:
+              error instanceof Error
+                ? error.message
+                : "アップロードできませんでした",
+          });
+        }
       }
+      await refresh();
+    } finally {
+      writing.current = false;
+      setBusy(false);
     }
-    await refresh();
-    setBusy(false);
+  }
+  async function reconcile(item: PendingFile) {
+    const attempt = item.attempt;
+    if (!attempt) return;
+    await run(async () => {
+      if (attempt.mode === "direct") {
+        // 同じトークンで確定を照合すると、既存の証跡IDが返る。
+        const saved = await complete(attempt.token);
+        if (saved.execution_id !== executionId)
+          throw new Error("実行IDを確認できませんでした。");
+        removePending(item.id);
+        return;
+      }
+      const rows = await readEvidence();
+      updatePending(item.id, {
+        matches: rows.filter(
+          (row) =>
+            !attempt.knownIds.has(row.id) &&
+            row.execution_id === executionId &&
+            row.filename === item.file.name.trim() &&
+            row.uploaded_by === user?.id &&
+            row.content_type === item.file.type &&
+            row.byte_size === item.file.size,
+        ),
+      });
+    });
   }
   return (
     <div className="space-y-2 border-t pt-2 text-sm">
-      <p className="font-medium">エビデンス {query.data?.length ?? 0}件</p>
-      {query.isLoading && <p className="text-muted-foreground">読み込み中…</p>}
+      <p className="font-medium">
+        エビデンス{query.data && ` ${query.data.length}件`}
+      </p>
+      {query.isPending && (
+        <p className="text-muted-foreground">
+          {savingResult && !query.isFetching ? "結果を保存中…" : "読み込み中…"}
+        </p>
+      )}
       {query.error && <p role="alert">エビデンスを読み込めませんでした。</p>}
       {query.data?.map((evidence) => (
         <div
@@ -297,11 +376,11 @@ function EvidenceFiles({
             · {evidence.uploaded_by_name ?? `ユーザー ${evidence.uploaded_by}`}{" "}
             · {formatDateTime(evidence.uploaded_at)}
           </span>
-          {editable && (
+          {editable && current && (
             <Button
               size="sm"
               variant="outline"
-              disabled={busy}
+              disabled={busy || hasUnknown}
               onClick={() =>
                 confirm({
                   title: "エビデンスを削除しますか？",
@@ -326,17 +405,23 @@ function EvidenceFiles({
           )}
         </div>
       ))}
-      {editable && (
+      {editable && current && (
         <div
-          tabIndex={0}
+          tabIndex={busy || hasUnknown ? -1 : 0}
           role="button"
+          aria-disabled={busy || hasUnknown}
           aria-label="エビデンスを追加。クリック、ドロップ、または画像を貼り付け"
           className={`space-y-2 rounded-lg border-2 border-dashed p-5 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring ${dragging ? "border-primary bg-accent" : "border-muted-foreground/40"}`}
           onClick={(event) => {
-            if (event.target !== fileInput.current) fileInput.current?.click();
+            if (!busy && !hasUnknown && event.target !== fileInput.current)
+              fileInput.current?.click();
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
+            if (
+              !busy &&
+              !hasUnknown &&
+              (event.key === "Enter" || event.key === " ")
+            ) {
               event.preventDefault();
               fileInput.current?.click();
             }
@@ -390,6 +475,7 @@ function EvidenceFiles({
             aria-label="エビデンスを選択"
             className="sr-only"
             multiple
+            disabled={busy || hasUnknown}
             accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.json,.zip"
             onChange={(event) => {
               addFiles(Array.from(event.target.files ?? []));
@@ -409,29 +495,62 @@ function EvidenceFiles({
                   ? "アップロード中"
                   : item.state === "failed"
                     ? `失敗: ${item.error}`
-                    : "添付前"}
+                    : item.state === "unknown"
+                      ? "添付結果不明"
+                      : "添付前"}
               </span>
-              {!busy && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setPending((current) =>
-                      current.filter((entry) => entry.id !== item.id),
-                    )
-                  }
-                >
-                  取り消す
-                </Button>
+              {item.state === "unknown" ? (
+                <div className="w-full space-y-2">
+                  <p role="status">
+                    添付結果を照合するまで再送とケース移動を停止しています。
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void reconcile(item)}
+                  >
+                    添付結果を照合
+                  </Button>
+                  {item.matches && (
+                    <div className="space-y-2">
+                      <p role="status">
+                        {item.matches.length
+                          ? `同じ情報の新しい証跡が${item.matches.length}件あります。一覧でファイルを開いて確認してください。`
+                          : "同じ情報の新しい証跡をまだ確認できません。"}
+                      </p>
+                      {item.matches.length === 1 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => removePending(item.id)}
+                        >
+                          ファイルを確認して完了
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                !busy && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => removePending(item.id)}
+                  >
+                    取り消す
+                  </Button>
+                )
               )}
             </div>
           ))}
           <Button
             size="sm"
-            disabled={busy}
+            disabled={!current || busy || hasUnknown}
             onClick={() => void uploadPending()}
           >
-            {busy ? "添付中…" : "まとめて添付"}
+            {busy && !hasUnknown ? "添付中…" : "まとめて添付"}
           </Button>
         </div>
       )}
@@ -440,82 +559,316 @@ function EvidenceFiles({
   );
 }
 
-export function CaseExecutionHistory({
-  projectId,
-  designId,
-  caseId,
-  version,
-  editable,
-  initialExecutionId,
+function ExecutionSpecification({
+  snapshot,
+  currentSource,
+  isActive,
 }: {
+  snapshot: unknown;
+  currentSource: CaseSource;
+  isActive: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const source = snapshot as CaseSource | undefined;
+  if (!source?.item?.id) return null;
+  const fields = open ? getCaseDesignSummary(source) : [];
+  const changes =
+    open && isActive ? getCaseDesignDiff(source, currentSource) : [];
+  if (open && isActive && source.item.code !== currentSource.item.code) {
+    changes.unshift({
+      field: "code",
+      label: "項目番号",
+      oldValue: source.item.code,
+      newValue: currentSource.item.code,
+    });
+  }
+  return (
+    <details
+      className="rounded-sm border-t pt-2"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        実行時の仕様
+      </summary>
+      <p className="mt-2 text-xs text-muted-foreground">
+        実行時の項目 {source.item.code} {source.pattern?.code}
+      </p>
+      {open &&
+        (!isActive ? (
+          <p className="mt-2 text-xs">
+            現在の設計にはこのケースの生成元がありません。
+          </p>
+        ) : changes.length ? (
+          <div className="mt-3 grid min-w-0 gap-2">
+            <h4 className="text-xs font-semibold">現在のケースとの差分</h4>
+            <ChangeLogDiffRows
+              rows={changes}
+              oldLabel="実行時"
+              newLabel="現在のケース"
+            />
+            <h4 className="pt-2 text-xs font-semibold">実行時の内容</h4>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">
+            表示項目は現在のケースと同じです。
+          </p>
+        ))}
+      <dl className="mt-2 grid gap-1.5 text-xs">
+        {fields.map(({ key, label, value }) => (
+          <div key={key} className="space-y-0.5">
+            <dt className="font-medium">{label}</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function PastExecutionEvidence({
+  count,
+  initiallyOpen,
+  ...identity
+}: {
+  count: number;
+  initiallyOpen: boolean;
   projectId: number;
   designId: number;
   caseId: string;
-  version: number;
-  editable: boolean;
-  initialExecutionId?: string;
+  executionId: string;
 }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  if (count === 0)
+    return <p className="text-xs text-muted-foreground">証跡 0件</p>;
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        証跡 {count}件
+      </summary>
+      {open && <EvidenceFiles {...identity} editable={false} />}
+    </details>
+  );
+}
+
+export function CaseExecutionHistory({
+  projectId,
+  designId,
+  testCase,
+  currentSource,
+  editable,
+  savingResult,
+  initialExecutionId,
+  onPendingChange,
+}: {
+  projectId: number;
+  designId: number;
+  testCase: TestCaseRead;
+  currentSource: CaseSource;
+  editable: boolean;
+  savingResult: boolean;
+  initialExecutionId?: string;
+  onPendingChange?: (value: boolean) => void;
+}) {
+  const {
+    id: caseId,
+    version,
+    active: isActive,
+    executed_at: caseExecutedAt,
+  } = testCase;
+  const [history, setHistory] = useState<{
+    target?: string;
+    open: boolean;
+    focusId?: string;
+  }>();
+  const [attachmentPending, setAttachmentPending] = useState(false);
+  const handleAttachmentPending = useCallback(
+    (pending: boolean) => {
+      setAttachmentPending(pending);
+      onPendingChange?.(pending);
+    },
+    [onPendingChange],
+  );
+  const selection =
+    history?.target === initialExecutionId ? history : undefined;
+  const historyOpen = selection?.open ?? !!initialExecutionId;
+  const executionId = selection?.focusId ?? initialExecutionId;
   const query = useQuery({
     queryKey: ["test-executions", projectId, designId, caseId, version],
     queryFn: () => listExecutions(projectId, designId, caseId),
+    retry: false,
   });
+  const found =
+    !!executionId &&
+    query.isSuccess &&
+    query.data.some((row) => row.id === executionId);
   useEffect(() => {
-    if (
-      !initialExecutionId ||
-      !query.data?.some((row) => row.id === initialExecutionId)
-    )
-      return;
-    document
-      .getElementById(`test-execution-${initialExecutionId}`)
-      ?.scrollIntoView({ block: "center" });
-  }, [initialExecutionId, query.data]);
+    if (!historyOpen || !found) return;
+    const card = document.getElementById(`test-execution-${executionId}`);
+    if (selection?.focusId) card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "center" });
+  }, [historyOpen, executionId, found, selection]);
+  const origin = issueOrigin(
+    testCase,
+    query.isSuccess && !query.isFetching ? query.data : undefined,
+  );
+  const latest = query.isSuccess ? query.data[0] : undefined;
+  const matchesDisplayedCase =
+    !!latest && latest.executed_at === caseExecutedAt;
+  // 別の実行が追加されても、照合中は開始時の実行IDを保持する。
+  const target = matchesDisplayedCase
+    ? latest
+    : attachmentPending
+      ? query.data?.find(({ executed_at }) => executed_at === caseExecutedAt)
+      : undefined;
+  const evidenceHeading =
+    target && !matchesDisplayedCase ? "確認中の実行の証跡" : "最新の実行の証跡";
   return (
-    <section className="space-y-3 border-t pt-4">
-      <h3 className="font-semibold">実行履歴</h3>
-      {query.isLoading && <p className="text-sm">読み込み中…</p>}
-      {query.error && (
-        <p role="alert" className="text-sm">
-          実行履歴を読み込めませんでした。
-        </p>
-      )}
-      {query.data && !query.data.length && (
-        <p className="text-sm text-muted-foreground">
-          実行結果を保存すると履歴が作成されます。
-        </p>
-      )}
-      {query.data?.map((execution, index) => (
-        <div
-          key={execution.id}
-          id={`test-execution-${execution.id}`}
-          className={`space-y-2 rounded-md border p-3 text-sm ${initialExecutionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
-        >
-          <p className="font-medium">
-            実行 #{execution.run_number} ·{" "}
-            {labels[execution.status] ?? execution.status}
-            {index === 0 ? " · 最新" : " · 過去"}
+    <>
+      <section aria-label={evidenceHeading} className="space-y-2 border-t pt-3">
+        <h4 className="text-sm font-semibold">{evidenceHeading}</h4>
+        {target ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              保存済みの実行 #{target.run_number} ·{" "}
+              {formatDateTime(target.executed_at)}
+            </p>
+            {!matchesDisplayedCase && (
+              <p role="status" className="text-sm">
+                新しい実行が追加されました。表示中の実行の添付結果を確認し、未送信のファイルは取り消してください。
+              </p>
+            )}
+            <EvidenceFiles
+              key={target.id}
+              projectId={projectId}
+              designId={designId}
+              caseId={caseId}
+              executionId={target.id}
+              editable={editable}
+              savingResult={savingResult && !attachmentPending}
+              current={matchesDisplayedCase}
+              onPendingChange={handleAttachmentPending}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {query.isPending
+              ? "最新の実行を読み込み中…"
+              : query.isError
+                ? "最新の実行を取得できませんでした。"
+                : latest
+                  ? "実行履歴が更新されています。ケース一覧から開き直してください。"
+                  : "実行結果を保存すると証跡を添付できます。"}
           </p>
-          <p className="text-xs text-muted-foreground">
-            <UserDisplay
-              name={execution.executed_by_name}
-              emptyLabel="実行者不明"
-            />{" "}
-            · {formatDateTime(execution.executed_at)}
-          </p>
-          <p className="whitespace-pre-wrap">
-            実際の結果: {execution.actual_result || "－"}
-          </p>
-          {execution.notes && (
-            <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
+        )}
+      </section>
+      <details
+        open={historyOpen}
+        onToggle={(event) => {
+          const open = event.currentTarget.open;
+          if (open !== historyOpen)
+            setHistory({ target: initialExecutionId, open });
+        }}
+        className="border-t pt-3"
+      >
+        <summary className="cursor-pointer rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+          実行履歴 {query.isSuccess ? query.data.length : ""}
+        </summary>
+        <section aria-label="実行履歴" className="mt-3 space-y-3">
+          {query.isLoading && <p className="text-sm">読み込み中…</p>}
+          {query.isSuccess && executionId && !found && (
+            <p role="status" className="text-sm">
+              指定された実行はこのケースの履歴にありません。
+            </p>
           )}
-          <EvidenceFiles
-            projectId={projectId}
-            designId={designId}
-            caseId={caseId}
-            executionId={execution.id}
-            editable={editable && index === 0}
-          />
+          {query.isSuccess && !query.data.length && (
+            <p className="text-sm text-muted-foreground">
+              実行結果を保存すると履歴が作成されます。
+            </p>
+          )}
+          {historyOpen &&
+            query.isSuccess &&
+            query.data.map((execution, index) => (
+              <div
+                key={execution.id}
+                id={`test-execution-${execution.id}`}
+                tabIndex={-1}
+                className={`space-y-2 rounded-md border p-3 text-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring ${executionId === execution.id ? "border-primary ring-1 ring-primary" : ""}`}
+              >
+                <p className="font-medium">
+                  実行 #{execution.run_number} ·{" "}
+                  <CaseStatusBadge status={execution.status} />
+                  {index === 0 ? " · 最新" : " · 過去"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <UserDisplay
+                    name={execution.executed_by_name}
+                    src={execution.executed_by_avatar_url}
+                    emptyLabel="実行者不明"
+                  />{" "}
+                  · {formatDateTime(execution.executed_at)}
+                  <span className="block">
+                    保存時の設計書版{" "}
+                    {execution.design_version_at_execution == null
+                      ? "記録なし"
+                      : `v${execution.design_version_at_execution}`}
+                  </span>
+                </p>
+                <p className="whitespace-pre-wrap">
+                  実際の結果: {execution.actual_result || "－"}
+                </p>
+                {execution.notes && (
+                  <p className="whitespace-pre-wrap">備考: {execution.notes}</p>
+                )}
+                <ExecutionSpecification
+                  snapshot={execution.source}
+                  currentSource={currentSource}
+                  isActive={isActive}
+                />
+                {index > 0 && (
+                  <PastExecutionEvidence
+                    key={executionId}
+                    count={execution.evidence_count}
+                    initiallyOpen={executionId === execution.id}
+                    projectId={projectId}
+                    designId={designId}
+                    caseId={caseId}
+                    executionId={execution.id}
+                  />
+                )}
+              </div>
+            ))}
+        </section>
+      </details>
+      {query.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          {query.error instanceof ApiError && query.error.status === 403
+            ? "実行履歴を閲覧する権限がありません。"
+            : "実行履歴を読み込めませんでした。"}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            実行履歴を再取得
+          </Button>
         </div>
-      ))}
-    </section>
+      )}
+      <CaseIssues
+        projectId={projectId}
+        designId={designId}
+        testCase={testCase}
+        source={currentSource}
+        editable={editable}
+        origin={origin}
+        onShowExecution={(id) =>
+          setHistory({ target: initialExecutionId, open: true, focusId: id })
+        }
+      />
+    </>
   );
 }

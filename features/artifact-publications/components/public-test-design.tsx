@@ -3,6 +3,7 @@
 import { MarkdownBodyText } from "@/components/shared/forms/markdown-body-text";
 import { useMemo, useState, type ReactNode } from "react";
 import { DesignGrid } from "@/features/test-designs/components/tables/design-grid";
+import type { SnapshotTable } from "@/features/test-designs/lib/snapshot-columns";
 import { gridData } from "@/features/test-designs/lib/sheets";
 import { matrixRows } from "@/features/test-designs/lib/matrix";
 import { tableDesign } from "@/features/test-designs/lib/pattern-tables";
@@ -13,10 +14,12 @@ import type { PublicTestDesignGraph } from "../lib/graph";
 const noop = () => undefined;
 
 export function PublicTestDesign({
+  snapshot,
   design,
   title,
 }: {
   design: PublicTestDesignGraph;
+  snapshot: SnapshotTable;
   title?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
@@ -71,9 +74,13 @@ export function PublicTestDesign({
         {design.patterns.length}件。実行結果・コメントは含みません。
       </p>
       <Tabs defaultValue="items" className="min-w-0">
-        <TabsList>
-          <TabsTrigger value="items">テスト項目</TabsTrigger>
-          <TabsTrigger value="matrix">因子・水準とマトリクス</TabsTrigger>
+        <TabsList wrap>
+          <TabsTrigger value="items" className="flex-auto">
+            テスト項目
+          </TabsTrigger>
+          <TabsTrigger value="matrix" className="flex-auto">
+            因子・水準とマトリクス
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="flex min-w-0 flex-col gap-3">
           <Input
@@ -86,6 +93,7 @@ export function PublicTestDesign({
             検索で隠れた行も公開本文に含みます。任意列・入力値・備考も確認してください。
           </p>
           <DesignGrid
+            snapshot={snapshot}
             sheet="items"
             {...grid}
             rows={rows}
@@ -114,6 +122,7 @@ export function PublicTestDesign({
               期待値。無効な組み合わせ・説明・備考も固定内容に含みます。
             </p>
             <DesignGrid
+              snapshot={{ ...snapshot, table }}
               key={table}
               sheet="matrix"
               rows={matrix}

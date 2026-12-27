@@ -42,6 +42,8 @@ export function VerificationPage({
   if (query.isError || !query.data)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="固定要件の確認表（権限・利用状態も確認してください）"
         onRetry={() => void query.refetch()}
       />

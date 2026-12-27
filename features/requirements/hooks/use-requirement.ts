@@ -27,5 +27,7 @@ export function useRequirement(
     requirement: requirementQuery.data ?? null,
     isLoading: requirementQuery.isLoading,
     error: requirementQuery.error,
+    refetch: requirementQuery.refetch,
+    isFetching: requirementQuery.isFetching,
   };
 }
