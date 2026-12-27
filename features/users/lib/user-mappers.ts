@@ -24,7 +24,6 @@ export const toUserUpdate = (
     version,
     email: values.email,
     name: values.name,
-    password: values.password || null,
     department: values.department || null,
     position: values.position || null,
     user_type: values.userType,

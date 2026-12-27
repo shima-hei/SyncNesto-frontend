@@ -21,6 +21,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AccountActionMessage,
   HTTPValidationError,
   ListUsersUsersGetParams,
   UserCreate,
@@ -885,6 +886,141 @@ export const useDeleteUserUsersUserIdDelete = <
 > => {
   return useMutation(
     getDeleteUserUsersUserIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostUrl = (
+  userId: number,
+) => {
+  return `/users/${userId}/password-reset`;
+};
+
+/**
+ * 登録済みメールアドレスへ、本人がパスワードを選ぶ再設定リンクを送る。
+ *
+ * Args:
+ *     user_id: 対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     送信結果の案内。
+ * @summary Request User Password Reset
+ */
+export const requestUserPasswordResetUsersUserIdPasswordResetPost = async (
+  userId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getRequestUserPasswordResetUsersUserIdPasswordResetPostUrl(userId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationKey =
+  () => ["requestUserPasswordResetUsersUserIdPasswordResetPost"] as const;
+
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      TError,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+    >,
+    TError,
+    RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables
+    > = (props) => {
+      const { userId } = props ?? {};
+
+      return requestUserPasswordResetUsersUserIdPasswordResetPost(
+        userId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+    >
+  >;
+
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables =
+  { userId: number };
+
+/**
+ * 登録済みメールアドレスへ、本人がパスワードを選ぶ再設定リンクを送る。
+ *
+ * Args:
+ *     user_id: 対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     送信結果の案内。
+ * @summary Request User Password Reset
+ */
+export const useRequestUserPasswordResetUsersUserIdPasswordResetPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      TError,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+  >,
+  TError,
+  RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationOptions(
+      options,
+    ),
     queryClient,
   );
 };

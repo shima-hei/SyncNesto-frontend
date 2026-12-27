@@ -14,6 +14,7 @@ import { getUserTypeLabel } from "../../constants/user-types";
 import { useUpdateUser } from "../../hooks/use-update-user";
 import { useUser } from "../../hooks/use-user";
 import { UserForm } from "../forms/user-form";
+import { UserPasswordReset } from "../shared/user-password-reset";
 import { UserSystemRoles } from "../shared/user-system-roles";
 import { SectionLinks } from "@/components/shared/navigation/section-links";
 import {
@@ -90,6 +91,7 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
         sections={[
           { id: "user-memberships", name: "所属組織" },
           { id: "user-account", name: "共通アカウント設定" },
+          { id: "user-password", name: "パスワードの再設定" },
           ...(showRecovery
             ? [{ id: "user-recovery", name: "追加認証の復旧支援" }]
             : []),
@@ -128,6 +130,12 @@ export function UserDetailPage({ userId, fromTenant }: UserDetailPageProps) {
           onSubmit={updateUser}
         />
       </section>
+      <UserPasswordReset
+        key={`password-${userId}`}
+        userId={userId}
+        email={user.email}
+        isActive={user.is_active}
+      />
       <UserMfaRecovery key={userId} userId={userId} email={user.email} />
     </div>
   );
