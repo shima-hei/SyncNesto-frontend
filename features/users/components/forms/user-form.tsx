@@ -80,28 +80,25 @@ export function UserForm(props: ManagementFormProps<UserFormValues>) {
               />
               {errors.name ? <FieldError>{errors.name}</FieldError> : null}
             </Field>
-            <Field data-invalid={errors.password ? true : undefined}>
-              <FieldLabel htmlFor={passwordId}>
-                {mode === "create" ? "初回パスワード" : "パスワード"}
-              </FieldLabel>
-              <Input
-                id={passwordId}
-                name="new-password"
-                type="password"
-                autoComplete="new-password"
-                value={values.password}
-                placeholder={
-                  mode === "update" ? "変更する場合のみ入力" : undefined
-                }
-                onChange={(event) =>
-                  updateValue("password", event.target.value)
-                }
-                aria-invalid={Boolean(errors.password)}
-              />
-              {errors.password ? (
-                <FieldError>{errors.password}</FieldError>
-              ) : null}
-            </Field>
+            {mode === "create" ? (
+              <Field data-invalid={errors.password ? true : undefined}>
+                <FieldLabel htmlFor={passwordId}>初回パスワード</FieldLabel>
+                <Input
+                  id={passwordId}
+                  name="new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={values.password}
+                  onChange={(event) =>
+                    updateValue("password", event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.password)}
+                />
+                {errors.password ? (
+                  <FieldError>{errors.password}</FieldError>
+                ) : null}
+              </Field>
+            ) : null}
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={departmentId}>部署</FieldLabel>

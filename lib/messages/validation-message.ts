@@ -9,8 +9,6 @@ export const VALIDATION_MESSAGES = {
   maxLength: (label: string, max: number) =>
     `${label}は${max}文字以下で入力してください。`,
   passwordConfirmation: "パスワードが一致しません。",
-  optionalMinLength: (label: string, min: number) =>
-    `${label}を変更する場合は${min}文字以上で入力してください。`,
   number: (label: string) => `${label}は数値で入力してください。`,
   imageFileType: "PNG、JPEG、WebP の画像を選択してください。",
   imageFileSize: (maxSizeLabel: string) =>

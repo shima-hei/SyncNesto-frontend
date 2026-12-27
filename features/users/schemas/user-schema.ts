@@ -27,14 +27,8 @@ export const userCreateSchema = userFormBaseSchema.refine(
 );
 
 export const userUpdateSchema = userFormBaseSchema
-  .extend({
-    password: z
-      .string()
-      .refine(
-        (value) => value.length === 0 || value.length >= 8,
-        VALIDATION_MESSAGES.optionalMinLength("パスワード", 8),
-      ),
-  })
+  // 登録済みユーザーのパスワードは、本人が再設定メールから変更する。
+  .extend({ password: z.literal("") })
   .refine(
     (values) =>
       values.userType !== USER_TYPE_KEYS.guest || !values.isSystemAdmin,
