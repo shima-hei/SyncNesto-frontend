@@ -123,7 +123,7 @@ export function GanttTaskEntry({
     const parent = hierarchyById.get(ancestor);
     if (!parent) break;
     seen.add(ancestor);
-    hierarchyPath.push(parent.title);
+    hierarchyPath.unshift(parent.title);
     ancestor = parent.parent_task_id;
   }
   const assigneeId = Number(
@@ -150,7 +150,7 @@ export function GanttTaskEntry({
             rowIndex={rowIndex}
             task={task}
             detailHref={withReturn(taskPath)}
-            hierarchyPath={hierarchyPath.reverse().join(" / ")}
+            hierarchyPath={hierarchyPath.join(" / ")}
             mountedLayouts={rowLayouts}
             warnings={warnings}
             range={range}
