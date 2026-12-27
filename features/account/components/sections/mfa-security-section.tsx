@@ -310,7 +310,7 @@ export function MfaSecuritySection() {
             <AlertDialogHeader>
               <AlertDialogTitle>認証手段を削除しますか？</AlertDialogTitle>
               <AlertDialogDescription>
-                全端末のログインとCodex接続が失効します。残した認証手段でログインし直してください。
+                全端末のログインとAIエージェントとの接続が失効します。残した認証手段でログインし直してください。
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

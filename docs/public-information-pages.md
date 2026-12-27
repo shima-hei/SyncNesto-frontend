@@ -27,7 +27,7 @@
 2026-10-13に既存クラウドのプロジェクトメタデータを読み取り、
 Neonの通常用・デモ用は `aws-ap-southeast-1`、Supabaseの通常用・デモ用は
 `ap-southeast-1`（いずれもシンガポール）と確認した。クラウド設定は変更していない。
-Vercelでの配信・API実行、Gmailでの通知/問い合わせ、任意のCodex連携によるOpenAIへの応答送信も説明する。
+Vercelでの配信・API実行、Gmailでの通知/問い合わせ、任意のAIエージェント連携（Codex・ChatGPTはOpenAI、Claude CodeはAnthropic）への応答送信も説明する。
 保存先リージョンが、関連するすべての処理・保守・外部連携の実施国を限定するとは説明しない。
 
 保持の説明はBackendの `plugins/publication-draft.ja.md`、`docs/mcp.md`、`docs/mfa.md`、
