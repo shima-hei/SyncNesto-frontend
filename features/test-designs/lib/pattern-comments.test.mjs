@@ -20,6 +20,7 @@ const {
   commentTargetKey,
   createMatrixCommentTarget,
   matrixCommentFocus,
+  patternNotificationTarget,
   patternCommentIndex,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
@@ -44,6 +45,33 @@ const design = {
   ],
 };
 
+test("通知は同じ設計の有効なコメントだけを表の対象セルに戻す", () => {
+  const note = {
+    id: 63,
+    design_id: 7,
+    target_type: "combination",
+    target_id: "pattern-a",
+    field: "level:factor-a:level-a",
+    target_status: "changed",
+    deleted_at: null,
+  };
+  const get = (data) =>
+    patternNotificationTarget(7, [{ ...note, ...data }], "63");
+  assert.deepEqual(matrixCommentFocus(design, get({})), {
+    rowId: "level-a",
+    columnKey: "pattern-a",
+  });
+  for (const change of [
+    { id: 4 },
+    { design_id: 8 },
+    { target_status: "missing" },
+    { deleted_at: "2026-01-01" },
+    { target_type: "test_item" },
+    { target_id: null },
+  ]) {
+    assert.equal(get(change), undefined);
+  }
+});
 test("表・因子・水準・期待値・組み合わせを同じ表に集計し、別表を混ぜない", () => {
   const index = patternCommentIndex(design);
   assert.equal(index.tables.get("factor_level:level-a"), "table-a");

@@ -6,8 +6,6 @@
  */
 
 export type DeleteDocumentProjectsProjectIdDocumentsDocumentIdDeleteParams = {
-  /**
-   * @minimum 1
-   */
+  /** @minimum 1 */
   version: number;
 };

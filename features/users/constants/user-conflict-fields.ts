@@ -4,7 +4,6 @@ import { getUserTypeLabel } from "./user-types";
 export const USER_CONFLICT_FIELD_LABELS = {
   email: "メールアドレス",
   name: "名前",
-  password: "パスワード",
   department: "部署",
   position: "役職",
   userType: "ユーザー区分",

@@ -236,6 +236,17 @@
   html {
     @apply font-sans;
   }
+  /* Light muted fills need a darker secondary text color than a white page. */
+  :root:not(.dark)
+    :where(
+      table[role="grid"],
+      table[data-method],
+      thead.bg-muted,
+      tfoot.bg-muted,
+      nav [data-slot="button"][data-variant="secondary"]
+    ) {
+    --muted-foreground: oklch(0.525 0 0);
+  }
 }
 ::highlight(document-review-quote) {
   background-color: var(--status-warning-bg);

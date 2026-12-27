@@ -7,13 +7,9 @@
 
 export type PublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetParams =
   {
-    /**
-     * @maxLength 200
-     */
+    /** @maxLength 200 */
     q?: string;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

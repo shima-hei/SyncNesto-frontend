@@ -5,11 +5,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TenantMemberRead } from "./tenantMemberRead";
+import type { TenantUserCreatedEmailDelivery } from "./tenantUserCreatedEmailDelivery";
 
 /**
- * 登録直後だけ表示する初期パスワード。再表示しない。
+ * 登録結果と、本人宛て設定メールの送信結果。認証情報は管理者へ返さない。
+ *
+ * skippedは、メールを送らない体験デモでの登録を表す。
  */
 export interface TenantUserCreated {
   member: TenantMemberRead;
-  initial_password: string;
+  email_delivery: TenantUserCreatedEmailDelivery;
 }

@@ -18,6 +18,7 @@ export function JoinedProjectMembersPage({
   return (
     <ProjectMembersPage
       projectId={projectId}
+      workspace="joined"
       canManageMembers={canManageMembers}
       isPermissionLoading={isLoading}
       userSelectMode="candidates"

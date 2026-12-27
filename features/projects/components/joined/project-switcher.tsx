@@ -158,12 +158,12 @@ export function ProjectSwitcher({ projectId }: { projectId: number }) {
           }
         >
           <FolderKanbanIcon data-icon="inline-start" aria-hidden />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 truncate @max-[5rem]/location:hidden">
             {allowed && project ? project.name : "案件を切り替え"}
           </span>
           <ChevronDownIcon
             data-icon="inline-end"
-            className="text-muted-foreground"
+            className="text-muted-foreground @max-[5rem]/location:hidden"
             aria-hidden
           />
         </Button>

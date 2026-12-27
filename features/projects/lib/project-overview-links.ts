@@ -5,7 +5,16 @@ import type {
 
 const base = (projectId: number) => `/projects/joined/${projectId}`;
 
-export function attentionHref(projectId: number, item: OverviewAttention) {
+export function attentionHref(
+  projectId: number,
+  item: Pick<
+    OverviewAttention,
+    "kind" | "target_id" | "document_id" | "design_id"
+  >,
+) {
+  if (item.kind.startsWith("qa_")) {
+    return `${base(projectId)}/qa/${item.target_id}`;
+  }
   if (item.kind.startsWith("task_") || item.kind === "issue_open") {
     return `${base(projectId)}/tasks/${item.target_id}`;
   }
@@ -35,15 +44,6 @@ export function activityHref(projectId: number, item: ProjectActivity) {
   }
   return base(projectId);
 }
-
-export const attentionKindLabel: Record<string, string> = {
-  task_overdue: "期限超過",
-  task_blocked: "ブロック",
-  test_failed_no_issue: "Issue未登録NG",
-  test_failed: "NGテスト",
-  issue_open: "未解決の Issue",
-  requirement_uncovered: "テスト項目が未紐付け",
-};
 
 export function activityDescription(item: ProjectActivity) {
   const action: Record<string, string> = {

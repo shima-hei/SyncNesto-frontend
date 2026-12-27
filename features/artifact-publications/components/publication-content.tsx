@@ -318,6 +318,8 @@ export function PublicNode({
 }
 
 function PublicGraph({
+  projectId,
+  authorizationRevision,
   root,
   nodes,
   publicationId,
@@ -325,6 +327,8 @@ function PublicGraph({
   title,
 }: {
   root: PublicationNodeRead;
+  projectId?: number;
+  authorizationRevision?: string;
   nodes: PublicationNodeRead[];
   publicationId: string;
   onReady: (id: string, ready: boolean) => void;
@@ -349,11 +353,23 @@ function PublicGraph({
   if (graph.error)
     return (
       <DataLoadError
+        error={graph.error}
+        isRetrying={graph.isFetching}
         resourceName="公開準備版のテスト設計"
         onRetry={() => void graph.refetch()}
       />
     );
-  return <PublicTestDesign design={graph.data} title={title} />;
+  return (
+    <PublicTestDesign
+      snapshot={{
+        projectId,
+        source: JSON.stringify([publicationId, root.id, authorizationRevision]),
+      }}
+      key={`${publicationId}:${root.id}`}
+      design={graph.data}
+      title={title}
+    />
+  );
 }
 
 export function PublicationContent({
@@ -396,6 +412,8 @@ export function PublicationContent({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="公開準備版の本文全体"
         onRetry={() => void query.refetch()}
       />
@@ -412,6 +430,7 @@ export function PublicationContent({
     );
   return (
     <PublicationBody
+      projectId={projectId}
       nodes={nodes}
       publicationId={publicationId}
       onReady={onReady}
@@ -421,6 +440,7 @@ export function PublicationContent({
 }
 
 export function PublicationBody({
+  projectId,
   nodes,
   publicationId,
   onReady,
@@ -431,6 +451,7 @@ export function PublicationBody({
 }: {
   nodes: PublicationNodeRead[];
   publicationId: string;
+  projectId?: number;
   onReady?: (ready: boolean) => void;
   reader?: boolean;
   sharedPublicationId?: string;
@@ -523,6 +544,8 @@ export function PublicationBody({
                 }
               >
                 <PublicGraph
+                  projectId={projectId}
+                  authorizationRevision={authorizationRevision}
                   root={node}
                   nodes={nodes}
                   publicationId={publicationId}

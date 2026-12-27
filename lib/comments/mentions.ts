@@ -15,7 +15,7 @@ export const commentMentionsSchema = z
 export type Mention = CommentMentionOccurrence;
 export type TextMention = Pick<Mention, "start" | "end" | "display_name">;
 export type MentionPermission =
-  "requirement:read" | "task:read" | "test_plan:read";
+  "requirement:read" | "task:read" | "test_plan:read" | "qa:read";
 export type MentionQuery = { start: number; end: number; query: string };
 
 export function getMentionQuery(

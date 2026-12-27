@@ -18,7 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { getUserTypeLabel } from "@/features/users/constants/user-types";
+import { getUserTypeLabel } from "@/lib/users/user-types";
 import type { UserListItem } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 

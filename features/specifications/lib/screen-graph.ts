@@ -5,7 +5,8 @@ import type {
   DesignEdge,
   DesignNode,
 } from "@/lib/api/generated/model";
-import { readDesignDiagram } from "./workspace";
+import { readDesignDiagram, readScreenList } from "./workspace";
+import { screenSearchId, unclassifiedTreePage } from "./screen-tree";
 
 const graphPageSize = 100;
 const maximumGraphPages = 5;
@@ -176,9 +177,8 @@ export async function readScreenCandidates(
   query: string,
   signal?: AbortSignal,
 ) {
-  const code = /^SCR-(\d{1,10})$/i.exec(query);
-  const id = code ? Number(code[1]) : 0;
-  const exact = id > 0 && id <= 2_147_483_647;
+  const id = screenSearchId(query);
+  const exact = id !== undefined;
   const result = await readDesignDiagram(
     projectId,
     {
@@ -190,4 +190,44 @@ export async function readScreenCandidates(
     { signal },
   );
   return exact ? result.nodes.filter((node) => node.id === id) : result.nodes;
+}
+
+// An expanded branch has its own scope. The canvas can contain only one group,
+// references to other groups, or a capped subset of all screens.
+export async function readScreenTreePage(
+  projectId: number,
+  group: string,
+  query: string,
+  page: number,
+  signal: AbortSignal,
+) {
+  if (!query && !group) {
+    const data = await readScreenList(
+      projectId,
+      { unclassified: true, page, page_size: 50 },
+      { signal },
+    );
+    return unclassifiedTreePage(data);
+  }
+  if (screenSearchId(query)) {
+    const nodes = await readScreenCandidates(projectId, query, signal);
+    return { nodes, total: nodes.length, next: undefined };
+  }
+  const pageSize = query ? 30 : 100;
+  const data = await readDesignDiagram(
+    projectId,
+    {
+      kind: "screen",
+      group_id: group || undefined,
+      q: query || undefined,
+      page,
+      page_size: pageSize,
+    },
+    { signal },
+  );
+  return {
+    nodes: data.nodes,
+    total: data.total,
+    next: page * pageSize < data.total ? page + 1 : undefined,
+  };
 }

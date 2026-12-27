@@ -8,7 +8,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 import { Button } from "@/components/ui/button";
-import { notificationMessage } from "@/features/notifications/lib/notification-display";
+import {
+  notificationHref,
+  notificationMessage,
+} from "@/lib/notifications/notification-display";
+import { NotificationTarget } from "./notification-target";
 import type { NotificationRead } from "@/lib/api/generated/model";
 import { formatDateTime, formatRelativeDate } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
@@ -16,16 +20,22 @@ import { cn } from "@/lib/utils";
 type Props = {
   notification: NotificationRead;
   compact?: boolean;
+  showExcerpt?: boolean;
   pending?: boolean;
-  onOpen: () => void;
+  linked: boolean;
+  onOpen: () => Promise<string | null>;
+  onNavigate?: () => void;
   onMarkRead: () => void;
 };
 
 export function NotificationItem({
   notification,
   compact = false,
+  showExcerpt = true,
   pending,
+  linked,
   onOpen,
+  onNavigate,
   onMarkRead,
 }: Props) {
   const Icon =
@@ -34,7 +44,9 @@ export function NotificationItem({
       : notification.type === "assigned"
         ? UserRoundCheckIcon
         : MessageSquareIcon;
-  const unavailable = notification.target_status !== "available";
+  const href = notificationHref(notification);
+  const unavailable =
+    notification.target_status !== "available" || (linked && !href);
   const content = (
     <>
       <div
@@ -79,7 +91,7 @@ export function NotificationItem({
                 : "判断済み・結果と次の対応を確認"}
           </span>
         ) : null}
-        {notification.snapshot.excerpt ? (
+        {showExcerpt && notification.snapshot.excerpt ? (
           <p
             className={cn(
               "text-xs leading-5 whitespace-pre-wrap break-words text-muted-foreground",
@@ -93,7 +105,9 @@ export function NotificationItem({
           <p className="text-xs text-muted-foreground">
             {notification.target_status === "deleted"
               ? "この項目は削除されています"
-              : "この項目へのアクセス権限がありません"}
+              : notification.target_status === "forbidden"
+                ? "この項目へのアクセス権限がありません"
+                : "通知の対象を開けません"}
           </p>
         ) : null}
       </div>
@@ -121,16 +135,17 @@ export function NotificationItem({
     );
   }
   return (
-    <button
-      type="button"
+    <NotificationTarget
+      href={linked && href ? href : undefined}
       className={cn(
         style,
-        "w-full cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60",
+        "w-full cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60",
       )}
-      disabled={pending}
-      onClick={onOpen}
+      pending={pending}
+      resolve={onOpen}
+      onNavigate={onNavigate}
     >
       {content}
-    </button>
+    </NotificationTarget>
   );
 }

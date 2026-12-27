@@ -8,9 +8,9 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import Link from "next/link";
+import { SectionLinks } from "@/components/shared/navigation/section-links";
+import { SharedReturnLink } from "@/features/artifact-publications/components/shared-navigation";
 import {
-  ArrowLeftIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -204,19 +204,14 @@ export function SharedRequirementReviewWorkspace({
 
   return (
     <div className="grid min-w-0 gap-5">
-      <Link
-        href="/shared/publications"
-        prefetch={false}
-        className="flex w-fit items-center gap-2 rounded-sm text-sm text-muted-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden /> 共有一覧へ戻る
-      </Link>
+      <SharedReturnLink publicationId={publicationId} />
       <div ref={root} className="grid min-w-0 gap-5">
         {data.error instanceof ApiError &&
         data.error.code === "MFA_REQUIRED" ? (
           <ApprovalMfa returnTo={route} />
         ) : data.error ? (
           <DataLoadError
+            error={data.error}
             resourceName="レビュー依頼"
             onRetry={() => void refresh()}
           />
@@ -280,8 +275,26 @@ export function SharedRequirementReviewWorkspace({
                 ) : null}
               </div>
             </header>
+            <SectionLinks
+              label="認識合わせの目次"
+              sections={[
+                { id: "review-targets", name: "確認対象" },
+                ...(target
+                  ? [{ id: "review-body", name: "固定した本文" }]
+                  : []),
+                ...(attachments.length
+                  ? [{ id: "review-files", name: "添付資料" }]
+                  : []),
+                { id: "review-actions", name: "移動・提出" },
+              ]}
+            />
             <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)] xl:grid-cols-[minmax(10rem,1fr)_minmax(0,2.7fr)_minmax(15rem,1.3fr)]">
-              <nav aria-label="確認対象" className="min-w-0">
+              <nav
+                id="review-targets"
+                tabIndex={-1}
+                aria-label="確認対象"
+                className="min-w-0 scroll-mt-20"
+              >
                 <label className="grid gap-2 text-sm lg:hidden">
                   確認対象
                   <select
@@ -344,8 +357,10 @@ export function SharedRequirementReviewWorkspace({
               {target ? (
                 <>
                   <section
+                    id="review-body"
+                    tabIndex={-1}
                     aria-label="固定した本文"
-                    className="grid min-w-0 content-start gap-4 lg:border-s lg:ps-5"
+                    className="scroll-mt-20 grid min-w-0 content-start gap-4 lg:border-s lg:ps-5"
                   >
                     <p className="text-xs text-muted-foreground">
                       {typeof target.payload.requirement_code === "string"
@@ -435,7 +450,11 @@ export function SharedRequirementReviewWorkspace({
               ) : null}
             </div>
             {attachments.length ? (
-              <details className="rounded-md border p-4">
+              <details
+                id="review-files"
+                tabIndex={-1}
+                className="min-w-0 scroll-mt-20 rounded-md border p-4"
+              >
                 <summary className="cursor-pointer text-sm font-medium">
                   添付資料
                 </summary>
@@ -449,6 +468,7 @@ export function SharedRequirementReviewWorkspace({
                     </Button>
                   ) : (
                     <PublicationBody
+                      authorizationRevision={review.authorization_revision}
                       nodes={attachments}
                       publicationId={publicationId}
                       reader
@@ -457,7 +477,11 @@ export function SharedRequirementReviewWorkspace({
                 </div>
               </details>
             ) : null}
-            <footer className="grid gap-3 border-t pt-4">
+            <footer
+              id="review-actions"
+              tabIndex={-1}
+              className="scroll-mt-20 grid gap-3 border-t pt-4"
+            >
               <FormApiError error={error} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex gap-1">

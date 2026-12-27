@@ -18,11 +18,13 @@ export function TableCopyButton({
   count,
   getRows,
   label = "表示中の行をコピー",
+  compactLabel,
   trigger: Trigger,
 }: {
   count: number;
   getRows: () => readonly (readonly (string | number | null | undefined)[])[];
   label?: string;
+  compactLabel?: string;
   trigger?: ComponentType<{
     count: number;
     onCopy: () => void;
@@ -53,11 +55,19 @@ export function TableCopyButton({
           type="button"
           variant="outline"
           size="sm"
+          aria-label={compactLabel ? label : undefined}
           disabled={count === 0}
           onClick={() => void copy()}
         >
           <CopyIcon data-icon="inline-start" />
-          {label}
+          {compactLabel ? (
+            <>
+              <span className="@lg:hidden">{compactLabel}</span>
+              <span className="hidden @lg:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
         </Button>
       )}
       <Dialog

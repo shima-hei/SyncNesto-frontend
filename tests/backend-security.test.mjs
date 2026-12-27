@@ -78,6 +78,42 @@ test("v1は既存の判定を使い、版付きパスとクエリを上流へ渡
   }
 });
 
+test("公開先の判定を区切り文字で回避するパスは、版の有無によらず中継しない", async () => {
+  const oldFetch = globalThis.fetch;
+  const send = (path) =>
+    route.exports.GET(
+      {
+        method: "GET",
+        nextUrl: new URL("https://front.example/api/users"),
+        headers: new Headers(),
+      },
+      { params: Promise.resolve({ path }) },
+    );
+  try {
+    const urls = [];
+    globalThis.fetch = async (url) => {
+      urls.push(url.pathname);
+      return Response.json({});
+    };
+    for (const version of [[], ["v1"]]) {
+      for (const path of [
+        ["users", "../internal/x"],
+        ["users", "..\\internal"],
+        ["users/..", "internal"],
+        ["users", "..", "internal"],
+        ["users", "", "x"],
+      ])
+        assert.equal((await send([...version, ...path])).status, 404);
+    }
+    assert.deepEqual(urls, []);
+    // 区切りにならない記号は、値を変えずに渡す。
+    assert.equal((await send(["users", "a?b#c"])).status, 200);
+    assert.deepEqual(urls, ["/users/a%3Fb%23c"]);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
 test("本人メール設定はTenantを外し、本人照合ヘッダーを中継して失敗応答も保存しない", async () => {
   const previous = globalThis.fetch;
   const oldVercel = process.env.VERCEL;

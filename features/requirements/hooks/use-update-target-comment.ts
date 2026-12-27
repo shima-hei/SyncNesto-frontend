@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ApiError } from "@/lib/api/error";
 
 import { useUpdateTargetCommentProjectsProjectIdCommentsCommentIdPatch } from "@/lib/api/generated/requirements/requirements";
 
@@ -34,7 +35,15 @@ export function useUpdateTargetComment(
           ]);
           toast.success(REQUIREMENT_MESSAGES.targetComment.updateSuccess);
         },
-        onError: () => {
+        onError: async (error) => {
+          if (error instanceof ApiError && error.status === 409) {
+            await invalidateRequirementTargetComments(
+              queryClient,
+              projectId,
+              targetType,
+              targetId,
+            );
+          }
           toast.error(REQUIREMENT_MESSAGES.targetComment.updateError);
         },
       },
@@ -55,6 +64,11 @@ export function useUpdateTargetComment(
   return {
     updateTargetComment,
     isPending: updateCommentMutation.isPending,
-    error: updateCommentMutation.error,
+    getUpdateError: (id: number, version: number) => {
+      const request = updateCommentMutation.variables;
+      return request?.commentId === id && request.data.version === version
+        ? updateCommentMutation.error
+        : null;
+    },
   };
 }

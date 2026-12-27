@@ -5,7 +5,7 @@ import { SendIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/display/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useAuth } from "@/features/auth/providers/auth-provider";
+import { useAuth } from "@/lib/auth/providers/auth-provider";
 import { CommentIconButton } from "./comment-thread-actions";
 
 export function CommentComposer({ children }: { children: ReactNode }) {
@@ -21,11 +21,13 @@ export function CommentComposer({ children }: { children: ReactNode }) {
 export function CommentSubmit({
   children,
   pending,
+  disabled = false,
   body,
   onCancel,
 }: {
   children: ReactNode;
   pending: boolean;
+  disabled?: boolean;
   body: string;
   onCancel?: () => void;
 }) {
@@ -42,12 +44,16 @@ export function CommentSubmit({
           type="submit"
           variant="secondary"
           size="icon"
-          disabled={pending || !body.trim()}
+          disabled={disabled || pending || !body.trim()}
         >
           {pending ? <Spinner /> : <SendIcon aria-hidden="true" />}
         </CommentIconButton>
       ) : (
-        <Button type="submit" size="sm" disabled={pending || !body.trim()}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={disabled || pending || !body.trim()}
+        >
           {pending ? <Spinner data-icon="inline-start" /> : null}
           {children}
         </Button>

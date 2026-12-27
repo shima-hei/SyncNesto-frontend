@@ -32,6 +32,9 @@ export const EVENT_LABELS: Record<string, string> = {
   "document_attachment.restored": "添付ファイル復元",
   "test_design.created": "テスト設計書作成",
   "test_design.updated": "テスト設計書更新",
+  "test_design.cases_generated": "テストケース生成",
+  "test_design.case_updated": "テスト実行結果の保存",
+  "test_design.case_refreshed": "テストケースの設計内容更新",
   "test_design.deleted": "テスト設計書削除",
   "test_design.restored": "テスト設計書復元",
   "requirement.created": "要件作成",
@@ -135,9 +138,16 @@ function localDate(value: string): Date | undefined {
   return date;
 }
 
+export const AUDIT_MAX_PAGE = 500;
+
 export function auditParams(
   filters: AuditFilters,
+  page = 1,
 ): ListAuditLogsTenantsCurrentAuditLogsGetParams {
+  if (!Number.isInteger(page) || page < 1 || page > AUDIT_MAX_PAGE)
+    throw new Error("ページは1〜500で指定してください。");
+  if (filters.event.length > 100)
+    throw new Error("操作種別は100文字以内で入力してください。");
   const from = localDate(filters.from);
   const before = localDate(filters.to);
   if (before) before.setDate(before.getDate() + 1);
@@ -149,7 +159,44 @@ export function auditParams(
     project_id: positiveId(filters.project),
     created_from: from?.toISOString(),
     created_before: before?.toISOString(),
-    page: 1,
+    page,
     page_size: 25,
   };
+}
+
+export function readAuditSearch(key: string) {
+  if (key) {
+    try {
+      const value = sessionStorage.getItem(key);
+      if (value) {
+        const { from, to, actor, project, event, page } = JSON.parse(value);
+        if (
+          [from, to, actor, project, event].every(
+            (v) => typeof v === "string",
+          ) &&
+          typeof page === "number"
+        ) {
+          const applied: AuditFilters = { from, to, actor, project, event };
+          return { applied, params: auditParams(applied, page) };
+        }
+      }
+    } catch {
+      // Invalid or inaccessible storage must not prevent a fresh query.
+    }
+  }
+  return { applied: EMPTY_FILTERS, params: auditParams(EMPTY_FILTERS) };
+}
+
+export function applyAuditSearch(key: string, applied: AuditFilters, page = 1) {
+  const params = auditParams(applied, page);
+  if (key) {
+    try {
+      if (page === 1 && Object.values(applied).every((value) => !value.trim()))
+        sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify({ ...applied, page }));
+    } catch {
+      // Keep the applied query in memory when storage is unavailable.
+    }
+  }
+  return { applied, params };
 }

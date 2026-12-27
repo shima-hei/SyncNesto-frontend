@@ -33,6 +33,8 @@ import type {
   DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetParams,
   DesignDiagram,
   DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
+  DesignExplorerNode,
+  DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
   DesignImpactRead,
   DesignImpactUpdate,
   DesignOverview,
@@ -50,6 +52,7 @@ import type {
   GroupRemovalImpact,
   HTTPValidationError,
   HtmlMockup,
+  ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
   ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
   MembershipUpdate,
   MockupPreviewRead,
@@ -74,7 +77,6 @@ import type {
   ScreenListGroupCreate,
   ScreenListImport,
   ScreenListImportResult,
-  ImportScreenListProjectsProjectIdDesignWorkspaceScreenListImportPostParams,
   ScreenListMember,
   ScreenListRead,
   ScreenListRow,
@@ -5082,6 +5084,299 @@ export const useUpdateDesignMembershipsProjectsProjectIdDesignWorkspaceMembershi
       queryClient,
     );
   };
+export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetUrl = (
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/projects/${projectId}/design-workspace/explorer?${stringifiedParams}`
+    : `/projects/${projectId}/design-workspace/explorer`;
+};
+
+/**
+ * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
+ * @summary Design Explorer
+ */
+export const designExplorerProjectsProjectIdDesignWorkspaceExplorerGet = async (
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DesignExplorerNode[]> => {
+  return apiClient<DesignExplorerNode[]>(
+    getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetUrl(
+      projectId,
+      params,
+    ),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryKey =
+  (
+    projectId: number,
+    params?: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  ) => {
+    return [
+      `/projects/${projectId}/design-workspace/explorer`,
+      ...(params ? [params] : []),
+    ] as const;
+  };
+
+export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryKey(
+        projectId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+        >
+      >
+    > = ({ signal }) =>
+      designExplorerProjectsProjectIdDesignWorkspaceExplorerGet(
+        projectId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled: projectId !== null && projectId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >
+  >;
+export type DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
+ * @summary Design Explorer
+ */
+export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
+  TData = Awaited<
+    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
+ * @summary Design Explorer
+ */
+export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
+  TData = Awaited<
+    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
+ * @summary Design Explorer
+ */
+export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
+  TData = Awaited<
+    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
+ * @summary Design Explorer
+ */
+export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
+  TData = Awaited<
+    ReturnType<typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet>
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  params: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions(
+      projectId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetUrl = (
   projectId: number,
   params: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,

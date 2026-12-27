@@ -1,5 +1,6 @@
 "use client";
 
+import { phaseVisibility } from "@/features/tasks/lib/planning-view";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -16,6 +17,24 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
+import {
+  useUrlFilterState,
+  useViewDetailHref,
+} from "@/hooks/use-url-filter-state";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { cn } from "@/lib/utils";
+import {
+  useTableGrid,
+  type GridValue,
+} from "@/components/shared/grids/use-table-grid";
 import { TableCopyButton } from "@/components/shared/tables/table-copy-button";
 import type { CellExit } from "../shared/planning-cell-input";
 import { Button } from "@/components/ui/button";
@@ -31,6 +50,7 @@ import {
 
 import type {
   PhaseAssignment,
+  PhaseListItem,
   PhaseRead,
   TaskRead,
 } from "@/lib/api/generated/model";
@@ -40,6 +60,8 @@ import {
 } from "@/lib/api/generated/tasks/tasks";
 
 import type { usePlanningPhases } from "../../hooks/use-planning-phases";
+import { usePhaseTaskPages } from "../../hooks/use-phase-task-pages";
+import { phaseTaskPageSizes } from "../../lib/planning-route";
 import type { TaskPlanningController } from "../../hooks/use-task-planning";
 import { useGanttOrder } from "../../hooks/use-gantt-order";
 import { invalidateTaskProjectSurfaces } from "../../lib/task-cache";
@@ -61,6 +83,8 @@ import { PlanningPlacementDialog } from "./planning-placement-dialog";
 import { PhaseEditor } from "./task-phase-dialog";
 import { PhaseDetailPanel, PhaseTaskRows } from "./phase-detail-panel";
 import { PlanningPhaseNameInput } from "./planning-phase-name-input";
+import { MutationFeedback } from "@/components/shared/forms/mutation-feedback";
+import { usePhaseTaskTransfer } from "../../hooks/use-phase-task-transfer";
 import { usePhaseRecoveryJournal } from "../../hooks/use-phase-recovery-journal";
 import type {
   PhaseDetailsRecovery,
@@ -75,6 +99,26 @@ type PhaseEditorKey = number | "new";
 type PhaseNameEditor = {
   phase: PhaseRead | null;
   restoredSave?: PhaseNameSave;
+};
+
+const phaseColumns = {
+  name: { label: "工程", width: 220, required: true },
+  taskCount: { label: "タスク", width: 82 },
+  estimated: { label: "タスク見積", width: 112 },
+  reserve: { label: "工程予備", width: 104 },
+  actual: { label: "実績", width: 105 },
+  completed: { label: "完了 / 全件", width: 112 },
+} as const;
+type PhaseColumn = keyof typeof phaseColumns;
+const phaseActionsWidth = 176;
+
+const specialGroups = [
+  ["shared", "共通作業"],
+  ["unclassified", "未分類"],
+] as const;
+const phaseNameControls = {
+  activateControl: "[data-phase-toggle]",
+  editControl: "input",
 };
 
 export function PlanningPhaseActions({
@@ -100,6 +144,7 @@ export function PlanningPhaseActions({
 }) {
   const client = useQueryClient();
   const order = useGanttOrder(projectId);
+  const transfer = usePhaseTaskTransfer(projectId, canUpdate);
   const journal = usePhaseRecoveryJournal(projectId, canManage);
   const [nameEditors, setNameEditors] = useState<
     Map<PhaseEditorKey, PhaseNameEditor>
@@ -109,7 +154,11 @@ export function PlanningPhaseActions({
     action: "edit" | "archive" | "restore";
     restored?: PhaseEditorRecovery;
   }>();
-  const [showArchived, setShowArchived] = useState(false);
+  const [archiveFilter, setArchiveFilter] = useUrlFilterState(
+    "phaseArchived",
+    "",
+  );
+  const showArchived = archiveFilter === "1";
   const [selectedPhase, setSelectedPhase] = useState<PhaseAssignment>();
   const [restoredDetail, setRestoredDetail] = useState<
     PhaseDetailsRecovery | PhaseTransferRecovery
@@ -122,45 +171,28 @@ export function PlanningPhaseActions({
   const placementTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const archiveTrigger = useRef<HTMLButtonElement>(null);
-  const detailsTrigger = useRef<HTMLButtonElement>(null);
-  const restoredKey = useRef<string | undefined>(undefined);
+  const detailsTrigger = useRef<HTMLElement>(null);
+  const region = useRef<HTMLElement>(null);
+  const [linkedId, setLinkedId] = useUrlFilterState<number | null>(
+    "phaseDetail",
+    null,
+  );
+  const phaseHref = useViewDetailHref("phaseDetail");
+
   const nameFocus = useRef<{
     editor: Element | null;
     key: PhaseEditorKey;
     next?: number;
   } | null>(null);
   const lastOperation = useRef(0);
-  const storageKey =
-    canManage && userId !== undefined
-      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
-      : undefined;
-  const loadedPhases = phases.data;
-  useEffect(() => {
-    if (
-      !active ||
-      !storageKey ||
-      !loadedPhases ||
-      restoredKey.current === storageKey
-    )
-      return;
-    const frame = requestAnimationFrame(() => {
-      restoredKey.current = storageKey;
-      const saves = readPhaseNameSaves(storageKey);
-      if (!saves.length) return;
-      setNameEditors((current) => {
-        const editors = new Map(current);
-        for (const save of saves) {
-          const key = save.phaseId ?? "new";
-          const phase = loadedPhases.find((item) => item.id === save.phaseId);
-          if (!editors.has(key) && (phase || save.phaseId === null)) {
-            editors.set(key, { phase: phase ?? null, restoredSave: save });
-          }
-        }
-        return editors;
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [active, loadedPhases, storageKey]);
+  const { storageKey } = usePhaseNameRecovery(
+    projectId,
+    userId,
+    active,
+    canManage,
+    phases,
+    setNameEditors,
+  );
   useLayoutEffect(() => {
     const request = nameFocus.current;
     if (!request || nameEditors.has(request.key)) return;
@@ -181,16 +213,44 @@ export function PlanningPhaseActions({
   const placedTask = result?.task;
   const allPhases = phases.data ?? [];
   const newNameEditor = nameEditors.get("new");
-  const activePhases = allPhases.filter((phase) => !phase.archived_at);
-  const visiblePhases = showArchived
-    ? allPhases
-    : allPhases.filter(
-        (phase) => !phase.archived_at || nameEditors.has(phase.id),
-      );
-  const selectedPhaseDetails = allPhases.find(
-    (phase) => phase.id === selectedPhase?.phase_id,
+  const { activePhases, visiblePhases } = phaseVisibility(
+    allPhases,
+    showArchived,
+    nameEditors,
   );
+  const linkedPhase =
+    active && linkedId
+      ? allPhases.find((phase) => phase.id === linkedId)
+      : undefined;
+  // The URL identifies a read-only detail. Only the explicit settings action may open a form.
+  const openPhase: PhaseAssignment | undefined =
+    selectedPhase ??
+    (linkedPhase && { kind: "phase", phase_id: linkedPhase.id });
+  const selectedPhaseDetails = allPhases.find(
+    (phase) => phase.id === openPhase?.phase_id,
+  );
+  function mayChangeDetails() {
+    if (detailsLocked) return false;
+    return (
+      !region.current?.querySelector('[data-phase-dirty="true"]') ||
+      window.confirm("工程設定の未保存の入力を破棄して移動しますか？")
+    );
+  }
+  function showReadOnly(event: { preventDefault: () => void }, id: number) {
+    if (!mayChangeDetails()) {
+      event.preventDefault();
+      return;
+    }
+    detailsTrigger.current =
+      region.current?.querySelector<HTMLElement>(
+        '[data-phase-link="' + id + '"]',
+      ) ?? null;
+    setSelectedPhase(undefined);
+    setRestoredDetail(undefined);
+  }
   const closeDetails = () => {
+    if (!mayChangeDetails()) return;
+    if (linkedId) setLinkedId(null);
     setSelectedPhase(undefined);
     setRestoredDetail(undefined);
     requestAnimationFrame(() => {
@@ -222,15 +282,20 @@ export function PlanningPhaseActions({
     if (entry.kind === "transfer" && (!canUpdate || planning.pendingDraft))
       return;
     if (!allPhases.some(({ id }) => id === entry.phaseId)) return;
+    if (!mayChangeDetails()) return;
+    if (linkedId) setLinkedId(null);
     detailsTrigger.current = trigger;
     setRestoredDetail(entry);
     setSelectedPhase({ kind: "phase", phase_id: entry.phaseId });
   }
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const { pages: expanded, change: changePanel } = usePhaseTaskPages(projectId);
   const groups = groupEffortTasks(tasks ?? [], phaseKey);
   const toggle = (key: string) =>
-    setExpanded((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    changePanel(
+      key,
+      expanded.has(key)
+        ? undefined
+        : { page: 1, pageSize: phaseTaskPageSizes[0] },
     );
   const metric = (members: TaskRead[], key: "estimated" | "actual") => {
     const total = sumMeasure(members, key);
@@ -245,23 +310,125 @@ export function PlanningPhaseActions({
       </span>
     );
   };
-  const taskRows = (key: string, selection: PhaseAssignment) =>
-    expanded.includes(key) && (
-      <TableRow>
-        <TableCell
-          colSpan={7}
-          className="bg-muted/20 p-2 pl-5 whitespace-normal"
-        >
-          <PhaseTaskRows
-            active={active}
-            projectId={projectId}
-            selection={selection}
-            phases={allPhases}
-            canUpdate={canUpdate && !planning.pendingDraft}
-          />
-        </TableCell>
-      </TableRow>
+  const metricLabel = (members: TaskRead[], key: "estimated" | "actual") =>
+    tasks ? measureValue(sumMeasure(members, key)) : "—";
+  const reserveLabel = (phase: PhaseRead) =>
+    phase.reserve_minutes == null
+      ? "未入力"
+      : formatEstimateHours(phase.reserve_minutes);
+  const completionLabel = (phase: PhaseListItem) =>
+    phase.completed_task_count === undefined
+      ? "—"
+      : `${phase.completed_task_count} / ${phase.task_count ?? 0}`;
+  const groupCompletionLabel = (members: TaskRead[]) =>
+    members.length
+      ? `${members.filter((task) => task.status === "done").length} / ${members.length}`
+      : "—";
+  const phaseValues = new Map<string, Record<PhaseColumn, GridValue>>([
+    ...(active ? visiblePhases : []).map((phase) => {
+      const members = groups.get(String(phase.id)) ?? [];
+      return [
+        `phase:${phase.id}`,
+        {
+          name: phase.name,
+          taskCount: phase.task_count,
+          estimated: metricLabel(members, "estimated"),
+          reserve: reserveLabel(phase),
+          actual: metricLabel(members, "actual"),
+          completed: completionLabel(phase),
+        },
+      ] as const;
+    }),
+    ...(active ? specialGroups : []).map(([key, label]) => {
+      const members = groups.get(key) ?? [];
+      return [
+        `phase:${key}`,
+        {
+          name: label,
+          taskCount: tasks ? members.length : "—",
+          estimated: metricLabel(members, "estimated"),
+          reserve: "—",
+          actual: metricLabel(members, "actual"),
+          completed: groupCompletionLabel(members),
+        },
+      ] as const;
+    }),
+  ]);
+  const phaseIds = Array.from(phaseValues.keys());
+  const layout = useOrderedGridColumns<PhaseColumn>(
+    projectId,
+    "planning-phases-columns",
+    phaseColumns,
+    "name",
+    "taskCount",
+  );
+  const drag = useGridColumnDrag(layout.moveColumn);
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
+  const grid = useTableGrid({
+    regionRef: elementRef,
+    rows: phaseIds,
+    selectOnClick: ({ id, column }) =>
+      column !== "name" ||
+      !/^phase:\d+$/.test(id) ||
+      !canRename(Number(id.slice(6))),
+    columns: layout.visible,
+    value: ({ id, column }) => phaseValues.get(id)?.[column],
+    scope: JSON.stringify([
+      projectId,
+      active,
+      showArchived,
+      phaseIds,
+      layout.visible,
+    ]),
+  });
+  const pinned = layout.columns.filter(
+    (column) => column.visible && column.fixed,
+  );
+  const offsets = new Map<PhaseColumn, number>();
+  let fixedWidth = 0;
+  for (const column of pinned) {
+    const width = layout.widths[column.id];
+    if (fixedWidth + width > viewportWidth - 120) break;
+    offsets.set(column.id, fixedWidth);
+    fixedWidth += width;
+  }
+  const cellPosition = (column: PhaseColumn) => ({
+    insetInlineStart: offsets.get(column),
+  });
+  const cellClass = (column: PhaseColumn) =>
+    cn(
+      "text-right tabular-nums",
+      offsets.has(column) && "sticky z-1 bg-background",
     );
+  const taskRows = (key: string, selection: PhaseAssignment) => {
+    const position = expanded.get(key);
+    return (
+      position && (
+        <TableRow>
+          <TableCell
+            colSpan={layout.visible.length + 1}
+            className="bg-muted/20 p-2 pl-5 whitespace-normal"
+          >
+            <PhaseTaskRows
+              position={position}
+              onPositionChange={(next) => changePanel(key, next)}
+              transfer={transfer}
+              availableWidth={viewportWidth}
+              active={active}
+              projectId={projectId}
+              selection={selection}
+              phases={allPhases}
+              canUpdate={canUpdate && !planning.pendingDraft}
+            />
+          </TableCell>
+        </TableRow>
+      )
+    );
+  };
   const announceName = async (
     phase: PhaseRead,
     creating: boolean,
@@ -310,6 +477,15 @@ export function PlanningPhaseActions({
       current.has(key) ? current : new Map(current).set(key, { phase }),
     );
   };
+  function canRename(id: number) {
+    return (
+      canManage &&
+      !nameEditors.has(id) &&
+      !recoveryFor(id) &&
+      selectedPhase?.phase_id !== id &&
+      !order.isPending
+    );
+  }
   const nameForm = (edit: PhaseNameEditor) => {
     const { phase, restoredSave } = edit;
     const key = phase?.id ?? "new";
@@ -366,6 +542,7 @@ export function PlanningPhaseActions({
   };
   return (
     <section
+      ref={region}
       aria-label="工程管理"
       className={styles.workspace + " flex min-w-0 flex-col gap-3"}
     >
@@ -373,6 +550,27 @@ export function PlanningPhaseActions({
         <h2 ref={heading} tabIndex={-1} className="text-sm font-medium">
           工程一覧
         </h2>
+        {!!transfer.uncertain && (
+          <div className="flex flex-wrap items-center gap-2">
+            <MutationFeedback
+              state={transfer.busy ? "pending" : "unknown"}
+              label={
+                transfer.busy
+                  ? "所属を確認中…"
+                  : transfer.uncertain + "件の所属変更の結果が不明です。"
+              }
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={transfer.busy}
+              onClick={() => void transfer.check()}
+            >
+              所属の変更結果を確認
+            </Button>
+          </div>
+        )}
         {phases.isPending ? (
           <span role="status" className="text-sm text-muted-foreground">
             工程を取得中…
@@ -386,6 +584,12 @@ export function PlanningPhaseActions({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {phases.isSuccess && (
+            <OrderedGridColumnSettings
+              {...layout}
+              widthLimited={viewportWidth > 0 && offsets.size < pinned.length}
+            />
+          )}
           {phases.isSuccess && (
             <TableCopyButton
               count={visiblePhases.length}
@@ -467,6 +671,7 @@ export function PlanningPhaseActions({
       />
       {phases.isError ? (
         <DataLoadError
+          error={phases.error}
           resourceName="工程"
           isRetrying={phases.isFetching}
           onRetry={() => void phases.refetch()}
@@ -474,345 +679,459 @@ export function PlanningPhaseActions({
       ) : null}
       {phases.data && (
         <>
-          <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
-            {[
-              {
-                label: "有効な工程",
-                value: activePhases.length + "件",
-                Icon: LayersIcon,
-                tone: "info",
-              },
-              {
-                label: "タスク",
-                value: tasks ? tasks.length + "件" : "—",
-                Icon: ClipboardListIcon,
-                tone: "resolved",
-              },
-              {
-                label: "見積工数",
-                value: metric(tasks ?? [], "estimated"),
-                Icon: TimerIcon,
-                tone: "progress",
-              },
-              {
-                label: "実績工数",
-                value: metric(tasks ?? [], "actual"),
-                Icon: Clock3Icon,
-                tone: "success",
-              },
-            ].map(({ label, value, Icon, tone }) => (
-              <div key={label} className="flex items-center gap-2 px-3">
-                <Icon
-                  className="size-5"
-                  style={{ color: `var(--status-${tone}-chart)` }}
-                />
-                <div>
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="font-semibold tabular-nums">{value}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
+          <PhaseTotals
+            activePhases={activePhases}
+            tasks={tasks}
+            metric={metric}
+          />
           <div className={styles.split}>
             <div className={styles.gridArea + " min-w-0"}>
-              <div
-                role="region"
-                tabIndex={0}
-                aria-label="工程表をスクロール"
-                data-gantt-scroll
-                className="max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible"
-              >
-                <Table
-                  aria-label="工程と工数"
-                  className="min-w-[50rem] table-fixed"
-                >
-                  <colgroup>
-                    <col className="w-[26%]" />
-                    <col className="w-[8%]" />
-                    <col />
-                    <col />
-                    <col />
-                    <col />
-                    <col className="w-44" />
-                  </colgroup>
-                  <TableHeader className="sticky top-0 z-10 bg-muted">
-                    <TableRow>
-                      <TableHead scope="col">工程</TableHead>
-                      <TableHead scope="col" className="text-right">
-                        タスク
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        タスク見積
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        工程予備
-                      </TableHead>
-                      <TableHead scope="col" className="text-right">
-                        実績
-                      </TableHead>
-                      <TableHead
-                        scope="col"
-                        className="text-right"
-                        title="完了件数 / 全タスク（中止を含む）"
-                      >
-                        完了 / 全件
-                      </TableHead>
-                      <TableHead scope="col">操作</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visiblePhases.map((phase, index) => {
-                      const nameEditor = nameEditors.get(phase.id);
-                      const key = String(phase.id);
-                      const members = groups.get(key) ?? [];
-                      return (
-                        <Fragment key={phase.id}>
-                          <TableRow
-                            className={GANTT_ORDER_ROW}
-                            data-gantt-order-id={phase.id}
-                            data-gantt-order-group="planning-phases"
+              <GridCellContextMenu
+                className="contents"
+                grid={grid}
+                columnLabel={(key) => phaseColumns[key].label}
+                beforeCopy={({ address }) => {
+                  if (address.column !== "name") return;
+                  const phase = visiblePhases.find(
+                    (item) => address.id === "phase:" + item.id,
+                  );
+                  return (
+                    phase && (
+                      <>
+                        <GridContextMenuItem asChild>
+                          <Link
+                            href={phaseHref(phase.id)}
+                            prefetch={false}
+                            scroll={false}
+                            onNavigate={(event) =>
+                              showReadOnly(event, phase.id)
+                            }
                           >
-                            <TableCell className="whitespace-normal">
-                              <div className="flex min-w-0 items-center gap-1">
-                                {canManage && visiblePhases.length > 1 && (
-                                  <GanttOrderHandle
-                                    id={phase.id}
-                                    group="planning-phases"
-                                    label={phase.name}
-                                    previous={visiblePhases[index - 1]?.id}
-                                    next={visiblePhases[index + 1]?.id}
-                                    disabled={
-                                      order.isPending ||
-                                      journal.entries.length > 0 ||
-                                      nameEditors.size > 0 ||
-                                      detailsLocked
-                                    }
-                                    save={(move, label, trigger) =>
-                                      order.mutate({
-                                        kind: "phase",
-                                        move,
-                                        label,
-                                        trigger,
-                                      })
-                                    }
-                                  />
+                            詳細を開く
+                          </Link>
+                        </GridContextMenuItem>
+                        {canRename(phase.id) && (
+                          <GridContextMenuItem
+                            afterClose
+                            onSelect={() => editName(phase)}
+                          >
+                            名称を変更
+                          </GridContextMenuItem>
+                        )}
+                      </>
+                    )
+                  );
+                }}
+              >
+                <GridColumnContextMenu
+                  {...layout}
+                  viewport={{
+                    ...grid.viewport,
+                    ref: measureRef,
+                    style: {
+                      scrollPaddingInlineStart: fixedWidth,
+                      scrollPaddingBlockStart: 44,
+                    },
+                    role: "region",
+                    tabIndex: 0,
+                    "aria-label": "工程表をスクロール",
+                    "data-gantt-scroll": "",
+                    className:
+                      "max-h-[68dvh] overflow-auto rounded-md border [&_[data-slot=table-container]]:overflow-visible [&_[data-grid-selected=true]]:bg-accent [&_[data-grid-column]:focus-visible]:outline-ring [&_[data-grid-column]:focus-visible]:-outline-offset-2 [&_[data-grid-column]:focus-visible]:outline-2",
+                  }}
+                >
+                  <Table
+                    role="grid"
+                    aria-label="工程と工数"
+                    className="table-fixed border-separate border-spacing-0"
+                    style={{
+                      width:
+                        phaseActionsWidth +
+                        layout.visible.reduce(
+                          (sum, id) => sum + layout.widths[id],
+                          0,
+                        ),
+                    }}
+                  >
+                    <colgroup>
+                      {layout.visible.map((id) => (
+                        <col key={id} style={{ width: layout.widths[id] }} />
+                      ))}
+                      <col style={{ width: phaseActionsWidth }} />
+                    </colgroup>
+                    <TableHeader className="sticky top-0 z-10 bg-muted">
+                      <TableRow>
+                        {layout.columns
+                          .filter((column) => column.visible)
+                          .map(({ id, label, canMove }) => (
+                            <TableHead
+                              key={id}
+                              scope="col"
+                              data-grid-column-header={id}
+                              className={cn(
+                                "relative",
+                                id !== "name" && "text-right",
+                                offsets.has(id) && "sticky z-10 bg-muted",
+                              )}
+                              style={cellPosition(id)}
+                              title={
+                                id === "completed"
+                                  ? "完了件数 / 全タスク（中止を含む）"
+                                  : undefined
+                              }
+                              {...(canMove ? drag.target(id) : {})}
+                            >
+                              <span
+                                className={cn(
+                                  "block truncate",
+                                  canMove && "cursor-grab",
                                 )}
-                                {phase.color && (
-                                  <span
-                                    aria-hidden="true"
-                                    className={`size-2.5 shrink-0 rounded-full ${phaseColors[phase.color].className}`}
-                                  />
+                                {...(canMove ? drag.handle(id, label) : {})}
+                              >
+                                {label}
+                              </span>
+                              <GridColumnResizeHandle
+                                label={label}
+                                width={layout.widths[id]}
+                                onPreview={(width) =>
+                                  layout.previewWidth(id, width)
+                                }
+                                onResize={(width) => layout.onWidth(id, width)}
+                                clamp={clampGridColumnWidth}
+                                autoSize
+                              />
+                            </TableHead>
+                          ))}
+                        <TableHead scope="col">操作</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {visiblePhases.map((phase, index) => {
+                        const nameEditor = nameEditors.get(phase.id);
+                        const key = String(phase.id);
+                        const gridId = `phase:${phase.id}` as const;
+                        const members = groups.get(key) ?? [];
+                        return (
+                          <Fragment key={phase.id}>
+                            <TableRow
+                              className={GANTT_ORDER_ROW}
+                              data-gantt-order-id={phase.id}
+                              data-gantt-order-group="planning-phases"
+                            >
+                              <TableCell
+                                {...grid.cell(gridId, "name", {
+                                  activateControl: "[data-phase-link]",
+                                  editControl: "input",
+                                })}
+                                onKeyDownCapture={(event) => {
+                                  if (
+                                    event.key !== "F2" ||
+                                    event.nativeEvent.isComposing ||
+                                    event.keyCode === 229 ||
+                                    event.altKey ||
+                                    event.shiftKey ||
+                                    event.ctrlKey ||
+                                    event.metaKey ||
+                                    (event.target !== event.currentTarget &&
+                                      !(
+                                        event.target instanceof Element &&
+                                        event.target.closest(
+                                          "[data-phase-link]",
+                                        )
+                                      )) ||
+                                    !canRename(phase.id)
+                                  )
+                                    return;
+                                  event.preventDefault();
+                                  editName(phase);
+                                }}
+                                onClick={(event) => {
+                                  if (
+                                    event.defaultPrevented ||
+                                    event.shiftKey ||
+                                    event.metaKey ||
+                                    event.ctrlKey ||
+                                    event.altKey ||
+                                    (event.target instanceof Element &&
+                                      event.target.closest(
+                                        "input,button,a,select,textarea,label,[contenteditable]",
+                                      )) ||
+                                    !canRename(phase.id)
+                                  )
+                                    return;
+                                  editName(phase);
+                                }}
+                                className={cn(
+                                  "whitespace-normal",
+                                  offsets.has("name") &&
+                                    "sticky z-1 bg-background",
                                 )}
-                                {nameEditor ? (
-                                  nameForm(nameEditor)
-                                ) : (
+                                style={cellPosition("name")}
+                              >
+                                <div className="flex min-w-0 items-center gap-1">
+                                  {canManage && visiblePhases.length > 1 && (
+                                    <GanttOrderHandle
+                                      id={phase.id}
+                                      group="planning-phases"
+                                      label={phase.name}
+                                      previous={visiblePhases[index - 1]?.id}
+                                      next={visiblePhases[index + 1]?.id}
+                                      disabled={
+                                        order.isPending ||
+                                        journal.entries.length > 0 ||
+                                        nameEditors.size > 0 ||
+                                        detailsLocked
+                                      }
+                                      save={(move, label, trigger) =>
+                                        order.mutate({
+                                          kind: "phase",
+                                          move,
+                                          label,
+                                          trigger,
+                                        })
+                                      }
+                                    />
+                                  )}
+                                  {phase.color && (
+                                    <span
+                                      aria-hidden="true"
+                                      className={`size-2.5 shrink-0 rounded-full ${phaseColors[phase.color].className}`}
+                                    />
+                                  )}
+                                  {nameEditor ? (
+                                    nameForm(nameEditor)
+                                  ) : (
+                                    <>
+                                      <Button
+                                        data-phase-toggle=""
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={phase.name + "のタスク"}
+                                        aria-expanded={expanded.has(key)}
+                                        onClick={() => toggle(key)}
+                                      >
+                                        {expanded.has(key) ? (
+                                          <ChevronDownIcon />
+                                        ) : (
+                                          <ChevronRightIcon />
+                                        )}
+                                      </Button>
+                                      <Link
+                                        data-phase-link={phase.id}
+                                        className="min-w-0 truncate rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                        title={phase.name}
+                                        href={phaseHref(phase.id)}
+                                        prefetch={false}
+                                        scroll={false}
+                                        onNavigate={(event) =>
+                                          showReadOnly(event, phase.id)
+                                        }
+                                      >
+                                        {phase.name}
+                                      </Link>
+                                      {phase.archived_at && (
+                                        <span className="text-xs text-muted-foreground">
+                                          アーカイブ済み
+                                        </span>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </TableCell>
+                              {layout.visible
+                                .filter((id) => id !== "name")
+                                .map((id) => (
+                                  <TableCell
+                                    key={id}
+                                    {...grid.cell(gridId, id)}
+                                    className={cn(
+                                      cellClass(id),
+                                      id === "estimated" && "whitespace-normal",
+                                    )}
+                                    style={cellPosition(id)}
+                                  >
+                                    {id === "completed" &&
+                                      Boolean(phase.task_count) && (
+                                        <div className="ml-auto mb-1 h-1 w-14 rounded-full bg-muted">
+                                          <div
+                                            className="h-full rounded-full bg-[var(--status-info-chart)]"
+                                            style={{
+                                              width: `${(100 * (phase.completed_task_count ?? 0)) / phase.task_count!}%`,
+                                            }}
+                                          />
+                                        </div>
+                                      )}
+                                    {id === "estimated" || id === "actual"
+                                      ? metric(members, id)
+                                      : phaseValues.get(gridId)?.[id]}
+                                  </TableCell>
+                                ))}
+                              <TableCell>
+                                <div className="flex items-center gap-1">
                                   <Button
                                     type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 min-w-0 max-w-full justify-start px-1"
-                                    aria-expanded={expanded.includes(key)}
-                                    onClick={() => toggle(key)}
-                                  >
-                                    {expanded.includes(key) ? (
-                                      <ChevronDownIcon />
-                                    ) : (
-                                      <ChevronRightIcon />
-                                    )}
-                                    <span className="truncate">
-                                      {phase.name}
-                                    </span>
-                                    {phase.archived_at && (
-                                      <span className="ml-1 text-xs text-muted-foreground">
-                                        アーカイブ済み
-                                      </span>
-                                    )}
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {phase.task_count}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums whitespace-normal">
-                              {metric(members, "estimated")}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {phase.reserve_minutes == null
-                                ? "未入力"
-                                : formatEstimateHours(phase.reserve_minutes)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {metric(members, "actual")}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {Boolean(phase.task_count) && (
-                                <div className="ml-auto mb-1 h-1 w-14 rounded-full bg-muted">
-                                  <div
-                                    className="h-full rounded-full bg-[var(--status-info-chart)]"
-                                    style={{
-                                      width: `${(100 * (phase.completed_task_count ?? 0)) / phase.task_count!}%`,
+                                    variant="outline"
+                                    size="icon-xs"
+                                    aria-label={phase.name + "の設定"}
+                                    disabled={
+                                      detailsLocked ||
+                                      nameEditors.has(phase.id) ||
+                                      Boolean(recoveryFor(phase.id))
+                                    }
+                                    onClick={(e) => {
+                                      if (!mayChangeDetails()) return;
+                                      if (linkedId) setLinkedId(null);
+                                      detailsTrigger.current = e.currentTarget;
+                                      setRestoredDetail(undefined);
+                                      setSelectedPhase({
+                                        kind: "phase",
+                                        phase_id: phase.id,
+                                      });
                                     }}
-                                  />
+                                  >
+                                    <Settings2Icon />
+                                  </Button>
+                                  {canManage && (
+                                    <>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={!canRename(phase.id)}
+                                        data-rename-phase={phase.id}
+                                        aria-label={`${phase.name}を編集`}
+                                        onClick={() => editName(phase)}
+                                      >
+                                        編集
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={
+                                          nameEditors.has(phase.id) ||
+                                          Boolean(recoveryFor(phase.id)) ||
+                                          selectedPhase?.phase_id ===
+                                            phase.id ||
+                                          order.isPending
+                                        }
+                                        aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
+                                        onClick={(event) => {
+                                          archiveTrigger.current =
+                                            event.currentTarget;
+                                          setArchiveTarget({
+                                            phase,
+                                            action: phase.archived_at
+                                              ? "restore"
+                                              : "archive",
+                                          });
+                                        }}
+                                      >
+                                        {phase.archived_at
+                                          ? "復元"
+                                          : "アーカイブ"}
+                                      </Button>
+                                    </>
+                                  )}
                                 </div>
-                              )}
-                              {phase.completed_task_count === undefined
-                                ? "—"
-                                : `${phase.completed_task_count} / ${phase.task_count ?? 0}`}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-xs"
-                                  aria-label={phase.name + "の設定"}
-                                  disabled={
-                                    detailsLocked ||
-                                    nameEditors.has(phase.id) ||
-                                    Boolean(recoveryFor(phase.id))
-                                  }
-                                  onClick={(e) => {
-                                    detailsTrigger.current = e.currentTarget;
-                                    setRestoredDetail(undefined);
-                                    setSelectedPhase({
-                                      kind: "phase",
-                                      phase_id: phase.id,
-                                    });
-                                  }}
-                                >
-                                  <Settings2Icon />
-                                </Button>
-                                {canManage && (
-                                  <>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="ghost"
-                                      disabled={
-                                        nameEditors.has(phase.id) ||
-                                        Boolean(recoveryFor(phase.id)) ||
-                                        selectedPhase?.phase_id === phase.id ||
-                                        order.isPending
-                                      }
-                                      data-rename-phase={phase.id}
-                                      aria-label={`${phase.name}を編集`}
-                                      onClick={() => editName(phase)}
-                                    >
-                                      編集
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="ghost"
-                                      disabled={
-                                        nameEditors.has(phase.id) ||
-                                        Boolean(recoveryFor(phase.id)) ||
-                                        selectedPhase?.phase_id === phase.id ||
-                                        order.isPending
-                                      }
-                                      aria-label={`${phase.name}を${phase.archived_at ? "復元" : "アーカイブ"}`}
-                                      onClick={(event) => {
-                                        archiveTrigger.current =
-                                          event.currentTarget;
-                                        setArchiveTarget({
-                                          phase,
-                                          action: phase.archived_at
-                                            ? "restore"
-                                            : "archive",
-                                        });
-                                      }}
-                                    >
-                                      {phase.archived_at
-                                        ? "復元"
-                                        : "アーカイブ"}
-                                    </Button>
-                                  </>
+                              </TableCell>
+                            </TableRow>
+                            {taskRows(key, {
+                              kind: "phase",
+                              phase_id: phase.id,
+                            })}
+                          </Fragment>
+                        );
+                      })}
+                      {newNameEditor && (
+                        <TableRow>
+                          <TableCell colSpan={layout.visible.length + 1}>
+                            {nameForm(newNameEditor)}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {specialGroups.map(([key, label]) => {
+                        const members = groups.get(key) ?? [];
+                        const gridId = `phase:${key}` as const;
+                        return (
+                          <Fragment key={key}>
+                            <TableRow className="bg-muted/30">
+                              <TableCell
+                                {...grid.cell(
+                                  gridId,
+                                  "name",
+                                  phaseNameControls,
                                 )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                          {taskRows(key, { kind: "phase", phase_id: phase.id })}
-                        </Fragment>
-                      );
-                    })}
-                    {newNameEditor && (
-                      <TableRow>
-                        <TableCell colSpan={7}>
-                          {nameForm(newNameEditor)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {(
-                      [
-                        ["shared", "共通作業"],
-                        ["unclassified", "未分類"],
-                      ] as const
-                    ).map(([key, label]) => {
-                      const members = groups.get(key) ?? [];
-                      return (
-                        <Fragment key={key}>
-                          <TableRow className="bg-muted/30">
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-expanded={expanded.includes(key)}
-                                onClick={() => toggle(key)}
+                                className={cn(
+                                  offsets.has("name") &&
+                                    "sticky z-1 bg-background",
+                                )}
+                                style={cellPosition("name")}
                               >
-                                {expanded.includes(key) ? (
-                                  <ChevronDownIcon />
-                                ) : (
-                                  <ChevronRightIcon />
-                                )}
-                                {label}
-                              </Button>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {tasks ? members.length : "—"}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {metric(members, "estimated")}
-                            </TableCell>
-                            <TableCell
-                              className="text-right text-muted-foreground"
-                              aria-label="工程予備の対象外"
-                            >
-                              —
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {metric(members, "actual")}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {members.length
-                                ? members.filter((t) => t.status === "done")
-                                    .length +
-                                  " / " +
-                                  members.length
-                                : "—"}
-                            </TableCell>
-                            <TableCell />
-                          </TableRow>
-                          {taskRows(key, { kind: key })}
-                        </Fragment>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+                                <Button
+                                  data-phase-toggle=""
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-expanded={expanded.has(key)}
+                                  onClick={() => toggle(key)}
+                                >
+                                  {expanded.has(key) ? (
+                                    <ChevronDownIcon />
+                                  ) : (
+                                    <ChevronRightIcon />
+                                  )}
+                                  {label}
+                                </Button>
+                              </TableCell>
+                              {layout.visible
+                                .filter((id) => id !== "name")
+                                .map((id) => (
+                                  <TableCell
+                                    key={id}
+                                    {...grid.cell(gridId, id)}
+                                    className={cn(
+                                      cellClass(id),
+                                      id === "reserve" &&
+                                        "text-muted-foreground",
+                                    )}
+                                    style={cellPosition(id)}
+                                    aria-label={
+                                      id === "reserve"
+                                        ? "工程予備の対象外"
+                                        : undefined
+                                    }
+                                  >
+                                    {id === "estimated" || id === "actual"
+                                      ? metric(members, id)
+                                      : phaseValues.get(gridId)?.[id]}
+                                  </TableCell>
+                                ))}
+                              <TableCell />
+                            </TableRow>
+                            {taskRows(key, { kind: key })}
+                          </Fragment>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </GridColumnContextMenu>
+              </GridCellContextMenu>
             </div>
-            {selectedPhase && (
+            {openPhase && (
               <PhaseDetailPanel
                 key={
                   restoredDetail?.id ??
-                  `${selectedPhase.kind}:${selectedPhase.phase_id ?? ""}`
+                  (selectedPhase ? "settings:" : "view:") + openPhase.phase_id
                 }
                 projectId={projectId}
-                selection={selectedPhase}
+                selection={openPhase}
                 phase={selectedPhaseDetails}
                 phases={allPhases}
-                canManage={canManage}
-                canUpdate={canUpdate && !planning.pendingDraft}
+                canManage={Boolean(selectedPhase) && canManage}
+                canUpdate={
+                  Boolean(selectedPhase) && canUpdate && !planning.pendingDraft
+                }
                 detailsLocked={detailsLocked}
                 onDetailsLock={setDetailsLocked}
                 journal={journal}
@@ -829,7 +1148,7 @@ export function PlanningPhaseActions({
               className="self-start"
               aria-pressed={showArchived}
               disabled={nameEditors.size > 0 || order.isPending}
-              onClick={() => setShowArchived(!showArchived)}
+              onClick={() => setArchiveFilter(showArchived ? "" : "1")}
             >
               アーカイブ済みも表示
             </Button>
@@ -900,5 +1219,103 @@ export function PlanningPhaseActions({
         />
       ) : null}
     </section>
+  );
+}
+
+function usePhaseNameRecovery(
+  projectId: number,
+  userId: number | undefined,
+  active: boolean,
+  canManage: boolean,
+  phases: ReturnType<typeof usePlanningPhases>,
+  setNameEditors: React.Dispatch<
+    React.SetStateAction<Map<PhaseEditorKey, PhaseNameEditor>>
+  >,
+) {
+  const restoredKey = useRef<string | undefined>(undefined);
+  const storageKey =
+    canManage && userId !== undefined
+      ? `syncnesto:pending-phase-names:${userId}:${projectId}`
+      : undefined;
+  const loadedPhases = phases.data;
+  useEffect(() => {
+    if (
+      !active ||
+      !storageKey ||
+      !loadedPhases ||
+      restoredKey.current === storageKey
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      restoredKey.current = storageKey;
+      const saves = readPhaseNameSaves(storageKey);
+      if (!saves.length) return;
+      setNameEditors((current) => {
+        const editors = new Map(current);
+        for (const save of saves) {
+          const key = save.phaseId ?? "new";
+          const phase = loadedPhases.find((item) => item.id === save.phaseId);
+          if (!editors.has(key) && (phase || save.phaseId === null)) {
+            editors.set(key, { phase: phase ?? null, restoredSave: save });
+          }
+        }
+        return editors;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, loadedPhases, storageKey, setNameEditors]);
+
+  return { storageKey };
+}
+
+function PhaseTotals({
+  activePhases,
+  tasks,
+  metric,
+}: {
+  activePhases: PhaseIdentity[];
+  tasks: TaskRead[] | undefined;
+  metric: (members: TaskRead[], key: "estimated" | "actual") => React.ReactNode;
+}) {
+  return (
+    <dl className="grid grid-cols-2 divide-x rounded-lg border bg-card py-3 sm:grid-cols-4">
+      {[
+        {
+          label: "有効な工程",
+          value: activePhases.length + "件",
+          Icon: LayersIcon,
+          tone: "info",
+        },
+        {
+          label: "タスク",
+          value: tasks ? tasks.length + "件" : "—",
+          Icon: ClipboardListIcon,
+          tone: "resolved",
+        },
+        {
+          label: "見積工数",
+          value: metric(tasks ?? [], "estimated"),
+          Icon: TimerIcon,
+          tone: "progress",
+        },
+        {
+          label: "実績工数",
+          value: metric(tasks ?? [], "actual"),
+          Icon: Clock3Icon,
+          tone: "success",
+        },
+      ].map(({ label, value, Icon, tone }) => (
+        <div key={label} className="flex items-center gap-2 px-3">
+          <Icon
+            className="size-5"
+            style={{ color: `var(--status-${tone}-chart)` }}
+          />
+          <div>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }

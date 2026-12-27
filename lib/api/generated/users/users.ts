@@ -21,6 +21,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AccountActionMessage,
   HTTPValidationError,
   ListUsersUsersGetParams,
   UserCreate,
@@ -33,6 +34,36 @@ import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(
   query: T,
@@ -72,34 +103,13 @@ export const createUserUsersPost = async (
   userCreate: UserCreate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<UserRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<UserRead>(getCreateUserUsersPostUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(userCreate),
   });
 };
@@ -155,6 +165,15 @@ export type CreateUserUsersPostMutationVariables = {
 };
 
 /**
+ * 管理者としてユーザーを作成する。
+ *
+ * Args:
+ *     user_in: ユーザー作成リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     作成されたユーザー情報。
  * @summary Create User
  */
 export const useCreateUserUsersPost = <
@@ -265,6 +284,20 @@ export type ListUsersUsersGetQueryResult = NonNullable<
 >;
 export type ListUsersUsersGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
 export function useListUsersUsersGet<
   TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -292,6 +325,20 @@ export function useListUsersUsersGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
 export function useListUsersUsersGet<
   TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -319,6 +366,20 @@ export function useListUsersUsersGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
+ * @summary List Users
+ */
 export function useListUsersUsersGet<
   TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -339,9 +400,19 @@ export function useListUsersUsersGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ユーザー一覧を取得する。
+ *
+ * Args:
+ *     page: ページ番号。
+ *     page_size: 1ページあたりの件数。
+ *     q: 検索キーワード。
+ *     is_active: 有効状態の絞り込み。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     ユーザー一覧。
  * @summary List Users
  */
-
 export function useListUsersUsersGet<
   TData = Awaited<ReturnType<typeof listUsersUsersGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -443,6 +514,17 @@ export type ReadUserUsersUserIdGetQueryResult = NonNullable<
 >;
 export type ReadUserUsersUserIdGetQueryError = ErrorType<HTTPValidationError>;
 
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
 export function useReadUserUsersUserIdGet<
   TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -470,6 +552,17 @@ export function useReadUserUsersUserIdGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
 export function useReadUserUsersUserIdGet<
   TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -497,6 +590,17 @@ export function useReadUserUsersUserIdGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
+ * @summary Read User
+ */
 export function useReadUserUsersUserIdGet<
   TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -517,9 +621,16 @@ export function useReadUserUsersUserIdGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * ユーザーを取得する。
+ *
+ * Args:
+ *     user_id: 取得対象ユーザーID。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     取得されたユーザー。
  * @summary Read User
  */
-
 export function useReadUserUsersUserIdGet<
   TData = Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -571,34 +682,13 @@ export const updateUserUsersUserIdPatch = async (
   userUpdate: UserUpdate,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<UserRead> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return apiClient<UserRead>(getUpdateUserUsersUserIdPatchUrl(userId), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
     body: JSON.stringify(userUpdate),
   });
 };
@@ -656,6 +746,16 @@ export type UpdateUserUsersUserIdPatchMutationVariables = {
 };
 
 /**
+ * ユーザーを更新する。
+ *
+ * Args:
+ *     user_id: 更新対象ユーザーID。
+ *     user_in: ユーザー更新リクエストの入力値。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     更新されたユーザー。
  * @summary Update User
  */
 export const useUpdateUserUsersUserIdPatch = <
@@ -756,6 +856,12 @@ export type DeleteUserUsersUserIdDeleteMutationError =
 export type DeleteUserUsersUserIdDeleteMutationVariables = { userId: number };
 
 /**
+ * ユーザーを論理削除する。
+ *
+ * Args:
+ *     user_id: 削除対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
  * @summary Delete User
  */
 export const useDeleteUserUsersUserIdDelete = <
@@ -780,6 +886,141 @@ export const useDeleteUserUsersUserIdDelete = <
 > => {
   return useMutation(
     getDeleteUserUsersUserIdDeleteMutationOptions(options),
+    queryClient,
+  );
+};
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostUrl = (
+  userId: number,
+) => {
+  return `/users/${userId}/password-reset`;
+};
+
+/**
+ * 登録済みメールアドレスへ、本人がパスワードを選ぶ再設定リンクを送る。
+ *
+ * Args:
+ *     user_id: 対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     送信結果の案内。
+ * @summary Request User Password Reset
+ */
+export const requestUserPasswordResetUsersUserIdPasswordResetPost = async (
+  userId: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<AccountActionMessage> => {
+  return apiClient<AccountActionMessage>(
+    getRequestUserPasswordResetUsersUserIdPasswordResetPostUrl(userId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationKey =
+  () => ["requestUserPasswordResetUsersUserIdPasswordResetPost"] as const;
+
+export const getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      TError,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+    >,
+    TError,
+    RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables
+    > = (props) => {
+      const { userId } = props ?? {};
+
+      return requestUserPasswordResetUsersUserIdPasswordResetPost(
+        userId,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+    >
+  >;
+
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables =
+  { userId: number };
+
+/**
+ * 登録済みメールアドレスへ、本人がパスワードを選ぶ再設定リンクを送る。
+ *
+ * Args:
+ *     user_id: 対象ユーザーID。
+ *     current_user: 認可済みユーザー。
+ *     db: DBセッション。
+ *
+ * Returns:
+ *     送信結果の案内。
+ * @summary Request User Password Reset
+ */
+export const useRequestUserPasswordResetUsersUserIdPasswordResetPost = <
+  TError = ErrorType<HTTPValidationError>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+      >,
+      TError,
+      RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<
+    ReturnType<typeof requestUserPasswordResetUsersUserIdPasswordResetPost>
+  >,
+  TError,
+  RequestUserPasswordResetUsersUserIdPasswordResetPostMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRequestUserPasswordResetUsersUserIdPasswordResetPostMutationOptions(
+      options,
+    ),
     queryClient,
   );
 };

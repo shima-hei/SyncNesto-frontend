@@ -197,6 +197,7 @@ export function SpecificationLinks({
         <p role="status">関連を読み込み中…</p>
       ) : links.error ? (
         <DataLoadError
+          error={links.error}
           resourceName="関連情報"
           isRetrying={links.isFetching}
           onRetry={() => void links.refetch()}

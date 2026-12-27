@@ -135,6 +135,10 @@ export type ListNotificationsNotificationsGetQueryResult = NonNullable<
 export type ListNotificationsNotificationsGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 全案件または指定案件の自分宛て通知を取得する。
+ * @summary List Notifications
+ */
 export function useListNotificationsNotificationsGet<
   TData = Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -162,6 +166,10 @@ export function useListNotificationsNotificationsGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全案件または指定案件の自分宛て通知を取得する。
+ * @summary List Notifications
+ */
 export function useListNotificationsNotificationsGet<
   TData = Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -189,6 +197,10 @@ export function useListNotificationsNotificationsGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 全案件または指定案件の自分宛て通知を取得する。
+ * @summary List Notifications
+ */
 export function useListNotificationsNotificationsGet<
   TData = Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -209,9 +221,9 @@ export function useListNotificationsNotificationsGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 全案件または指定案件の自分宛て通知を取得する。
  * @summary List Notifications
  */
-
 export function useListNotificationsNotificationsGet<
   TData = Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -328,6 +340,10 @@ export type UnreadCountNotificationsUnreadCountGetQueryResult = NonNullable<
 export type UnreadCountNotificationsUnreadCountGetQueryError =
   ErrorType<HTTPValidationError>;
 
+/**
+ * 自分宛ての未読件数を取得する。
+ * @summary Unread Count
+ */
 export function useUnreadCountNotificationsUnreadCountGet<
   TData = Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -355,6 +371,10 @@ export function useUnreadCountNotificationsUnreadCountGet<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 自分宛ての未読件数を取得する。
+ * @summary Unread Count
+ */
 export function useUnreadCountNotificationsUnreadCountGet<
   TData = Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -382,6 +402,10 @@ export function useUnreadCountNotificationsUnreadCountGet<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/**
+ * 自分宛ての未読件数を取得する。
+ * @summary Unread Count
+ */
 export function useUnreadCountNotificationsUnreadCountGet<
   TData = Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -402,9 +426,9 @@ export function useUnreadCountNotificationsUnreadCountGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
+ * 自分宛ての未読件数を取得する。
  * @summary Unread Count
  */
-
 export function useUnreadCountNotificationsUnreadCountGet<
   TData = Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
   TError = ErrorType<HTTPValidationError>,
@@ -524,6 +548,7 @@ export type MarkAllReadNotificationsReadAllPostMutationVariables = {
 };
 
 /**
+ * 全案件または指定案件の自分宛て通知をすべて既読にする。
  * @summary Mark All Read
  */
 export const useMarkAllReadNotificationsReadAllPost = <
@@ -642,6 +667,7 @@ export type MarkNotificationReadNotificationsNotificationIdReadPostMutationVaria
   { notificationId: number };
 
 /**
+ * 指定した自分宛て通知を既読にする。
  * @summary Mark Notification Read
  */
 export const useMarkNotificationReadNotificationsNotificationIdReadPost = <

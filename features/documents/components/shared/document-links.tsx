@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
+import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
 import { Button } from "@/components/ui/button";
@@ -54,11 +55,22 @@ export function DocumentLinks({
   });
   const candidates = useQuery({
     queryKey: [...documentKeys.all(projectId), "candidates", kind, q],
-    queryFn: () =>
-      listCandidates(projectId, { target_type: kind, q: q || undefined }),
+    queryFn: ({ signal }) =>
+      listCandidates(
+        projectId,
+        { target_type: kind, q: q || undefined },
+        { signal },
+      ),
     enabled: canEdit,
     retry: false,
   });
+  const available =
+    candidates.isSuccess && !candidates.isFetching ? candidates.data : [];
+  const validSelection = available.some(
+    (candidate) =>
+      candidate.target_type === kind &&
+      String(candidate.target_id) === selected,
+  );
   const add = useMutation({
     mutationFn: () =>
       addLink(projectId, documentId, {
@@ -85,6 +97,15 @@ export function DocumentLinks({
           <SearchFilterBar
             searchValue={search}
             searchLabel="関連先を検索"
+            searchMaxLength={200}
+            applied={{
+              query: q,
+              clearQuery: () => {
+                setQ("");
+                setSearch("");
+                setSelected("");
+              },
+            }}
             searchPlaceholder="関連先のタイトルで検索"
             variant="compact"
             onSearchValueChange={setSearch}
@@ -122,24 +143,22 @@ export function DocumentLinks({
               </SelectContent>
             </Select>
             <Select
-              value={selected}
+              value={validSelection ? selected : ""}
               onValueChange={setSelected}
-              disabled={
-                candidates.isPending ||
-                Boolean(candidates.error) ||
-                add.isPending
-              }
+              disabled={!available.length || add.isPending}
             >
               <SelectTrigger className="w-full" aria-label="関連先">
                 <SelectValue
                   placeholder={
-                    candidates.isPending ? "読み込み中…" : "関連先を選択"
+                    candidates.isPending || candidates.isFetching
+                      ? "読み込み中…"
+                      : "関連先を選択"
                   }
                 />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {candidates.data?.map((target) => (
+                  {available.map((target) => (
                     <SelectItem
                       key={target.target_id}
                       value={String(target.target_id)}
@@ -152,21 +171,30 @@ export function DocumentLinks({
             </Select>
           </SearchFilterBar>
           {candidates.error ? (
-            <p role="alert" className="text-muted-foreground">
-              この種類の関連先を取得できません。閲覧権限と通信状態を確認してください。
+            <DataLoadError
+              resourceName="関連先の候補"
+              error={candidates.error}
+              isRetrying={candidates.isFetching}
+              onRetry={() => void candidates.refetch()}
+            />
+          ) : candidates.isPending || candidates.isFetching ? (
+            <p className="text-xs text-muted-foreground" role="status">
+              関連先の候補を読み込んでいます…
             </p>
-          ) : candidates.data?.length === 0 ? (
+          ) : !available.length ? (
             <p className="text-muted-foreground">
-              候補がありません。検索条件や関連先の登録状況を確認してください。
+              {q
+                ? "検索条件に一致する候補がありません。"
+                : "この種類の関連先はまだありません。"}
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              候補は最大50件です。検索して絞り込めます。
+              {available.length}件の候補を表示（最大50件）
             </p>
           )}
           <Button
             className="w-fit"
-            disabled={!selected || add.isPending}
+            disabled={!validSelection || add.isPending}
             onClick={() => add.mutate()}
           >
             関連付ける

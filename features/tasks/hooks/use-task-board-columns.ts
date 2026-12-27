@@ -11,6 +11,7 @@ import type {
   TaskRead,
 } from "@/lib/api/generated/model";
 import { apiClient } from "@/lib/api/client";
+import { createRequestQueue } from "@/lib/api/request-queue";
 import { ApiError } from "@/lib/api/error";
 import { TASK_STATUS_OPTIONS } from "../constants/task-options";
 
@@ -40,34 +41,13 @@ const readBoard = (
 const retryRead = (failureCount: number, error: unknown) =>
   failureCount < 1 && (!(error instanceof ApiError) || error.status >= 500);
 
-function createQueue(size: number) {
-  let active = 0;
-  const waiters: (() => void)[] = [];
-  return async <Result>(
-    signal: AbortSignal,
-    request: () => Promise<Result>,
-  ) => {
-    if (active >= size)
-      await new Promise<void>((resolve) => waiters.push(resolve));
-    else active++;
-    try {
-      signal.throwIfAborted();
-      return await request();
-    } finally {
-      const next = waiters.shift();
-      if (next) next();
-      else active--;
-    }
-  };
-}
-
 export function useTaskBoardColumns(
   projectId: number,
   filters: ListTasksProjectsProjectIdTasksGetParams,
   collapsed: boolean,
   enabled = true,
 ) {
-  const [request] = useState(() => createQueue(3));
+  const [request] = useState(() => createRequestQueue(3));
   const scope = hashKey([projectId, filters, collapsed]);
   const [pagination, setPagination] = useState<{
     scope: string;

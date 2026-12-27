@@ -20,9 +20,9 @@ function load(path, dependencies = {}) {
 }
 
 test("共有・本人招待・従来MCPの戻り先は厳密な形式だけを許可する", () => {
-  const navigation = load("../features/mcp/lib/navigation.ts");
+  const navigation = load("../lib/mcp/navigation.ts");
   const { loginReturnPath } = load("../lib/auth/return-path.ts", {
-    "@/features/mcp/lib/navigation": navigation,
+    "@/lib/mcp/navigation": navigation,
   });
   for (const valid of [
     "/shared/publications",
@@ -122,9 +122,7 @@ test("本人変更の別tab通知には本文・token・本人情報を保存し
 test("外部判断のMFA不足は画面内で扱い、既存APIの再ログインは維持する", async () => {
   const { apiClient } = load("../lib/api/client.ts", {
     "@/lib/auth/return-path": load("../lib/auth/return-path.ts", {
-      "@/features/mcp/lib/navigation": load(
-        "../features/mcp/lib/navigation.ts",
-      ),
+      "@/lib/mcp/navigation": load("../lib/mcp/navigation.ts"),
     }),
     "./tenant-context": { getApiTenant: () => null },
     "@/lib/demo/session": { getClientDataRealm: () => "normal" },

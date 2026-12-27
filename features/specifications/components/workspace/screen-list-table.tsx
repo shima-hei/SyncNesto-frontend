@@ -1,14 +1,22 @@
 "use client";
 
+import { screenListOrder } from "@/features/specifications/lib/design-view";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
+import { DesignStatusBadge } from "./design-status-badge";
+import { GridContextMenuItem } from "@/components/shared/grids/grid-context-menu";
+import { GridCellContextMenu } from "@/components/shared/grids/grid-cell-context-menu";
 import { useSearchParams } from "next/navigation";
 import {
   readScreenListSort,
   writeScreenListHistory,
 } from "../../lib/screen-list-location";
 import {
-  designListReturnKey,
+  useDesignListReturnKey,
   rememberDesignList,
   takeDesignListReturn,
 } from "../../lib/design-list-return";
@@ -26,6 +34,7 @@ import {
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  GripVerticalIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   ArrowUpRightIcon,
@@ -62,7 +71,7 @@ import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { DraftRestoreDialog } from "@/components/shared/dialogs/draft-restore-dialog";
 import { useAuth } from "@/features/auth/providers/auth-provider";
-import { TaskAssignee } from "@/features/tasks/components/shared/task-assignee";
+import { TaskAssignee } from "@/components/shared/display/task-assignee";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { createDraftScope } from "@/lib/draft/draft-key";
 import { getConflictCurrent } from "@/lib/api/conflict";
@@ -82,7 +91,11 @@ import type {
 } from "@/lib/api/generated/model";
 import { DesignListGrid } from "./design-list-grid";
 import { DesignQuickAddRow } from "./design-quick-add-row";
-import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { GridSelectionToolbar } from "@/components/shared/grids/grid-toolbar";
+import {
+  GridDensityButton,
+  useGridDensity,
+} from "@/components/shared/grids/grid-density";
 import { DesignWorkspaceHeader } from "./design-workspace-shell";
 import { GridBulkBar } from "@/components/shared/grids/grid-bulk-bar";
 import { GridFilterChip } from "@/components/shared/grids/grid-filter-panel";
@@ -103,6 +116,7 @@ import {
 } from "../../lib/screen-list-clipboard";
 import {
   layoutScreenColumns,
+  defaultScreenColumns,
   readScreenColumnSettings,
   screenColumns,
   screenColumnWidth,
@@ -125,7 +139,10 @@ import {
   screenKinds,
 } from "../../lib/workspace";
 import { DesignReviewRequestDialog } from "./design-review-requests";
-import { ScreenColumnSettings } from "./screen-column-settings";
+import {
+  moveScreenColumn,
+  screenColumnOptions,
+} from "./screen-column-settings";
 import {
   emptyScreenListFilters,
   ScreenListFilters,
@@ -180,12 +197,6 @@ const sortable = new Set<Column>([
 ]);
 const emptyBatch: ScreenListBatch = { request_id: "", edits: [] };
 const checkWidth = screenListSelectionWidth;
-const stateColors = {
-  draft: "bg-(--status-neutral-fg)",
-  in_review: "bg-(--status-info-fg)",
-  changes_requested: "bg-(--status-warning-fg)",
-  approved: "bg-(--status-success-fg)",
-} as const;
 const quickOptionColumns: QuickColumn[] = ["screen_kind", "groups", "assignee"];
 
 function mergeEdits(previous: ScreenListEdit[], incoming: ScreenListEdit[]) {
@@ -280,81 +291,33 @@ export function ScreenListTable({
   const cache = useQueryClient();
   const { user } = useAuth();
   const params = useSearchParams();
-  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+  const [standardDensity, setDensity] = useGridDensity(
     projectId,
-    "list-sort",
-    "id",
+    "design-screen-list",
   );
-  const [preferredDirection, setDirection] = useScreenViewPreference<
-    "asc" | "desc"
-  >(projectId, "list-direction", "asc");
-  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
+  const {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  } = useScreenListFilters(
     projectId,
-    "list-grouped",
-    false,
+    params,
+    unclassified,
+    searchValue,
+    page,
+    onPage,
   );
-  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
-  const direction = params.has("screenDirection")
-    ? params.get("screenDirection") === "desc"
-      ? "desc"
-      : "asc"
-    : preferredDirection;
-  const grouped = params.has("grouped")
-    ? params.get("grouped") === "1"
-    : preferredGrouping;
-  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
-    projectId,
-    "list-kind",
-    "",
-  );
-  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
-    projectId,
-    "list-status",
-    "",
-  );
-  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
-    projectId,
-    "list-assignee",
-    "",
-  );
-  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
-    projectId,
-    "list-filter-group",
-    "",
-  );
-  const historyFilters = params.get("screenFilters");
-  const filterValue: ScreenListFilterValues =
-    historyFilters === null
-      ? {
-          screenKind: preferredKind,
-          status: preferredStatus,
-          assignee: preferredAssignee,
-          group: preferredGroup,
-          unclassified,
-        }
-      : readScreenListFilters(historyFilters, unclassified);
-  const { screenKind, status, assignee, group: filterGroup } = filterValue;
-  const currentLocation: Record<string, string> = {
-    q: searchValue,
-    page: String(page),
-    screenSort: sort,
-    screenDirection: direction,
-    grouped: grouped ? "1" : "0",
-    screenFilters: encodeScreenListFilters(filterValue),
-  };
-  function applyFilters(next: ScreenListFilterValues) {
-    writeScreenListHistory(currentLocation, {
-      page: "1",
-      screenFilters: encodeScreenListFilters(next),
-      unclassified: next.unclassified ? "1" : null,
-    });
-    setScreenKind(next.screenKind);
-    setStatus(next.status);
-    setAssignee(next.assignee);
-    setFilterGroup(next.group);
-    onPage(1);
-  }
-  const clearFilters = () => applyFilters(emptyScreenListFilters);
   const [serialized, setSerialized] = useScreenViewPreference<string>(
     projectId,
     "list-columns",
@@ -371,7 +334,10 @@ export function ScreenListTable({
   const [quickOptions, setQuickOptions] = useState<QuickOptions>({});
   const quickNameInput = useRef<HTMLInputElement>(null);
   const [batch, setBatch] = useState<ScreenListBatch>(emptyBatch);
-  const [paste, setPaste] = useState<ScreenPasteSource | null>(null);
+  const [paste, setPaste] = useState<
+    (ScreenPasteSource & { key: string }) | null
+  >(null);
+  const pasteGuard = useRef<(() => boolean) | null>(null);
   const pasteOrigin = useRef<HTMLElement | null>(null);
   const [duplicate, setDuplicate] = useState<ScreenListRow>();
   const duplicateOrigin = useRef<HTMLElement | null>(null);
@@ -411,7 +377,7 @@ export function ScreenListTable({
     "",
   );
   const scrollPosition = useRef(scroll);
-  const returnStateKey = designListReturnKey(user?.id, projectId, "screen");
+  const returnStateKey = useDesignListReturnKey(projectId, "screen");
   const leavingList = useRef(false);
   const [resize, setResize] = useState<{ column: Column; width: number }>();
   const drafts = useFormDraft({
@@ -442,23 +408,13 @@ export function ScreenListTable({
     screen_kind: (screenKind || undefined) as Filters["screen_kind"],
     assignee_id: assignee ? Number(assignee) : undefined,
   };
-  const listing = useQuery({
-    queryKey: [...designKey(projectId), "screen-list", filters],
-    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
-    retry: false,
-    enabled: active,
-  });
-  const members = useQuery({
-    queryKey: [...designKey(projectId), "screen-list-members"],
-    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
-    enabled: active && canEdit,
-  });
-  const refresh = async () => {
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: designKey(projectId) }),
-      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
-    ]);
-  };
+  const { listing, members, refresh } = useScreenListData(
+    projectId,
+    filters,
+    active,
+    canEdit,
+    cache,
+  );
   const save = useMutation({
     mutationFn: () => saveScreenListEdits(projectId, batch),
     onSuccess: async (result) => {
@@ -479,11 +435,13 @@ export function ScreenListTable({
   const dirtyText = Boolean(edit && edit.original !== edit.value);
   const allowDeparture = useCallback(() => {
     if (busy.current || save.isPending || bulkSaving) return false;
+    if (pasteGuard.current?.() === false) return false;
     if (
       (dirtyText || cellError || choice) &&
       !window.confirm("一覧の未保存のセル編集を取り消しますか？")
     )
       return false;
+    setPaste(null);
     setEdit(undefined);
     setChoice(undefined);
     setCellError(undefined);
@@ -654,9 +612,25 @@ export function ScreenListTable({
 
   const changeSettings = (next: typeof settings) => {
     setRange(undefined);
-    if (paste?.mode !== "create") setPaste(null);
+    // Preview rows and columns refer to the original paste, even after resizing.
     setSerialized(JSON.stringify(next));
   };
+  const orderDrag = useGridColumnDrag<Column>((id, target) => {
+    if (
+      id === "id" ||
+      target === "id" ||
+      settings.fixed.includes(id) ||
+      settings.fixed.includes(target)
+    )
+      return;
+    const order = [...settings.order];
+    const from = order.indexOf(id);
+    const to = order.indexOf(target);
+    if (from < 0 || to < 0 || from === to) return;
+    order.splice(from, 1);
+    order.splice(to, 0, id);
+    changeSettings({ ...settings, order });
+  });
   const updateWidth = (id: Column, width: number) =>
     changeSettings({
       ...settings,
@@ -806,7 +780,7 @@ export function ScreenListTable({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setPaste(source);
+    setPaste({ ...source, key: crypto.randomUUID() });
   };
   const clearSelection = (notify = false) => {
     if (notify && selected.size)
@@ -870,9 +844,6 @@ export function ScreenListTable({
   };
   const setExtent = (anchor: Address, end: Address) => {
     if (dirtyText || bulkSaving || busy.current) return;
-    if (selected.size) setNotice(`${selected.size}件の行選択を解除しました。`);
-    setSelected(new Set());
-    rowAnchor.current = undefined;
     setRange({ anchor, end });
   };
   const rectangle = getGridRectangle(rowOrder, visible, range);
@@ -880,6 +851,19 @@ export function ScreenListTable({
     ? (rectangle.bottom - rectangle.top + 1) *
       (rectangle.right - rectangle.left + 1)
     : 0;
+  function clipboardText(address: Address, useRange: boolean) {
+    return useRange && rectangle
+      ? copyScreenList(
+          ordered.slice(rectangle.top, rectangle.bottom + 1),
+          visible.slice(rectangle.left, rectangle.right + 1),
+          false,
+        )
+      : copyScreenList(
+          ordered.filter((row) => row.id === address.id),
+          [address.column],
+          false,
+        );
+  }
   const copyRows = () =>
     copyScreenList(
       ordered.filter((row) => selected.has(row.id)),
@@ -897,7 +881,8 @@ export function ScreenListTable({
         ?.focus({ preventScroll: true }),
   });
   const pasteCells = (text: string, address: Address) => {
-    if (!canEdit || !allowDeparture()) return;
+    if (!canEdit || !allowDeparture() || guardCreateDeparture?.() === false)
+      return;
     const top = rectangle?.top ?? rowOrder.indexOf(address.id);
     const left = rectangle?.left ?? visible.indexOf(address.column);
     if (top < 0 || left < 0) return;
@@ -1005,7 +990,7 @@ export function ScreenListTable({
     row: ScreenListRow,
     column: Column,
   ) => {
-    if (isComposing(event) || event.defaultPrevented) return;
+    if (event.defaultPrevented || guardCellComposition(event)) return;
     if (choice?.id === row.id && choice.column === column) return;
     const editing = edit?.id === row.id && edit.column === column;
     const target = event.target;
@@ -1025,6 +1010,8 @@ export function ScreenListTable({
     } else if (event.key === "Enter" || (event.key === "F2" && !editing)) {
       event.preventDefault();
       if (editing) submitEdit(currentId);
+      else if (column === "title" && event.key === "Enter")
+        event.currentTarget.querySelector<HTMLAnchorElement>("a")?.click();
       else if (editable.includes(column as EditableColumn))
         start(row, column as EditableColumn);
       else if (event.key === "Enter")
@@ -1161,6 +1148,21 @@ export function ScreenListTable({
               setEdit({ ...activeEdit, value: event.target.value });
             }}
           />
+        );
+      if (column === "title")
+        return (
+          <Link
+            id={`${cellId(row.id, "title")}-detail`}
+            href={detail}
+            prefetch={false}
+            onNavigate={(event) =>
+              guardLink(event, `${cellId(row.id, "title")}-detail`)
+            }
+            className="block w-fit max-w-full truncate rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            title={value}
+          >
+            {value || "名称未設定"}
+          </Link>
         );
       return (
         <div className="flex min-w-0 items-center gap-1">
@@ -1374,16 +1376,7 @@ export function ScreenListTable({
           className="flex min-w-0 items-center gap-1"
           title={statusLabels[row.status]}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 shrink-0 rounded-full",
-              stateColors[row.status],
-            )}
-          />
-          <span className="min-w-0 flex-1 truncate">
-            {statusLabels[row.status]}
-          </span>
+          <DesignStatusBadge status={row.status} />
           <Button
             asChild
             variant="ghost"
@@ -1469,7 +1462,8 @@ export function ScreenListTable({
   };
   const pasteComponent = paste ? (
     <ScreenPasteForm
-      key={paste.mode}
+      key={paste.key}
+      guardRef={pasteGuard}
       projectId={projectId}
       source={paste}
       groups={groups}
@@ -1505,6 +1499,33 @@ export function ScreenListTable({
           column !== "title" &&
           !quickOptionColumns.includes(column as QuickColumn),
       );
+  const columnSettings = {
+    ...screenColumnOptions(settings, [...pinned.keys()], widths),
+    onWidth: updateWidth,
+    onVisibility(id: Column, visible: boolean) {
+      changeFilter(() =>
+        changeSettings({
+          ...settings,
+          hidden: visible
+            ? settings.hidden.filter((column) => column !== id)
+            : [...settings.hidden, id],
+        }),
+      );
+    },
+    onFixed(id: Column, fixed: boolean) {
+      changeSettings({
+        ...settings,
+        fixed: fixed
+          ? [...settings.fixed, id]
+          : settings.fixed.filter((column) => column !== id),
+      });
+    },
+    onMove(id: Column, direction: -1 | 1) {
+      changeSettings(moveScreenColumn(settings, id, direction));
+    },
+    reset: () => changeFilter(() => changeSettings(defaultScreenColumns)),
+  };
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section
@@ -1547,43 +1568,151 @@ export function ScreenListTable({
           onRestore={drafts.restoreDraft}
           onDiscard={drafts.discardDraft}
         />
-        <GridToolbar>
-          <Input
-            ref={searchInput}
-            aria-label="画面一覧を検索"
-            placeholder="画面ID・名前・URLで検索"
-            value={searchValue}
-            disabled={pending || save.isPending || bulkSaving}
-            maxLength={200}
-            className="h-8 min-w-32 flex-1 sm:basis-1/3 sm:max-w-[32.5rem]"
-            onChange={(event) =>
-              changeFilter(() => onSearch(event.target.value))
-            }
-          />
-          <ScreenListFilters
-            value={filterValue}
-            count={filterLabels.length}
-            groups={groups}
-            owners={
-              canEdit
-                ? memberOptions
-                : [
-                    ...new Map(
-                      rows.flatMap((row) =>
-                        row.assignee
-                          ? [[row.assignee.id, row.assignee] as const]
-                          : [],
-                      ),
-                    ).values(),
-                  ]
-            }
-            onApply={(filter) => {
-              if (!allowDeparture()) return false;
-              clearSelection(true);
-              applyFilters(filter);
-              return true;
-            }}
-          />
+        <GridSelectionToolbar
+          selected={checked.length > 0}
+          search={
+            <>
+              <Input
+                ref={searchInput}
+                aria-label="画面一覧を検索"
+                placeholder="画面ID・名前・URLで検索"
+                value={searchValue}
+                disabled={pending || save.isPending || bulkSaving}
+                maxLength={200}
+                className="h-8 min-w-32 flex-1"
+                onChange={(event) =>
+                  changeFilter(() => onSearch(event.target.value))
+                }
+              />
+              <ScreenListFilters
+                value={filterValue}
+                count={filterLabels.length}
+                groups={groups}
+                owners={
+                  canEdit
+                    ? memberOptions
+                    : [
+                        ...new Map(
+                          rows.flatMap((row) =>
+                            row.assignee
+                              ? [[row.assignee.id, row.assignee] as const]
+                              : [],
+                          ),
+                        ).values(),
+                      ]
+                }
+                onChange={(filter) => {
+                  if (!allowDeparture()) return;
+                  clearSelection(true);
+                  applyFilters(filter);
+                }}
+              />
+            </>
+          }
+          selection={
+            <GridBulkBar count={checked.length} hideIdle>
+              {canEdit &&
+                (["group", "owner"] as const).map((mode) => (
+                  <ScreenListBulkPopover
+                    key={mode}
+                    mode={mode}
+                    projectId={projectId}
+                    rows={checked}
+                    groups={groups}
+                    members={memberOptions}
+                    memberStatus={memberStatus}
+                    disabled={!!batch.edits.length || bulkSaving || pending}
+                    allowOpen={allowDeparture}
+                    onBusy={setBulkSaving}
+                    onProgress={bulkResult}
+                    onGroupsChanged={refresh}
+                    focusFallback={() =>
+                      searchInput.current?.focus({ preventScroll: true })
+                    }
+                  />
+                ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={bulkSaving}
+                onClick={() =>
+                  void copyText(
+                    copyRows(),
+                    `${checked.length}行をコピーしました。`,
+                  )
+                }
+              >
+                行をコピー
+              </Button>
+              {canEdit && (
+                <>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        ref={selectionMenu}
+                        disabled={bulkSaving}
+                        aria-label="選択行のその他の操作"
+                        title="選択行のその他の操作"
+                      >
+                        <EllipsisIcon />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setClassification(checked);
+                        }}
+                      >
+                        分類候補を確認
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) setReviewSelection(true);
+                        }}
+                      >
+                        レビュー・承認を依頼
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          if (allowDeparture()) openPaste({ mode: "id" });
+                        }}
+                      >
+                        ID指定で一括更新
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <DesignReviewRequestDialog
+                    projectId={projectId}
+                    defaults={checked.map((row) => ({
+                      ...row,
+                      kind: "screen",
+                    }))}
+                    controlled={{
+                      open: reviewSelection,
+                      onOpenChange: setReviewSelection,
+                      restoreFocus: () => selectionMenu.current?.focus(),
+                    }}
+                  />
+                </>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto"
+                disabled={bulkSaving}
+                onClick={() => {
+                  setNotice(`${checked.length}件の行選択を解除しました。`);
+                  setSelected(new Set());
+                  rowAnchor.current = undefined;
+                }}
+              >
+                <XIcon /> 行選択を解除
+              </Button>
+            </GridBulkBar>
+          }
+        >
           <Button
             size="sm"
             variant={grouped ? "secondary" : "outline"}
@@ -1599,14 +1728,8 @@ export function ScreenListTable({
           >
             {grouped && <CheckIcon />} グループ化
           </Button>
-          <ScreenColumnSettings
-            settings={settings}
-            fixed={[...pinned.keys()]}
-            onChange={changeSettings}
-            onChangeVisibility={(next) =>
-              changeFilter(() => changeSettings(next))
-            }
-          />
+          <OrderedGridColumnSettings {...columnSettings} />
+          <GridDensityButton standard={standardDensity} onChange={setDensity} />
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1629,137 +1752,47 @@ export function ScreenListTable({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-        </GridToolbar>
+        </GridSelectionToolbar>
         <GridBulkBar
-          count={checked.length}
-          idle={notice || "行のチェックで一括操作"}
+          count={0}
+          hideIdle
+          idle={checked.length ? undefined : notice || undefined}
           afterActions={
-            <>
-              {groupName && (
-                <span
-                  className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
-                  title={groupName}
-                >
-                  機能グループ {groupName} の直接所属
-                </span>
-              )}
-              {groupName && filterLabels.length > 0 && <span>かつ</span>}
-              {filterLabels.map(({ label, clear }, index) => (
-                <GridFilterChip
-                  key={index}
-                  label={label}
-                  clearLabel={`${label}のフィルタを解除`}
-                  onClear={() => changeFilter(clear)}
-                />
-              ))}
-              {filterLabels.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => changeFilter(clearFilters)}
-                >
-                  フィルタをすべて解除
-                </Button>
-              )}
-            </>
-          }
-        >
-          {canEdit &&
-            (["group", "owner"] as const).map((mode) => (
-              <ScreenListBulkPopover
-                key={mode}
-                mode={mode}
-                projectId={projectId}
-                rows={checked}
-                groups={groups}
-                members={memberOptions}
-                memberStatus={memberStatus}
-                disabled={!!batch.edits.length || bulkSaving || pending}
-                allowOpen={allowDeparture}
-                onBusy={setBulkSaving}
-                onProgress={bulkResult}
-                onGroupsChanged={refresh}
-                focusFallback={() =>
-                  searchInput.current?.focus({ preventScroll: true })
-                }
-              />
-            ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={bulkSaving}
-            onClick={() =>
-              void copyText(copyRows(), `${checked.length}行をコピーしました。`)
-            }
-          >
-            行をコピー
-          </Button>
-          {canEdit && (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+            groupName || filterLabels.length ? (
+              <>
+                {groupName && (
+                  <span
+                    className="max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-foreground"
+                    title={groupName}
+                  >
+                    機能グループ {groupName} の直接所属
+                  </span>
+                )}
+                {groupName && filterLabels.length > 0 && <span>かつ</span>}
+                {filterLabels.map(({ label, clear }, index) => (
+                  <GridFilterChip
+                    key={index}
+                    label={label}
+                    clearLabel={`${label}のフィルタを解除`}
+                    onClear={() => changeFilter(clear)}
+                  />
+                ))}
+                {filterLabels.length > 0 && (
                   <Button
+                    type="button"
                     variant="ghost"
-                    size="icon-sm"
-                    ref={selectionMenu}
-                    disabled={bulkSaving}
-                    aria-label="選択行のその他の操作"
-                    title="選択行のその他の操作"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => changeFilter(clearFilters)}
                   >
-                    <EllipsisIcon />
+                    フィルタをすべて解除
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) setClassification(checked);
-                    }}
-                  >
-                    分類候補を確認
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) setReviewSelection(true);
-                    }}
-                  >
-                    レビュー・承認を依頼
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (allowDeparture()) openPaste({ mode: "id" });
-                    }}
-                  >
-                    ID指定で一括更新
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DesignReviewRequestDialog
-                projectId={projectId}
-                defaults={checked.map((row) => ({
-                  ...row,
-                  kind: "screen",
-                }))}
-                controlled={{
-                  open: reviewSelection,
-                  onOpenChange: setReviewSelection,
-                  restoreFocus: () => selectionMenu.current?.focus(),
-                }}
-              />
-            </>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            disabled={bulkSaving}
-            onClick={() => clearSelection(true)}
-          >
-            <XIcon /> 解除
-          </Button>
-        </GridBulkBar>
-        {notice && (
+                )}
+              </>
+            ) : undefined
+          }
+        />
+        {notice && checked.length > 0 && (
           <span role="status" className="sr-only">
             {notice}
           </span>
@@ -1907,470 +1940,554 @@ export function ScreenListTable({
         )}
         {listing.isError ? (
           <DataLoadError
+            error={listing.error}
             resourceName="画面一覧"
             isRetrying={listing.isFetching}
             onRetry={() => void listing.refetch()}
           />
         ) : (
-          <DesignListGrid
-            label="画面一覧の表"
-            table={{ className: "table-fixed", style: { width: totalWidth } }}
-            viewport={{
-              className: "mt-2",
-              ref: viewport,
-              style: { scrollPaddingInlineStart: nextOffset },
-              onScroll: (event) => {
-                if (
-                  !active ||
-                  !event.currentTarget.clientHeight ||
-                  listing.isPending
+          <GridCellContextMenu
+            wrapGrid={(content) => (
+              <GridColumnContextMenu {...columnSettings}>
+                {content}
+              </GridColumnContextMenu>
+            )}
+            grid={{
+              rows: rowOrder,
+              columns: visible,
+              rect: rectangle,
+              scope: JSON.stringify([
+                projectId,
+                selectionKey,
+                rowOrder,
+                visible,
+              ]),
+              getAddress: addressOf,
+              clipboardText,
+            }}
+            columnLabel={(key) => screenColumns[key].label}
+            copy={(text) => void copyText(text)}
+            beforeCopy={({ address }) => (
+              <>
+                <GridContextMenuItem
+                  onSelect={() =>
+                    document
+                      .getElementById(`${cellId(address.id, "id")}-detail`)
+                      ?.click()
+                  }
+                >
+                  詳細を開く
+                </GridContextMenuItem>
+                <GridContextMenuItem
+                  onSelect={() =>
+                    void copyText(
+                      new URL(fromListHref(address.id), window.location.origin)
+                        .href,
+                      "画面リンクをコピーしました。",
+                    )
+                  }
+                >
+                  画面リンクをコピー
+                </GridContextMenuItem>
+              </>
+            )}
+            afterCopy={({ address }) => {
+              const row = ordered.find((item) => item.id === address.id);
+              return (
+                row &&
+                canEdit &&
+                address.column === "title" && (
+                  <GridContextMenuItem
+                    afterClose
+                    onSelect={() => start(row, "title")}
+                  >
+                    画面名を編集
+                  </GridContextMenuItem>
                 )
-                  return;
-                const value = `${event.currentTarget.scrollLeft},${event.currentTarget.scrollTop}`;
-                scrollPosition.current = value;
-                storeScroll(value);
-              },
-              ...gridPointer,
-              onClickCapture: (event) => {
-                if (interceptDragClick(event)) return;
-                if (
-                  !event.shiftKey ||
-                  !(event.target instanceof Element) ||
-                  event.target.closest("input,select,textarea")
-                )
-                  return;
-                const end = addressOf(event.target);
-                if (!end) return;
-                event.preventDefault();
-                event.stopPropagation();
-                const active = addressOf(document.getElementById(tab));
-                setExtent(range?.anchor ?? active ?? end, end);
-                focusCell(addressIds(end));
-              },
-              onCopy: (event) => {
-                if (
-                  event.target instanceof Element &&
-                  event.target.closest("input,textarea,[contenteditable]")
-                )
-                  return;
-                if (window.getSelection()?.toString() && !rectangle) return;
-                const active = addressOf(event.target as Element);
-                const text = checked.length
-                  ? copyRows()
-                  : rectangle
-                    ? copyScreenList(
-                        ordered.slice(rectangle.top, rectangle.bottom + 1),
-                        visible.slice(rectangle.left, rectangle.right + 1),
-                        false,
-                      )
-                    : active
-                      ? copyScreenList(
-                          ordered.filter((row) => row.id === active.id),
-                          [active.column],
-                          false,
-                        )
-                      : null;
-                if (text === null) return;
-                event.preventDefault();
-                event.clipboardData.setData("text/plain", text);
-                setNotice(
-                  checked.length
-                    ? `${checked.length}行をコピーしました。`
-                    : `${cellCount || 1}セルをコピーしました。`,
-                );
-              },
-              onPaste: (event) => {
-                if (
-                  !(event.target instanceof Element) ||
-                  event.target.closest(
-                    "input,textarea,[contenteditable],[role=dialog]",
-                  )
-                )
-                  return;
-                const address = addressOf(event.target);
-                if (!address || !canEdit || bulkSaving) return;
-                const text = event.clipboardData.getData("text/plain");
-                if (!event.clipboardData.types.includes("text/plain")) return;
-                event.preventDefault();
-                pasteCells(text, address);
-              },
+              );
             }}
           >
-            <caption className="sr-only">
-              画面設計一覧。列見出しのボタンで並べ替えできます。
-            </caption>
-            <colgroup>
-              <col style={{ width: checkWidth }} />
-              {visible.map((id) => (
-                <col key={id} style={{ width: widthOf(id) }} />
-              ))}
-            </colgroup>
-            <thead className="sticky top-0 z-10 bg-muted text-xs">
-              <tr className="h-9">
-                <th
-                  scope="col"
-                  className="sticky left-0 z-30 border-b bg-muted text-center"
-                >
-                  <input
-                    type="checkbox"
-                    aria-label="表示ページのすべての行を選択"
-                    disabled={!rows.length || bulkSaving}
-                    checked={rows.length > 0 && checked.length === rows.length}
-                    onChange={(event) => {
-                      setRange(undefined);
-                      rowAnchor.current = undefined;
-                      setSelected(
-                        event.target.checked
-                          ? new Set(rows.map((row) => row.id))
-                          : new Set(),
-                      );
-                    }}
-                  />
-                </th>
+            <DesignListGrid
+              label="画面一覧の表"
+              table={{ className: "table-fixed", style: { width: totalWidth } }}
+              viewport={{
+                className: "mt-2",
+                ref: viewport,
+                style: { scrollPaddingInlineStart: nextOffset },
+                onScroll: (event) => {
+                  if (
+                    !active ||
+                    !event.currentTarget.clientHeight ||
+                    listing.isPending
+                  )
+                    return;
+                  const value = `${event.currentTarget.scrollLeft},${event.currentTarget.scrollTop}`;
+                  scrollPosition.current = value;
+                  storeScroll(value);
+                },
+                ...gridPointer,
+                onClickCapture: (event) => {
+                  if (interceptDragClick(event)) return;
+                  if (
+                    !event.shiftKey ||
+                    !(event.target instanceof Element) ||
+                    event.target.closest("input,select,textarea")
+                  )
+                    return;
+                  const end = addressOf(event.target);
+                  if (!end) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const active = addressOf(document.getElementById(tab));
+                  setExtent(range?.anchor ?? active ?? end, end);
+                  focusCell(addressIds(end));
+                },
+                onCopy: (event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest("input,textarea,[contenteditable]")
+                  )
+                    return;
+                  if (window.getSelection()?.toString()) return;
+                  const active = addressOf(event.target as Element);
+                  const copyChecked =
+                    checked.length > 0 && !(active && rectangle);
+                  const text = copyChecked
+                    ? copyRows()
+                    : active
+                      ? clipboardText(active, true)
+                      : rectangle && range
+                        ? clipboardText(range.anchor, true)
+                        : null;
+                  if (text === null) return;
+                  event.preventDefault();
+                  event.clipboardData.setData("text/plain", text);
+                  setNotice(
+                    copyChecked
+                      ? `${checked.length}行をコピーしました。`
+                      : `${cellCount || 1}セルをコピーしました。`,
+                  );
+                },
+                onPaste: (event) => {
+                  if (
+                    !(event.target instanceof Element) ||
+                    event.target.closest(
+                      "input,textarea,[contenteditable],[role=dialog]",
+                    )
+                  )
+                    return;
+                  const address = addressOf(event.target);
+                  if (!address || !canEdit || bulkSaving) return;
+                  const text = event.clipboardData.getData("text/plain");
+                  if (!event.clipboardData.types.includes("text/plain")) return;
+                  event.preventDefault();
+                  pasteCells(text, address);
+                },
+              }}
+            >
+              <caption className="sr-only">
+                画面設計一覧。列見出しのボタンで並べ替えできます。
+              </caption>
+              <colgroup>
+                <col style={{ width: checkWidth }} />
                 {visible.map((id) => (
+                  <col key={id} style={{ width: widthOf(id) }} />
+                ))}
+              </colgroup>
+              <thead className="sticky top-0 z-10 bg-muted text-xs">
+                <tr className="h-9">
                   <th
-                    key={id}
                     scope="col"
-                    style={offset(id)}
-                    className={cn(
-                      "relative border-b px-2 pr-3 text-start font-medium",
-                      sticky(id, true),
-                    )}
-                    data-screen-column-header={id}
-                    aria-sort={
-                      sort === id
-                        ? direction === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : undefined
-                    }
+                    className="sticky left-0 z-30 border-b bg-muted text-center"
                   >
-                    {sortable.has(id) ? (
-                      <button
-                        type="button"
-                        className="flex h-8 w-full min-w-0 items-center gap-1 text-left"
-                        title={screenColumns[id].label}
-                        onClick={() =>
-                          changeFilter(() => {
-                            const next =
-                              sort === id && direction === "asc"
-                                ? "desc"
-                                : "asc";
-                            writeScreenListHistory(currentLocation, {
-                              screenSort: id,
-                              screenDirection: next,
-                              page: "1",
-                            });
-                            setDirection(next);
-                            setSort(id as Sort);
-                            onPage(1);
-                          })
-                        }
-                      >
-                        <span className="truncate">
-                          {screenColumns[id].label}
-                        </span>
-                        {id === sort &&
-                          (direction === "asc" ? (
-                            <ArrowUpIcon size={13} className="shrink-0" />
-                          ) : (
-                            <ArrowDownIcon size={13} className="shrink-0" />
-                          ))}
-                      </button>
-                    ) : (
-                      <span
-                        className="block truncate"
-                        title={screenColumns[id].label}
-                      >
-                        {screenColumns[id].label}
-                      </span>
-                    )}
-                    <GridColumnResizeHandle
-                      label={screenColumns[id].label}
-                      width={widthOf(id)}
-                      clamp={screenColumnWidth}
-                      onResize={(width) => updateWidth(id, width)}
-                      onPreview={(width) =>
-                        setResize(
-                          width === undefined
-                            ? undefined
-                            : { column: id, width },
-                        )
+                    <input
+                      type="checkbox"
+                      aria-label="表示ページのすべての行を選択"
+                      disabled={!rows.length || bulkSaving}
+                      checked={
+                        rows.length > 0 && checked.length === rows.length
                       }
+                      onChange={(event) => {
+                        rowAnchor.current = undefined;
+                        setSelected(
+                          event.target.checked
+                            ? new Set(rows.map((row) => row.id))
+                            : new Set(),
+                        );
+                      }}
                     />
                   </th>
-                ))}
-              </tr>
-            </thead>
-            {[...buckets].map(([name, entries]) => (
-              <tbody key={name}>
-                {grouped && (
-                  <tr>
+                  {visible.map((id) => (
                     <th
-                      className="bg-muted/60 px-2 py-1 text-xs font-medium"
-                      scope="rowgroup"
-                      colSpan={visible.length + 1}
-                    >
-                      {name} · {entries.length}件
-                    </th>
-                  </tr>
-                )}
-                {entries.map((row) => (
-                  <tr key={row.id} data-screen-row={row.id} className="h-11">
-                    <td
+                      key={id}
+                      scope="col"
+                      style={offset(id)}
                       className={cn(
-                        "sticky left-0 z-[2] border-b bg-background text-center",
-                        selected.has(row.id) && "bg-(--status-info-bg)",
+                        "relative border-b px-2 pr-3 text-start font-medium",
+                        id !== "id" && !settings.fixed.includes(id) && "pl-4",
+                        sticky(id, true),
                       )}
+                      data-screen-column-header={id}
+                      data-grid-column-header={id}
+                      {...(id !== "id" && !settings.fixed.includes(id)
+                        ? orderDrag.target(id)
+                        : {})}
+                      aria-sort={
+                        sort === id
+                          ? direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
                     >
-                      <input
-                        type="checkbox"
-                        aria-label={`${row.title}を選択`}
-                        checked={selected.has(row.id)}
-                        disabled={bulkSaving}
-                        onChange={(event) => {
-                          const checked = event.target.checked;
-                          const origin = rowAnchor.current;
-                          const shift =
-                            event.nativeEvent instanceof MouseEvent &&
-                            event.nativeEvent.shiftKey;
-                          const index = rowOrder.indexOf(row.id);
-                          const anchor = origin ? rowOrder.indexOf(origin) : -1;
-                          const ids =
-                            shift && anchor >= 0
-                              ? rowOrder.slice(
-                                  Math.min(index, anchor),
-                                  Math.max(index, anchor) + 1,
-                                )
-                              : [row.id];
-                          setRange(undefined);
-                          rowAnchor.current = row.id;
-                          setSelected((previous) => {
-                            const next = new Set(previous);
-                            for (const id of ids) {
-                              if (checked) next.add(id);
-                              else next.delete(id);
-                            }
-                            return next;
-                          });
-                        }}
-                      />
-                    </td>
-                    {visible.map((column) => {
-                      const id = cellId(row.id, column);
-                      const writable = editable.includes(
-                        column as EditableColumn,
-                      );
-                      const rowIndex = rowOrder.indexOf(row.id);
-                      const colIndex = visible.indexOf(column);
-                      const inRange =
-                        rectangle &&
-                        rowIndex >= rectangle.top &&
-                        rowIndex <= rectangle.bottom &&
-                        colIndex >= rectangle.left &&
-                        colIndex <= rectangle.right;
-                      return (
-                        <td
-                          key={column}
-                          id={id}
-                          style={offset(column)}
-                          data-screen-column={column}
-                          tabIndex={tab === id ? 0 : -1}
-                          data-screen-range={inRange ? "selected" : undefined}
-                          className={cn(
-                            "group/cell border-b border-b-border/75 border-l border-l-border/45 px-2 align-middle whitespace-nowrap",
-                            sticky(column),
-                            column === "id" && "px-1",
-                            selected.has(row.id) && "bg-(--status-info-bg)",
-                            draftById.has(row.id) && "bg-primary/5",
-                            inRange &&
-                              "bg-(--status-info-bg) outline outline-offset-[-1px] outline-(--status-info-fg)/25",
-                            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                            rectangle && "select-none",
-                            writable &&
-                              "cursor-text hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                            isChoice(column) && writable && "cursor-pointer",
-                          )}
-                          onFocus={(event) => {
-                            if (event.target === event.currentTarget)
-                              setFocusedCell(id);
-                          }}
-                          onClick={(event) => {
-                            if (
-                              !writable ||
-                              bulkSaving ||
-                              (edit?.id === row.id && edit.column === column) ||
-                              (event.target instanceof Element &&
-                                event.target.closest(
-                                  "input, a, button, [role=dialog]",
-                                ))
-                            )
-                              return;
-                            start(row, column as EditableColumn);
-                          }}
-                          onKeyDown={(event) => keyDown(event, row, column)}
+                      {id !== "id" && !settings.fixed.includes(id) && (
+                        <span
+                          aria-hidden
+                          className="absolute top-1/2 left-0.5 -translate-y-1/2 cursor-grab text-muted-foreground opacity-50 hover:opacity-100"
+                          {...orderDrag.handle(id, screenColumns[id].label)}
                         >
-                          <div className="min-w-0 overflow-hidden">
-                            {renderCell(row, column)}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-            {!rows.length && (
-              <tbody>
-                <tr>
-                  <td
-                    colSpan={visible.length + 1}
-                    className="py-4 text-sm text-muted-foreground"
-                  >
-                    <div className="sticky left-0 inline-flex min-w-0 max-w-[min(24rem,65vw)] flex-wrap items-center gap-2 px-3">
-                      {listing.isPending ? (
-                        <span role="status">画面を読み込み中…</span>
-                      ) : (
-                        <>
-                          <span>
-                            {search || filterLabels.length || groupId
-                              ? "表示条件に一致する画面はありません。"
-                              : "画面が登録されていません。"}
-                          </span>
-                          {(search || filterLabels.length > 0) && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                changeFilter(() => {
-                                  clearFilters();
-                                  onSearch("");
-                                })
-                              }
-                            >
-                              検索・フィルタを解除
-                            </Button>
-                          )}
-                        </>
+                          <GripVerticalIcon className="size-3" />
+                        </span>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            )}
-            {canCreate && (
-              <DesignQuickAddRow
-                open={quickExpanded}
-                label="画面を追加"
-                columns={visible.length + 1}
-                triggerRef={quickTrigger}
-                onOpen={openQuick}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Escape" &&
-                    !event.defaultPrevented &&
-                    !isComposing(event)
-                  ) {
-                    event.preventDefault();
-                    closeQuick();
-                  }
-                }}
-              >
-                <tr className="h-11" data-screen-quick-row>
-                  <td className="sticky left-0 z-[2] border-t bg-muted text-center">
-                    {hiddenQuickColumns.length > 0 ? (
-                      <ScreenListQuickOptions
-                        {...quickProps}
-                        columns={hiddenQuickColumns}
-                      />
-                    ) : (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label="クイック登録を閉じる"
-                        title="クイック登録を閉じる"
-                        onClick={closeQuick}
-                      >
-                        <XIcon />
-                      </Button>
-                    )}
-                  </td>
-                  {visible.map((column) => (
-                    <td
-                      key={column}
-                      style={offset(column)}
-                      data-screen-quick-column={column}
-                      className={cn(
-                        "border-t border-l border-l-border/55 px-2",
-                        pinned.has(column) && "sticky z-[1] bg-muted",
-                      )}
-                    >
-                      {column === "title" ? (
-                        <Input
-                          ref={quickNameInput}
-                          value={quickName}
-                          maxLength={200}
-                          aria-label="新しい画面名"
-                          placeholder="画面名を入力…"
-                          className="h-8 w-full min-w-0"
-                          readOnly={pending || quickUncertain}
-                          onChange={(event) => {
-                            previousQuick.current = undefined;
-                            setQuickError(undefined);
-                            setQuickName(event.target.value);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key !== "Enter" || isComposing(event))
-                              return;
-                            event.preventDefault();
-                            void addQuick();
-                          }}
-                        />
-                      ) : column === quickActionColumn ? (
-                        <Button
-                          size="sm"
-                          className="h-7 max-w-full gap-1 px-1.5 text-xs"
-                          aria-label="クイック登録で画面を追加"
-                          disabled={
-                            !quickName.trim() ||
-                            pending ||
-                            save.isPending ||
-                            bulkSaving
+                      {sortable.has(id) ? (
+                        <button
+                          type="button"
+                          className="flex h-8 w-full min-w-0 items-center gap-1 text-left"
+                          title={screenColumns[id].label}
+                          onClick={() =>
+                            changeFilter(() => {
+                              const next =
+                                sort === id && direction === "asc"
+                                  ? "desc"
+                                  : "asc";
+                              writeScreenListHistory(currentLocation, {
+                                screenSort: id,
+                                screenDirection: next,
+                                page: "1",
+                              });
+                              setDirection(next);
+                              setSort(id as Sort);
+                              onPage(1);
+                            })
                           }
-                          onClick={() => void addQuick()}
                         >
-                          <PlusIcon /> 追加
-                        </Button>
-                      ) : column === "id" ? (
-                        hiddenQuickColumns.length ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="px-1.5 text-xs text-muted-foreground"
-                            onClick={closeQuick}
-                            aria-label="クイック登録を閉じる"
-                          >
-                            <XIcon /> 新規
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            新規
+                          <span className="truncate">
+                            {screenColumns[id].label}
                           </span>
-                        )
-                      ) : quickOptionColumns.includes(column as QuickColumn) ? (
-                        <ScreenListQuickOption
-                          {...quickProps}
-                          column={column as QuickColumn}
-                        />
-                      ) : null}
-                    </td>
+                          {id === sort &&
+                            (direction === "asc" ? (
+                              <ArrowUpIcon size={13} className="shrink-0" />
+                            ) : (
+                              <ArrowDownIcon size={13} className="shrink-0" />
+                            ))}
+                        </button>
+                      ) : (
+                        <span
+                          className="block truncate"
+                          title={screenColumns[id].label}
+                        >
+                          {screenColumns[id].label}
+                        </span>
+                      )}
+                      <GridColumnResizeHandle
+                        label={screenColumns[id].label}
+                        width={widthOf(id)}
+                        autoSize
+                        clamp={screenColumnWidth}
+                        onResize={(width) => updateWidth(id, width)}
+                        onPreview={(width) =>
+                          setResize(
+                            width === undefined
+                              ? undefined
+                              : { column: id, width },
+                          )
+                        }
+                      />
+                    </th>
                   ))}
                 </tr>
-              </DesignQuickAddRow>
-            )}
-          </DesignListGrid>
+              </thead>
+              {[...buckets].map(([name, entries]) => (
+                <tbody key={name}>
+                  {grouped && (
+                    <tr>
+                      <th
+                        className="bg-muted/60 px-2 py-1 text-xs font-medium"
+                        scope="rowgroup"
+                        colSpan={visible.length + 1}
+                      >
+                        {name} · {entries.length}件
+                      </th>
+                    </tr>
+                  )}
+                  {entries.map((row) => (
+                    <tr
+                      key={row.id}
+                      data-screen-row={row.id}
+                      className={standardDensity ? "h-11" : "h-8"}
+                    >
+                      <td
+                        className={cn(
+                          "sticky left-0 z-[2] border-b bg-background text-center",
+                          selected.has(row.id) && "bg-(--status-info-bg)",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`${row.title}を選択`}
+                          checked={selected.has(row.id)}
+                          disabled={bulkSaving}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            const origin = rowAnchor.current;
+                            const shift =
+                              event.nativeEvent instanceof MouseEvent &&
+                              event.nativeEvent.shiftKey;
+                            const index = rowOrder.indexOf(row.id);
+                            const anchor = origin
+                              ? rowOrder.indexOf(origin)
+                              : -1;
+                            const ids =
+                              shift && anchor >= 0
+                                ? rowOrder.slice(
+                                    Math.min(index, anchor),
+                                    Math.max(index, anchor) + 1,
+                                  )
+                                : [row.id];
+                            rowAnchor.current = row.id;
+                            setSelected((previous) => {
+                              const next = new Set(previous);
+                              for (const id of ids) {
+                                if (checked) next.add(id);
+                                else next.delete(id);
+                              }
+                              return next;
+                            });
+                          }}
+                        />
+                      </td>
+                      {visible.map((column) => {
+                        const id = cellId(row.id, column);
+                        const writable = editable.includes(
+                          column as EditableColumn,
+                        );
+                        const rowIndex = rowOrder.indexOf(row.id);
+                        const colIndex = visible.indexOf(column);
+                        const inRange =
+                          rectangle &&
+                          rowIndex >= rectangle.top &&
+                          rowIndex <= rectangle.bottom &&
+                          colIndex >= rectangle.left &&
+                          colIndex <= rectangle.right;
+                        return (
+                          <td
+                            key={column}
+                            id={id}
+                            style={offset(column)}
+                            data-screen-column={column}
+                            tabIndex={tab === id ? 0 : -1}
+                            data-screen-range={inRange ? "selected" : undefined}
+                            className={cn(
+                              "group/cell border-b border-b-border/75 border-l border-l-border/45 px-2 align-middle whitespace-nowrap",
+                              sticky(column),
+                              column === "id" && "px-1",
+                              selected.has(row.id) && "bg-(--status-info-bg)",
+                              draftById.has(row.id) && "bg-primary/5",
+                              inRange &&
+                                "bg-(--status-info-bg) outline outline-offset-[-1px] outline-(--status-info-fg)/25",
+                              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                              rectangle && "select-none",
+                              writable &&
+                                "cursor-text hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                              isChoice(column) && writable && "cursor-pointer",
+                            )}
+                            onFocus={(event) => {
+                              if (event.target === event.currentTarget)
+                                setFocusedCell(id);
+                            }}
+                            onClick={(event) => {
+                              if (
+                                !writable ||
+                                bulkSaving ||
+                                (edit?.id === row.id &&
+                                  edit.column === column) ||
+                                (event.target instanceof Element &&
+                                  event.target.closest(
+                                    "input, a, button, [role=dialog]",
+                                  ))
+                              )
+                                return;
+                              start(row, column as EditableColumn);
+                            }}
+                            onKeyDown={(event) => keyDown(event, row, column)}
+                          >
+                            <div className="min-w-0 overflow-hidden">
+                              {renderCell(row, column)}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+              {!rows.length && (
+                <tbody>
+                  <tr>
+                    <td
+                      colSpan={visible.length + 1}
+                      className="py-4 text-sm text-muted-foreground"
+                    >
+                      <div className="sticky left-0 inline-flex min-w-0 max-w-[min(24rem,65vw)] flex-wrap items-center gap-2 px-3">
+                        {listing.isPending ? (
+                          <span role="status">画面を読み込み中…</span>
+                        ) : (
+                          <>
+                            <span>
+                              {search || filterLabels.length || groupId
+                                ? "表示条件に一致する画面はありません。"
+                                : "画面が登録されていません。"}
+                            </span>
+                            {(search || filterLabels.length > 0) && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  changeFilter(() => {
+                                    clearFilters();
+                                    onSearch("");
+                                  })
+                                }
+                              >
+                                検索・フィルタを解除
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              )}
+              {canCreate && (
+                <DesignQuickAddRow
+                  open={quickExpanded}
+                  label="画面を追加"
+                  columns={visible.length + 1}
+                  triggerRef={quickTrigger}
+                  onOpen={openQuick}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Escape" &&
+                      !event.defaultPrevented &&
+                      !isComposing(event)
+                    ) {
+                      event.preventDefault();
+                      closeQuick();
+                    }
+                  }}
+                >
+                  <tr className="h-11" data-screen-quick-row>
+                    <td className="sticky left-0 z-[2] border-t bg-muted text-center">
+                      {hiddenQuickColumns.length > 0 ? (
+                        <ScreenListQuickOptions
+                          {...quickProps}
+                          columns={hiddenQuickColumns}
+                        />
+                      ) : (
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="クイック登録を閉じる"
+                          title="クイック登録を閉じる"
+                          onClick={closeQuick}
+                        >
+                          <XIcon />
+                        </Button>
+                      )}
+                    </td>
+                    {visible.map((column) => (
+                      <td
+                        key={column}
+                        style={offset(column)}
+                        data-screen-quick-column={column}
+                        className={cn(
+                          "border-t border-l border-l-border/55 px-2",
+                          pinned.has(column) && "sticky z-[1] bg-muted",
+                        )}
+                      >
+                        {column === "title" ? (
+                          <Input
+                            ref={quickNameInput}
+                            value={quickName}
+                            maxLength={200}
+                            aria-label="新しい画面名"
+                            placeholder="画面名を入力…"
+                            className="h-8 w-full min-w-0"
+                            readOnly={pending || quickUncertain}
+                            onChange={(event) => {
+                              previousQuick.current = undefined;
+                              setQuickError(undefined);
+                              setQuickName(event.target.value);
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                guardCellComposition(event) ||
+                                event.key !== "Enter"
+                              )
+                                return;
+                              event.preventDefault();
+                              void addQuick();
+                            }}
+                          />
+                        ) : column === quickActionColumn ? (
+                          <Button
+                            size="sm"
+                            className="h-7 max-w-full gap-1 px-1.5 text-xs"
+                            aria-label="クイック登録で画面を追加"
+                            disabled={
+                              !quickName.trim() ||
+                              pending ||
+                              save.isPending ||
+                              bulkSaving
+                            }
+                            onClick={() => void addQuick()}
+                          >
+                            <PlusIcon /> 追加
+                          </Button>
+                        ) : column === "id" ? (
+                          hiddenQuickColumns.length ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="px-1.5 text-xs text-muted-foreground"
+                              onClick={closeQuick}
+                              aria-label="クイック登録を閉じる"
+                            >
+                              <XIcon /> 新規
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              新規
+                            </span>
+                          )
+                        ) : quickOptionColumns.includes(
+                            column as QuickColumn,
+                          ) ? (
+                          <ScreenListQuickOption
+                            {...quickProps}
+                            column={column as QuickColumn}
+                          />
+                        ) : null}
+                      </td>
+                    ))}
+                  </tr>
+                </DesignQuickAddRow>
+              )}
+            </DesignListGrid>
+          </GridCellContextMenu>
         )}
         {listing.data && listing.data.total > 50 && (
           <DataPagination
@@ -2415,7 +2532,10 @@ export function ScreenListTable({
             row={duplicate}
             groups={groups}
             members={memberOptions}
-            close={closeDuplicate}
+            close={(refreshList) => {
+              closeDuplicate();
+              if (refreshList) void refresh();
+            }}
             saved={(row) => {
               onCreated(row);
               closeDuplicate();
@@ -2423,35 +2543,177 @@ export function ScreenListTable({
             }}
           />
         )}
-        <Dialog
-          open={copyFallback !== undefined}
-          onOpenChange={(open) => {
-            if (!open) setCopyFallback(undefined);
-          }}
-        >
-          <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>手動でコピー</DialogTitle>
-              <DialogDescription>
-                選択されたテキストを Ctrl/⌘+C でコピーしてください。
-              </DialogDescription>
-            </DialogHeader>
-            <Textarea
-              aria-label="コピーする内容"
-              className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
-              readOnly
-              value={copyFallback ?? ""}
-              rows={6}
-              autoFocus
-              onFocus={(event) => event.target.select()}
-            />
-            <DialogFooter>
-              <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ManualCopyDialog
+          copyFallback={copyFallback}
+          setCopyFallback={setCopyFallback}
+        />
       </section>
       {paste?.mode === "range" && pasteComponent}
     </div>
+  );
+}
+
+function useScreenListFilters(
+  projectId: number,
+  params: ReturnType<typeof useSearchParams>,
+  unclassified: boolean,
+  searchValue: string,
+  page: number,
+  onPage: (page: number) => void,
+) {
+  const [preferredSort, setSort] = useScreenViewPreference<Sort>(
+    projectId,
+    "list-sort",
+    "id",
+  );
+  const [preferredDirection, setDirection] = useScreenViewPreference<
+    "asc" | "desc"
+  >(projectId, "list-direction", "asc");
+  const [preferredGrouping, setGrouped] = useScreenViewPreference<boolean>(
+    projectId,
+    "list-grouped",
+    false,
+  );
+  const sort = readScreenListSort(params.get("screenSort"), preferredSort);
+  const { direction, grouped } = screenListOrder(
+    params,
+    preferredDirection,
+    preferredGrouping,
+  );
+  const [preferredKind, setScreenKind] = useScreenViewPreference<string>(
+    projectId,
+    "list-kind",
+    "",
+  );
+  const [preferredStatus, setStatus] = useScreenViewPreference<string>(
+    projectId,
+    "list-status",
+    "",
+  );
+  const [preferredAssignee, setAssignee] = useScreenViewPreference<string>(
+    projectId,
+    "list-assignee",
+    "",
+  );
+  const [preferredGroup, setFilterGroup] = useScreenViewPreference<string>(
+    projectId,
+    "list-filter-group",
+    "",
+  );
+  const historyFilters = params.get("screenFilters");
+  const filterValue: ScreenListFilterValues =
+    historyFilters === null
+      ? {
+          screenKind: preferredKind,
+          status: preferredStatus,
+          assignee: preferredAssignee,
+          group: preferredGroup,
+          unclassified,
+        }
+      : readScreenListFilters(historyFilters, unclassified);
+  const { screenKind, status, assignee, group: filterGroup } = filterValue;
+  const currentLocation: Record<string, string> = {
+    q: searchValue,
+    page: String(page),
+    screenSort: sort,
+    screenDirection: direction,
+    grouped: grouped ? "1" : "0",
+    screenFilters: encodeScreenListFilters(filterValue),
+  };
+  function applyFilters(next: ScreenListFilterValues) {
+    writeScreenListHistory(currentLocation, {
+      page: "1",
+      screenFilters: encodeScreenListFilters(next),
+      unclassified: next.unclassified ? "1" : null,
+    });
+    setScreenKind(next.screenKind);
+    setStatus(next.status);
+    setAssignee(next.assignee);
+    setFilterGroup(next.group);
+    onPage(1);
+  }
+  const clearFilters = () => applyFilters(emptyScreenListFilters);
+
+  return {
+    setSort,
+    setDirection,
+    setGrouped,
+    sort,
+    direction,
+    grouped,
+    filterValue,
+    screenKind,
+    status,
+    assignee,
+    filterGroup,
+    currentLocation,
+    applyFilters,
+    clearFilters,
+  };
+}
+
+function useScreenListData(
+  projectId: number,
+  filters: Filters,
+  active: boolean,
+  canEdit: boolean,
+  cache: ReturnType<typeof useQueryClient>,
+) {
+  const listing = useQuery({
+    queryKey: [...designKey(projectId), "screen-list", filters],
+    queryFn: ({ signal }) => readScreenList(projectId, filters, { signal }),
+    retry: false,
+    enabled: active,
+  });
+  const members = useQuery({
+    queryKey: [...designKey(projectId), "screen-list-members"],
+    queryFn: ({ signal }) => readScreenListMembers(projectId, { signal }),
+    enabled: active && canEdit,
+  });
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: designKey(projectId) }),
+      cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
+    ]);
+  };
+
+  return { listing, members, refresh };
+}
+
+function ManualCopyDialog({
+  copyFallback,
+  setCopyFallback,
+}: {
+  copyFallback: string | undefined;
+  setCopyFallback: (value: undefined) => void;
+}) {
+  return (
+    <Dialog
+      open={copyFallback !== undefined}
+      onOpenChange={(open) => {
+        if (!open) setCopyFallback(undefined);
+      }}
+    >
+      <DialogContent className="max-h-[85dvh] grid-cols-[minmax(0,1fr)] overflow-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>手動でコピー</DialogTitle>
+          <DialogDescription>
+            選択されたテキストを Ctrl/⌘+C でコピーしてください。
+          </DialogDescription>
+        </DialogHeader>
+        <Textarea
+          aria-label="コピーする内容"
+          className="max-h-[48dvh] min-w-0 overflow-auto whitespace-pre"
+          readOnly
+          value={copyFallback ?? ""}
+          rows={6}
+          autoFocus
+          onFocus={(event) => event.target.select()}
+        />
+        <DialogFooter>
+          <Button onClick={() => setCopyFallback(undefined)}>閉じる</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

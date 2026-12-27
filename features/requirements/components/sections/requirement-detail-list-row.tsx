@@ -1,7 +1,8 @@
 "use client";
 
-import { EditIcon, MessageSquarePlusIcon, Trash2Icon } from "lucide-react";
+import { EditIcon, Trash2Icon } from "lucide-react";
 
+import { CommentAnchorButton } from "@/components/shared/comments/comment-anchor-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -159,18 +160,12 @@ export function CommentTargetButton({
   onSelectCommentAnchor: (targetAnchor: RequirementCommentAnchor) => void;
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="h-7 px-2 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+    <CommentAnchorButton
+      className="h-7 px-2"
       onClick={() =>
         onSelectCommentAnchor(createRequirementDetailCommentAnchor(detail))
       }
-    >
-      <MessageSquarePlusIcon data-icon="inline-start" />
-      コメント
-    </Button>
+    />
   );
 }
 

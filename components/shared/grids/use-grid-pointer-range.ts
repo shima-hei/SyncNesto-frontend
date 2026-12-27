@@ -3,13 +3,28 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import type { GridAddress } from "@/lib/tables/grid-geometry";
 
+// React events from a portal can bubble through the grid. Ignore a dialog
+// opened by a cell, but keep the grid interactive inside its own parent dialog.
+export function isGridTarget(
+  region: Element,
+  target: EventTarget,
+): target is Element {
+  return (
+    target instanceof Element &&
+    region.contains(target) &&
+    !region.contains(target.closest("[role=dialog]"))
+  );
+}
+
 export function useGridPointerRange<Row, Column>({
   disabled,
   getAddress,
   focusCell,
   onRange,
+  allowReadOnlyInputs = false,
 }: {
   disabled: boolean;
+  allowReadOnlyInputs?: boolean;
   getAddress: (element: Element | null) => GridAddress<Row, Column> | undefined;
   focusCell: (cell: GridAddress<Row, Column>) => void;
   onRange: (
@@ -32,22 +47,31 @@ export function useGridPointerRange<Row, Column>({
       disabled ||
       event.button !== 0 ||
       event.pointerType === "touch" ||
-      event.shiftKey ||
-      !(event.target instanceof Element) ||
+      !isGridTarget(event.currentTarget, event.target) ||
       event.target.closest(
-        "a,button,input,select,textarea,label,[contenteditable],[role=dialog]",
-      )
+        "a,button,select,textarea,label,[contenteditable],[data-grid-native-selection]",
+      ) ||
+      (event.target instanceof HTMLInputElement &&
+        (!allowReadOnlyInputs ||
+          !event.target.readOnly ||
+          event.target.disabled ||
+          event.shiftKey))
     )
       return;
     const anchor = getAddress(event.target);
-    if (anchor)
-      pointer.current = {
-        anchor,
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        moved: false,
-      };
+    if (!anchor) return;
+    if (event.shiftKey) {
+      // The click handler extends the range from the cell focused before this press.
+      event.preventDefault();
+      return;
+    }
+    pointer.current = {
+      anchor,
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+    };
   }
 
   function onPointerMove(event: PointerEvent<HTMLElement>) {

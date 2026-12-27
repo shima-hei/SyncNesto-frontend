@@ -1,5 +1,6 @@
 "use client";
 
+import { clampCell } from "@/features/test-designs/lib/grid-window";
 import {
   useEffect,
   useLayoutEffect,
@@ -13,6 +14,34 @@ import {
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { DesignPastePreview } from "./design-paste-preview";
+import { matrixPasteError, type DraftPasteCell } from "../../lib/design-paste";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { GridColumnContextMenu } from "@/components/shared/grids/grid-column-context-menu";
+import {
+  GridContextMenu,
+  GridContextMenuItem,
+} from "@/components/shared/grids/grid-context-menu";
+import { GridCopyItem } from "@/components/shared/grids/grid-cell-context-menu";
+import {
+  designMenuAction,
+  designMenuTarget,
+  type DesignRect,
+} from "../../lib/design-menu";
+import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
+import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-grid-column-settings";
+import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-drag";
+import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
+import { useProjectViewKey } from "@/hooks/use-project-view-preference";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  snapshotColumnKey,
+  snapshotColumnSlots,
+  type SnapshotTable,
+} from "../../lib/snapshot-columns";
+import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import { guardCellComposition } from "@/lib/tables/cell-composition";
+import { frozenColumnCount, projectSelection } from "../../lib/grid-view";
 import {
   BoldIcon,
   HelpCircleIcon,
@@ -36,7 +65,8 @@ import {
 import { Separator } from "@/components/ui/separator";
 import type { CellStyle, DesignLayout } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
-import { textHeight } from "../../lib/row-height";
+import { gridTextHeight, maxItemHeight } from "../../lib/row-height";
+import { GridCellText, GridCellTextDialog } from "./grid-cell-text";
 import { getCellColors, getContrastingHexColor } from "../../lib/cell-colors";
 import {
   readClipboard,
@@ -77,7 +107,10 @@ function defaultColumnWidth(sheet: string, key: string) {
         : 120
     : 180;
 }
+type ViewScope = { projectId: number; designId: number; tableId?: string };
 type Props = {
+  snapshot?: SnapshotTable;
+  viewScope?: ViewScope;
   viewOnly?: boolean;
   columnAddLabel?: string;
   focusRowId?: string;
@@ -110,10 +143,102 @@ type Props = {
   onRedo: () => void;
 };
 
-export function DesignGrid({
+export function DesignGrid(props: Props) {
+  if (props.snapshot)
+    return (
+      <SnapshotGrid
+        {...props}
+        snapshot={props.snapshot}
+        readOnly
+        viewOnly
+        viewScope={undefined}
+      />
+    );
+  if (props.viewOnly)
+    return <PersonalGrid {...props} readOnly viewScope={undefined} />;
+  if (!props.viewScope) return <GridBody {...props} />;
+  return <PersonalGrid {...props} />;
+}
+
+function SnapshotGrid(props: Props & { snapshot: SnapshotTable }) {
+  const { projectId, source, table } = props.snapshot;
+  const path = usePathname();
+  const discussion = useSearchParams().get("view") === "discussion";
+  // 共有URLでは選択中の社内組織を使わない。本人と公開版・認可世代で分離する。
+  const { key } = useProjectViewKey(projectId ?? "system", "snapshot");
+  const identity =
+    key && path && source
+      ? JSON.stringify([key, path, discussion, source, props.sheet, table])
+      : "";
+  const [ready, setReady] = useState<{ identity: string; digest: string }>();
+  useEffect(() => {
+    if (!identity) return;
+    let active = true;
+    snapshotColumnKey(identity)
+      .then((digest) => {
+        if (active && window.sessionStorage) setReady({ identity, digest });
+      })
+      .catch(() => {
+        /* 利用不可の場合は一時表示のままにする */
+      });
+    return () => {
+      active = false;
+    };
+  }, [identity]);
+  const snapshotKey = ready?.identity === identity ? ready.digest : undefined;
+  return <PersonalGrid key={identity} {...props} snapshotKey={snapshotKey} />;
+}
+
+function PersonalGrid(props: Props & { snapshotKey?: string }) {
+  const scope = props.viewScope;
+  const { columns, sheet, layout, focusColumnKey } = props;
+  const matrix = sheet === "matrix";
+  const slots = props.snapshot
+    ? snapshotColumnSlots(columns.map((c) => c.key))
+    : undefined;
+  const columnId = (key: string) => (slots ? slots.slot(key) : key);
+  const definitions = Object.fromEntries(
+    columns.map(({ key, label }, i) => [
+      columnId(key),
+      {
+        label,
+        width:
+          layout.widths?.[`${sheet}:${key}`] ?? defaultColumnWidth(sheet, key),
+        required: i === 0 || (matrix && i === 1) || key === focusColumnKey,
+      },
+    ]),
+  );
+  const ordered = useOrderedGridColumns<string>(
+    props.snapshotKey
+      ? { snapshot: props.snapshotKey }
+      : (scope?.projectId ?? "transient"),
+    scope
+      ? `test-design:${scope.designId}:${sheet}:${scope.tableId ?? ""}:columns`
+      : `snapshot:${sheet}:columns`,
+    definitions,
+    columnId(columns[0].key),
+    columns[1] ? columnId(columns[1].key) : null,
+    { titleFixedByDefault: matrix, keepTitleSecond: matrix },
+  );
+  const view = slots ? slots.restore(ordered) : ordered;
+  const byKey = new Map(columns.map((column) => [column.key, column]));
+  return (
+    <GridColumnContextMenu {...view}>
+      <GridBody
+        {...props}
+        columns={view.visible.map((id) => byKey.get(id)!)}
+        view={view}
+      />
+    </GridColumnContextMenu>
+  );
+}
+
+function GridBody({
+  snapshotKey,
   viewOnly = false,
   sheet,
-  columns,
+  columns: currentColumns,
+  view,
   rows: dataRows,
   layout,
   readOnly,
@@ -141,7 +266,22 @@ export function DesignGrid({
   focusRowId,
   focusColumnKey,
   columnAddLabel = "列を追加",
-}: Props) {
+}: Props & {
+  snapshotKey?: string;
+  view?: ReturnType<typeof useOrderedGridColumns<string>>;
+}) {
+  const drag = useGridColumnDrag<string>((id, target) =>
+    view?.moveColumn(id, target),
+  );
+  const [editing, setEditing] = useState<{
+    point: Point;
+    value: string;
+    select?: boolean;
+  } | null>(null);
+  const [previous, setPrevious] = useState(currentColumns);
+  // 別タブでの表示変更が IME 入力や編集の確定先を変えないよう、編集中は列を維持。
+  const columns = editing ? previous : currentColumns;
+  const [pasted, setPasted] = useState<DraftPasteCell[]>();
   const dataLength = dataRows.length;
   const rows = useMemo(
     () =>
@@ -151,39 +291,49 @@ export function DesignGrid({
     [dataRows, appendRow, readOnly],
   );
   const container = useRef<HTMLDivElement>(null);
+  const [reading, setReading] = useState<{ rowId: string; key: string }>();
+  const readingRow = reading && rows.find((row) => row.id === reading.rowId);
+  const readingColumn =
+    reading && columns.find((column) => column.key === reading.key);
   const dragging = useRef(false);
-  const [initialPoint] = useState(() => ({
-    row: Math.max(
-      0,
-      dataRows.findIndex((r) => r.id === focusRowId),
-    ),
-    col: focusColumnKey
-      ? Math.max(
-          0,
-          columns.findIndex((column) => column.key === focusColumnKey),
-        )
-      : focusRowId || appendRow
-        ? 2
-        : 0,
-  }));
-  const [selectionKind, setSelectionKind] = useState<"cell" | "row" | "column">(
-    "cell",
+  const {
+    initialPoint,
+    selectionKind,
+    setSelectionKind,
+    hasSelection,
+    setHasSelection,
+    setAnchor,
+    activeState,
+    setActive,
+    anchor,
+    active,
+  } = useGridSelection(
+    dataRows,
+    columns,
+    focusRowId,
+    focusColumnKey,
+    appendRow,
+    rows,
   );
-  const [hasSelection, setHasSelection] = useState(!!focusRowId);
-  const [anchorState, setAnchor] = useState<Point>(initialPoint);
-  const [activeState, setActive] = useState<Point>(initialPoint);
-  const clampPoint = (point: Point): Point => ({
-    row: Math.max(0, Math.min(rows.length - 1, point.row)),
-    col: Math.max(0, Math.min(columns.length - 1, point.col)),
-  });
-  const anchor = clampPoint(anchorState);
-  const active = clampPoint(activeState);
   const focusedOnMount = useRef(false);
-  const [editing, setEditing] = useState<{
-    point: Point;
-    value: string;
-    select?: boolean;
-  } | null>(null);
+  if (!editing && currentColumns !== previous) {
+    setPrevious(currentColumns);
+    if (
+      view &&
+      (previous.length !== columns.length ||
+        previous.some((column, i) => column.key !== columns[i].key))
+    ) {
+      const point = projectSelection(
+        previous.map((c) => c.key),
+        columns.map((c) => c.key),
+        activeState,
+      );
+      setAnchor(point);
+      setActive(point);
+      setSelectionKind("cell");
+      setHasSelection(false);
+    }
+  }
   const editingRef = useRef(editing);
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -195,6 +345,14 @@ export function DesignGrid({
     if (node.value !== value) {
       node.value = value;
       node.setSelectionRange(value.length, value.length);
+      // 既存値で編集を開始したときだけ、末尾の入力位置を表示する。
+      if (value && !editing?.select) node.scrollTop = node.scrollHeight;
+    }
+    if (editing && !editing.select && !editingRef.current) {
+      // 表内の選択が見えていても、ページ下端で編集欄が途切れることがある。
+      const bounds = node.getBoundingClientRect();
+      if (bounds.bottom > window.innerHeight || bounds.top < 0)
+        node.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   }, [editing, active.row, active.col]);
   useEffect(() => {
@@ -202,14 +360,52 @@ export function DesignGrid({
   }, [editing]);
   const [scrollTop, setScrollTop] = useState(0);
   const [horizontal, setHorizontal] = useState({ left: 0, width: 1600 });
-  const frozenColumns = horizontal.width < 600 ? 1 : 2;
+  const corner = useRef<HTMLDivElement>(null);
+  const [{ gutter, header }, setGridBounds] = useState({
+    gutter: 48,
+    header: 36,
+  });
+  const textScale = Math.max(1, header / 36);
+  const matrixFocus =
+    sheet === "matrix" && focusColumnKey && view
+      ? {
+          index: columns.findIndex((column) => column.key === focusColumnKey),
+          width: view.widths[focusColumnKey],
+        }
+      : undefined;
+  const requested = view
+    ? view.titleFixed && columns[1]?.key === view.columns[1]?.id
+      ? 2
+      : 1
+    : sheet === "matrix" && horizontal.width >= 600
+      ? 2
+      : 1;
+  const frozenColumns = view
+    ? frozenColumnCount(
+        horizontal.width,
+        columns.slice(0, requested).map((c) => view.widths[c.key]),
+        requested,
+        matrixFocus,
+        gutter,
+      )
+    : requested;
   useEffect(() => {
     const node = container.current;
-    if (!node) return;
-    const observer = new ResizeObserver(() =>
-      setHorizontal({ left: node.scrollLeft, width: node.clientWidth }),
-    );
+    const cell = corner.current;
+    if (!node || !cell) return;
+    // 行番号と見出しは rem 単位。文字倍率が変わったら固定位置と編集欄も合わせる。
+    const observer = new ResizeObserver(() => {
+      const { width, height } = cell.getBoundingClientRect();
+      if (width && height)
+        setGridBounds((current) =>
+          current.gutter === width && current.header === height
+            ? current
+            : { gutter: width, header: height },
+        );
+      setHorizontal({ left: node.scrollLeft, width: node.clientWidth });
+    });
     observer.observe(node);
+    observer.observe(cell);
     return () => observer.disconnect();
   }, []);
   const [dragSize, setDragSize] = useState<{
@@ -222,35 +418,47 @@ export function DesignGrid({
   const minCol = Math.min(anchor.col, active.col),
     maxCol = Math.min(columns.length - 1, Math.max(anchor.col, active.col));
   const styleKey = (r: string, key: string) => `${sheet}:${r}:${key}`;
+  const personalWidths = view?.widths;
   const autoHeights = useMemo(
     () =>
       new Map(
         rows.map((row) => [
           row.id,
           Math.max(
-            36,
-            ...Object.entries(row.values).map(([key, value]) =>
-              textHeight(
+            Math.ceil(36 * textScale),
+            // Pattern cells only contain a single marker. Only the two labels can wrap.
+            ...(sheet === "matrix"
+              ? [
+                  ["factor", row.values.factor ?? ""],
+                  ["level", row.values.level ?? ""],
+                ]
+              : Object.entries(row.values)
+            ).map(([key, value]) =>
+              gridTextHeight(
+                sheet,
                 value,
-                layout.widths?.[`${sheet}:${key}`] ??
+                personalWidths?.[key] ??
+                  layout.widths?.[`${sheet}:${key}`] ??
                   defaultColumnWidth(sheet, key),
+                textScale,
               ),
             ),
           ),
         ]),
       ),
-    [rows, layout.widths, sheet],
+    [rows, layout.widths, sheet, personalWidths, textScale],
   );
   const height = (row: GridRow) =>
     Math.max(
-      sheet === "items"
-        ? Math.min(autoHeights.get(row.id) ?? 36, 60)
-        : (autoHeights.get(row.id) ?? 36),
+      autoHeights.get(row.id) ?? 36,
       editing && rows[editing.point.row]?.id === row.id
-        ? textHeight(
+        ? gridTextHeight(
+            sheet,
             editing.value,
-            layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
+            personalWidths?.[columns[editing.point.col].key] ??
+              layout.widths?.[`${sheet}:${columns[editing.point.col].key}`] ??
               defaultColumnWidth(sheet, columns[editing.point.col].key),
+            textScale,
           )
         : 36,
       dragSize?.row && dragSize.key === row.id
@@ -265,6 +473,13 @@ export function DesignGrid({
   useEffect(() => {
     const node = container.current;
     if (!node || focusedOnMount.current) return;
+    // ペインの実幅で固定列が決まるまで、初回の移動を消費しない。
+    const matrixTarget = sheet === "matrix" && !!focusColumnKey;
+    if (
+      matrixTarget &&
+      (!node.clientWidth || horizontal.width !== node.clientWidth)
+    )
+      return;
     focusedOnMount.current = true;
     node.scrollTop = Math.max(0, (offsets[initialPoint.row] ?? 0) - 100);
     if (focusColumnKey) {
@@ -273,33 +488,46 @@ export function DesignGrid({
         .reduce(
           (total, column) =>
             total +
-            (layout.widths?.[`${sheet}:${column.key}`] ??
+            (personalWidths?.[column.key] ??
+              layout.widths?.[`${sheet}:${column.key}`] ??
               defaultColumnWidth(sheet, column.key)),
-          48,
+          gutter,
         );
       const frozenWidth =
-        sheet === "matrix" && initialPoint.col >= frozenColumns
+        initialPoint.col >= frozenColumns
           ? columns
               .slice(0, frozenColumns)
               .reduce(
                 (total, column) =>
                   total +
-                  (layout.widths?.[`${sheet}:${column.key}`] ??
+                  (personalWidths?.[column.key] ??
+                    layout.widths?.[`${sheet}:${column.key}`] ??
                     defaultColumnWidth(sheet, column.key)),
-                48,
+                gutter,
               )
           : 0;
-      node.scrollLeft = Math.max(
-        0,
-        left - Math.max(frozenWidth, node.clientWidth / 3),
-      );
+      node.scrollLeft =
+        matrixTarget && initialPoint.col < frozenColumns
+          ? 0
+          : Math.max(
+              0,
+              left -
+                (matrixTarget
+                  ? frozenWidth
+                  : Math.max(frozenWidth, node.clientWidth / 3)),
+            );
+      if (matrixTarget)
+        node.scrollIntoView({ block: "nearest", inline: "nearest" });
       node.focus({ preventScroll: true });
     }
   }, [
     columns,
     focusColumnKey,
+    gutter,
+    horizontal.width,
     initialPoint,
     layout.widths,
+    personalWidths,
     offsets,
     sheet,
     frozenColumns,
@@ -314,9 +542,11 @@ export function DesignGrid({
   const width = (key: string) =>
     !dragSize?.row && dragSize?.key === key
       ? dragSize.value
-      : (layout.widths?.[`${sheet}:${key}`] ?? defaultColumnWidth(sheet, key));
-  const totalWidth = columns.reduce((n, c) => n + width(c.key), 48);
-  let columnLeft = 48;
+      : (personalWidths?.[key] ??
+        layout.widths?.[`${sheet}:${key}`] ??
+        defaultColumnWidth(sheet, key));
+  const totalWidth = columns.reduce((n, c) => n + width(c.key), gutter);
+  let columnLeft = gutter;
   const visibleColumns: { column: GridColumn; c: number; left: number }[] = [];
   for (let c = 0; c < columns.length; c++) {
     const column = columns[c];
@@ -331,7 +561,7 @@ export function DesignGrid({
       visibleColumns.push({ column, c, left });
   }
 
-  function select(point: Point, extend = false) {
+  function select(point: Point, extend = false, reveal = true) {
     setHasSelection(true);
     setSelectionKind("cell");
     const next = {
@@ -342,22 +572,27 @@ export function DesignGrid({
     if (rows[next.row] && columns[next.col])
       onSelection?.(rows[next.row].id, columns[next.col].key);
     if (!extend) setAnchor(next);
+    if (!reveal) return;
     const el = container.current;
     if (el) {
       const top = offsets[next.row] ?? 0;
+      const bottom = Math.min(
+        top + el.clientHeight,
+        header + (offsets[next.row + 1] ?? top) + 8,
+      );
       if (top < el.scrollTop) el.scrollTop = top;
-      else if (top + 80 > el.scrollTop + el.clientHeight)
-        el.scrollTop = top + 80 - el.clientHeight;
+      else if (bottom > el.scrollTop + el.clientHeight)
+        el.scrollTop = bottom - el.clientHeight;
       const left = columns
         .slice(0, next.col)
-        .reduce((n, c) => n + width(c.key), 48);
+        .reduce((n, c) => n + width(c.key), gutter);
       const frozenWidth =
-        sheet === "matrix" && next.col >= frozenColumns
+        next.col >= frozenColumns
           ? columns
               .slice(0, frozenColumns)
-              .reduce((n, c) => n + width(c.key), 48)
+              .reduce((n, c) => n + width(c.key), gutter)
           : 0;
-      if (sheet === "matrix" && next.col < frozenColumns) return;
+      if (next.col < frozenColumns) return;
       if (left < el.scrollLeft + frozenWidth)
         el.scrollLeft = Math.max(0, left - frozenWidth);
       else if (
@@ -412,9 +647,38 @@ export function DesignGrid({
     onEdit(edits, rows.length);
   }
 
-  function keyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (composing.current || e.nativeEvent.isComposing || e.keyCode === 229)
+  function selectRow(row: number) {
+    setHasSelection(true);
+    setSelectionKind("row");
+    setAnchor({ row, col: 0 });
+    setActive({ row, col: columns.length - 1 });
+    onSelection?.(rows[row].id, columns[active.col]?.key ?? "");
+    container.current?.focus({ preventScroll: true });
+  }
+
+  function beginEdit(point: Point) {
+    const { row, col } = point;
+    if (readOnly || !rows[row] || !columns[col] || columns[col].readOnly)
       return;
+    const selector = container.current?.querySelector<HTMLElement>(
+      `[id="${sheet}-${row}-${col}"] [data-pattern-selector], [id="${sheet}-${row}-${col}"] select`,
+    );
+    if (selector) {
+      selector.focus({ preventScroll: true });
+      if (selector.matches("button")) selector.click();
+      return;
+    }
+    flushSync(() =>
+      setEditing({
+        point,
+        select: !!columns[col].options,
+        value: rows[row].values[columns[col].key] ?? "",
+      }),
+    );
+  }
+
+  function keyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (guardCellComposition(e, composing.current)) return;
     if (e.target !== e.currentTarget && e.target !== input.current) {
       if ((e.target as HTMLElement).tagName === "SELECT" && e.key === "Tab") {
         e.preventDefault();
@@ -424,6 +688,16 @@ export function DesignGrid({
       return;
     }
     if (editing) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      const expand = container.current?.querySelector<HTMLButtonElement>(
+        `#${sheet}-${active.row}-${active.col} [data-expand-cell]`,
+      );
+      if (expand) {
+        e.preventDefault();
+        expand.click();
+        return;
+      }
+    }
     if (e.key === " " && onToggle && !readOnly) {
       e.preventDefault();
       onToggle(active.row, columns[active.col].key);
@@ -441,6 +715,7 @@ export function DesignGrid({
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
+      setSelectionKind("cell");
       setAnchor({ row: 0, col: 0 });
       setActive({ row: rows.length - 1, col: columns.length - 1 });
       return;
@@ -483,36 +758,33 @@ export function DesignGrid({
       e.key === "F2"
     ) {
       e.preventDefault();
-      const selector = container.current?.querySelector<HTMLElement>(
-        `[id="${sheet}-${active.row}-${active.col}"] [data-pattern-selector], [id="${sheet}-${active.row}-${active.col}"] select`,
-      );
-      if (selector) {
-        selector.focus({ preventScroll: true });
-        if (selector.matches("button")) selector.click();
-        return;
-      }
-      flushSync(() =>
-        setEditing({
-          point: active,
-          select: !!columns[active.col].options,
-          value: rows[active.row].values[columns[active.col].key] ?? "",
-        }),
-      );
+      beginEdit(active);
     }
   }
 
-  function copy(e: ClipboardEvent, cut: boolean) {
-    if (e.target !== container.current && e.target !== input.current) return;
-    if (editing || (cut && readOnly)) return;
+  const selection = {
+    top: minRow,
+    bottom: maxRow,
+    left: minCol,
+    right: maxCol,
+  };
+  function clipboardCells(rect: DesignRect) {
     const data: ClipboardCell[][] = [];
-    for (let r = minRow; r <= maxRow; r++) {
+    for (let r = rect.top; r <= rect.bottom; r++) {
       data.push([]);
-      for (let c = minCol; c <= maxCol; c++)
+      for (let c = rect.left; c <= rect.right; c++)
         data.at(-1)!.push({
           value: rows[r].values[columns[c].key] ?? "",
           style: layout.cells?.[styleKey(rows[r].id, columns[c].key)],
         });
     }
+    return data;
+  }
+
+  function copy(e: ClipboardEvent, cut: boolean) {
+    if (e.target !== container.current && e.target !== input.current) return;
+    if (editing || (cut && readOnly)) return;
+    const data = clipboardCells(selection);
     e.preventDefault();
     e.clipboardData.setData("text/plain", toTsv(data));
     e.clipboardData.setData("text/html", toHtml(data));
@@ -521,7 +793,15 @@ export function DesignGrid({
 
   function paste(e: ClipboardEvent) {
     if (e.target !== container.current && e.target !== input.current) return;
-    if (readOnly || editing) return;
+    if (
+      readOnly ||
+      editing ||
+      pasted ||
+      !e.clipboardData.types.some(
+        (type) => type === "text/plain" || type === "text/html",
+      )
+    )
+      return;
     e.preventDefault();
     if (
       e.clipboardData.getData("text/plain").length > 5_000_000 ||
@@ -538,13 +818,43 @@ export function DesignGrid({
       toast.error("貼り付け先の列が不足しているか、10,000行を超えています");
       return;
     }
-    const edits: CellEdit[] = [];
-    data.forEach((row, r) =>
-      row.forEach((cell, c) =>
-        edits.push({ row: minRow + r, key: columns[minCol + c].key, ...cell }),
-      ),
+    if (!data.length || !data[0].length) return;
+    const cells: DraftPasteCell[] = data.flatMap((source, r) =>
+      source.map((cell, c) => {
+        const row = minRow + r;
+        const target = dataRows[row];
+        const column = columns[minCol + c];
+        const before = target?.values[column.key] ?? "";
+        const error = column.readOnly
+          ? "編集できない列です"
+          : cell.value.length > 20000
+            ? "セルは20,000文字までです"
+            : !target && !appendRow
+              ? "貼り付け先の行がありません"
+              : cell.value &&
+                  column.options &&
+                  !column.options.includes(cell.value)
+                ? "選択肢にありません"
+                : sheet === "matrix" && target
+                  ? matrixPasteError(target, column.key, cell.value)
+                  : undefined;
+        return {
+          edit: { row, key: column.key, ...cell },
+          rowId: target?.id,
+          before,
+          beforeStyle: target
+            ? layout.cells?.[styleKey(target.id, column.key)]
+            : undefined,
+          label: `${target?.values.code || `${row + 1}行目`} · ${column.label}`,
+          error,
+        };
+      }),
     );
-    onEdit(edits, Math.max(rows.length, minRow + data.length));
+    if (cells.length === 1 && !cells[0].error && cells[0].edit.value !== "") {
+      onEdit([cells[0].edit], Math.max(dataLength, minRow + 1));
+      return;
+    }
+    setPasted(cells);
   }
 
   function format(style: CellStyle) {
@@ -574,7 +884,7 @@ export function DesignGrid({
         Math.max(
           isRow ? 28 : 60,
           Math.min(
-            isRow ? 300 : 1200,
+            isRow ? maxItemHeight : 1200,
             initial + (isRow ? event.clientY : event.clientX) - start,
           ),
         ),
@@ -599,8 +909,35 @@ export function DesignGrid({
     rows[active.row] && columns[active.col]
       ? layout.cells?.[styleKey(rows[active.row].id, columns[active.col].key)]
       : undefined;
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
+  const showSize = hasSelection && selectionKind !== "cell";
+  const labelClass = showSize
+    ? "sr-only @min-[32rem]/tools:not-sr-only"
+    : undefined;
+  const content = (
+    <div className="@container/tools flex min-w-0 flex-col gap-2">
+      {readingRow && readingColumn && (
+        <GridCellTextDialog
+          label={`${rows.indexOf(readingRow) + 1}行目 · ${readingColumn.label}`}
+          value={readingRow.values[readingColumn.key] ?? ""}
+          onClose={() => setReading(undefined)}
+          restoreFocus={() => container.current?.focus({ preventScroll: true })}
+        />
+      )}
+      {pasted && (
+        <DesignPastePreview
+          cells={pasted}
+          sheet={sheet}
+          rows={dataRows}
+          columns={columns}
+          layout={layout}
+          readOnly={readOnly}
+          appendRow={appendRow}
+          onEdit={onEdit}
+          onClose={() => setPasted(undefined)}
+          restoreFocus={() => container.current?.focus({ preventScroll: true })}
+        />
+      )}
+
       {sheet === "matrix" && !viewOnly && (
         <div
           className="flex flex-wrap items-center gap-2"
@@ -659,180 +996,210 @@ export function DesignGrid({
         </div>
       )}
       {!viewOnly ? (
-        <div
-          className="flex flex-wrap items-center gap-2 border-y py-1"
-          aria-label="セルの書式設定"
+        <GridToolbar
+          label="セルの書式設定"
+          className="flex-col flex-nowrap items-stretch gap-0 border-y @min-[51rem]/tools:flex-row @min-[51rem]/tools:gap-2"
         >
-          {sheet !== "matrix" && (
-            <>
-              {onInsert && (
-                <>
+          <div className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto px-1 whitespace-nowrap [scrollbar-width:thin] @min-[24rem]/tools:gap-2 [&>*]:shrink-0">
+            {sheet !== "matrix" && (
+              <>
+                {onInsert && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={readOnly}
+                      onClick={() =>
+                        onInsert(rows[active.row]?.id ?? "", false)
+                      }
+                    >
+                      <PlusIcon data-icon="inline-start" />行
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={readOnly}
+                      onClick={() => onInsert(rows[active.row]?.id ?? "", true)}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      区切り
+                    </Button>
+                  </>
+                )}
+                {!appendRow && (
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={readOnly}
-                    onClick={() => onInsert(rows[active.row]?.id ?? "", false)}
+                    onClick={onAdd}
                   >
-                    <PlusIcon data-icon="inline-start" />行
+                    行を追加
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={readOnly}
-                    onClick={() => onInsert(rows[active.row]?.id ?? "", true)}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    区切り
-                  </Button>
-                </>
-              )}
-              {!appendRow && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={readOnly}
-                  onClick={onAdd}
-                >
-                  行を追加
-                </Button>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="行・列の操作"
-                  >
-                    <MoreHorizontalIcon />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuGroup>
-                    {onAddColumn && (
-                      <DropdownMenuItem
-                        disabled={readOnly}
-                        onSelect={onAddColumn}
-                      >
-                        {columnAddLabel}
-                      </DropdownMenuItem>
-                    )}
-                    {hasSelection && selectionKind === "row" && (
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={readOnly || active.row >= dataLength}
-                        onSelect={() =>
-                          onDelete(
-                            rows
-                              .slice(minRow, Math.min(maxRow + 1, dataLength))
-                              .map((r) => r.id),
-                          )
-                        }
-                      >
-                        選択行を削除
-                      </DropdownMenuItem>
-                    )}
-                    {hasSelection &&
-                      selectionKind === "column" &&
-                      onDeleteColumn &&
-                      canDeleteColumn(columns[active.col]?.key ?? "") && (
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="行・列の操作"
+                    >
+                      <MoreHorizontalIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuGroup>
+                      {onAddColumn && (
                         <DropdownMenuItem
-                          variant="destructive"
                           disabled={readOnly}
-                          onSelect={() =>
-                            onDeleteColumn(columns[active.col].key)
-                          }
+                          onSelect={onAddColumn}
                         >
-                          選択列を削除
+                          {columnAddLabel}
                         </DropdownMenuItem>
                       )}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          )}
-          {hasSelection && (
-            <>
-              <Separator orientation="vertical" className="h-5" />
-              <span className="sr-only">書式</span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={readOnly}
-                aria-label="太字"
-                title="太字"
-                aria-pressed={currentStyle?.bold ?? false}
-                className={cn(
-                  currentStyle?.bold && "border-primary bg-primary/10",
-                )}
-                onClick={() => format({ bold: !currentStyle?.bold })}
+                      {hasSelection && selectionKind === "row" && (
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={readOnly || active.row >= dataLength}
+                          onSelect={() =>
+                            onDelete(
+                              rows
+                                .slice(minRow, Math.min(maxRow + 1, dataLength))
+                                .map((r) => r.id),
+                            )
+                          }
+                        >
+                          選択行を削除
+                        </DropdownMenuItem>
+                      )}
+                      {hasSelection &&
+                        selectionKind === "column" &&
+                        onDeleteColumn &&
+                        canDeleteColumn(columns[active.col]?.key ?? "") && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={readOnly}
+                            onSelect={() =>
+                              onDeleteColumn(columns[active.col].key)
+                            }
+                          >
+                            選択列を削除
+                          </DropdownMenuItem>
+                        )}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+            {view && (
+              <OrderedGridColumnSettings
+                {...view}
+                widthLimited={frozenColumns < requested}
+              />
+            )}
+            <GridKeyboardHelp
+              view={!!view}
+              dataLength={dataLength}
+              appendRow={appendRow}
+              sheet={sheet}
+            />
+          </div>
+          <div className="flex h-10 min-w-0 items-center gap-1 overflow-x-auto px-1 whitespace-nowrap [scrollbar-width:thin] @min-[32rem]/tools:gap-2 [&>*]:shrink-0">
+            <span className="sr-only">書式</span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly || !hasSelection}
+              aria-label="太字"
+              title="太字"
+              aria-pressed={currentStyle?.bold ?? false}
+              className={cn(
+                currentStyle?.bold && "border-primary bg-primary/10",
+              )}
+              onClick={() => format({ bold: !currentStyle?.bold })}
+            >
+              <BoldIcon />
+            </Button>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>配置</span>
+              <select
+                aria-label="文字配置"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.align ?? "left"}
+                onChange={(e) =>
+                  format({ align: e.target.value as CellStyle["align"] })
+                }
               >
-                <BoldIcon />
-              </Button>
-              <label className="flex items-center gap-1 text-sm">
-                配置
-                <select
-                  aria-label="文字配置"
-                  disabled={readOnly}
-                  value={currentStyle?.align ?? "left"}
-                  onChange={(e) =>
-                    format({ align: e.target.value as CellStyle["align"] })
-                  }
-                >
-                  <option value="left">左</option>
-                  <option value="center">中央</option>
-                  <option value="right">右</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-1 text-sm">
-                背景
-                <input
-                  aria-label="背景色"
-                  type="color"
-                  className="h-7 w-9"
-                  disabled={readOnly}
-                  value={currentStyle?.background ?? "#ffffff"}
-                  onChange={(e) => format({ background: e.target.value })}
-                />
-              </label>
-              <label className="flex items-center gap-1 text-sm">
-                文字
-                <input
-                  aria-label="文字色"
-                  type="color"
-                  className="h-7 w-9"
-                  disabled={readOnly}
-                  value={currentStyle?.color ?? "#000000"}
-                  onChange={(e) => format({ color: e.target.value })}
-                />
-              </label>
-            </>
-          )}
-          {hasSelection &&
-            (selectionKind === "column" || selectionKind === "row") && (
+                <option value="left">左</option>
+                <option value="center">中央</option>
+                <option value="right">右</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>背景</span>
+              <input
+                aria-label="背景色"
+                title="背景色"
+                type="color"
+                className="h-7 w-7 @min-[32rem]/tools:w-9"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.background ?? "#ffffff"}
+                onChange={(e) => format({ background: e.target.value })}
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sm">
+              <span className={labelClass}>文字</span>
+              <input
+                aria-label="文字色"
+                title="文字色"
+                type="color"
+                className="h-7 w-7 @min-[32rem]/tools:w-9"
+                disabled={readOnly || !hasSelection}
+                value={currentStyle?.color ?? "#000000"}
+                onChange={(e) => format({ color: e.target.value })}
+              />
+            </label>
+
+            {showSize && (
               <>
                 <Separator orientation="vertical" className="h-5" />
-                <span className="text-xs text-muted-foreground">サイズ</span>
+                <span className="hidden text-xs text-muted-foreground @min-[32rem]/tools:inline">
+                  サイズ
+                </span>
                 {selectionKind === "column" && (
                   <label className="text-sm">
-                    列幅
+                    設計書の列幅
                     <input
-                      aria-label="列幅"
+                      aria-label="設計書の列幅"
                       type="number"
                       min={60}
                       max={1200}
                       className="w-16"
                       disabled={readOnly}
-                      value={width(columns[active.col]?.key ?? "")}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        if (n >= 60 && n <= 1200)
-                          onLayout({
-                            ...layout,
-                            widths: {
-                              ...layout.widths,
-                              [`${sheet}:${columns[active.col].key}`]: n,
-                            },
-                          });
+                      key={`${columns[active.col].key}:${layout.widths?.[`${sheet}:${columns[active.col].key}`]}`}
+                      defaultValue={
+                        layout.widths?.[
+                          `${sheet}:${columns[active.col].key}`
+                        ] ?? defaultColumnWidth(sheet, columns[active.col].key)
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") event.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
+                        const n = e.currentTarget.valueAsNumber;
+                        const key = columns[active.col].key;
+                        if (!Number.isFinite(n) || n < 60 || n > 1200) {
+                          e.currentTarget.value = e.currentTarget.defaultValue;
+                          return;
+                        }
+                        if (n === Number(e.currentTarget.defaultValue)) return;
+                        view?.clearWidth(key);
+                        onLayout({
+                          ...layout,
+                          widths: {
+                            ...layout.widths,
+                            [`${sheet}:${columns[active.col].key}`]: n,
+                          },
+                        });
                       }}
                     />
                   </label>
@@ -844,13 +1211,13 @@ export function DesignGrid({
                       aria-label="行高"
                       type="number"
                       min={28}
-                      max={300}
+                      max={maxItemHeight}
                       className="w-16"
                       disabled={readOnly || !rows[active.row]}
                       value={rows[active.row] ? height(rows[active.row]) : 36}
                       onChange={(e) => {
                         const n = Number(e.target.value);
-                        if (n >= 28 && n <= 300 && rows[active.row])
+                        if (n >= 28 && n <= maxItemHeight && rows[active.row])
                           onLayout({
                             ...layout,
                             heights: {
@@ -864,35 +1231,31 @@ export function DesignGrid({
                 )}
               </>
             )}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                className="ml-auto"
-                aria-label="キーボード操作・ヘルプ"
-              >
-                <HelpCircleIcon />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 text-xs">
-              {" "}
-              <p className="pt-1">
-                {dataLength}行{" "}
-                {appendRow && "· 末尾の空行へ入力すると項目を作成"} · ドラッグ /
-                Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
-                Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 ·
-                Ctrl/⌘＋C/X/V/Z · Escで編集取消
-                {sheet === "matrix" &&
-                  " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
-              </p>
-            </PopoverContent>
-          </Popover>
-        </div>
+          </div>
+        </GridToolbar>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {view && (
+            <OrderedGridColumnSettings
+              {...view}
+              widthLimited={frozenColumns < requested}
+            />
+          )}
+          <p className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
+            読み取り専用 · 矢印 / Shift＋矢印で選択 · Ctrl/⌘＋Cでコピー
+            {sheet === "items" &&
+              " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
+            {view && (
+              <span className="block">
+                {snapshotKey
+                  ? "列設定はこのタブに保存します。固定版の内容は変わりません。"
+                  : "列の変更はこの表を閉じると元に戻ります。"}
+                {view.columns.length > view.visible.length &&
+                  ` 非表示 ${view.columns.length - view.visible.length}列`}
+              </span>
+            )}
+          </p>
+        </div>
       )}
       <div
         ref={container}
@@ -906,16 +1269,17 @@ export function DesignGrid({
         }
         tabIndex={0}
         className="relative h-[max(360px,calc(100dvh-340px))] max-w-full overflow-auto border outline-none focus:ring-2 focus:ring-ring"
-        style={
-          sheet === "matrix"
-            ? {
-                height: Math.min(
-                  560,
-                  Math.max(200, (offsets.at(-1) ?? 0) + 40),
-                ),
-              }
-            : undefined
-        }
+        style={{
+          height:
+            sheet === "matrix"
+              ? Math.min(560, Math.max(200, (offsets.at(-1) ?? 0) + header + 4))
+              : undefined,
+          scrollPaddingInlineStart: view
+            ? columns
+                .slice(0, frozenColumns)
+                .reduce((n, c) => n + width(c.key), gutter)
+            : undefined,
+        }}
         onScroll={(e) => {
           setScrollTop(e.currentTarget.scrollTop);
           setHorizontal({
@@ -940,6 +1304,7 @@ export function DesignGrid({
       >
         <textarea
           ref={input}
+          data-design-editing={editing ? "" : undefined}
           tabIndex={-1}
           aria-label={`${active.row + 1}行目 ${columns[active.col]?.label ?? "セル"}`}
           readOnly={
@@ -953,11 +1318,9 @@ export function DesignGrid({
             left:
               columns
                 .slice(0, active.col)
-                .reduce((n, c) => n + width(c.key), 48) +
-              (sheet === "matrix" && active.col < frozenColumns
-                ? horizontal.left
-                : 0),
-            top: 36 + (offsets[active.row] ?? 0),
+                .reduce((n, c) => n + width(c.key), gutter) +
+              (active.col < frozenColumns ? horizontal.left : 0),
+            top: header + (offsets[active.row] ?? 0),
             width: width(columns[active.col]?.key ?? ""),
             height: rows[active.row] ? height(rows[active.row]) : 36,
           }}
@@ -995,14 +1358,7 @@ export function DesignGrid({
             else commit();
           }}
           onKeyDown={(e) => {
-            if (
-              composing.current ||
-              e.nativeEvent.isComposing ||
-              e.keyCode === 229
-            ) {
-              e.stopPropagation();
-              return;
-            }
+            if (guardCellComposition(e, composing.current)) return;
             if (!editingRef.current) return;
             e.stopPropagation();
             if (e.key === "Enter" && e.altKey) {
@@ -1030,14 +1386,21 @@ export function DesignGrid({
           style={{ width: totalWidth }}
         >
           <div
+            ref={corner}
             role="columnheader"
             className="sticky left-0 z-20 w-12 shrink-0 border-r bg-muted"
           />
           {visibleColumns.map(({ column, c, left }) => (
             <div
               role="columnheader"
+              data-grid-column-header={view ? column.key : undefined}
+              {...(view?.columns.find((option) => option.id === column.key)
+                ?.canMove
+                ? drag.target(column.key)
+                : {})}
               tabIndex={0}
               onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   event.stopPropagation();
@@ -1055,16 +1418,18 @@ export function DesignGrid({
                       zIndex: c < frozenColumns ? 2 : 0,
                       background: "var(--muted)",
                     } as const)
-                  : c === 0
+                  : c < frozenColumns
                     ? {
                         position: "sticky" as const,
-                        left: 48,
+                        left,
                         zIndex: 2,
                         background: "var(--muted)",
                       }
                     : {}),
               }}
-              onClick={() => {
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('[role="separator"]'))
+                  return;
                 setHasSelection(true);
                 setSelectionKind("column");
                 setAnchor({ row: 0, col: c });
@@ -1073,18 +1438,46 @@ export function DesignGrid({
                 container.current?.focus({ preventScroll: true });
               }}
             >
-              {sheet === "matrix" && c === 0 && scrollTop > 0
-                ? `因子 · ${rows[Math.max(0, contextRow - (offsets[contextRow] === scrollTop ? 0 : 1))]?.groupLabel ?? ""}`
-                : column.label}
               <span
-                role="separator"
-                aria-label={`${column.label}の幅`}
-                aria-orientation="vertical"
-                className="absolute inset-y-0 right-0 w-1 cursor-col-resize"
-                onPointerDown={(e) =>
-                  resize(e, column.key, false, width(column.key))
-                }
-              />
+                className="block truncate"
+                {...(view?.columns.find((option) => option.id === column.key)
+                  ?.canMove
+                  ? drag.handle(column.key, column.label)
+                  : {})}
+              >
+                {sheet === "matrix" && c === 0 && scrollTop > 0
+                  ? `因子 · ${rows[Math.max(0, contextRow - (offsets[contextRow] === scrollTop ? 0 : 1))]?.groupLabel ?? ""}`
+                  : column.label}
+              </span>
+              {view ? (
+                <GridColumnResizeHandle
+                  label={column.label}
+                  width={width(column.key)}
+                  clamp={clampGridColumnWidth}
+                  autoSize
+                  onPreview={(value) =>
+                    setDragSize(
+                      value === undefined
+                        ? null
+                        : { key: column.key, row: false, value },
+                    )
+                  }
+                  onResize={(value) => {
+                    if (value !== view.widths[column.key])
+                      view.onWidth(column.key, value);
+                  }}
+                />
+              ) : (
+                <span
+                  role="separator"
+                  aria-label={`${column.label}の幅`}
+                  aria-orientation="vertical"
+                  className="absolute inset-y-0 right-0 w-1 cursor-col-resize"
+                  onPointerDown={(e) =>
+                    resize(e, column.key, false, width(column.key))
+                  }
+                />
+              )}
             </div>
           ))}
           {sheet === "matrix" && onAddColumn && !viewOnly && (
@@ -1124,23 +1517,23 @@ export function DesignGrid({
                 <div
                   role="rowheader"
                   className="sticky left-0 z-10 w-12 shrink-0 border-b border-r bg-muted p-2 text-xs"
-                  onClick={() => {
-                    setHasSelection(true);
-                    setSelectionKind("row");
-                    setAnchor({ row: r, col: 0 });
-                    setActive({ row: r, col: columns.length - 1 });
-                    onSelection?.(row.id, columns[active.col]?.key ?? "");
-                    container.current?.focus({ preventScroll: true });
+                  onClick={(e) => {
+                    if (!e.ctrlKey) selectRow(r);
                   }}
                 >
                   {row.spacer ? "区切" : r + 1}
-                  <span
-                    role="separator"
-                    aria-label={`${r + 1}行目の高さ`}
-                    aria-orientation="horizontal"
-                    className="absolute inset-x-0 bottom-0 h-1 cursor-row-resize"
-                    onPointerDown={(e) => resize(e, row.id, true, height(row))}
-                  />
+                  {!readOnly && (
+                    <span
+                      role="separator"
+                      aria-label={`${r + 1}行目の高さ`}
+                      aria-orientation="horizontal"
+                      className="absolute inset-x-0 bottom-0 h-1 cursor-row-resize"
+                      onPointerDown={(e) => {
+                        if (e.button === 0 && !e.ctrlKey)
+                          resize(e, row.id, true, height(row));
+                      }}
+                    />
+                  )}
                 </div>
                 {visibleColumns.map(({ column: col, c, left }) => {
                   const selected =
@@ -1153,6 +1546,7 @@ export function DesignGrid({
                   return (
                     <div
                       role="gridcell"
+                      data-grid-column={view ? col.key : undefined}
                       title={row.values[col.key] || undefined}
                       id={`${sheet}-${r}-${c}`}
                       aria-colindex={c + 2}
@@ -1160,6 +1554,9 @@ export function DesignGrid({
                       key={col.key}
                       className={cn(
                         "group/cell relative shrink-0 overflow-hidden whitespace-pre-wrap border-b border-r px-2 py-1 text-sm",
+                        sheet === "items" &&
+                          col.key === "code" &&
+                          "px-[min(0.5rem,8px)]",
                         row.sectionStart && "border-t-2 border-t-foreground/50",
                         row.groupStart &&
                           !row.sectionStart &&
@@ -1185,10 +1582,10 @@ export function DesignGrid({
                                 height: "100%",
                                 zIndex: c < frozenColumns ? 1 : 0,
                               } as const)
-                            : c === 0
+                            : c < frozenColumns
                               ? {
                                   position: "sticky" as const,
-                                  left: 48,
+                                  left,
                                   zIndex: 1,
                                 }
                               : {}),
@@ -1234,16 +1631,23 @@ export function DesignGrid({
                         }
                       }
                       onPointerDown={(e) => {
+                        if (e.button !== 0 || e.ctrlKey) return;
                         if (composing.current) {
                           e.preventDefault();
                           return;
                         }
                         if (isEditing) return;
-                        if (
-                          (e.target as HTMLElement).closest("select,button")
-                        ) {
+                        const control = (e.target as HTMLElement).closest(
+                          "select,button",
+                        );
+                        if (control) {
                           commit();
-                          select({ row: r, col: c });
+                          // 狭い表で押下中の全文ボタンが指の下から移動しないようにする。
+                          select(
+                            { row: r, col: c },
+                            false,
+                            !control.hasAttribute("data-expand-cell"),
+                          );
                           return;
                         }
                         e.preventDefault();
@@ -1282,6 +1686,7 @@ export function DesignGrid({
                           c >= 2 &&
                           r >= toggleStartRow &&
                           !e.shiftKey &&
+                          !e.ctrlKey &&
                           e.detail === 1 &&
                           minRow === maxRow &&
                           minCol === maxCol
@@ -1328,9 +1733,21 @@ export function DesignGrid({
                         </>
                       ) : (
                         (renderCell?.(row, col) ??
-                        (sheet === "matrix" && c === 0 && r === contextRow
-                          ? (row.groupLabel ?? row.values[col.key])
-                          : row.values[col.key]))
+                        (sheet === "items" && row.values[col.key] ? (
+                          <GridCellText
+                            value={row.values[col.key]}
+                            label={`${r + 1}行目 ${col.label}`}
+                            onExpand={() =>
+                              setReading({ rowId: row.id, key: col.key })
+                            }
+                          />
+                        ) : sheet === "matrix" &&
+                          c === 0 &&
+                          r === contextRow ? (
+                          (row.groupLabel ?? row.values[col.key])
+                        ) : (
+                          row.values[col.key]
+                        )))
                       )}
                       {comments > 0 && !isEditing && (
                         <button
@@ -1340,6 +1757,7 @@ export function DesignGrid({
                           className="absolute right-0 top-0 opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 group-aria-selected/cell:opacity-100 flex size-5 items-center justify-center rounded-sm bg-background text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
                           onPointerDown={(event) => {
                             event.stopPropagation();
+                            if (event.button !== 0 || event.ctrlKey) return;
                             commit();
                             select({ row: r, col: c });
                           }}
@@ -1362,5 +1780,204 @@ export function DesignGrid({
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <GridContextMenu
+      className="contents"
+      showLabel
+      focusTarget={() => container.current ?? undefined}
+      targetFrom={(element) => {
+        const grid = container.current;
+        if (
+          !grid?.contains(element) ||
+          editing ||
+          composing.current ||
+          reading ||
+          pasted
+        )
+          return;
+        if (element === input.current)
+          return designMenuTarget(
+            rows,
+            columns,
+            selection,
+            active.row,
+            selectionKind === "row" ? "row" : active.col,
+          );
+        if (
+          element.closest(
+            'a,button,input,select,textarea,[contenteditable],[role="separator"]',
+          )
+        )
+          return;
+        const cell = element.closest('[role="gridcell"],[role="rowheader"]');
+        if (!cell) return;
+        const row =
+          Number(
+            cell.closest("[aria-rowindex]")?.getAttribute("aria-rowindex"),
+          ) - 2;
+        const col =
+          cell.getAttribute("role") === "rowheader"
+            ? "row"
+            : Number(cell.getAttribute("aria-colindex")) - 2;
+        return designMenuTarget(rows, columns, selection, row, col);
+      }}
+      label={(target) => target.label}
+      actions={(target) => {
+        const { kind, row, col, rect } = target;
+        if (
+          target.rows !== rows ||
+          target.columns.length !== columns.length ||
+          target.columns.some((c, i) => c.key !== columns[i].key)
+        )
+          return (
+            <GridContextMenuItem disabled>
+              表示が変わりました。選び直してください
+            </GridContextMenuItem>
+          );
+        const copyItem = (
+          <GridCopyItem
+            selected={kind === "range"}
+            label={kind === "row" ? "行をコピー" : undefined}
+            read={() => toTsv(clipboardCells(rect))}
+          />
+        );
+        if (kind === "row")
+          return (
+            <>
+              {copyItem}
+              <GridContextMenuItem afterClose onSelect={() => selectRow(row)}>
+                行を選択
+              </GridContextMenuItem>
+            </>
+          );
+        if (kind === "range") return copyItem;
+        const column = columns[col];
+        const action = designMenuAction(sheet, rows[row], column, readOnly);
+        return (
+          <>
+            {copyItem}
+            {sheet === "items" && rows[row].values[column.key] && (
+              <GridContextMenuItem
+                afterClose
+                onSelect={() =>
+                  setReading({ rowId: rows[row].id, key: column.key })
+                }
+              >
+                全文を表示
+              </GridContextMenuItem>
+            )}
+            {action === "edit" && (
+              <GridContextMenuItem
+                afterClose
+                onSelect={() => {
+                  const point = { row, col };
+                  flushSync(() => select(point));
+                  beginEdit(point);
+                }}
+              >
+                セルを編集
+              </GridContextMenuItem>
+            )}
+            {action === "toggle" && onToggle && row >= toggleStartRow && (
+              <GridContextMenuItem onSelect={() => onToggle(row, column.key)}>
+                {rows[row].values[column.key] ? "選択を解除" : "選択する"}
+              </GridContextMenuItem>
+            )}
+          </>
+        );
+      }}
+    >
+      {content}
+    </GridContextMenu>
+  );
+}
+
+function useGridSelection(
+  dataRows: GridRow[],
+  columns: GridColumn[],
+  focusRowId: string | undefined,
+  focusColumnKey: string | undefined,
+  appendRow: boolean,
+  rows: GridRow[],
+) {
+  const [initialPoint] = useState(() => ({
+    row: Math.max(
+      0,
+      dataRows.findIndex((r) => r.id === focusRowId),
+    ),
+    col: focusColumnKey
+      ? Math.max(
+          0,
+          columns.findIndex((column) => column.key === focusColumnKey),
+        )
+      : focusRowId || appendRow
+        ? 2
+        : 0,
+  }));
+  const [selectionKind, setSelectionKind] = useState<"cell" | "row" | "column">(
+    "cell",
+  );
+  const [hasSelection, setHasSelection] = useState(!!focusRowId);
+  const [anchorState, setAnchor] = useState<Point>(initialPoint);
+  const [activeState, setActive] = useState<Point>(initialPoint);
+  const clampPoint = (point: Point): Point =>
+    clampCell(point, rows.length, columns.length);
+  const anchor = clampPoint(anchorState);
+  const active = clampPoint(activeState);
+
+  return {
+    initialPoint,
+    selectionKind,
+    setSelectionKind,
+    hasSelection,
+    setHasSelection,
+    setAnchor,
+    activeState,
+    setActive,
+    anchor,
+    active,
+  };
+}
+
+function GridKeyboardHelp({
+  view,
+  dataLength,
+  appendRow,
+  sheet,
+}: {
+  view: boolean;
+  dataLength: number;
+  appendRow: boolean;
+  sheet: string;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="ml-auto @min-[51rem]/tools:ml-0"
+          aria-label="キーボード操作・ヘルプ"
+        >
+          <HelpCircleIcon />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 text-xs">
+        {" "}
+        <p className="pt-1">
+          {view &&
+            "列設定と見出しのドラッグは自分の表示にだけ反映されます。列を選んで「設計書の列幅」を変更すると、保存時に共有されます。 "}
+          {dataLength}行 {appendRow && "· 末尾の空行へ入力すると項目を作成"} ·
+          ドラッグ / Shift＋矢印で範囲選択 · F2 / ダブルクリックで編集 ·
+          Alt＋Enterでセル内改行 · Enterで下、Tabで右へ移動 · Ctrl/⌘＋C/X/V/Z ·
+          Escで編集取消
+          {sheet === "items" && " · 省略されたセルはCtrl/⌘＋Enterで全文を表示"}
+          {sheet === "matrix" &&
+            " · ○ 水準は因子ごとに1つ、● 期待値は複数選択できます。クリック / Spaceで選択・解除。"}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -57,7 +57,7 @@ function setup({ cancel = async () => {} } = {}) {
     cancelCurrentUserQuery: cancel,
     setCurrentUserCache: (_client, user) => calls.push(["user", user]),
   };
-  const provider = load("../features/auth/providers/auth-provider.tsx", {
+  const provider = load("../lib/auth/providers/auth-provider.tsx", {
     react: {
       createContext: () => ({ Provider: "provider" }),
       useContext: () => context,
@@ -71,10 +71,7 @@ function setup({ cancel = async () => {} } = {}) {
     sonner: { toast: { error: (message) => toasts.push(message) } },
     "@/lib/api/error": { ApiError },
     "@/lib/auth/return-path": load("../lib/auth/return-path.ts", {
-      "@/features/mcp/lib/navigation": load(
-        "../features/mcp/lib/navigation.ts",
-        {},
-      ),
+      "@/lib/mcp/navigation": load("../lib/mcp/navigation.ts", {}),
     }),
     "@/lib/demo/session": {
       clearDemoData: () => calls.push("demo-cleared"),
@@ -96,7 +93,7 @@ function setup({ cancel = async () => {} } = {}) {
         refetchUser: async () => calls.push("refetch"),
       }),
     },
-    "../lib/current-user-cache": cache,
+    "../current-user-cache": cache,
     "../constants/current-user-messages": {
       CURRENT_USER_MESSAGES: { sessionExpired: "expired" },
     },

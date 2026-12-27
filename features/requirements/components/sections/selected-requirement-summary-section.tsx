@@ -15,11 +15,7 @@ import {
   RequirementStatusBadge,
 } from "../shared/requirement-badges";
 
-import {
-  getRequirementPriorityLabel,
-  getRequirementStatusLabel,
-  getRequirementTypeLabel,
-} from "../../constants/requirement-options";
+import { getRequirementTypeLabel } from "../../constants/requirement-options";
 import { useRequirementSummary } from "../../hooks/use-requirement-summary";
 
 type SelectedRequirementSummarySectionProps = {
@@ -135,11 +131,13 @@ function SelectedRequirementSummaryContent({
             />
             <RequirementSummaryInfo
               label="優先度"
-              value={getRequirementPriorityLabel(requirement.priority)}
+              value={
+                <RequirementPriorityBadge priority={requirement.priority} />
+              }
             />
             <RequirementSummaryInfo
               label="ステータス"
-              value={getRequirementStatusLabel(requirement.status)}
+              value={<RequirementStatusBadge status={requirement.status} />}
             />
             <RequirementSummaryInfo
               label="担当者"

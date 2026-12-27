@@ -55,14 +55,29 @@ export function TestDesignSnapshot({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="固定したテスト設計の構成"
         onRetry={() => void query.refetch()}
       />
     );
-  return <FrozenDesign key={root.id} design={query.data} />;
+  return (
+    <FrozenDesign
+      key={root.id}
+      design={query.data}
+      source={JSON.stringify([root.release_id, root.id])}
+    />
+  );
 }
 
-function FrozenDesign({ design }: { design: TestDesignRead }) {
+function FrozenDesign({
+  design,
+  source,
+}: {
+  design: TestDesignRead;
+  source: string;
+}) {
+  const snapshot = { projectId: design.project_id, source };
   const [search, setSearch] = useState("");
   const tables = design.pattern_tables ?? [];
   const [table, setTable] = useState(tables[0]?.id ?? "legacy");
@@ -108,9 +123,13 @@ function FrozenDesign({ design }: { design: TestDesignRead }) {
         {design.patterns.length}件。実行結果・コメントは含みません。
       </p>
       <Tabs defaultValue="items" className="min-w-0">
-        <TabsList>
-          <TabsTrigger value="items">テスト項目</TabsTrigger>
-          <TabsTrigger value="matrix">因子・水準と組み合わせ</TabsTrigger>
+        <TabsList wrap>
+          <TabsTrigger value="items" className="flex-auto">
+            テスト項目
+          </TabsTrigger>
+          <TabsTrigger value="matrix" className="flex-auto">
+            因子・水準と組み合わせ
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="flex min-w-0 flex-col gap-3">
           <Input
@@ -120,6 +139,7 @@ function FrozenDesign({ design }: { design: TestDesignRead }) {
             onChange={(event) => setSearch(event.target.value)}
           />
           <DesignGrid
+            snapshot={snapshot}
             sheet="items"
             {...grid}
             rows={rows}
@@ -152,6 +172,7 @@ function FrozenDesign({ design }: { design: TestDesignRead }) {
               ○ 水準 / ● 期待値。無効な組み合わせも当時の状態で保持しています。
             </p>
             <PatternMatrix
+              snapshot={{ ...snapshot, table }}
               key={table}
               design={selected}
               change={noop}

@@ -1,4 +1,4 @@
-import { mcpReturnPath } from "@/features/mcp/lib/navigation";
+import { mcpReturnPath } from "@/lib/mcp/navigation";
 
 export const LOGIN_RETURN_HEADER = "x-syncnesto-return-path";
 

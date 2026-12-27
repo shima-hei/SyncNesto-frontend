@@ -37,6 +37,8 @@ export function LegacyOriginCard({
   if (query.error)
     return (
       <DataLoadError
+        error={query.error}
+        isRetrying={query.isFetching}
         resourceName="引き継いだ従来履歴"
         onRetry={() => void query.refetch()}
       />

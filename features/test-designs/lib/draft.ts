@@ -82,41 +82,118 @@ export function removeSavedDraft(key: string, attempt: PendingDesignSave) {
 
 const pendingKey = (key: string) => `${key}:pending-save`;
 
-export const readPendingDesignSave = (key: string) =>
-  key.startsWith("demo:")
-    ? Promise.resolve(readDemoDraft<PendingDesignSave>(pendingKey(key)))
-    : transaction<PendingDesignSave | undefined>((store) =>
-        store.get(pendingKey(key)),
-      );
+const renameKey = (key: string) => `${key}:pending-rename`;
 
-export function reserveDesignSave(key: string, attempt: PendingDesignSave) {
+// 一覧からは本文を取得しない。別の保存と同じトランザクションで予約を確認する。
+export type PendingDesignRename = {
+  token: string;
+  baseVersion: number;
+  id: number;
+  projectId: number;
+  name: string;
+};
+
+export async function reserveDesignRename(
+  key: string,
+  legacy: string | null,
+  attempt: PendingDesignRename,
+) {
+  const slot = renameKey(key);
+  if (key.startsWith("demo:")) {
+    if (readDemoDraft(key)) return "draft";
+    if (readDemoDraft(pendingKey(key)) || readDemoDraft(slot)) return "pending";
+    writeDemoDraft(slot, attempt);
+    if (readDemoDraft<PendingDesignRename>(slot)?.token !== attempt.token)
+      throw new Error("デモの有効期限を確認してください。");
+    return;
+  }
+  let blocked: "draft" | "pending" | undefined;
+  await transaction((store) => {
+    const draft = store.get(key);
+    const old = legacy ? store.get(legacy) : null;
+    const pending = store.get(pendingKey(key));
+    const rename = store.get(slot);
+    rename.onsuccess = () => {
+      const design = old?.result?.design;
+      if (
+        draft.result ||
+        (design?.id === attempt.id && design.project_id === attempt.projectId)
+      )
+        blocked = "draft";
+      else if (pending.result || rename.result) blocked = "pending";
+      else store.add(attempt, slot);
+    };
+    return rename;
+  });
+  return blocked;
+}
+
+function editorAttempt(
+  current: Design,
+  pending?: PendingDesignSave | null,
+  rename?: PendingDesignRename | null,
+): PendingDesignSave | undefined {
+  if (pending) return pending;
+  if (!rename) return;
+  if (current.id !== rename.id || current.project_id !== rename.projectId)
+    throw new Error("名称の照合対象が一致しません。");
+  // 照合画面には取得した本文を使用し、名称以外を下書きから復元しない。
+  return {
+    design: { ...current, name: rename.name },
+    token: rename.token,
+    baseVersion: rename.baseVersion,
+  };
+}
+
+export async function readPendingDesignSave(
+  key: string,
+  current: Design,
+  reserve?: PendingDesignSave,
+) {
   const slot = pendingKey(key);
   if (key.startsWith("demo:")) {
-    const existing = readDemoDraft<PendingDesignSave>(slot);
-    if (!existing) writeDemoDraft(slot, attempt);
-    return Promise.resolve(existing);
+    const previous = editorAttempt(
+      current,
+      readDemoDraft(slot),
+      readDemoDraft(renameKey(key)),
+    );
+    if (!previous && reserve) writeDemoDraft(slot, reserve);
+    return previous;
   }
-  return transaction<PendingDesignSave | undefined>((store) => {
+  let existing: PendingDesignSave | undefined;
+  const rename = await transaction<PendingDesignRename | undefined>((store) => {
     const read = store.get(slot);
-    read.onsuccess = () => {
-      if (!read.result) store.add(attempt, slot);
+    const other = store.get(renameKey(key));
+    other.onsuccess = () => {
+      existing = read.result;
+      if (!existing && !other.result && reserve) store.add(reserve, slot);
     };
-    return read;
+    return other;
   });
+  return editorAttempt(current, existing, rename);
+}
+
+export function reserveDesignSave(key: string, attempt: PendingDesignSave) {
+  return readPendingDesignSave(key, attempt.design, attempt);
 }
 
 export function releaseDesignSave(key: string, token: string) {
-  const slot = pendingKey(key);
+  const slots = [pendingKey(key), renameKey(key)];
   if (key.startsWith("demo:")) {
-    if (readDemoDraft<PendingDesignSave>(slot)?.token === token)
-      removeDemoDraft(slot);
+    for (const slot of slots)
+      if (readDemoDraft<{ token: string }>(slot)?.token === token)
+        removeDemoDraft(slot);
     return Promise.resolve();
   }
-  return transaction<PendingDesignSave | undefined>((store) => {
-    const read = store.get(slot);
-    read.onsuccess = () => {
-      if (read.result?.token === token) store.delete(slot);
-    };
-    return read;
+  return transaction((store) => {
+    function release(slot: string) {
+      const read = store.get(slot);
+      read.onsuccess = () => {
+        if (read.result?.token === token) store.delete(slot);
+      };
+      return read;
+    }
+    release(slots[0]);
+    return release(slots[1]);
   });
 }

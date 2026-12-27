@@ -42,7 +42,7 @@ export function ScreenDuplicateDialog({
   row: ScreenListRow;
   groups: CollectionRead[];
   members: ScreenListMember[];
-  close: () => void;
+  close: (refreshList?: boolean) => void;
   saved: (row: ScreenListSaved) => void;
 }) {
   const [values, setValues] = useState<ScreenDraftValues>({
@@ -62,6 +62,17 @@ export function ScreenDuplicateDialog({
   const [version, setVersion] = useState(row.version);
   const request = useRef<ScreenListDuplicate>(undefined);
   const busy = useRef(false);
+  const closeForm = () => {
+    if (busy.current) return;
+    if (
+      uncertain &&
+      !window.confirm(
+        "複製結果が未確認です。閉じた後は、再操作の前に画面一覧で登録結果を確認してください。閉じますか？",
+      )
+    )
+      return;
+    close(uncertain);
+  };
   const save = async () => {
     if (!values.title.trim() || busy.current) return;
     const body = {
@@ -77,11 +88,12 @@ export function ScreenDuplicateDialog({
     const older = request.current;
     const command =
       older &&
-      Object.entries(body).every(
-        ([key, value]) =>
-          JSON.stringify(older[key as keyof ScreenListDuplicate]) ===
-          JSON.stringify(value),
-      )
+      (uncertain ||
+        Object.entries(body).every(
+          ([key, value]) =>
+            JSON.stringify(older[key as keyof ScreenListDuplicate]) ===
+            JSON.stringify(value),
+        ))
         ? older
         : { ...body, request_id: crypto.randomUUID() };
     request.current = command;
@@ -103,7 +115,7 @@ export function ScreenDuplicateDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy.current) close();
+        if (!open) closeForm();
       }}
     >
       <DialogContent
@@ -142,7 +154,7 @@ export function ScreenDuplicateDialog({
               }
             />
             <fieldset
-              disabled={pending}
+              disabled={pending || uncertain}
               className="flex flex-col gap-2 border-t pt-3 text-sm"
             >
               <legend className="sr-only">含める関連</legend>
@@ -222,7 +234,7 @@ export function ScreenDuplicateDialog({
               size="sm"
               variant="outline"
               disabled={pending}
-              onClick={close}
+              onClick={closeForm}
             >
               キャンセル
             </Button>
@@ -235,7 +247,7 @@ export function ScreenDuplicateDialog({
                 (error instanceof ApiError && error.status === 409)
               }
             >
-              複製
+              {uncertain ? "同じ内容で再試行" : "複製"}
             </Button>
           </DialogFooter>
         </form>

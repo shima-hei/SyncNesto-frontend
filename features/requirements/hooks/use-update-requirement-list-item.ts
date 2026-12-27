@@ -19,25 +19,24 @@ import {
 
 export function useUpdateRequirementListItem(projectId: number) {
   const queryClient = useQueryClient();
+  const refreshRequirementListItem = async (requirement: RequirementRead) => {
+    setRequirementDetailCache(
+      queryClient,
+      projectId,
+      requirement.id,
+      requirement,
+    );
+    await Promise.all([
+      invalidateRequirementList(queryClient, projectId),
+      invalidateRequirementSummary(queryClient, projectId, requirement.id),
+      invalidateRequirementChangeLogs(queryClient, projectId),
+    ]);
+  };
   const updateRequirementMutation =
     useUpdateRequirementProjectsProjectIdRequirementsRequirementIdPatch({
       mutation: {
         onSuccess: async (requirement) => {
-          setRequirementDetailCache(
-            queryClient,
-            projectId,
-            requirement.id,
-            requirement,
-          );
-          await Promise.all([
-            invalidateRequirementList(queryClient, projectId),
-            invalidateRequirementSummary(
-              queryClient,
-              projectId,
-              requirement.id,
-            ),
-            invalidateRequirementChangeLogs(queryClient, projectId),
-          ]);
+          await refreshRequirementListItem(requirement);
           toast.success(REQUIREMENT_MESSAGES.requirement.updateSuccess);
         },
         onError: () => {
@@ -62,6 +61,7 @@ export function useUpdateRequirementListItem(projectId: number) {
 
   return {
     updateRequirementListItem,
+    refreshRequirementListItem,
     isPending: updateRequirementMutation.isPending,
   };
 }

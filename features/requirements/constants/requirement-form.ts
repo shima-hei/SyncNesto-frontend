@@ -1,3 +1,4 @@
+import { createDraftScope } from "@/lib/draft/draft-key";
 import type {
   RequirementDocumentRead,
   RequirementRead,
@@ -125,3 +126,18 @@ const toDateTimeLocalValue = (value?: string | null) => {
 
   return value.slice(0, 16);
 };
+
+export function requirementCreateScope(
+  projectId: number,
+  documentId: number,
+  duplicateFrom?: number | null,
+) {
+  const base = createDraftScope(
+    "requirements",
+    "items",
+    "create",
+    projectId,
+    documentId,
+  );
+  return duplicateFrom ? base + ":duplicate:" + duplicateFrom : base;
+}

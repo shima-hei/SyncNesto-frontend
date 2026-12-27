@@ -35,6 +35,11 @@ import { useAuth } from "@/features/auth/providers/auth-provider";
 import { approveMfaRecoveryUsersUserIdMfaRecoveryPost as approve } from "@/lib/api/generated/mfa/mfa";
 import { getApiErrorMessage } from "@/lib/messages/api-error-message";
 
+export function useShowMfaRecovery(userId: number) {
+  const { user } = useAuth();
+  return !!user && user.id !== userId && !user.demo;
+}
+
 export function UserMfaRecovery({
   userId,
   email,
@@ -42,7 +47,7 @@ export function UserMfaRecovery({
   userId: number;
   email: string;
 }) {
-  const { user } = useAuth();
+  const showRecovery = useShowMfaRecovery(userId);
   const [method, setMethod] = useState<
     "in_person" | "previously_verified_channel"
   >("in_person");
@@ -52,9 +57,9 @@ export function UserMfaRecovery({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (!user || user.id === userId || user.demo) return null;
+  if (!showRecovery) return null;
   return (
-    <Card className="max-w-2xl">
+    <Card id="user-recovery" tabIndex={-1} className="max-w-2xl scroll-mt-20">
       <CardHeader>
         <CardTitle>追加認証の復旧支援</CardTitle>
         <CardDescription>
@@ -148,7 +153,7 @@ export function UserMfaRecovery({
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {email}{" "}
-                に30分有効な再登録リンクを送ります。このユーザーの既存認証手段・全ログイン・Codex接続は失効します。
+                に30分有効な再登録リンクを送ります。このユーザーの既存認証手段・全ログイン・AIエージェントとの接続は失効します。
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

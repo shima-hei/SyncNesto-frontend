@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { HomeDueCounts } from "./homeDueCounts";
 import type { HomeTaskRead } from "./homeTaskRead";
 import type { HomeTaskSummary } from "./homeTaskSummary";
 
@@ -14,5 +15,6 @@ export interface HomeTasksRead {
   today: string;
   timezone: string;
   summary: HomeTaskSummary;
+  due_counts: HomeDueCounts;
   items: HomeTaskRead[];
 }

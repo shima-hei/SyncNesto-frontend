@@ -124,6 +124,7 @@ export function EstimatePanel({
       />
       {details.isError && (
         <DataLoadError
+          error={details.error}
           resourceName="見積明細"
           isRetrying={details.isFetching}
           onRetry={() => void details.refetch()}

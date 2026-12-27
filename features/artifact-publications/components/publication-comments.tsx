@@ -182,6 +182,7 @@ function CommentPage({
     <div ref={root} className="grid min-w-0 gap-3">
       {error ? (
         <DataLoadError
+          error={error}
           resourceName="共有コメント"
           onRetry={() => void refresh()}
         />

@@ -21,4 +21,6 @@ export const NotificationTargetType = {
   test_design_comment: "test_design_comment",
   fixed_approval: "fixed_approval",
   shared_publication_comment: "shared_publication_comment",
+  qa_item: "qa_item",
+  qa_comment: "qa_comment",
 } as const;

@@ -12,15 +12,24 @@ export const toCalendarDate = (localTime: Date) => {
 export const toCalendarDateInput = (date: Date) =>
   date.toISOString().slice(0, 10);
 
+// 暦日だけは表示タイムゾーンが固定。日時は端末のタイムゾーン変更に追従する。
+let calendarFormatter: Intl.DateTimeFormat | undefined;
+
 export const formatDate = (date?: string | null) => {
   if (!date) {
     return "-";
   }
 
-  return new Intl.DateTimeFormat("ja-JP", {
-    dateStyle: "medium",
-    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(date) ? "UTC" : undefined,
-  }).format(new Date(date));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    calendarFormatter ??= new Intl.DateTimeFormat("ja-JP", {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
+    return calendarFormatter.format(new Date(date));
+  }
+  return new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium" }).format(
+    new Date(date),
+  );
 };
 
 export const formatDateTime = (dateTime?: string | null) => {

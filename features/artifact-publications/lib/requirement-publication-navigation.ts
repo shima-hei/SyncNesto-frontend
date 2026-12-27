@@ -1,3 +1,15 @@
+export function publicationSearch(search: string, id: string) {
+  const query = new URLSearchParams(search);
+  if (query.get("publication") !== id) {
+    query.delete("recipientPage");
+    query.delete("grantPage");
+    query.delete("eventPage");
+  }
+  if (id) query.set("publication", id);
+  else query.delete("publication");
+  return query;
+}
+
 export function requirementPublicationHref(
   projectId: number,
   documentId: number,

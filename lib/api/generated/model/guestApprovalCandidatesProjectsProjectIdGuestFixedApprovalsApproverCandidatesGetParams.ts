@@ -9,13 +9,9 @@ export type GuestApprovalCandidatesProjectsProjectIdGuestFixedApprovalsApproverC
   {
     publication_id: string;
     target_node_id: string;
-    /**
-     * @maxLength 100
-     */
+    /** @maxLength 100 */
     q?: string;
-    /**
-     * @minimum 1
-     */
+    /** @minimum 1 */
     page?: number;
     /**
      * @minimum 1

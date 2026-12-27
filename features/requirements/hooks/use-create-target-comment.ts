@@ -58,6 +58,10 @@ export function useCreateTargetComment(
   return {
     createTargetComment,
     isPending: createCommentMutation.isPending,
-    error: createCommentMutation.error,
+    getCreateError: (parentId: number | null = null) =>
+      (createCommentMutation.variables?.data.parent_comment_id ?? null) ===
+      parentId
+        ? createCommentMutation.error
+        : null,
   };
 }

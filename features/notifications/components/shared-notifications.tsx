@@ -3,7 +3,7 @@
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { NotificationTarget } from "@/components/shared/notifications/notification-target";
 import { BellIcon } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -87,7 +87,6 @@ export function SharedNotificationsPage() {
   const unreadOnly = mode === "unread";
   const [busy, setBusy] = useState(false);
   const [operationError, setOperationError] = useState<unknown>(null);
-  const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const mask = useCallback((hidden: boolean) => {
@@ -132,9 +131,7 @@ export function SharedNotificationsPage() {
         const current = await readOne(notice.id, { signal });
         if (signal.aborted) return;
         window.dispatchEvent(new Event(CHANGED));
-        router.push(
-          sharedApprovalPath(current.publication_id, current.approval_id),
-        );
+        return sharedApprovalPath(current.publication_id, current.approval_id);
       } else {
         await readAll({ signal });
         if (signal.aborted) return;
@@ -224,11 +221,14 @@ export function SharedNotificationsPage() {
             >
               {value.inbox.items.map((notice) => (
                 <li key={notice.id}>
-                  <button
-                    type="button"
-                    className="flex w-full min-w-0 flex-col gap-2 p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
-                    disabled={busy}
-                    onClick={() => void act(notice)}
+                  <NotificationTarget
+                    href={sharedApprovalPath(
+                      notice.publication_id,
+                      notice.approval_id,
+                    )}
+                    className="flex w-full min-w-0 flex-col gap-2 p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-wait aria-disabled:opacity-60"
+                    pending={busy}
+                    resolve={() => act(notice)}
                   >
                     <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <Badge variant={notice.is_read ? "outline" : "secondary"}>
@@ -263,7 +263,7 @@ export function SharedNotificationsPage() {
                           ? "判断停止中 · 内容と履歴を確認"
                           : `現在：${statusLabels[notice.current_status]} · 内容と履歴を確認`}
                     </span>
-                  </button>
+                  </NotificationTarget>
                 </li>
               ))}
             </ul>

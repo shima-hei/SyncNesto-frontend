@@ -1,14 +1,19 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRef } from "react";
+import { useListReturnFocus } from "@/hooks/use-list-return-focus";
 import { useQuery } from "@tanstack/react-query";
-import { FileCheckIcon, MessageSquareIcon, SearchIcon } from "lucide-react";
+import { FileCheckIcon, MessageSquareIcon } from "lucide-react";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { DataPagination } from "@/components/shared/navigation/data-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchFilterBar } from "@/components/shared/filters/search-filter-bar";
+import { GridFilterPopover } from "@/components/shared/grids/grid-filter-popover";
+import { GridToolbar } from "@/components/shared/grids/grid-toolbar";
+import { useListSearchInput } from "@/hooks/use-list-search-input";
+import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
   reviewRequestStatus,
   reviewTargetKind,
@@ -23,6 +28,16 @@ const views = [
   { value: "all", label: "すべて" },
 ] as const;
 
+const kinds = {
+  review: "レビュー",
+  formal_approval: "正式承認",
+} satisfies Record<RequirementWorkflowRead["kind"], string>;
+
+const inboxStatuses = {
+  ...reviewRequestStatus,
+  requested: "対応待ち・進行中",
+} satisfies Record<RequirementWorkflowRead["status"], string>;
+
 export function RequirementProjectInbox({
   projectId,
   documentId,
@@ -30,14 +45,28 @@ export function RequirementProjectInbox({
   projectId: number;
   documentId?: number;
 }) {
-  const searchId = useId();
-  const [view, setView] = useState<(typeof views)[number]["value"]>("all");
-  const [page, setPage] = useState(1);
-  const [kind, setKind] = useState<RequirementWorkflowRead["kind"] | "">("");
-  const [status, setStatus] = useState<RequirementWorkflowRead["status"] | "">(
-    "",
-  );
-  const [search, setSearch] = useState("");
+  const [rawView, setView] = useUrlFilterState("workflowView", "all");
+  const [page, setPage] = useUrlFilterState("workflowPage", 1);
+  const [rawKind, setKind] = useUrlFilterState("workflowKind", "");
+  const [rawStatus, setStatus] = useUrlFilterState("workflowStatus", "");
+  const [search, setSearch] = useUrlFilterState("workflowQ", "", 100);
+  const [searchDraft, setSearchDraft] = useListSearchInput(search);
+  const view = views.find((item) => item.value === rawView)?.value ?? "all";
+  const kind = Object.hasOwn(kinds, rawKind)
+    ? (rawKind as RequirementWorkflowRead["kind"])
+    : undefined;
+  const status = Object.hasOwn(inboxStatuses, rawStatus)
+    ? (rawStatus as RequirementWorkflowRead["status"])
+    : undefined;
+  const selectedFilters = [
+    { label: "種類", value: kind, choices: kinds, choose: setKind },
+    { label: "状態", value: status, choices: inboxStatuses, choose: setStatus },
+  ];
+  const activeFilters = selectedFilters.filter(({ value }) => value);
+  const resetAndChoose = (setter: (value: string) => void, value: string) => {
+    setter(value);
+    setPage(1);
+  };
   const query = useQuery({
     queryKey: [
       "requirement-workflow",
@@ -58,8 +87,8 @@ export function RequirementProjectInbox({
           view,
           page,
           page_size: 20,
-          kind: kind || undefined,
-          status: status || undefined,
+          kind,
+          status,
           q: search || undefined,
         },
         { signal },
@@ -67,17 +96,16 @@ export function RequirementProjectInbox({
     retry: false,
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSearch(
-      String(new FormData(event.currentTarget).get("query") ?? "").trim(),
-    );
-    setPage(1);
-  }
-
   const rows = query.data?.items ?? [];
+  const inbox = useRef<HTMLElement>(null);
+  const remember = useListReturnFocus(
+    inbox,
+    "workflow-inbox",
+    query.isSuccess && !query.isFetching,
+  );
   return (
     <section
+      ref={inbox}
       aria-label="要件定義書のレビュー・正式承認"
       className="grid min-w-0 gap-4"
     >
@@ -103,65 +131,67 @@ export function RequirementProjectInbox({
           </Button>
         ))}
       </div>
-      <div className="flex min-w-0 flex-wrap items-end gap-3">
-        <form
-          onSubmit={submit}
-          className="flex min-w-0 flex-1 flex-wrap items-end gap-2 sm:min-w-60"
+      <SearchFilterBar
+        searchValue={searchDraft}
+        searchLabel="対象名・版番号"
+        searchPlaceholder="要件定義、R-001"
+        searchMaxLength={100}
+        applied={{
+          query: search,
+          clearQuery: () => {
+            setSearchDraft("");
+            resetAndChoose(setSearch, "");
+          },
+          filters: activeFilters.map(({ label, value, choices, choose }) => ({
+            key: label,
+            label: `${label} · ${(choices as Record<string, string>)[value ?? ""]}`,
+            onRemove: () => resetAndChoose(choose, ""),
+          })),
+        }}
+        variant="compact"
+        onSearchValueChange={setSearchDraft}
+        onSearch={() =>
+          resetAndChoose(setSearch, searchDraft.trim().slice(0, 100))
+        }
+      >
+        <GridToolbar
+          label="レビュー・正式承認の絞り込み"
+          className="col-span-full"
         >
-          <label
-            htmlFor={searchId}
-            className="grid min-w-0 flex-1 gap-1 text-sm"
-          >
-            対象名・版番号
-            <Input
-              id={searchId}
-              name="query"
-              maxLength={100}
-              defaultValue={search}
-              placeholder="例　要件定義、R-001"
-            />
-          </label>
-          <Button type="submit" variant="outline">
-            <SearchIcon data-icon="inline-start" />
-            検索
-          </Button>
-        </form>
-        <label className="grid gap-1 text-sm">
-          種類
-          <select
-            value={kind}
-            onChange={(event) => {
-              setKind(event.currentTarget.value as typeof kind);
-              setPage(1);
-            }}
-            className="h-9 rounded-md border bg-background px-2"
-          >
-            <option value="">すべての種類</option>
-            <option value="review">レビュー</option>
-            <option value="formal_approval">正式承認</option>
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          状態
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.currentTarget.value as typeof status);
-              setPage(1);
-            }}
-            className="h-9 rounded-md border bg-background px-2"
-          >
-            <option value="">すべての状態</option>
-            {Object.entries(reviewRequestStatus).map(([value, label]) => (
-              <option value={value} key={value}>
-                {value === "requested" ? "対応待ち・進行中" : label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+          <GridFilterPopover
+            count={activeFilters.length}
+            conditions={selectedFilters.map(
+              ({ label, value, choices, choose }) => ({
+                label,
+                controls: (close) => (
+                  <label className="grid gap-1 text-sm">
+                    {label}
+                    <select
+                      value={value ?? ""}
+                      className="h-8 rounded-md border bg-background px-2"
+                      onChange={(event) => {
+                        resetAndChoose(choose, event.currentTarget.value);
+                        close();
+                      }}
+                    >
+                      <option value="">すべて</option>
+                      {Object.entries(choices).map(([key, name]) => (
+                        <option key={key} value={key}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ),
+              }),
+            )}
+          />
+        </GridToolbar>
+      </SearchFilterBar>
       {query.error ? (
         <DataLoadError
+          error={query.error}
+          isRetrying={query.isFetching}
           resourceName="レビュー・承認一覧"
           onRetry={() => void query.refetch()}
         />
@@ -178,6 +208,8 @@ export function RequirementProjectInbox({
               <li key={row.id}>
                 <Link
                   href={`/projects/joined/${projectId}/requirement-workflow/${row.id}`}
+                  data-list-return={row.id}
+                  onNavigate={() => remember(row.id)}
                   className="flex min-w-0 items-start gap-3 rounded-md px-2 py-4 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Icon
@@ -221,7 +253,9 @@ export function RequirementProjectInbox({
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          この条件に該当する依頼はありません。
+          {search || activeFilters.length || view !== "all"
+            ? "この条件に該当する依頼はありません。"
+            : "レビュー・正式承認の依頼はまだありません。"}
         </p>
       )}
       {query.data && query.data.total > query.data.page_size ? (

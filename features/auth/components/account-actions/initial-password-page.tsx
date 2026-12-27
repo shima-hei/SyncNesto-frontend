@@ -9,19 +9,17 @@ import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/error";
-import {
-  Field,
-  FieldLabel,
-  FieldGroup,
-  FieldError,
-  FieldDescription,
-} from "@/components/ui/field";
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import { useAuthQueryClient } from "../../providers/auth-provider";
 import {
   cancelCurrentUserQuery,
   setCurrentUserCache,
 } from "../../lib/current-user-cache";
-import { passwordResetSchema } from "../../schemas/account-action-schema";
+import {
+  NewPasswordFields,
+  validateNewPassword,
+  type NewPasswordErrors,
+} from "./new-password-fields";
 import { useLogout } from "../../hooks/use-logout";
 import { PublicActionShell } from "./public-action-shell";
 
@@ -42,10 +40,7 @@ export function InitialPasswordPage({
     current_password: string;
     password: string;
   } | null>(null);
-  const [errors, setErrors] = useState<{
-    password?: string;
-    passwordConfirmation?: string;
-  }>({});
+  const [errors, setErrors] = useState<NewPasswordErrors>({});
   const setup = useMutation({
     mutationFn: () =>
       completeInitialPasswordAuthInitialPasswordPost(credentials.current!),
@@ -60,24 +55,14 @@ export function InitialPasswordPage({
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (setup.isPending || setup.isSuccess) return;
-    const data = new FormData(event.currentTarget);
-    const result = passwordResetSchema.safeParse({
-      password: data.get("password"),
-      passwordConfirmation: data.get("password_confirmation"),
-    });
-    if (!result.success) {
-      const fields = result.error.flatten().fieldErrors;
-      setErrors({
-        password: fields.password?.[0],
-        passwordConfirmation: fields.passwordConfirmation?.[0],
-      });
-      return;
-    }
-    setErrors({});
+    if (credentials.current || setup.isPending || setup.isSuccess) return;
+    const nextPassword = validateNewPassword(event.currentTarget, setErrors);
+    if (nextPassword === null) return;
     credentials.current = {
-      current_password: String(data.get("current_password")),
-      password: result.data.password,
+      current_password: String(
+        new FormData(event.currentTarget).get("current_password"),
+      ),
+      password: nextPassword,
     };
     setup.mutate();
   };
@@ -122,44 +107,11 @@ export function InitialPasswordPage({
                 disabled={setup.isPending}
               />
             </Field>
-            <Field data-invalid={Boolean(errors.password)}>
-              <FieldLabel htmlFor={`${id}-new`}>新しいパスワード</FieldLabel>
-              <Input
-                id={`${id}-new`}
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-                disabled={setup.isPending}
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={`${id}-description`}
-              />
-              <FieldDescription id={`${id}-description`}>
-                12〜128文字で設定してください。
-              </FieldDescription>
-              {errors.password && <FieldError>{errors.password}</FieldError>}
-            </Field>
-            <Field data-invalid={Boolean(errors.passwordConfirmation)}>
-              <FieldLabel htmlFor={`${id}-confirmation`}>
-                新しいパスワード（確認）
-              </FieldLabel>
-              <Input
-                id={`${id}-confirmation`}
-                name="password_confirmation"
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={128}
-                required
-                disabled={setup.isPending}
-                aria-invalid={Boolean(errors.passwordConfirmation)}
-              />
-              {errors.passwordConfirmation && (
-                <FieldError>{errors.passwordConfirmation}</FieldError>
-              )}
-            </Field>
+            <NewPasswordFields
+              initial
+              disabled={setup.isPending}
+              errors={errors}
+            />
             {setup.error instanceof ApiError &&
             setup.error.code === "INVALID_CREDENTIALS" ? (
               <p role="alert" className="text-sm text-destructive">

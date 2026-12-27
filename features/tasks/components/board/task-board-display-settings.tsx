@@ -26,6 +26,7 @@ export function useTaskBoardDisplaySettings(projectId: number) {
     projectId,
     "task-board-card-fields",
     defaults,
+    true,
   );
   const savedFields = stored.split(",");
   return {

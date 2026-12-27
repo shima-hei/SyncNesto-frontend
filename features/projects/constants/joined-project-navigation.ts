@@ -29,7 +29,13 @@ export const projectNavigationSections = [
     ],
   },
   { key: "design", label: "設計", icon: LayersIcon, paths: ["specifications"] },
-  { key: "tasks", label: "タスク", icon: ListChecksIcon, paths: ["tasks"] },
+  // キーは案件メニュー設定の保存値なので変えない（表示名だけ作業管理にする）。
+  {
+    key: "tasks",
+    label: "作業管理",
+    icon: ListChecksIcon,
+    paths: ["tasks", "todos", "qa"],
+  },
   {
     key: "planning",
     label: "計画",
@@ -70,7 +76,38 @@ export const projectSubviewLinks = {
     { path: "test-designs", label: "テスト設計書" },
     { path: "test-cases", label: "テストケース" },
   ],
+  tasks: [
+    { path: "tasks", label: "タスク" },
+    { path: "todos", label: "ToDo" },
+    { path: "qa", label: "Q&A" },
+  ],
 } as const;
+
+export const designSubviewLinks = [
+  { value: "all", label: "設計概要" },
+  { value: "screen", label: "画面設計" },
+  { value: "api", label: "API設計" },
+  { value: "database", label: "DB設計" },
+] as const;
+
+export const planningSubviewLinks = [
+  { value: "gantt", label: "ガント" },
+  { value: "dependencies", label: "前提・依存" },
+  { value: "phases", label: "工程管理" },
+  { value: "estimate", label: "工数見積" },
+  { value: "summary", label: "工数分析" },
+] as const;
+
+export function planningViewFromQuery(
+  view: string | null,
+  effort: string | null,
+) {
+  const candidate = view === "effort" ? (effort ?? "phases") : view;
+  return (
+    planningSubviewLinks.find(({ value }) => value === candidate)?.value ??
+    "gantt"
+  );
+}
 
 export function getProjectSection(pathname: string, projectId: number) {
   return projectNavigationSections.find((section) =>

@@ -9,6 +9,7 @@ import {
 } from "@/components/shared/comments/comment-compose-media";
 import { MentionTextarea } from "@/components/shared/comments/mention-textarea";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
+import { useInspectorFormState } from "@/components/shared/detail/inspector-form-guard";
 import {
   CommentComposer,
   CommentSubmit,
@@ -42,6 +43,7 @@ type TaskCommentFormProps = {
   resetOnSuccess?: boolean;
   enableStatusChange?: boolean;
   isPending: boolean;
+  conflict?: boolean;
   error?: Error | null;
   onSubmit: (values: TaskCommentFormValues) => Promise<unknown>;
   onSuccess?: () => void;
@@ -62,6 +64,7 @@ export function TaskCommentForm({
   resetOnSuccess = true,
   enableStatusChange = false,
   isPending,
+  conflict = false,
   error,
   onSubmit,
   onSuccess,
@@ -74,12 +77,19 @@ export function TaskCommentForm({
     resetOnSuccess ? "task" : undefined,
   );
   const [errors, setErrors] = useState<TaskCommentFormErrors>({});
+  const initial = initialValues ?? defaultValues;
+  useInspectorFormState(
+    values.body !== initial.body ||
+      values.status !== initial.status ||
+      media.images.length > 0,
+    isPending || media.sending,
+  );
 
   const handleSubmit = async (
     event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>,
   ) => {
     event.preventDefault();
-    if (isPending || !values.body.trim()) return;
+    if (conflict || isPending || !values.body.trim()) return;
 
     const result = taskCommentSchema.safeParse(values);
 
@@ -206,6 +216,7 @@ export function TaskCommentForm({
             }}
           >
             <CommentSubmit
+              disabled={conflict}
               pending={isPending || media.sending}
               body={values.body}
             >
