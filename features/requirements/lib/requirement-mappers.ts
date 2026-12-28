@@ -8,9 +8,6 @@ import type {
   RequirementDocumentUpdate,
   RequirementLinkCreate,
   RequirementLinkUpdate,
-  RequirementOpenIssueCreate,
-  RequirementOpenIssuePromoteCreate,
-  RequirementOpenIssueUpdate,
   RequirementRelationCreate,
   RequirementReviewCreate,
   RequirementReviewUpdate,
@@ -32,7 +29,6 @@ import type { RequirementDetailFormValues } from "../types/requirement-detail-fo
 import type { RequirementDocumentFormValues } from "../types/requirement-document-form";
 import type { RequirementFormValues } from "../types/requirement-form";
 import type { RequirementLinkFormValues } from "../types/requirement-link-form";
-import type { RequirementOpenIssueFormValues } from "../types/requirement-open-issue-form";
 import type { RequirementRelationFormValues } from "../types/requirement-relation-form";
 import type { RequirementReviewFormValues } from "../types/requirement-review-form";
 import type { RequirementSectionFormValues } from "../types/requirement-section-form";
@@ -274,58 +270,6 @@ export const toRequirementSectionUpdate = (
     content: values.content || null,
     sort_order: Number(values.sortOrder),
     status: values.status,
-  };
-};
-
-export const toRequirementOpenIssueCreate = (
-  values: RequirementOpenIssueFormValues,
-  documentId: number,
-): RequirementOpenIssueCreate => {
-  return {
-    document_id: documentId,
-    title: values.title,
-    description: values.description || null,
-    impact_scope: values.impactScope || null,
-    related_requirement_id: toOptionalNumber(values.relatedRequirementId),
-    assignee_id: toOptionalNumber(values.assigneeId),
-    due_date: values.dueDate || null,
-    status: values.status,
-    resolution: values.resolution || null,
-    blocks_approval: values.blocksApproval,
-  };
-};
-
-export const toRequirementOpenIssueUpdate = (
-  values: RequirementOpenIssueFormValues,
-  version: number,
-): RequirementOpenIssueUpdate => {
-  return {
-    version,
-    title: values.title,
-    description: values.description || null,
-    impact_scope: values.impactScope || null,
-    related_requirement_id: toOptionalNumber(values.relatedRequirementId),
-    assignee_id: toOptionalNumber(values.assigneeId),
-    due_date: values.dueDate || null,
-    status: values.status,
-    resolution: values.resolution || null,
-    blocks_approval: values.blocksApproval,
-    reason: values.reason || null,
-  };
-};
-
-export const toRequirementOpenIssuePromoteCreate = (
-  issue: RequirementOpenIssueFormValues,
-  version: number,
-): RequirementOpenIssuePromoteCreate => {
-  return {
-    version,
-    title: issue.title,
-    description: issue.description || null,
-    priority: "must",
-    status: "draft",
-    resolution: issue.resolution || null,
-    reason: "未決事項から昇格",
   };
 };
 
