@@ -34,3 +34,31 @@ test("virtual rows retain their logical offsets as the viewport scrolls", () => 
     999,
   );
 });
+
+const { ganttRowHeight, createGanttScrollStore } = loadTypeScript(
+  new URL("../features/tasks/lib/gantt-viewport.ts", import.meta.url),
+);
+test("row heights distinguish compact tasks from measured creation and fixed headers", () => {
+  assert.deepEqual(
+    ["create", "task", "group", "more"].map((kind) =>
+      ganttRowHeight(kind, true, 0),
+    ),
+    [0, 66, 28, 34],
+  );
+  assert.equal(ganttRowHeight("task", false, 78), 33);
+  assert.equal(ganttRowHeight("create", false, 137), 137);
+});
+test("the scroll window publishes only geometry changes and stops on unsubscribe", () => {
+  const store = createGanttScrollStore(),
+    initial = store.getSnapshot();
+  let calls = 0;
+  const stop = store.subscribe(() => calls++);
+  store.measure(0, 620);
+  assert.equal(initial, store.getSnapshot());
+  store.measure(0.5, 620);
+  store.measure(0.5, 619);
+  assert.deepEqual(store.getSnapshot(), { top: 0.5, height: 619 });
+  stop();
+  store.measure(0, 620);
+  assert.equal(calls, 2);
+});
