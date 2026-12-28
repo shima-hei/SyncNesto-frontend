@@ -4,6 +4,7 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
+import type { SpecificationProxyApprovalRead } from "./specificationProxyApprovalRead";
 import type { SpecificationRevisionReadSnapshot } from "./specificationRevisionReadSnapshot";
 
 export interface SpecificationRevisionRead {
@@ -11,4 +12,5 @@ export interface SpecificationRevisionRead {
   snapshot: SpecificationRevisionReadSnapshot;
   created_by: number;
   created_at: string;
+  proxy_approval?: SpecificationProxyApprovalRead | null;
 }
