@@ -5,7 +5,6 @@ import type {
   RequirementRead,
 } from "@/lib/api/generated/model";
 import {
-  getListOpenIssuesProjectsProjectIdOpenIssuesGetQueryKey as getOpenIssueListKey,
   getListRequirementApprovalsProjectsProjectIdApprovalsGetQueryKey as getApprovalListKey,
   getListRequirementChangeLogsProjectsProjectIdChangeLogsGetQueryKey as getChangeLogListKey,
   getListRequirementCommentsProjectsProjectIdRequirementsRequirementIdCommentsGetQueryKey as getRequirementCommentListKey,
@@ -66,18 +65,6 @@ export const invalidateRequirementSections = (
         "baseline-comparison",
         documentId,
       ],
-    }),
-  ]);
-};
-
-export const invalidateRequirementOpenIssues = (
-  queryClient: QueryClient,
-  projectId: number,
-) => {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: getOpenIssueListKey(projectId) }),
-    queryClient.invalidateQueries({
-      queryKey: ["requirement-workflow", projectId, "management"],
     }),
   ]);
 };

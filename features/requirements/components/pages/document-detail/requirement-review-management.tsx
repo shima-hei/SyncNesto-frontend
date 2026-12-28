@@ -3,7 +3,7 @@
 import { UserDisplay } from "@/components/shared/display/user-avatar";
 
 import { useListReturnLinks } from "@/hooks/use-list-return-links";
-import { type ComponentProps, useRef } from "react";
+import { useRef } from "react";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import { usePageCorrection } from "@/hooks/use-page-correction";
 import Link from "next/link";
@@ -28,7 +28,6 @@ import { formatDate } from "@/lib/format/date";
 
 import { RequirementDocumentQaSection } from "@/features/qa/components/sections/requirement-document-qa-section";
 
-import { RequirementOpenIssuesSection } from "../../sections/requirement-open-issues-section";
 import { RequirementReviewRequests } from "./requirement-review-requests";
 
 const states = [
@@ -45,13 +44,13 @@ function formalStatus(formal: RequirementWorkflowRead | null) {
     : reviewRequestStatus[formal.status];
 }
 
-export function RequirementReviewManagement(
-  props: Omit<
-    ComponentProps<typeof RequirementOpenIssuesSection>,
-    "resolved" | "onCreated"
-  >,
-) {
-  const { projectId, documentId } = props;
+export function RequirementReviewManagement({
+  projectId,
+  documentId,
+}: {
+  projectId: number;
+  documentId: number;
+}) {
   const [resolution, setResolution] = useUrlFilterState("resolution", "open");
   const state =
     states.find((option) => option.value === resolution) ?? states[0];
@@ -79,21 +78,15 @@ export function RequirementReviewManagement(
   const answered = participants.filter(
     (person) => person.status !== "pending",
   ).length;
-  // Q&Aを閲覧できる場合、未決事項欄は紐付いたQ&Aから作る（OI-002）。
+  // 未決事項は要件定義書に紐付いたQ&Aで扱う（OI-003）。Q&Aを閲覧できる場合だけ出す。
   const qaReadable = typeof data?.open_qa_count === "number";
   const openQa = data?.open_qa_count ?? 0;
   const blockingQa = data?.blocking_qa_count ?? 0;
-  const open = data
-    ? data.open_correction_count + data.open_issue_count + openQa
-    : null;
+  const open = data ? data.open_correction_count + openQa : null;
   const done = data
-    ? data.resolved_correction_count +
-      data.resolved_issue_count +
-      (data.resolved_qa_count ?? 0)
+    ? data.resolved_correction_count + (data.resolved_qa_count ?? 0)
     : null;
-  const blocking = data
-    ? data.open_correction_count + data.blocking_issue_count + blockingQa
-    : null;
+  const blocking = data ? data.open_correction_count + blockingQa : null;
 
   return (
     <div ref={root} className="grid min-w-0 gap-5">
@@ -319,15 +312,6 @@ export function RequirementReviewManagement(
             onChanged={() => void query.refetch()}
           />
         ) : null}
-        <RequirementOpenIssuesSection
-          {...props}
-          resolved={state.resolved}
-          legacyOnly={qaReadable}
-          onCreated={() => {
-            setResolution(states[0].value);
-            setPage(1);
-          }}
-        />
         {blocking ? (
           <p className="flex items-start gap-2 border-t pt-3 text-sm text-[var(--status-warning-fg)]">
             <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />

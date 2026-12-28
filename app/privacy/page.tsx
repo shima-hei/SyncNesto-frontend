@@ -7,7 +7,7 @@ import {
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
   description:
-    "Syncnestoのアカウント、MFA、業務サンプル、Codex連携、保存・削除に関する情報の取扱い。",
+    "Syncnestoのアカウント、MFA、業務サンプル、AIエージェント連携、保存・削除に関する情報の取扱い。",
 };
 
 export default function PrivacyPage() {
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <PublicInformationPage
       path="/privacy"
       title="プライバシーポリシー"
-      description="SyncnestoとCodex連携で取り扱う情報、その目的、保存・削除について説明します。"
+      description="SyncnestoとAIエージェント連携で取り扱う情報、その目的、保存・削除について説明します。"
     >
       <PublicInformationSection title="運営者と提供範囲">
         <p>
@@ -99,16 +99,21 @@ export default function PrivacyPage() {
           の説明もご確認ください。本サービスが取り扱う情報の利用目的や相談窓口は、本ポリシーに定めます。
         </p>
       </PublicInformationSection>
-      <PublicInformationSection title="Codex連携で渡る情報">
+      <PublicInformationSection title="AIエージェント連携で渡る情報">
         <p>
-          Codex連携は任意です。本人が選んだプロジェクトと現在の本人権限の範囲で、要求した業務情報・操作結果がOpenAIのサービスへ渡ります。本文、担当者候補、投稿者などに含まれる個人情報が応答に含まれる場合があります。
+          AIエージェント連携は任意です。本人が選んだプロジェクトと現在の本人権限の範囲で、要求した業務情報・操作結果が、接続に使ったAIサービスへ渡ります。CodexまたはChatGPTから接続した場合はOpenAIのサービスへ、Claude
+          Codeから接続した場合はAnthropicのサービスへ渡ります。本文、担当者候補、投稿者などに含まれる個人情報が応答に含まれる場合があります。
         </p>
         <p>
-          OpenAI側の保存・利用は、利用中のサービスの契約と設定に従います。
+          AIサービス側の保存・利用は、利用中のサービスの契約と設定に従います。
           <a href="https://openai.com/policies/row-privacy-policy/">
             OpenAIのプライバシーポリシー
+          </a>
+          、
+          <a href="https://www.anthropic.com/legal/privacy">
+            Anthropicのプライバシーポリシー
           </a>{" "}
-          もご確認ください。本サービスからOpenAI側の会話や保存情報を削除することはできません。
+          もご確認ください。本サービスからAIサービス側の会話や保存情報を削除することはできません。
         </p>
       </PublicInformationSection>
       <PublicInformationSection title="保存と削除の現在の取扱い">
@@ -141,7 +146,7 @@ export default function PrivacyPage() {
       </PublicInformationSection>
       <PublicInformationSection title="連携解除と個人情報に関する相談">
         <p>
-          Codex連携はアカウントの「外部サービス連携」から解除できます。解除は今後のMCPアクセスを停止するもので、作成済みの情報やOpenAI側に渡った情報の削除とは別です。
+          AIエージェント連携はアカウントの「外部サービス連携」から解除できます。解除は今後のMCPアクセスを停止するもので、作成済みの情報やAIサービス側に渡った情報の削除とは別です。
         </p>
         <p>
           情報の確認、訂正、利用停止、削除等の相談には、本人確認後に法令に従って個別に対応します。ほかの利用者の権利、安全対策、法令上の保存義務などにより希望する方法で対応できない場合は、その理由や対応範囲を説明します。パスワード、認証コード、復旧コードをメールへ記載しないでください。

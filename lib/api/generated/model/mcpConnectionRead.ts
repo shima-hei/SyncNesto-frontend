@@ -16,4 +16,6 @@ export interface McpConnectionRead {
   expires_at: string;
   revoked_at: string | null;
   created_at: string;
+  /** 接続元の表示名。client IDそのものは返さない。 */
+  readonly client_name: string;
 }

@@ -4,7 +4,7 @@ import { McpConsent } from "@/features/mcp/components/mcp-consent";
 import { mcpReturnPath } from "@/features/mcp/lib/navigation";
 
 export const metadata = {
-  title: "Codexとの接続 | Syncnesto",
+  title: "AIエージェントとの接続 | Syncnesto",
   referrer: "no-referrer",
 };
 
