@@ -25,6 +25,7 @@ import type {
   HTTPValidationError,
   ListSpecificationsProjectsProjectIdSpecificationsGetParams,
   RelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetParams,
+  SpecificationApprovalRequestRead,
   SpecificationCommentCreate,
   SpecificationCommentRead,
   SpecificationCommentUpdate,
@@ -1864,6 +1865,355 @@ export const useUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecific
       queryClient,
     );
   };
+export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetUrl =
+  (projectId: number, specificationId: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/approval-request`;
+  };
+
+/**
+ * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
+ * @summary Specification Approval Request
+ */
+export const specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet =
+  async (
+    projectId: number,
+    specificationId: number,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationApprovalRequestRead | null> => {
+    return apiClient<SpecificationApprovalRequestRead | null>(
+      getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetUrl(
+        projectId,
+        specificationId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryKey =
+  (projectId: number, specificationId: number) => {
+    const queryKey = [
+      `/projects/${projectId}/specifications/${specificationId}/approval-request`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    specificationId: number,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryKey(
+        projectId,
+        specificationId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+        >
+      >
+    > = ({ signal }) =>
+      specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet(
+        projectId,
+        specificationId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        specificationId !== null &&
+        specificationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type SpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >
+  >;
+export type SpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
+ * @summary Specification Approval Request
+ */
+export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
+ * @summary Specification Approval Request
+ */
+export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
+ * @summary Specification Approval Request
+ */
+export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
+ * @summary Specification Approval Request
+ */
+export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet<
+  TData = Awaited<
+    ReturnType<
+      typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryOptions(
+      projectId,
+      specificationId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetUrl =
   (projectId: number, specificationId: number) => {
     return `/projects/${projectId}/specifications/${specificationId}/revisions`;

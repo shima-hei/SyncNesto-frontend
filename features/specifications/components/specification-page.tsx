@@ -60,6 +60,7 @@ import {
 } from "@/components/shared/navigation/section-links";
 import { formatDateTime } from "@/lib/format/date";
 import type {
+  SpecificationApprovalRequestRead,
   SpecificationRead,
   SpecificationReadStatus,
   RelatedDraftCreate,
@@ -69,10 +70,12 @@ import {
   readSpecification,
   updateSpecification,
   updateStatus,
+  readApprovalRequest,
   deleteSpecification,
   readRevision,
   listLinks,
 } from "../lib/api";
+import { proxyApprovalSummary } from "../lib/proxy-approval";
 import {
   specificationComments,
   specificationHistory,
@@ -113,6 +116,7 @@ import {
   RelatedQaCountButton,
   RelatedQaSection,
 } from "@/features/qa/components/sections/related-qa-section";
+import { QaActionDialog } from "@/features/qa/components/sections/qa-action-dialog";
 import {
   DesignDetails,
   ScreenElementField,
@@ -496,6 +500,8 @@ function DesignEditor({
       : undefined;
   const [deleting, setDeleting] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [proxyRequest, setProxyRequest] =
+    useState<SpecificationApprovalRequestRead | null>(null);
   const {
     groupPickerOpen,
     setGroupPickerOpen,
@@ -642,14 +648,17 @@ function DesignEditor({
     mutationFn: ({
       status,
       acknowledged,
+      proxyReason,
     }: {
       status: SpecificationReadStatus;
       acknowledged?: boolean;
+      proxyReason?: string;
     }) =>
       updateStatus(projectId, row.id, {
         version: row.version,
         status,
         pending_api_acknowledged: acknowledged,
+        proxy_reason: proxyReason,
       }),
     onSuccess: (result) => {
       setApproving(false);
@@ -690,6 +699,25 @@ function DesignEditor({
             ),
           ).length
       : 0;
+  const needsApiConfirmation =
+    pendingApis > 0 ||
+    pendingRequirements > 0 ||
+    (row.kind === "screen" && reviewSnapshot.isError);
+  const apiConfirmation = reviewSnapshot.isError
+    ? "レビュー版のAPI状況を取得できませんでした。画面仕様の承認を続ける場合は、関連するAPIを確認してください。"
+    : `レビュー版に契約未確定のAPIが${pendingApis}件、対応先が未確定の利用要求が${pendingRequirements}件あります。確認結果は画面の承認版に記録されます。`;
+  // 表示後に届いた依頼も反映するため、承認の操作ごとに確認する。
+  const approve = useMutation({
+    mutationFn: () => readApprovalRequest(projectId, row.id),
+    onSuccess: (request) => {
+      if (request?.requires_proxy_reason) {
+        // 押したボタンはメニューと一緒に消えるため、閉じた後の戻り先を移しておく。
+        detailTrigger.current?.focus();
+        setProxyRequest(request);
+      } else if (needsApiConfirmation) setApproving(true);
+      else status.mutate({ status: "approved" });
+    },
+  });
   const deleted = useMutation({
     mutationFn: () =>
       deleteSpecification(projectId, row.id, { version: row.version }),
@@ -1191,17 +1219,10 @@ function DesignEditor({
                   disabled={
                     dirty ||
                     status.isPending ||
+                    approve.isPending ||
                     (row.kind === "screen" && reviewSnapshot.isPending)
                   }
-                  onClick={() => {
-                    if (
-                      pendingApis ||
-                      pendingRequirements ||
-                      (row.kind === "screen" && reviewSnapshot.isError)
-                    )
-                      setApproving(true);
-                    else status.mutate({ status: "approved" });
-                  }}
+                  onClick={() => approve.mutate()}
                 >
                   この版を承認
                 </Button>
@@ -1259,7 +1280,14 @@ function DesignEditor({
         </p>
       )}
       {roleFailure}
-      <FormApiError error={saved.error ?? status.error ?? deleted.error} />
+      <FormApiError
+        error={
+          saved.error ??
+          (proxyRequest ? null : status.error) ??
+          approve.error ??
+          deleted.error
+        }
+      />
       {row.kind === "screen" && tab === "spec" && specEditing && canEdit && (
         <div className="flex min-w-0 items-center gap-2 rounded-md border px-2 py-1 text-sm">
           <span className="shrink-0 font-medium">機能グループ</span>
@@ -1992,11 +2020,7 @@ function DesignEditor({
         open={approving && canApprove && canEdit}
         onOpenChange={setApproving}
         title="画面仕様を承認しますか？"
-        description={
-          reviewSnapshot.isError
-            ? "レビュー版のAPI状況を取得できませんでした。画面仕様の承認を続ける場合は、関連するAPIを確認してください。"
-            : `レビュー版に契約未確定のAPIが${pendingApis}件、対応先が未確定の利用要求が${pendingRequirements}件あります。確認結果は画面の承認版に記録されます。`
-        }
+        description={apiConfirmation}
         confirmLabel="画面仕様を承認"
         isPending={status.isPending}
         onConfirm={() =>
@@ -2005,6 +2029,27 @@ function DesignEditor({
             acknowledged: !reviewSnapshot.isError,
           })
         }
+      />
+      <QaActionDialog
+        request={
+          proxyRequest && canApprove && canEdit
+            ? {
+                title: "代理で承認を記録しますか？",
+                description: `${proxyRequest.reviewer_name}さんに承認を依頼中の設計です。口頭などで受けた承認を、あなたが代理で記録します。理由（例：定例会議で口頭承認）は版履歴に残り、${proxyRequest.reviewer_name}さんに通知されます。${needsApiConfirmation ? apiConfirmation : ""}`,
+                label: "代理で記録する理由",
+                submitLabel: "代理で承認を記録",
+                required: true,
+                run: (proxyReason) =>
+                  status.mutateAsync({
+                    status: "approved",
+                    acknowledged:
+                      needsApiConfirmation && !reviewSnapshot.isError,
+                    proxyReason,
+                  }),
+              }
+            : null
+        }
+        onClose={() => setProxyRequest(null)}
       />
       <ConfirmDialog
         open={deleting && canDelete}
@@ -2224,6 +2269,13 @@ function DesignHistory({
               />
             )}
           </div>
+          {fixed.data?.proxy_approval && (
+            <p className="rounded-md bg-muted p-2 text-sm whitespace-pre-wrap wrap-anywhere">
+              {proxyApprovalSummary(fixed.data.proxy_approval)}（
+              {formatDateTime(fixed.data.proxy_approval.recorded_at)}）{"\n"}
+              理由：{fixed.data.proxy_approval.reason}
+            </p>
+          )}
           {past.pending_api_acknowledged && (
             <p className="text-sm text-muted-foreground">
               APIの未確定事項を確認した上で、画面仕様を承認した版です。

@@ -32,6 +32,7 @@ import {
   specificationHref,
   specificationKeys,
 } from "../../lib/specification";
+import { proxyApprovalSummary } from "../../lib/proxy-approval";
 import { DesignStatusBadge } from "./design-status-badge";
 import {
   createDesignReviewRequest,
@@ -419,7 +420,9 @@ function ReviewRequestRow({
   const [note, setNote] = useState("");
   const [cancel, setCancel] = useState(false);
   const hasPendingApiWork = request.targets.some(
-    (target) => target.pending_api_count || target.unmapped_requirement_count,
+    (target) =>
+      !target.approved_at &&
+      (target.pending_api_count || target.unmapped_requirement_count),
   );
   const decide = useMutation({
     mutationFn: (data: DesignReviewDecision) =>
@@ -459,6 +462,17 @@ function ReviewRequestRow({
                   <p className="text-xs text-muted-foreground">
                     契約未確定のAPI {pending}件 · 対応先未確定の利用要求{" "}
                     {unmapped}件
+                  </p>
+                )}
+                {target.approved_at && (
+                  <p className="text-xs whitespace-pre-wrap text-muted-foreground wrap-anywhere">
+                    {target.proxy_reason
+                      ? `${proxyApprovalSummary({
+                          reviewer_name: request.reviewer_name,
+                          recorded_by_name:
+                            target.approved_by_name ?? "メンバー",
+                        })} · 承認版 ${target.approved_version}\n理由：${target.proxy_reason}`
+                      : `承認済み · 承認版 ${target.approved_version}`}
                   </p>
                 )}
               </li>
