@@ -410,21 +410,6 @@ export function RequirementFormalApprovalDialog({
                     <ApprovalCheck
                       ready={
                         !result.blockers.some(
-                          (item) => item.kind === "open_issue",
-                        ) || exceptionCount > 0
-                      }
-                    >
-                      対応必須の未決事項{" "}
-                      {
-                        result.blockers.filter(
-                          (item) => item.kind === "open_issue",
-                        ).length
-                      }
-                      件
-                    </ApprovalCheck>
-                    <ApprovalCheck
-                      ready={
-                        !result.blockers.some(
                           (item) => item.kind === "qa_item",
                         ) || exceptionCount > 0
                       }
