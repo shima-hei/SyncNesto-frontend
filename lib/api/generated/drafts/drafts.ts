@@ -126,7 +126,12 @@ export const listDraftsDraftsGet = async (
 export const getListDraftsDraftsGetQueryKey = (
   params?: ListDraftsDraftsGetParams,
 ) => {
-  return [`/drafts`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/drafts`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListDraftsDraftsGetQueryOptions = <
@@ -159,7 +164,13 @@ export const getListDraftsDraftsGetQueryOptions = <
     Awaited<ReturnType<typeof listDraftsDraftsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListDraftsDraftsGetQueryResult = NonNullable<
@@ -196,7 +207,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -227,7 +242,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -250,7 +269,11 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書き一覧を取得する。
@@ -273,14 +296,24 @@ export function useListDraftsDraftsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListDraftsDraftsGetQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listDraftsDraftsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -304,7 +337,12 @@ export const readDraftDraftsDraftIdGet = async (
 };
 
 export const getReadDraftDraftsDraftIdGetQueryKey = (draftId: number) => {
-  return [`/drafts/${draftId}`] as const;
+  const queryKey = [`/drafts/${draftId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadDraftDraftsDraftIdGetQueryOptions = <
@@ -342,7 +380,13 @@ export const getReadDraftDraftsDraftIdGetQueryOptions = <
     Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadDraftDraftsDraftIdGetQueryResult = NonNullable<
@@ -380,7 +424,11 @@ export function useReadDraftDraftsDraftIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書きを取得する。
@@ -411,7 +459,11 @@ export function useReadDraftDraftsDraftIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書きを取得する。
@@ -434,7 +486,11 @@ export function useReadDraftDraftsDraftIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
 };
 /**
  * 現在のユーザーの下書きを取得する。
@@ -457,7 +513,11 @@ export function useReadDraftDraftsDraftIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadDraftDraftsDraftIdGetQueryOptions(
     draftId,
@@ -467,7 +527,13 @@ export function useReadDraftDraftsDraftIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readDraftDraftsDraftIdGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

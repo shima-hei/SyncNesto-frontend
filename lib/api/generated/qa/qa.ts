@@ -69,7 +69,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -83,11 +89,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -141,7 +149,16 @@ export const listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet = async (
 
 export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/qa-guest-answerers`] as const;
+    const queryKey = [`/projects/${projectId}/qa-guest-answerers`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryOptions =
@@ -202,7 +219,17 @@ export const getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryResult =
@@ -259,7 +286,15 @@ export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
@@ -304,7 +339,15 @@ export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
@@ -333,7 +376,15 @@ export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問の回答者にできる、参加中の招待ゲスト。
@@ -362,7 +413,15 @@ export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGetQueryOptions(
@@ -373,7 +432,17 @@ export function useListQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listQaGuestAnswerersProjectsProjectIdQaGuestAnswerersGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -428,10 +497,15 @@ export const getListQaItemsProjectsProjectIdQaItemsGetQueryKey = (
   projectId: number,
   params?: ListQaItemsProjectsProjectIdQaItemsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/qa-items`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListQaItemsProjectsProjectIdQaItemsGetQueryOptions = <
@@ -474,7 +548,13 @@ export const getListQaItemsProjectsProjectIdQaItemsGetQueryOptions = <
     Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListQaItemsProjectsProjectIdQaItemsGetQueryResult = NonNullable<
@@ -513,7 +593,11 @@ export function useListQaItemsProjectsProjectIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+    TError
+  >;
 };
 /**
  * 検索・絞り込み・並び替え・ページ送りした一覧を返す。
@@ -545,7 +629,11 @@ export function useListQaItemsProjectsProjectIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+    TError
+  >;
 };
 /**
  * 検索・絞り込み・並び替え・ページ送りした一覧を返す。
@@ -569,7 +657,11 @@ export function useListQaItemsProjectsProjectIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+    TError
+  >;
 };
 /**
  * 検索・絞り込み・並び替え・ページ送りした一覧を返す。
@@ -593,7 +685,11 @@ export function useListQaItemsProjectsProjectIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListQaItemsProjectsProjectIdQaItemsGetQueryOptions(
     projectId,
@@ -604,7 +700,13 @@ export function useListQaItemsProjectsProjectIdQaItemsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listQaItemsProjectsProjectIdQaItemsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -766,10 +868,17 @@ export const getSummarizeQaItemsProjectsProjectIdQaItemsSummaryGetQueryKey = (
   projectId: number,
   params?: SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/qa-items/summary`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getSummarizeQaItemsProjectsProjectIdQaItemsSummaryGetQueryOptions =
@@ -826,7 +935,15 @@ export const getSummarizeQaItemsProjectsProjectIdQaItemsSummaryGetQueryOptions =
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type SummarizeQaItemsProjectsProjectIdQaItemsSummaryGetQueryResult =
@@ -880,7 +997,13 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧上部の状態別件数。状態以外の条件は一覧と同じ。
@@ -924,7 +1047,13 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧上部の状態別件数。状態以外の条件は一覧と同じ。
@@ -952,7 +1081,13 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧上部の状態別件数。状態以外の条件は一覧と同じ。
@@ -980,7 +1115,13 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSummarizeQaItemsProjectsProjectIdQaItemsSummaryGetQueryOptions(
@@ -992,7 +1133,15 @@ export function useSummarizeQaItemsProjectsProjectIdQaItemsSummaryGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof summarizeQaItemsProjectsProjectIdQaItemsSummaryGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1295,7 +1444,12 @@ export const getReadQaItemProjectsProjectIdQaItemsQaIdGetQueryKey = (
   projectId: number,
   qaId: number,
 ) => {
-  return [`/projects/${projectId}/qa-items/${qaId}`] as const;
+  const queryKey = [`/projects/${projectId}/qa-items/${qaId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadQaItemProjectsProjectIdQaItemsQaIdGetQueryOptions = <
@@ -1342,7 +1496,13 @@ export const getReadQaItemProjectsProjectIdQaItemsQaIdGetQueryOptions = <
     Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadQaItemProjectsProjectIdQaItemsQaIdGetQueryResult = NonNullable<
@@ -1378,7 +1538,11 @@ export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+    TError
+  >;
 };
 /** @summary Read Qa Item */
 export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
@@ -1407,7 +1571,11 @@ export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+    TError
+  >;
 };
 /** @summary Read Qa Item */
 export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
@@ -1428,7 +1596,11 @@ export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+    TError
+  >;
 };
 /** @summary Read Qa Item */
 export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
@@ -1449,7 +1621,11 @@ export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadQaItemProjectsProjectIdQaItemsQaIdGetQueryOptions(
     projectId,
@@ -1460,7 +1636,13 @@ export function useReadQaItemProjectsProjectIdQaItemsQaIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readQaItemProjectsProjectIdQaItemsQaIdGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2406,7 +2588,12 @@ export const getListQaLinksProjectsProjectIdQaItemsQaIdLinksGetQueryKey = (
   projectId: number,
   qaId: number,
 ) => {
-  return [`/projects/${projectId}/qa-items/${qaId}/links`] as const;
+  const queryKey = [`/projects/${projectId}/qa-items/${qaId}/links`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListQaLinksProjectsProjectIdQaItemsQaIdLinksGetQueryOptions = <
@@ -2457,7 +2644,15 @@ export const getListQaLinksProjectsProjectIdQaItemsQaIdLinksGetQueryOptions = <
     Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>
+      >,
+      TError
+    >;
+  };
 };
 
 export type ListQaLinksProjectsProjectIdQaItemsQaIdLinksGetQueryResult =
@@ -2505,7 +2700,11 @@ export function useListQaLinksProjectsProjectIdQaItemsQaIdLinksGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連だけを返す。
@@ -2545,7 +2744,11 @@ export function useListQaLinksProjectsProjectIdQaItemsQaIdLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連だけを返す。
@@ -2573,7 +2776,11 @@ export function useListQaLinksProjectsProjectIdQaItemsQaIdLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連だけを返す。
@@ -2601,7 +2808,11 @@ export function useListQaLinksProjectsProjectIdQaItemsQaIdLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListQaLinksProjectsProjectIdQaItemsQaIdLinksGetQueryOptions(
@@ -2613,7 +2824,15 @@ export function useListQaLinksProjectsProjectIdQaItemsQaIdLinksGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaLinksProjectsProjectIdQaItemsQaIdLinksGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2915,10 +3134,15 @@ export const getReverseQaLinksProjectsProjectIdQaLinksGetQueryKey = (
   projectId: number,
   params?: ReverseQaLinksProjectsProjectIdQaLinksGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/qa-links`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReverseQaLinksProjectsProjectIdQaLinksGetQueryOptions = <
@@ -2961,7 +3185,13 @@ export const getReverseQaLinksProjectsProjectIdQaLinksGetQueryOptions = <
     Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReverseQaLinksProjectsProjectIdQaLinksGetQueryResult = NonNullable<
@@ -3000,7 +3230,11 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+    TError
+  >;
 };
 /**
  * 設計・タスクなどの対象から、関連Q&Aと未解決件数を返す。
@@ -3032,7 +3266,11 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+    TError
+  >;
 };
 /**
  * 設計・タスクなどの対象から、関連Q&Aと未解決件数を返す。
@@ -3056,7 +3294,11 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+    TError
+  >;
 };
 /**
  * 設計・タスクなどの対象から、関連Q&Aと未解決件数を返す。
@@ -3080,7 +3322,11 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReverseQaLinksProjectsProjectIdQaLinksGetQueryOptions(
     projectId,
@@ -3091,7 +3337,13 @@ export function useReverseQaLinksProjectsProjectIdQaLinksGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof reverseQaLinksProjectsProjectIdQaLinksGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3125,7 +3377,16 @@ export const listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet = async (
 
 export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryKey =
   (projectId: number, qaId: number) => {
-    return [`/projects/${projectId}/qa-items/${qaId}/comments`] as const;
+    const queryKey = [
+      `/projects/${projectId}/qa-items/${qaId}/comments`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions =
@@ -3186,7 +3447,17 @@ export const getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOption
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryResult =
@@ -3239,7 +3510,13 @@ export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Comments */
 export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
@@ -3282,7 +3559,13 @@ export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Comments */
 export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
@@ -3309,7 +3592,13 @@ export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Comments */
 export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
@@ -3336,7 +3625,13 @@ export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGetQueryOptions(
@@ -3348,7 +3643,15 @@ export function useListQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCommentsProjectsProjectIdQaItemsQaIdCommentsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3827,7 +4130,18 @@ export const listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet = async (
 
 export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryKey =
   (projectId: number, qaId: number) => {
-    return [`/projects/${projectId}/qa-items/${qaId}/change-logs`] as const;
+    const queryKey = [
+      `/projects/${projectId}/qa-items/${qaId}/change-logs`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions =
@@ -3895,7 +4209,17 @@ export const getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryResult =
@@ -3950,7 +4274,15 @@ export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Change Logs */
 export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
@@ -3993,7 +4325,15 @@ export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Change Logs */
 export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
@@ -4020,7 +4360,15 @@ export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Change Logs */
 export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
@@ -4047,7 +4395,15 @@ export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGetQueryOptions(
@@ -4059,7 +4415,17 @@ export function useListQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listQaChangeLogsProjectsProjectIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4500,7 +4866,14 @@ export const listQaCategoriesProjectsProjectIdQaCategoriesGet = async (
 export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryKey = (
   projectId: number,
 ) => {
-  return [`/projects/${projectId}/qa-categories`] as const;
+  const queryKey = [`/projects/${projectId}/qa-categories`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions = <
@@ -4548,7 +4921,15 @@ export const getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions = <
     >,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+      >,
+      TError
+    >;
+  };
 };
 
 export type ListQaCategoriesProjectsProjectIdQaCategoriesGetQueryResult =
@@ -4592,7 +4973,13 @@ export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Categories */
 export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
@@ -4628,7 +5015,13 @@ export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Categories */
 export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
@@ -4652,7 +5045,13 @@ export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
 };
 /** @summary List Qa Categories */
 export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
@@ -4676,7 +5075,13 @@ export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListQaCategoriesProjectsProjectIdQaCategoriesGetQueryOptions(
@@ -4687,7 +5092,15 @@ export function useListQaCategoriesProjectsProjectIdQaCategoriesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listQaCategoriesProjectsProjectIdQaCategoriesGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -92,7 +92,12 @@ export const listNotificationsNotificationsGet = async (
 export const getListNotificationsNotificationsGetQueryKey = (
   params?: ListNotificationsNotificationsGetParams,
 ) => {
-  return [`/notifications`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/notifications`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListNotificationsNotificationsGetQueryOptions = <
@@ -126,7 +131,13 @@ export const getListNotificationsNotificationsGetQueryOptions = <
     Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListNotificationsNotificationsGetQueryResult = NonNullable<
@@ -164,7 +175,11 @@ export function useListNotificationsNotificationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 全案件または指定案件の自分宛て通知を取得する。
@@ -195,7 +210,11 @@ export function useListNotificationsNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 全案件または指定案件の自分宛て通知を取得する。
@@ -218,7 +237,11 @@ export function useListNotificationsNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 全案件または指定案件の自分宛て通知を取得する。
@@ -241,7 +264,11 @@ export function useListNotificationsNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListNotificationsNotificationsGetQueryOptions(
     params,
@@ -251,7 +278,13 @@ export function useListNotificationsNotificationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listNotificationsNotificationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -294,7 +327,15 @@ export const unreadCountNotificationsUnreadCountGet = async (
 export const getUnreadCountNotificationsUnreadCountGetQueryKey = (
   params?: UnreadCountNotificationsUnreadCountGetParams,
 ) => {
-  return [`/notifications/unread-count`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/notifications/unread-count`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getUnreadCountNotificationsUnreadCountGetQueryOptions = <
@@ -331,7 +372,13 @@ export const getUnreadCountNotificationsUnreadCountGetQueryOptions = <
     Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+      TError
+    >;
+  };
 };
 
 export type UnreadCountNotificationsUnreadCountGetQueryResult = NonNullable<
@@ -369,7 +416,11 @@ export function useUnreadCountNotificationsUnreadCountGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+    TError
+  >;
 };
 /**
  * 自分宛ての未読件数を取得する。
@@ -400,7 +451,11 @@ export function useUnreadCountNotificationsUnreadCountGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+    TError
+  >;
 };
 /**
  * 自分宛ての未読件数を取得する。
@@ -423,7 +478,11 @@ export function useUnreadCountNotificationsUnreadCountGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+    TError
+  >;
 };
 /**
  * 自分宛ての未読件数を取得する。
@@ -446,7 +505,11 @@ export function useUnreadCountNotificationsUnreadCountGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+    TError
+  >;
 } {
   const queryOptions = getUnreadCountNotificationsUnreadCountGetQueryOptions(
     params,
@@ -456,7 +519,13 @@ export function useUnreadCountNotificationsUnreadCountGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof unreadCountNotificationsUnreadCountGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -41,7 +41,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -55,11 +61,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -106,7 +114,12 @@ export const readMfaFlowAuthFlowGet = async (
 };
 
 export const getReadMfaFlowAuthFlowGetQueryKey = () => {
-  return [`/auth/flow`] as const;
+  const queryKey = [`/auth/flow`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    ErrorType<unknown>
+  >;
 };
 
 export const getReadMfaFlowAuthFlowGetQueryOptions = <
@@ -135,7 +148,13 @@ export const getReadMfaFlowAuthFlowGetQueryOptions = <
     Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMfaFlowAuthFlowGetQueryResult = NonNullable<
@@ -171,7 +190,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -201,7 +224,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -223,7 +250,11 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 };
 /**
  * プロフィールや組織を含めず、次に必要な認証だけを返す。
@@ -245,14 +276,24 @@ export function useReadMfaFlowAuthFlowGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMfaFlowAuthFlowGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaFlowAuthFlowGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -940,7 +981,12 @@ export const readMfaStatusAuthMfaGet = async (
 };
 
 export const getReadMfaStatusAuthMfaGetQueryKey = () => {
-  return [`/auth/mfa`] as const;
+  const queryKey = [`/auth/mfa`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadMfaStatusAuthMfaGetQueryOptions = <
@@ -969,7 +1015,13 @@ export const getReadMfaStatusAuthMfaGetQueryOptions = <
     Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMfaStatusAuthMfaGetQueryResult = NonNullable<
@@ -1005,7 +1057,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1035,7 +1091,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1057,7 +1117,11 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 };
 /**
  * 本人の登録済み認証手段を返す。
@@ -1079,14 +1143,24 @@ export function useReadMfaStatusAuthMfaGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMfaStatusAuthMfaGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMfaStatusAuthMfaGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

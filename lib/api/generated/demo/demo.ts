@@ -63,7 +63,12 @@ export const demoCsrfDemoCsrfGet = async (
 };
 
 export const getDemoCsrfDemoCsrfGetQueryKey = () => {
-  return [`/demo/csrf`] as const;
+  const queryKey = [`/demo/csrf`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    ErrorType<unknown>
+  >;
 };
 
 export const getDemoCsrfDemoCsrfGetQueryOptions = <
@@ -91,7 +96,13 @@ export const getDemoCsrfDemoCsrfGetQueryOptions = <
     Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+      TError
+    >;
+  };
 };
 
 export type DemoCsrfDemoCsrfGetQueryResult = NonNullable<
@@ -127,7 +138,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -157,7 +172,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -179,7 +198,11 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 };
 /**
  * 匿名開始でもdouble-submit tokenを要求する。
@@ -201,14 +224,24 @@ export function useDemoCsrfDemoCsrfGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+    TError
+  >;
 } {
   const queryOptions = getDemoCsrfDemoCsrfGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoCsrfDemoCsrfGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -323,7 +356,12 @@ export const demoStatusDemoStatusGet = async (
 };
 
 export const getDemoStatusDemoStatusGetQueryKey = () => {
-  return [`/demo/status`] as const;
+  const queryKey = [`/demo/status`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getDemoStatusDemoStatusGetQueryOptions = <
@@ -352,7 +390,13 @@ export const getDemoStatusDemoStatusGetQueryOptions = <
     Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+      TError
+    >;
+  };
 };
 
 export type DemoStatusDemoStatusGetQueryResult = NonNullable<
@@ -388,7 +432,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -418,7 +466,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -440,7 +492,11 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 };
 /**
  * 本人に結び付いたデモだけを返す。
@@ -462,14 +518,24 @@ export function useDemoStatusDemoStatusGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+    TError
+  >;
 } {
   const queryOptions = getDemoStatusDemoStatusGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof demoStatusDemoStatusGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -45,7 +45,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -59,11 +65,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -138,10 +146,19 @@ export const getListVerificationRequestsProjectsProjectIdRequirementVerification
     projectId: number,
     params?: ListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryOptions =
@@ -205,7 +222,17 @@ export const getListVerificationRequestsProjectsProjectIdRequirementVerification
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryResult =
@@ -264,7 +291,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -309,7 +344,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -338,7 +381,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Requests */
 export function useListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet<
@@ -367,7 +418,15 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGetQueryOptions(
@@ -379,7 +438,17 @@ export function useListVerificationRequestsProjectsProjectIdRequirementVerificat
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationRequestsProjectsProjectIdRequirementVerificationRequestsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -686,9 +755,18 @@ export const listVerificationJudgesProjectsProjectIdRequirementVerificationReque
 
 export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryKey =
   (projectId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests/candidates`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions =
@@ -749,7 +827,17 @@ export const getListVerificationJudgesProjectsProjectIdRequirementVerificationRe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryResult =
@@ -805,7 +893,15 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
@@ -849,7 +945,15 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
@@ -877,7 +981,15 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Judges */
 export function useListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet<
@@ -905,7 +1017,15 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGetQueryOptions(
@@ -916,7 +1036,17 @@ export function useListVerificationJudgesProjectsProjectIdRequirementVerificatio
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationJudgesProjectsProjectIdRequirementVerificationRequestsCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -949,9 +1079,18 @@ export const getVerificationRequestProjectsProjectIdRequirementVerificationReque
 
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryKey =
   (projectId: number, requestId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests/${requestId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryOptions =
@@ -1019,7 +1158,17 @@ export const getGetVerificationRequestProjectsProjectIdRequirementVerificationRe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryResult =
@@ -1076,7 +1225,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1121,7 +1278,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1150,7 +1315,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Verification Request */
 export function useGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet<
@@ -1179,7 +1352,15 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGetQueryOptions(
@@ -1191,7 +1372,17 @@ export function useGetVerificationRequestProjectsProjectIdRequirementVerificatio
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getVerificationRequestProjectsProjectIdRequirementVerificationRequestsRequestIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1951,10 +2142,19 @@ export const getListVerificationEventsProjectsProjectIdRequirementVerificationRe
     requestId: string,
     params?: ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verification-requests/${requestId}/events`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions =
@@ -2025,7 +2225,17 @@ export const getListVerificationEventsProjectsProjectIdRequirementVerificationRe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryResult =
@@ -2085,7 +2295,15 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
@@ -2131,7 +2349,15 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
@@ -2161,7 +2387,15 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Verification Events */
 export function useListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet<
@@ -2191,7 +2425,15 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGetQueryOptions(
@@ -2204,7 +2446,17 @@ export function useListVerificationEventsProjectsProjectIdRequirementVerificatio
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listVerificationEventsProjectsProjectIdRequirementVerificationRequestsRequestIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2260,10 +2512,19 @@ export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQu
     projectId: number,
     params?: ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-verdicts`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions =
@@ -2327,7 +2588,17 @@ export const getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryResult =
@@ -2384,7 +2655,15 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
@@ -2429,7 +2708,15 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
@@ -2458,7 +2745,15 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Requirement Verdicts */
 export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGet<
@@ -2487,7 +2782,15 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListRequirementVerdictsProjectsProjectIdRequirementVerdictsGetQueryOptions(
@@ -2499,7 +2802,17 @@ export function useListRequirementVerdictsProjectsProjectIdRequirementVerdictsGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementVerdictsProjectsProjectIdRequirementVerdictsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

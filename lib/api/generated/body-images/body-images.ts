@@ -35,7 +35,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -49,11 +55,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -113,9 +121,18 @@ export const sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeI
 
 export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryKey =
   (publicationId: string, nodeId: string, imageId: string) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/nodes/${nodeId}/body-images/${imageId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions =
@@ -188,7 +205,17 @@ export const getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNo
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryResult =
@@ -249,7 +276,15 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 当該固定版の本文で公開された画像のみ配信する。
@@ -298,7 +333,15 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 当該固定版の本文で公開された画像のみ配信する。
@@ -331,7 +374,15 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 当該固定版の本文で公開された画像のみ配信する。
@@ -364,7 +415,15 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGetQueryOptions(
@@ -377,7 +436,17 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationBodyImageSharedPublicationsPublicationIdNodesNodeIdBodyImagesImageIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1003,7 +1072,12 @@ export const viewBodyImageBodyImagesImageIdGet = async (
 export const getViewBodyImageBodyImagesImageIdGetQueryKey = (
   imageId: string,
 ) => {
-  return [`/body-images/${imageId}`] as const;
+  const queryKey = [`/body-images/${imageId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getViewBodyImageBodyImagesImageIdGetQueryOptions = <
@@ -1042,7 +1116,13 @@ export const getViewBodyImageBodyImagesImageIdGetQueryOptions = <
     Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+      TError
+    >;
+  };
 };
 
 export type ViewBodyImageBodyImagesImageIdGetQueryResult = NonNullable<
@@ -1080,7 +1160,11 @@ export function useViewBodyImageBodyImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+    TError
+  >;
 };
 /**
  * 本文用の画像だけを現在の案件・用途の権限で配信する。
@@ -1111,7 +1195,11 @@ export function useViewBodyImageBodyImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+    TError
+  >;
 };
 /**
  * 本文用の画像だけを現在の案件・用途の権限で配信する。
@@ -1134,7 +1222,11 @@ export function useViewBodyImageBodyImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+    TError
+  >;
 };
 /**
  * 本文用の画像だけを現在の案件・用途の権限で配信する。
@@ -1157,7 +1249,11 @@ export function useViewBodyImageBodyImagesImageIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+    TError
+  >;
 } {
   const queryOptions = getViewBodyImageBodyImagesImageIdGetQueryOptions(
     imageId,
@@ -1167,7 +1263,13 @@ export function useViewBodyImageBodyImagesImageIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof viewBodyImageBodyImagesImageIdGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

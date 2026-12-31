@@ -44,7 +44,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -58,11 +64,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -145,10 +153,19 @@ export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryKey
     participationId: string,
     params?: ListSharedQaItemsSharedProjectsParticipationIdQaItemsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOptions =
@@ -212,7 +229,17 @@ export const getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryResult =
@@ -271,7 +298,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -317,7 +352,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -347,7 +390,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客公開の質問だけを返す。
@@ -377,7 +428,15 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedQaItemsSharedProjectsParticipationIdQaItemsGetQueryOptions(
@@ -389,7 +448,17 @@ export function useListSharedQaItemsSharedProjectsParticipationIdQaItemsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaItemsSharedProjectsParticipationIdQaItemsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -582,10 +651,19 @@ export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummar
     participationId: string,
     params?: SummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items/summary`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryOptions =
@@ -649,7 +727,17 @@ export const getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummar
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryResult =
@@ -711,7 +799,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -759,7 +855,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -791,7 +895,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 状態別件数。状態以外の条件は一覧と同じ。
@@ -823,7 +935,15 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGetQueryOptions(
@@ -835,7 +955,17 @@ export function useSummarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSum
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof summarizeSharedQaItemsSharedProjectsParticipationIdQaItemsSummaryGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -869,7 +999,18 @@ export const readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet =
 
 export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryKey =
   (participationId: string, qaId: number) => {
-    return [`/shared/projects/${participationId}/qa-items/${qaId}`] as const;
+    const queryKey = [
+      `/shared/projects/${participationId}/qa-items/${qaId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryOptions =
@@ -937,7 +1078,17 @@ export const getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQuery
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryResult =
@@ -997,7 +1148,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1045,7 +1204,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1077,7 +1244,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内限定の質問は存在しないものとして404を返す。
@@ -1109,7 +1284,15 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGetQueryOptions(
@@ -1121,7 +1304,17 @@ export function useReadSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSharedQaItemSharedProjectsParticipationIdQaItemsQaIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1735,9 +1928,18 @@ export const listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdComment
 
 export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryKey =
   (participationId: string, qaId: number) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items/${qaId}/comments`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions =
@@ -1805,7 +2007,17 @@ export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdComm
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryResult =
@@ -1865,7 +2077,15 @@ export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdC
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客向けコメントだけを返す。
@@ -1913,7 +2133,15 @@ export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdC
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客向けコメントだけを返す。
@@ -1945,7 +2173,15 @@ export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdC
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 顧客向けコメントだけを返す。
@@ -1977,7 +2213,15 @@ export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdC
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetQueryOptions(
@@ -1989,7 +2233,17 @@ export function useListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdC
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2172,9 +2426,18 @@ export const listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChang
 
 export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryKey =
   (participationId: string, qaId: number) => {
-    return [
+    const queryKey = [
       `/shared/projects/${participationId}/qa-items/${qaId}/change-logs`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions =
@@ -2242,7 +2505,17 @@ export const getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdCh
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryResult =
@@ -2302,7 +2575,15 @@ export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaI
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ゲストに見せてよい履歴だけを返す。
@@ -2350,7 +2631,15 @@ export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaI
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ゲストに見せてよい履歴だけを返す。
@@ -2382,7 +2671,15 @@ export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaI
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ゲストに見せてよい履歴だけを返す。
@@ -2414,7 +2711,15 @@ export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaI
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGetQueryOptions(
@@ -2426,7 +2731,17 @@ export function useListSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaI
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listSharedQaChangeLogsSharedProjectsParticipationIdQaItemsQaIdChangeLogsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

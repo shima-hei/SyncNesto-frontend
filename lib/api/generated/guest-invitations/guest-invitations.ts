@@ -39,7 +39,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -53,11 +59,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -127,10 +135,17 @@ export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryKey = (
   projectId: number,
   params?: InvitationListProjectsProjectIdGuestInvitationsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/guest-invitations`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions =
@@ -187,7 +202,15 @@ export const getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions =
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type InvitationListProjectsProjectIdGuestInvitationsGetQueryResult =
@@ -241,7 +264,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -285,7 +314,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -313,7 +348,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * Project内の招待を表示する。
@@ -341,7 +382,13 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getInvitationListProjectsProjectIdGuestInvitationsGetQueryOptions(
@@ -353,7 +400,15 @@ export function useInvitationListProjectsProjectIdGuestInvitationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof invitationListProjectsProjectIdGuestInvitationsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -830,10 +885,19 @@ export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEve
     invitationId: string,
     params?: InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/guest-invitations/${invitationId}/events`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions =
@@ -904,7 +968,17 @@ export const getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEve
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type InvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryResult =
@@ -967,7 +1041,15 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 送信受付と受諾を混同しない履歴を返す。
@@ -1016,7 +1098,15 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 送信受付と受諾を混同しない履歴を返す。
@@ -1049,7 +1139,15 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 送信受付と受諾を混同しない履歴を返す。
@@ -1082,7 +1180,15 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getInvitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGetQueryOptions(
@@ -1095,7 +1201,17 @@ export function useInvitationEventsProjectsProjectIdGuestInvitationsInvitationId
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof invitationEventsProjectsProjectIdGuestInvitationsInvitationIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

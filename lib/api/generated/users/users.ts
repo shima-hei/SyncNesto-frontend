@@ -36,7 +36,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -50,11 +56,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -244,7 +252,12 @@ export const listUsersUsersGet = async (
 export const getListUsersUsersGetQueryKey = (
   params?: ListUsersUsersGetParams,
 ) => {
-  return [`/users`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/users`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListUsersUsersGetQueryOptions = <
@@ -276,7 +289,13 @@ export const getListUsersUsersGetQueryOptions = <
     Awaited<ReturnType<typeof listUsersUsersGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListUsersUsersGetQueryResult = NonNullable<
@@ -323,7 +342,11 @@ export function useListUsersUsersGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
 };
 /**
  * ユーザー一覧を取得する。
@@ -364,7 +387,11 @@ export function useListUsersUsersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
 };
 /**
  * ユーザー一覧を取得する。
@@ -397,7 +424,11 @@ export function useListUsersUsersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
 };
 /**
  * ユーザー一覧を取得する。
@@ -430,14 +461,24 @@ export function useListUsersUsersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersUsersGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListUsersUsersGetQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersUsersGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -468,7 +509,12 @@ export const readUserUsersUserIdGet = async (
 };
 
 export const getReadUserUsersUserIdGetQueryKey = (userId: number) => {
-  return [`/users/${userId}`] as const;
+  const queryKey = [`/users/${userId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadUserUsersUserIdGetQueryOptions = <
@@ -506,7 +552,13 @@ export const getReadUserUsersUserIdGetQueryOptions = <
     Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadUserUsersUserIdGetQueryResult = NonNullable<
@@ -550,7 +602,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -588,7 +644,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -618,7 +678,11 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 };
 /**
  * ユーザーを取得する。
@@ -648,14 +712,24 @@ export function useReadUserUsersUserIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadUserUsersUserIdGetQueryOptions(userId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readUserUsersUserIdGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -665,11 +739,12 @@ export const getUpdateUserUsersUserIdPatchUrl = (userId: number) => {
 };
 
 /**
- * ユーザーを更新する。
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
  *
  * Args:
  *     user_id: 更新対象ユーザーID。
  *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
  *     current_user: 認可済みユーザー。
  *     db: DBセッション。
  *
@@ -746,11 +821,12 @@ export type UpdateUserUsersUserIdPatchMutationVariables = {
 };
 
 /**
- * ユーザーを更新する。
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
  *
  * Args:
  *     user_id: 更新対象ユーザーID。
  *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
  *     current_user: 認可済みユーザー。
  *     db: DBセッション。
  *

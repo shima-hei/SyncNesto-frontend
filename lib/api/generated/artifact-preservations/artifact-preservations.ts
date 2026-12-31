@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -434,10 +442,19 @@ export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttac
     releaseId: string,
     params?: ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions =
@@ -508,7 +525,17 @@ export const getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttac
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryResult =
@@ -571,7 +598,15 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 同じ認可範囲の一覧と件数を返す。
@@ -620,7 +655,15 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 同じ認可範囲の一覧と件数を返す。
@@ -653,7 +696,15 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 同じ認可範囲の一覧と件数を返す。
@@ -686,7 +737,15 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGetQueryOptions(
@@ -699,7 +758,17 @@ export function useListPreservationsProjectsProjectIdArtifactReleasesReleaseIdAt
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listPreservationsProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -735,9 +804,18 @@ export const readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmen
 
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryKey =
   (projectId: number, releaseId: string, preservationId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryOptions =
@@ -810,7 +888,17 @@ export const getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttach
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryResult =
@@ -871,7 +959,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -920,7 +1016,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -953,7 +1057,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 準備・完成・失敗を区別して表示する。
@@ -986,7 +1098,15 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGetQueryOptions(
@@ -999,7 +1119,17 @@ export function useReadPreservationProjectsProjectIdArtifactReleasesReleaseIdAtt
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPreservationProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1340,9 +1470,18 @@ export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesRele
     preservationId: string,
     fileId: string,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-releases/${releaseId}/attachment-preservations/${preservationId}/files/${fileId}/download`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryOptions =
@@ -1420,7 +1559,17 @@ export const getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesRele
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryResult =
@@ -1482,7 +1631,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1532,7 +1689,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1566,7 +1731,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 完成した保全実体にだけ短期URLを発行する。
@@ -1600,7 +1773,15 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGetQueryOptions(
@@ -1614,7 +1795,17 @@ export function useDownloadPreservedAttachmentProjectsProjectIdArtifactReleasesR
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof downloadPreservedAttachmentProjectsProjectIdArtifactReleasesReleaseIdAttachmentPreservationsPreservationIdFilesFileIdDownloadGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

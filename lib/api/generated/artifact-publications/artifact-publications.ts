@@ -38,7 +38,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -52,11 +58,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -422,10 +430,19 @@ export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryKey
     projectId: number,
     params?: ListPublicationsProjectsProjectIdArtifactPublicationsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions =
@@ -489,7 +506,17 @@ export const getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOpt
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListPublicationsProjectsProjectIdArtifactPublicationsGetQueryResult =
@@ -548,7 +575,15 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の許可範囲にある固定版の公開設定を一覧する。
@@ -594,7 +629,15 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の許可範囲にある固定版の公開設定を一覧する。
@@ -624,7 +667,15 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の許可範囲にある固定版の公開設定を一覧する。
@@ -654,7 +705,15 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListPublicationsProjectsProjectIdArtifactPublicationsGetQueryOptions(
@@ -666,7 +725,17 @@ export function useListPublicationsProjectsProjectIdArtifactPublicationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listPublicationsProjectsProjectIdArtifactPublicationsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -700,9 +769,18 @@ export const readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGe
 
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryKey =
   (projectId: number, publicationId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryOptions =
@@ -770,7 +848,17 @@ export const getReadPublicationProjectsProjectIdArtifactPublicationsPublicationI
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryResult =
@@ -830,7 +918,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -878,7 +974,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -910,7 +1014,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 相手向けの内容metadataと社内対応を分離して取得する。
@@ -942,7 +1054,15 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPublicationProjectsProjectIdArtifactPublicationsPublicationIdGetQueryOptions(
@@ -954,7 +1074,17 @@ export function useReadPublicationProjectsProjectIdArtifactPublicationsPublicati
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationProjectsProjectIdArtifactPublicationsPublicationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1010,10 +1140,19 @@ export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublica
     publicationId: string,
     params?: ReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/nodes`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryOptions =
@@ -1084,7 +1223,17 @@ export const getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublica
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryResult =
@@ -1147,7 +1296,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1196,7 +1353,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1229,7 +1394,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開用本文を順序・byte上限・本人に束縛したcursorで取得する。
@@ -1262,7 +1435,15 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGetQueryOptions(
@@ -1275,7 +1456,17 @@ export function useReadPublicationNodesProjectsProjectIdArtifactPublicationsPubl
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readPublicationNodesProjectsProjectIdArtifactPublicationsPublicationIdNodesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

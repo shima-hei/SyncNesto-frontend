@@ -57,7 +57,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -71,11 +77,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -151,10 +159,19 @@ export const getPublicationRecipientCandidatesProjectsProjectIdArtifactPublicati
     projectId: number,
     params?: PublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/recipient-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetQueryOptions =
@@ -218,7 +235,17 @@ export const getPublicationRecipientCandidatesProjectsProjectIdArtifactPublicati
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetQueryResult =
@@ -280,7 +307,15 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
@@ -328,7 +363,15 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
@@ -360,7 +403,15 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全Identityの検索ではなく、有効な外部参加資格だけを候補にする。
@@ -392,7 +443,15 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGetQueryOptions(
@@ -404,7 +463,17 @@ export function usePublicationRecipientCandidatesProjectsProjectIdArtifactPublic
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationRecipientCandidatesProjectsProjectIdArtifactPublicationsRecipientCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -758,10 +827,19 @@ export const getPublicationGrantsProjectsProjectIdArtifactPublicationsPublicatio
     publicationId: string,
     params?: PublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/grants`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetQueryOptions =
@@ -832,7 +910,17 @@ export const getPublicationGrantsProjectsProjectIdArtifactPublicationsPublicatio
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetQueryResult =
@@ -895,7 +983,15 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全構成を読める内部本人に許可履歴を返す。
@@ -944,7 +1040,15 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全構成を読める内部本人に許可履歴を返す。
@@ -977,7 +1081,15 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全構成を読める内部本人に許可履歴を返す。
@@ -1010,7 +1122,15 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGetQueryOptions(
@@ -1023,7 +1143,17 @@ export function usePublicationGrantsProjectsProjectIdArtifactPublicationsPublica
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationGrantsProjectsProjectIdArtifactPublicationsPublicationIdGrantsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1381,10 +1511,19 @@ export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicatio
     publicationId: string,
     params?: PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/events`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions =
@@ -1455,7 +1594,17 @@ export const getPublicationEventsProjectsProjectIdArtifactPublicationsPublicatio
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryResult =
@@ -1518,7 +1667,15 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開と失効の業務証跡を返す。
@@ -1567,7 +1724,15 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開と失効の業務証跡を返す。
@@ -1600,7 +1765,15 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開と失効の業務証跡を返す。
@@ -1633,7 +1806,15 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGetQueryOptions(
@@ -1646,7 +1827,17 @@ export function usePublicationEventsProjectsProjectIdArtifactPublicationsPublica
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationEventsProjectsProjectIdArtifactPublicationsPublicationIdEventsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1698,10 +1889,19 @@ export const getProjectGuestParticipationsProjectsProjectIdGuestParticipationsGe
     projectId: number,
     params?: ProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/guest-participations`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetQueryOptions =
@@ -1765,7 +1965,17 @@ export const getProjectGuestParticipationsProjectsProjectIdGuestParticipationsGe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetQueryResult =
@@ -1827,7 +2037,15 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 内部管理者に参加世代・状態だけを返す。
@@ -1875,7 +2093,15 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 内部管理者に参加世代・状態だけを返す。
@@ -1907,7 +2133,15 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 内部管理者に参加世代・状態だけを返す。
@@ -1939,7 +2173,15 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getProjectGuestParticipationsProjectsProjectIdGuestParticipationsGetQueryOptions(
@@ -1951,7 +2193,17 @@ export function useProjectGuestParticipationsProjectsProjectIdGuestParticipation
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof projectGuestParticipationsProjectsProjectIdGuestParticipationsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2305,10 +2557,19 @@ export const getListGuestParticipationGrantsProjectsProjectIdGuestParticipations
     participationId: string,
     params?: ListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/guest-participations/${participationId}/grants`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGetQueryOptions =
@@ -2379,7 +2640,17 @@ export const getListGuestParticipationGrantsProjectsProjectIdGuestParticipations
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGetQueryResult =
@@ -2442,7 +2713,15 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める固定版の共有許可を参加者別に確認する。
@@ -2491,7 +2770,15 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める固定版の共有許可を参加者別に確認する。
@@ -2524,7 +2811,15 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める固定版の共有許可を参加者別に確認する。
@@ -2557,7 +2852,15 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGetQueryOptions(
@@ -2570,7 +2873,17 @@ export function useListGuestParticipationGrantsProjectsProjectIdGuestParticipati
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationGrantsProjectsProjectIdGuestParticipationsParticipationIdGrantsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2626,10 +2939,19 @@ export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipati
     participationId: string,
     params?: ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/guest-participations/${participationId}/decisions`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions =
@@ -2700,7 +3022,17 @@ export const getListGuestParticipationDecisionsProjectsProjectIdGuestParticipati
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryResult =
@@ -2763,7 +3095,15 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
@@ -2812,7 +3152,15 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
@@ -2845,7 +3193,15 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した参加世代に対する現在閲覧できる依頼と回答を確認する。
@@ -2878,7 +3234,15 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGetQueryOptions(
@@ -2891,7 +3255,17 @@ export function useListGuestParticipationDecisionsProjectsProjectIdGuestParticip
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listGuestParticipationDecisionsProjectsProjectIdGuestParticipationsParticipationIdDecisionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2946,10 +3320,19 @@ export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPubl
     publicationId: string,
     params?: PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/comments/mention-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
@@ -3020,7 +3403,17 @@ export const getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPubl
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
@@ -3080,7 +3473,15 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -3126,7 +3527,15 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -3156,7 +3565,15 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment Mention Candidates */
 export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -3186,7 +3603,15 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
@@ -3199,7 +3624,17 @@ export function usePublicationCommentMentionCandidatesProjectsProjectIdArtifactP
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentMentionCandidatesProjectsProjectIdArtifactPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3839,10 +4274,19 @@ export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicatio
     fileId: string,
     params?: PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
@@ -3923,7 +4367,17 @@ export const getPublicationCommentFileContentProjectsProjectIdArtifactPublicatio
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
@@ -3985,7 +4439,15 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -4033,7 +4495,15 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -4065,7 +4535,15 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Publication Comment File Content */
 export function usePublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -4097,7 +4575,15 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
@@ -4112,7 +4598,17 @@ export function usePublicationCommentFileContentProjectsProjectIdArtifactPublica
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationCommentFileContentProjectsProjectIdArtifactPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4168,10 +4664,19 @@ export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPu
     publicationId: string,
     params?: PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/artifact-publications/${publicationId}/comments`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions =
@@ -4242,7 +4747,17 @@ export const getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryResult =
@@ -4305,7 +4820,15 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内の固定版閲覧画面へ共有スレッドを表示する。
@@ -4354,7 +4877,15 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内の固定版閲覧画面へ共有スレッドを表示する。
@@ -4387,7 +4918,15 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 社内の固定版閲覧画面へ共有スレッドを表示する。
@@ -4420,7 +4959,15 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPublicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGetQueryOptions(
@@ -4433,7 +4980,17 @@ export function usePublicationSharedCommentsProjectsProjectIdArtifactPublication
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof publicationSharedCommentsProjectsProjectIdArtifactPublicationsPublicationIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

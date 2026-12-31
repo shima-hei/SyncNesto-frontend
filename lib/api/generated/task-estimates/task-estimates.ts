@@ -43,7 +43,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -57,11 +63,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -141,10 +149,19 @@ export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQu
     projectId: number,
     params?: ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/task-estimate-methods`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions =
@@ -208,7 +225,17 @@ export const getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryResult =
@@ -265,7 +292,15 @@ export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Task Estimate Methods */
 export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
@@ -310,7 +345,15 @@ export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Task Estimate Methods */
 export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
@@ -339,7 +382,15 @@ export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Task Estimate Methods */
 export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet<
@@ -368,7 +419,15 @@ export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGetQueryOptions(
@@ -380,7 +439,17 @@ export function useListTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listTaskEstimateMethodsProjectsProjectIdTaskEstimateMethodsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -425,7 +494,15 @@ export const getGetTaskEstimateTasksTaskIdEstimateGetQueryKey = (
   taskId: number,
   params?: GetTaskEstimateTasksTaskIdEstimateGetParams,
 ) => {
-  return [`/tasks/${taskId}/estimate`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/tasks/${taskId}/estimate`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions = <
@@ -468,7 +545,13 @@ export const getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions = <
     Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+      TError
+    >;
+  };
 };
 
 export type GetTaskEstimateTasksTaskIdEstimateGetQueryResult = NonNullable<
@@ -504,7 +587,11 @@ export function useGetTaskEstimateTasksTaskIdEstimateGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
 };
 /** @summary Get Task Estimate */
 export function useGetTaskEstimateTasksTaskIdEstimateGet<
@@ -533,7 +620,11 @@ export function useGetTaskEstimateTasksTaskIdEstimateGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
 };
 /** @summary Get Task Estimate */
 export function useGetTaskEstimateTasksTaskIdEstimateGet<
@@ -554,7 +645,11 @@ export function useGetTaskEstimateTasksTaskIdEstimateGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
 };
 /** @summary Get Task Estimate */
 export function useGetTaskEstimateTasksTaskIdEstimateGet<
@@ -575,7 +670,11 @@ export function useGetTaskEstimateTasksTaskIdEstimateGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+    TError
+  >;
 } {
   const queryOptions = getGetTaskEstimateTasksTaskIdEstimateGetQueryOptions(
     taskId,
@@ -586,7 +685,13 @@ export function useGetTaskEstimateTasksTaskIdEstimateGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTaskEstimateTasksTaskIdEstimateGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -748,10 +853,19 @@ export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryKey 
     taskId: number,
     params?: GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/tasks/${taskId}/estimate/baselines`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions =
@@ -812,7 +926,17 @@ export const getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOpti
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryResult =
@@ -866,7 +990,13 @@ export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Task Estimate Baselines */
 export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
@@ -909,7 +1039,13 @@ export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Task Estimate Baselines */
 export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
@@ -936,7 +1072,13 @@ export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Task Estimate Baselines */
 export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
@@ -963,7 +1105,13 @@ export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGetQueryOptions(
@@ -975,7 +1123,17 @@ export function useGetTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getTaskEstimateBaselinesTasksTaskIdEstimateBaselinesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1140,7 +1298,16 @@ export const getEstimateStandardProjectsProjectIdEstimateStandardGet = async (
 
 export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/estimate-standard`] as const;
+    const queryKey = [`/projects/${projectId}/estimate-standard`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOptions =
@@ -1199,7 +1366,17 @@ export const getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOpti
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetEstimateStandardProjectsProjectIdEstimateStandardGetQueryResult =
@@ -1251,7 +1428,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1293,7 +1476,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1319,7 +1508,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Standard */
 export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
@@ -1345,7 +1540,13 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof getEstimateStandardProjectsProjectIdEstimateStandardGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetEstimateStandardProjectsProjectIdEstimateStandardGetQueryOptions(
@@ -1356,7 +1557,17 @@ export function useGetEstimateStandardProjectsProjectIdEstimateStandardGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateStandardProjectsProjectIdEstimateStandardGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1548,10 +1759,19 @@ export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryKe
     projectId: number,
     params?: GetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/estimate-worksheet`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions =
@@ -1615,7 +1835,17 @@ export const getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type GetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryResult =
@@ -1670,7 +1900,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1713,7 +1951,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1740,7 +1986,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Get Estimate Worksheet */
 export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
@@ -1767,7 +2021,15 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGetQueryOptions(
@@ -1779,7 +2041,17 @@ export function useGetEstimateWorksheetProjectsProjectIdEstimateWorksheetGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof getEstimateWorksheetProjectsProjectIdEstimateWorksheetGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

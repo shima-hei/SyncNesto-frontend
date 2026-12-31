@@ -96,7 +96,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -110,11 +116,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -189,10 +197,19 @@ export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenD
     projectId: number,
     params?: ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/screen-diagram/comments`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryOptions =
@@ -256,7 +273,17 @@ export const getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenD
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryResult =
@@ -315,7 +342,15 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
@@ -360,7 +395,15 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
@@ -389,7 +432,15 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary List Screen Diagram Comments */
 export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet<
@@ -418,7 +469,15 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGetQueryOptions(
@@ -430,7 +489,17 @@ export function useListScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScre
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listScreenDiagramCommentsProjectsProjectIdDesignWorkspaceScreenDiagramCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -765,10 +834,19 @@ export const getDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQue
     projectId: number,
     params?: DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/screen-list`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQueryOptions =
@@ -832,7 +910,17 @@ export const getDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQueryResult =
@@ -894,7 +982,15 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の画面を関連、担当、表示条件とともに取得する。
@@ -942,7 +1038,15 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の画面を関連、担当、表示条件とともに取得する。
@@ -974,7 +1078,15 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の画面を関連、担当、表示条件とともに取得する。
@@ -1006,7 +1118,15 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGetQueryOptions(
@@ -1018,7 +1138,17 @@ export function useDesignScreenListProjectsProjectIdDesignWorkspaceScreenListGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenListProjectsProjectIdDesignWorkspaceScreenListGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1074,10 +1204,19 @@ export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGe
     projectId: number,
     params?: DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/screen-list/rows`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryOptions =
@@ -1141,7 +1280,17 @@ export const getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryResult =
@@ -1198,7 +1347,15 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
@@ -1243,7 +1400,15 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
@@ -1272,7 +1437,15 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Screen Rows */
 export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet<
@@ -1301,7 +1474,15 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGetQueryOptions(
@@ -1313,7 +1494,17 @@ export function useDesignScreenRowsProjectsProjectIdDesignWorkspaceScreenListRow
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenRowsProjectsProjectIdDesignWorkspaceScreenListRowsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1784,9 +1975,18 @@ export const designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMe
 
 export const getDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetQueryKey =
   (projectId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/screen-list/members`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetQueryOptions =
@@ -1847,7 +2047,17 @@ export const getDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenLis
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetQueryResult =
@@ -1906,7 +2116,15 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画面の担当者に指定できる案件内のメンバーを取得する。
@@ -1953,7 +2171,15 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画面の担当者に指定できる案件内のメンバーを取得する。
@@ -1984,7 +2210,15 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 画面の担当者に指定できる案件内のメンバーを取得する。
@@ -2015,7 +2249,15 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGetQueryOptions(
@@ -2026,7 +2268,17 @@ export function useDesignScreenListMembersProjectsProjectIdDesignWorkspaceScreen
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designScreenListMembersProjectsProjectIdDesignWorkspaceScreenListMembersGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2220,10 +2472,19 @@ export const getDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReques
     projectId: number,
     params?: DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/review-requests`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetQueryOptions =
@@ -2287,7 +2548,17 @@ export const getDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReques
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetQueryResult =
@@ -2349,7 +2620,15 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分宛て、または自分が依頼したレビュー・承認を取得する。
@@ -2397,7 +2676,15 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分宛て、または自分が依頼したレビュー・承認を取得する。
@@ -2429,7 +2716,15 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 自分宛て、または自分が依頼したレビュー・承認を取得する。
@@ -2461,7 +2756,15 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGetQueryOptions(
@@ -2473,7 +2776,17 @@ export function useDesignReviewRequestsProjectsProjectIdDesignWorkspaceReviewReq
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designReviewRequestsProjectsProjectIdDesignWorkspaceReviewRequestsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2647,9 +2960,18 @@ export const designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequest
 
 export const getDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGetQueryKey =
   (projectId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/review-requests/candidates`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGetQueryOptions =
@@ -2710,7 +3032,17 @@ export const getDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequ
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGetQueryResult =
@@ -2769,7 +3101,15 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューと設計編集権限を持つ案件内の依頼先を返す。
@@ -2816,7 +3156,15 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューと設計編集権限を持つ案件内の依頼先を返す。
@@ -2847,7 +3195,15 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューと設計編集権限を持つ案件内の依頼先を返す。
@@ -2878,7 +3234,15 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGetQueryOptions(
@@ -2889,7 +3253,17 @@ export function useDesignReviewCandidatesProjectsProjectIdDesignWorkspaceReviewR
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designReviewCandidatesProjectsProjectIdDesignWorkspaceReviewRequestsCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3068,7 +3442,18 @@ export const designOverviewProjectsProjectIdDesignWorkspaceOverviewGet = async (
 
 export const getDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/design-workspace/overview`] as const;
+    const queryKey = [
+      `/projects/${projectId}/design-workspace/overview`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryOptions =
@@ -3129,7 +3514,17 @@ export const getDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryResult =
@@ -3186,7 +3581,15 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の件数、機能グループと最近の更新を取得する。
@@ -3231,7 +3634,15 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の件数、機能グループと最近の更新を取得する。
@@ -3260,7 +3671,15 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の件数、機能グループと最近の更新を取得する。
@@ -3289,7 +3708,15 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGetQueryOptions(
@@ -3300,7 +3727,17 @@ export function useDesignOverviewProjectsProjectIdDesignWorkspaceOverviewGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designOverviewProjectsProjectIdDesignWorkspaceOverviewGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3352,10 +3789,19 @@ export const getDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQ
     projectId: number,
     params?: DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/collections`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQueryOptions =
@@ -3419,7 +3865,17 @@ export const getDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQ
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQueryResult =
@@ -3481,7 +3937,15 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 機能グループ・API仕様セット・DBモデルを取得する。
@@ -3529,7 +3993,15 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 機能グループ・API仕様セット・DBモデルを取得する。
@@ -3561,7 +4033,15 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 機能グループ・API仕様セット・DBモデルを取得する。
@@ -3593,7 +4073,15 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsGetQueryOptions(
@@ -3605,7 +4093,17 @@ export function useDesignCollectionsProjectsProjectIdDesignWorkspaceCollectionsG
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designCollectionsProjectsProjectIdDesignWorkspaceCollectionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3803,10 +4301,19 @@ export const getDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectio
     collectionId: string,
     params?: DesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/collections/${collectionId}/api-usage`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetQueryOptions =
@@ -3877,7 +4384,17 @@ export const getDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectio
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetQueryResult =
@@ -3938,7 +4455,15 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通コンポーネントを参照するAPIと版を返す。
@@ -3987,7 +4512,15 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通コンポーネントを参照するAPIと版を返す。
@@ -4020,7 +4553,15 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通コンポーネントを参照するAPIと版を返す。
@@ -4053,7 +4594,15 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGetQueryOptions(
@@ -4066,7 +4615,17 @@ export function useDesignApiComponentUsageProjectsProjectIdDesignWorkspaceCollec
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiComponentUsageProjectsProjectIdDesignWorkspaceCollectionsCollectionIdApiUsageGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4244,9 +4803,18 @@ export const designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroup
 
 export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryKey =
   (projectId: number, groupId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/groups/${groupId}/removal-impact`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryOptions =
@@ -4314,7 +4882,17 @@ export const getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGr
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryResult =
@@ -4371,7 +4949,15 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
@@ -4416,7 +5002,15 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
@@ -4445,7 +5039,15 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Group Removal Impact */
 export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet<
@@ -4474,7 +5076,15 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGetQueryOptions(
@@ -4486,7 +5096,17 @@ export function useDesignGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroup
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designGroupRemovalImpactProjectsProjectIdDesignWorkspaceGroupsGroupIdRemovalImpactGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4676,9 +5296,18 @@ export const readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpe
 
 export const getReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGetQueryKey =
   (projectId: number, specificationId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/memberships/${specificationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGetQueryOptions =
@@ -4746,7 +5375,17 @@ export const getReadDesignMembershipsProjectsProjectIdDesignWorkspaceMemberships
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGetQueryResult =
@@ -4806,7 +5445,15 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の現在版と同じ案件の所属グループを返す。
@@ -4854,7 +5501,15 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の現在版と同じ案件の所属グループを返す。
@@ -4886,7 +5541,15 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の現在版と同じ案件の所属グループを返す。
@@ -4918,7 +5581,15 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGetQueryOptions(
@@ -4930,7 +5601,17 @@ export function useReadDesignMembershipsProjectsProjectIdDesignWorkspaceMembersh
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignMembershipsProjectsProjectIdDesignWorkspaceMembershipsSpecificationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5129,10 +5810,19 @@ export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryKe
     projectId: number,
     params?: DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/explorer`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions =
@@ -5196,7 +5886,17 @@ export const getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOp
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryResult =
@@ -5254,7 +5954,15 @@ export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
@@ -5300,7 +6008,15 @@ export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
@@ -5330,7 +6046,15 @@ export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * APIとDBの探索に必要な項目を一覧のページサイズと独立して返す。
@@ -5360,7 +6084,15 @@ export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGetQueryOptions(
@@ -5372,7 +6104,17 @@ export function useDesignExplorerProjectsProjectIdDesignWorkspaceExplorerGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designExplorerProjectsProjectIdDesignWorkspaceExplorerGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5422,10 +6164,19 @@ export const getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryKey 
     projectId: number,
     params?: DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/diagram`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryOptions =
@@ -5487,7 +6238,17 @@ export const getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryOpti
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryResult =
@@ -5543,7 +6304,13 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
+    >,
+    TError
+  >;
 };
 /**
  * 図と一覧の共通データを本文なしで取得する。
@@ -5589,7 +6356,13 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
+    >,
+    TError
+  >;
 };
 /**
  * 図と一覧の共通データを本文なしで取得する。
@@ -5619,7 +6392,13 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
+    >,
+    TError
+  >;
 };
 /**
  * 図と一覧の共通データを本文なしで取得する。
@@ -5649,7 +6428,13 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGetQueryOptions(
@@ -5661,7 +6446,17 @@ export function useDesignDiagramProjectsProjectIdDesignWorkspaceDiagramGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designDiagramProjectsProjectIdDesignWorkspaceDiagramGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6005,10 +6800,19 @@ export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidates
     projectId: number,
     params?: DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/api-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryOptions =
@@ -6072,7 +6876,17 @@ export const getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidates
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryResult =
@@ -6131,7 +6945,15 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
@@ -6176,7 +6998,15 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
@@ -6205,7 +7035,15 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Candidates */
 export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet<
@@ -6234,7 +7072,15 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGetQueryOptions(
@@ -6246,7 +7092,17 @@ export function useDesignApiCandidatesProjectsProjectIdDesignWorkspaceApiCandida
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiCandidatesProjectsProjectIdDesignWorkspaceApiCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6301,10 +7157,19 @@ export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQuer
     apiId: number,
     params?: DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/api-uses/${apiId}`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryOptions =
@@ -6375,7 +7240,17 @@ export const getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQuer
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryResult =
@@ -6435,7 +7310,15 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
@@ -6481,7 +7364,15 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
@@ -6511,7 +7402,15 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Api Uses */
 export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
@@ -6541,7 +7440,15 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGetQueryOptions(
@@ -6554,7 +7461,17 @@ export function useDesignApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designApiUsesProjectsProjectIdDesignWorkspaceApiUsesApiIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6605,10 +7522,19 @@ export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPr
     projectId: number,
     params?: PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/api-merges/preview`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryOptions =
@@ -6672,7 +7598,17 @@ export const getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPr
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryResult =
@@ -6729,7 +7665,15 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
@@ -6774,7 +7718,15 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
@@ -6803,7 +7755,15 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Preview Design Api Merge */
 export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet<
@@ -6832,7 +7792,15 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGetQueryOptions(
@@ -6844,7 +7812,17 @@ export function usePreviewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMerge
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof previewDesignApiMergeProjectsProjectIdDesignWorkspaceApiMergesPreviewGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -7037,10 +8015,19 @@ export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayo
     layoutId: number,
     params?: DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/shared-layouts/${layoutId}/uses`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryOptions =
@@ -7111,7 +8098,17 @@ export const getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayo
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryResult =
@@ -7171,7 +8168,15 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
@@ -7217,7 +8222,15 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
@@ -7247,7 +8260,15 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Design Shared Layout Uses */
 export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet<
@@ -7277,7 +8298,15 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGetQueryOptions(
@@ -7290,7 +8319,17 @@ export function useDesignSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedL
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designSharedLayoutUsesProjectsProjectIdDesignWorkspaceSharedLayoutsLayoutIdUsesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -7602,7 +8641,18 @@ export const designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsG
 
 export const getDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/design-workspace/wireframe-parts`] as const;
+    const queryKey = [
+      `/projects/${projectId}/design-workspace/wireframe-parts`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGetQueryOptions =
@@ -7663,7 +8713,17 @@ export const getDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePar
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type DesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGetQueryResult =
@@ -7722,7 +8782,15 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の共通部品一覧を取得する。
@@ -7769,7 +8837,15 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の共通部品一覧を取得する。
@@ -7800,7 +8876,15 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件の共通部品一覧を取得する。
@@ -7831,7 +8915,15 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGetQueryOptions(
@@ -7842,7 +8934,17 @@ export function useDesignWireframePartsProjectsProjectIdDesignWorkspaceWireframe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof designWireframePartsProjectsProjectIdDesignWorkspaceWireframePartsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8040,10 +9142,19 @@ export const getReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframe
     partId: string,
     params?: ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/wireframe-parts/${partId}`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetQueryOptions =
@@ -8114,7 +9225,17 @@ export const getReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetQueryResult =
@@ -8177,7 +9298,15 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通部品の最新または指定の固定版を取得する。
@@ -8226,7 +9355,15 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通部品の最新または指定の固定版を取得する。
@@ -8259,7 +9396,15 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 共通部品の最新または指定の固定版を取得する。
@@ -8292,7 +9437,15 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGetQueryOptions(
@@ -8305,7 +9458,17 @@ export function useReadDesignWireframePartProjectsProjectIdDesignWorkspaceWirefr
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignWireframePartProjectsProjectIdDesignWorkspaceWireframePartsPartIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8644,10 +9807,19 @@ export const getExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQue
     projectId: number,
     params?: ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/openapi`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQueryOptions =
@@ -8711,7 +9883,17 @@ export const getExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQueryResult =
@@ -8773,7 +9955,15 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
@@ -8821,7 +10011,15 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
@@ -8853,7 +10051,15 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 仕様セットの下書き、または指定された固定版のOpenAPIを取得する。
@@ -8885,7 +10091,15 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGetQueryOptions(
@@ -8897,7 +10111,17 @@ export function useExportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof exportDesignOpenapiProjectsProjectIdDesignWorkspaceOpenapiGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8947,10 +10171,17 @@ export const getExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryKey =
     projectId: number,
     params?: ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/ddl`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryOptions =
@@ -9007,7 +10238,17 @@ export const getExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryOption
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryResult =
@@ -9064,7 +10305,13 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+    >,
+    TError
+  >;
 };
 /**
  * PostgreSQL向けDDLを生成し、実DBには接続しない。
@@ -9110,7 +10357,13 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+    >,
+    TError
+  >;
 };
 /**
  * PostgreSQL向けDDLを生成し、実DBには接続しない。
@@ -9140,7 +10393,13 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+    >,
+    TError
+  >;
 };
 /**
  * PostgreSQL向けDDLを生成し、実DBには接続しない。
@@ -9170,7 +10429,13 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGetQueryOptions(
@@ -9182,7 +10447,15 @@ export function useExportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof exportDesignDdlProjectsProjectIdDesignWorkspaceDdlGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9238,10 +10511,19 @@ export const getReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificat
     specificationId: number,
     params?: ReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/design-workspace/impact/${specificationId}`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetQueryOptions =
@@ -9312,7 +10594,17 @@ export const getReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificat
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetQueryResult =
@@ -9375,7 +10667,15 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の版を比較し、関連先への確認候補を返す。
@@ -9424,7 +10724,15 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の版を比較し、関連先への確認候補を返す。
@@ -9457,7 +10765,15 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計の版を比較し、関連先への確認候補を返す。
@@ -9490,7 +10806,15 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGetQueryOptions(
@@ -9503,7 +10827,17 @@ export function useReadDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecifi
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readDesignImpactProjectsProjectIdDesignWorkspaceImpactSpecificationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -94,7 +94,15 @@ export const readHomeRequirementWorkHomeRequirementWorkGet = async (
 export const getReadHomeRequirementWorkHomeRequirementWorkGetQueryKey = (
   params?: ReadHomeRequirementWorkHomeRequirementWorkGetParams,
 ) => {
-  return [`/home/requirement-work`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/home/requirement-work`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadHomeRequirementWorkHomeRequirementWorkGetQueryOptions = <
@@ -135,7 +143,13 @@ export const getReadHomeRequirementWorkHomeRequirementWorkGetQueryOptions = <
     Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadHomeRequirementWorkHomeRequirementWorkGetQueryResult =
@@ -182,7 +196,11 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
@@ -221,7 +239,11 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
@@ -248,7 +270,11 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件から本人のレビュー・正式承認・修正指摘を取得する。
@@ -275,7 +301,11 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getReadHomeRequirementWorkHomeRequirementWorkGetQueryOptions(
@@ -286,7 +316,13 @@ export function useReadHomeRequirementWorkHomeRequirementWorkGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeRequirementWorkHomeRequirementWorkGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -326,7 +362,12 @@ export const readHomeTasksHomeTasksGet = async (
 export const getReadHomeTasksHomeTasksGetQueryKey = (
   params?: ReadHomeTasksHomeTasksGetParams,
 ) => {
-  return [`/home/tasks`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/home/tasks`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadHomeTasksHomeTasksGetQueryOptions = <
@@ -359,7 +400,13 @@ export const getReadHomeTasksHomeTasksGetQueryOptions = <
     Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadHomeTasksHomeTasksGetQueryResult = NonNullable<
@@ -397,7 +444,11 @@ export function useReadHomeTasksHomeTasksGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人の未完了タスクと件数を返す。
@@ -428,7 +479,11 @@ export function useReadHomeTasksHomeTasksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人の未完了タスクと件数を返す。
@@ -451,7 +506,11 @@ export function useReadHomeTasksHomeTasksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人の未完了タスクと件数を返す。
@@ -474,7 +533,11 @@ export function useReadHomeTasksHomeTasksGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadHomeTasksHomeTasksGetQueryOptions(
     params,
@@ -484,7 +547,13 @@ export function useReadHomeTasksHomeTasksGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeTasksHomeTasksGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -527,7 +596,12 @@ export const readHomeProjectsHomeProjectsGet = async (
 export const getReadHomeProjectsHomeProjectsGetQueryKey = (
   params?: ReadHomeProjectsHomeProjectsGetParams,
 ) => {
-  return [`/home/projects`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/home/projects`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadHomeProjectsHomeProjectsGetQueryOptions = <
@@ -561,7 +635,13 @@ export const getReadHomeProjectsHomeProjectsGetQueryOptions = <
     Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadHomeProjectsHomeProjectsGetQueryResult = NonNullable<
@@ -599,7 +679,11 @@ export function useReadHomeProjectsHomeProjectsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件の総数と権限のあるタスク集計を返す。
@@ -630,7 +714,11 @@ export function useReadHomeProjectsHomeProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件の総数と権限のあるタスク集計を返す。
@@ -653,7 +741,11 @@ export function useReadHomeProjectsHomeProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件の総数と権限のあるタスク集計を返す。
@@ -676,7 +768,11 @@ export function useReadHomeProjectsHomeProjectsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadHomeProjectsHomeProjectsGetQueryOptions(
     params,
@@ -686,7 +782,13 @@ export function useReadHomeProjectsHomeProjectsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeProjectsHomeProjectsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -726,7 +828,12 @@ export const readHomeQaTodoHomeQaTodoGet = async (
 export const getReadHomeQaTodoHomeQaTodoGetQueryKey = (
   params?: ReadHomeQaTodoHomeQaTodoGetParams,
 ) => {
-  return [`/home/qa-todo`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/home/qa-todo`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadHomeQaTodoHomeQaTodoGetQueryOptions = <
@@ -759,7 +866,13 @@ export const getReadHomeQaTodoHomeQaTodoGetQueryOptions = <
     Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadHomeQaTodoHomeQaTodoGetQueryResult = NonNullable<
@@ -797,7 +910,11 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
@@ -828,7 +945,11 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
@@ -851,7 +972,11 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内の本人のToDo・Q&Aの件数と一覧を返す。kindは一覧だけを絞る。
@@ -874,7 +999,11 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadHomeQaTodoHomeQaTodoGetQueryOptions(
     params,
@@ -884,7 +1013,13 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readHomeQaTodoHomeQaTodoGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -926,7 +1061,12 @@ export const readMyWorkHomeMyWorkGet = async (
 export const getReadMyWorkHomeMyWorkGetQueryKey = (
   params?: ReadMyWorkHomeMyWorkGetParams,
 ) => {
-  return [`/home/my-work`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/home/my-work`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadMyWorkHomeMyWorkGetQueryOptions = <
@@ -959,7 +1099,13 @@ export const getReadMyWorkHomeMyWorkGetQueryOptions = <
     Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMyWorkHomeMyWorkGetQueryResult = NonNullable<
@@ -998,7 +1144,11 @@ export function useReadMyWorkHomeMyWorkGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
@@ -1031,7 +1181,11 @@ export function useReadMyWorkHomeMyWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
@@ -1056,7 +1210,11 @@ export function useReadMyWorkHomeMyWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    TError
+  >;
 };
 /**
  * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
@@ -1081,14 +1239,24 @@ export function useReadMyWorkHomeMyWorkGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMyWorkHomeMyWorkGetQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1128,7 +1296,12 @@ export const readMyWaitingHomeWaitingGet = async (
 export const getReadMyWaitingHomeWaitingGetQueryKey = (
   params?: ReadMyWaitingHomeWaitingGetParams,
 ) => {
-  return [`/home/waiting`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/home/waiting`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadMyWaitingHomeWaitingGetQueryOptions = <
@@ -1161,7 +1334,13 @@ export const getReadMyWaitingHomeWaitingGetQueryOptions = <
     Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+      TError
+    >;
+  };
 };
 
 export type ReadMyWaitingHomeWaitingGetQueryResult = NonNullable<
@@ -1199,7 +1378,11 @@ export function useReadMyWaitingHomeWaitingGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    TError
+  >;
 };
 /**
  * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
@@ -1230,7 +1413,11 @@ export function useReadMyWaitingHomeWaitingGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    TError
+  >;
 };
 /**
  * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
@@ -1253,7 +1440,11 @@ export function useReadMyWaitingHomeWaitingGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    TError
+  >;
 };
 /**
  * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
@@ -1276,7 +1467,11 @@ export function useReadMyWaitingHomeWaitingGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    TError
+  >;
 } {
   const queryOptions = getReadMyWaitingHomeWaitingGetQueryOptions(
     params,
@@ -1286,7 +1481,13 @@ export function useReadMyWaitingHomeWaitingGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

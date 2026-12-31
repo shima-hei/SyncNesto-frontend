@@ -90,7 +90,15 @@ export const listSharedNotificationsSharedNotificationsGet = async (
 export const getListSharedNotificationsSharedNotificationsGetQueryKey = (
   params?: ListSharedNotificationsSharedNotificationsGetParams,
 ) => {
-  return [`/shared/notifications`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/shared/notifications`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListSharedNotificationsSharedNotificationsGetQueryOptions = <
@@ -131,7 +139,13 @@ export const getListSharedNotificationsSharedNotificationsGetQueryOptions = <
     Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListSharedNotificationsSharedNotificationsGetQueryResult =
@@ -178,7 +192,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -217,7 +235,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -244,7 +266,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 };
 /**
  * 現在読める本人の通知だけを取得する。
@@ -271,7 +297,11 @@ export function useListSharedNotificationsSharedNotificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListSharedNotificationsSharedNotificationsGetQueryOptions(
@@ -282,7 +312,13 @@ export function useListSharedNotificationsSharedNotificationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSharedNotificationsSharedNotificationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -311,7 +347,16 @@ export const sharedNotificationUnreadCountSharedNotificationsUnreadCountGet =
 
 export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryKey =
   () => {
-    return [`/shared/notifications/unread-count`] as const;
+    const queryKey = [`/shared/notifications/unread-count`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions =
@@ -362,7 +407,17 @@ export const getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryResult =
@@ -420,7 +475,15 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める本人の未読数を取得する。
@@ -466,7 +529,15 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める本人の未読数を取得する。
@@ -496,7 +567,15 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在読める本人の未読数を取得する。
@@ -526,7 +605,15 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedNotificationUnreadCountSharedNotificationsUnreadCountGetQueryOptions(
@@ -536,7 +623,17 @@ export function useSharedNotificationUnreadCountSharedNotificationsUnreadCountGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedNotificationUnreadCountSharedNotificationsUnreadCountGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -49,7 +49,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -63,11 +69,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -140,10 +148,17 @@ export const getListSpecificationsProjectsProjectIdSpecificationsGetQueryKey = (
   projectId: number,
   params?: ListSpecificationsProjectsProjectIdSpecificationsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/specifications`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListSpecificationsProjectsProjectIdSpecificationsGetQueryOptions =
@@ -200,7 +215,17 @@ export const getListSpecificationsProjectsProjectIdSpecificationsGetQueryOptions
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listSpecificationsProjectsProjectIdSpecificationsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListSpecificationsProjectsProjectIdSpecificationsGetQueryResult =
@@ -257,7 +282,13 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧を種類・名前・目的で絞り込む。
@@ -303,7 +334,13 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧を種類・名前・目的で絞り込む。
@@ -333,7 +370,13 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 一覧を種類・名前・目的で絞り込む。
@@ -363,7 +406,13 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListSpecificationsProjectsProjectIdSpecificationsGetQueryOptions(
@@ -375,7 +424,15 @@ export function useListSpecificationsProjectsProjectIdSpecificationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listSpecificationsProjectsProjectIdSpecificationsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -560,10 +617,19 @@ export const getSpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCa
     projectId: number,
     params?: SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/link-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetQueryOptions =
@@ -627,7 +693,17 @@ export const getSpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCa
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetQueryResult =
@@ -687,7 +763,15 @@ export function useSpecificationLinkCandidatesProjectsProjectIdSpecificationsLin
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先だけを検索する。最大50件。
@@ -735,7 +819,15 @@ export function useSpecificationLinkCandidatesProjectsProjectIdSpecificationsLin
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先だけを検索する。最大50件。
@@ -767,7 +859,15 @@ export function useSpecificationLinkCandidatesProjectsProjectIdSpecificationsLin
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先だけを検索する。最大50件。
@@ -799,7 +899,15 @@ export function useSpecificationLinkCandidatesProjectsProjectIdSpecificationsLin
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSpecificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGetQueryOptions(
@@ -811,7 +919,17 @@ export function useSpecificationLinkCandidatesProjectsProjectIdSpecificationsLin
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationLinkCandidatesProjectsProjectIdSpecificationsLinkCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -863,10 +981,19 @@ export const getRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetQu
     projectId: number,
     params?: RelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/related`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetQueryOptions =
@@ -930,7 +1057,17 @@ export const getRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type RelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetQueryResult =
@@ -990,7 +1127,15 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件・タスク・テストから逆引きする。
@@ -1038,7 +1183,15 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件・タスク・テストから逆引きする。
@@ -1070,7 +1223,15 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 要件・タスク・テストから逆引きする。
@@ -1102,7 +1263,15 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetQueryOptions(
@@ -1114,7 +1283,17 @@ export function useRelatedSpecificationsProjectsProjectIdSpecificationsRelatedGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof relatedSpecificationsProjectsProjectIdSpecificationsRelatedGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1148,9 +1327,18 @@ export const readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet 
 
 export const getReadSpecificationProjectsProjectIdSpecificationsSpecificationIdGetQueryKey =
   (projectId: number, specificationId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadSpecificationProjectsProjectIdSpecificationsSpecificationIdGetQueryOptions =
@@ -1218,7 +1406,17 @@ export const getReadSpecificationProjectsProjectIdSpecificationsSpecificationIdG
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadSpecificationProjectsProjectIdSpecificationsSpecificationIdGetQueryResult =
@@ -1278,7 +1476,15 @@ export function useReadSpecificationProjectsProjectIdSpecificationsSpecification
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の版と本文を取得する。
@@ -1326,7 +1532,15 @@ export function useReadSpecificationProjectsProjectIdSpecificationsSpecification
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の版と本文を取得する。
@@ -1358,7 +1572,15 @@ export function useReadSpecificationProjectsProjectIdSpecificationsSpecification
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の版と本文を取得する。
@@ -1390,7 +1612,15 @@ export function useReadSpecificationProjectsProjectIdSpecificationsSpecification
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadSpecificationProjectsProjectIdSpecificationsSpecificationIdGetQueryOptions(
@@ -1402,7 +1632,17 @@ export function useReadSpecificationProjectsProjectIdSpecificationsSpecification
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2243,9 +2483,18 @@ export const specificationRevisionsProjectsProjectIdSpecificationsSpecificationI
 
 export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryKey =
   (projectId: number, specificationId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}/revisions`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions =
@@ -2313,7 +2562,17 @@ export const getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificati
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryResult =
@@ -2373,7 +2632,15 @@ export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecific
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最新100版の履歴を取得する。
@@ -2421,7 +2688,15 @@ export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecific
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最新100版の履歴を取得する。
@@ -2453,7 +2728,15 @@ export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecific
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最新100版の履歴を取得する。
@@ -2485,7 +2768,15 @@ export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecific
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSpecificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGetQueryOptions(
@@ -2497,7 +2788,17 @@ export function useSpecificationRevisionsProjectsProjectIdSpecificationsSpecific
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationRevisionsProjectsProjectIdSpecificationsSpecificationIdRevisionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2533,9 +2834,18 @@ export const readSpecificationRevisionProjectsProjectIdSpecificationsSpecificati
 
 export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryKey =
   (projectId: number, specificationId: number, number: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}/revisions/${number}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions =
@@ -2608,7 +2918,17 @@ export const getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecific
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryResult =
@@ -2669,7 +2989,15 @@ export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpeci
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1版だけを取得する。
@@ -2718,7 +3046,15 @@ export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpeci
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1版だけを取得する。
@@ -2751,7 +3087,15 @@ export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpeci
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 選択した1版だけを取得する。
@@ -2784,7 +3128,15 @@ export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpeci
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGetQueryOptions(
@@ -2797,7 +3149,17 @@ export function useReadSpecificationRevisionProjectsProjectIdSpecificationsSpeci
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdRevisionsNumberGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2853,10 +3215,19 @@ export const getSpecificationCommentsProjectsProjectIdSpecificationsSpecificatio
     specificationId: number,
     params?: SpecificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}/comments`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSpecificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGetQueryOptions =
@@ -2927,7 +3298,17 @@ export const getSpecificationCommentsProjectsProjectIdSpecificationsSpecificatio
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SpecificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGetQueryResult =
@@ -2990,7 +3371,15 @@ export function useSpecificationCommentsProjectsProjectIdSpecificationsSpecifica
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘箇所の変更も通知する。
@@ -3039,7 +3428,15 @@ export function useSpecificationCommentsProjectsProjectIdSpecificationsSpecifica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘箇所の変更も通知する。
@@ -3072,7 +3469,15 @@ export function useSpecificationCommentsProjectsProjectIdSpecificationsSpecifica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘箇所の変更も通知する。
@@ -3105,7 +3510,15 @@ export function useSpecificationCommentsProjectsProjectIdSpecificationsSpecifica
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSpecificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGetQueryOptions(
@@ -3118,7 +3531,17 @@ export function useSpecificationCommentsProjectsProjectIdSpecificationsSpecifica
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationCommentsProjectsProjectIdSpecificationsSpecificationIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3301,9 +3724,18 @@ export const specificationReviewThreadCountProjectsProjectIdSpecificationsSpecif
 
 export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryKey =
   (projectId: number, specificationId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}/comments/count`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryOptions =
@@ -3371,7 +3803,17 @@ export const getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryResult =
@@ -3431,7 +3873,15 @@ export function useSpecificationReviewThreadCountProjectsProjectIdSpecifications
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 未解決・解決済みの指摘件数を返す。返信は含めない。
@@ -3479,7 +3929,15 @@ export function useSpecificationReviewThreadCountProjectsProjectIdSpecifications
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 未解決・解決済みの指摘件数を返す。返信は含めない。
@@ -3511,7 +3969,15 @@ export function useSpecificationReviewThreadCountProjectsProjectIdSpecifications
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 未解決・解決済みの指摘件数を返す。返信は含めない。
@@ -3543,7 +4009,15 @@ export function useSpecificationReviewThreadCountProjectsProjectIdSpecifications
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSpecificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGetQueryOptions(
@@ -3555,7 +4029,17 @@ export function useSpecificationReviewThreadCountProjectsProjectIdSpecifications
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationReviewThreadCountProjectsProjectIdSpecificationsSpecificationIdCommentsCountGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3742,9 +4226,18 @@ export const specificationLinksProjectsProjectIdSpecificationsSpecificationIdLin
 
 export const getSpecificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGetQueryKey =
   (projectId: number, specificationId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/specifications/${specificationId}/links`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSpecificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGetQueryOptions =
@@ -3812,7 +4305,17 @@ export const getSpecificationLinksProjectsProjectIdSpecificationsSpecificationId
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SpecificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGetQueryResult =
@@ -3872,7 +4375,15 @@ export function useSpecificationLinksProjectsProjectIdSpecificationsSpecificatio
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先の名前と移動先だけを返す。
@@ -3920,7 +4431,15 @@ export function useSpecificationLinksProjectsProjectIdSpecificationsSpecificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先の名前と移動先だけを返す。
@@ -3952,7 +4471,15 @@ export function useSpecificationLinksProjectsProjectIdSpecificationsSpecificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 閲覧できる関連先の名前と移動先だけを返す。
@@ -3984,7 +4511,15 @@ export function useSpecificationLinksProjectsProjectIdSpecificationsSpecificatio
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSpecificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGetQueryOptions(
@@ -3996,7 +4531,17 @@ export function useSpecificationLinksProjectsProjectIdSpecificationsSpecificatio
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof specificationLinksProjectsProjectIdSpecificationsSpecificationIdLinksGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -62,7 +62,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -76,11 +82,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -161,10 +169,19 @@ export const getReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWor
     projectId: number,
     params?: ReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/item-states`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGetQueryOptions =
@@ -228,7 +245,17 @@ export const getReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWor
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGetQueryResult =
@@ -288,7 +315,15 @@ export function useReadRequirementItemWorkflowStatesProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示中の要件に対応する作成・レビュー確認・正式承認を取得する。
@@ -336,7 +371,15 @@ export function useReadRequirementItemWorkflowStatesProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示中の要件に対応する作成・レビュー確認・正式承認を取得する。
@@ -368,7 +411,15 @@ export function useReadRequirementItemWorkflowStatesProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 表示中の要件に対応する作成・レビュー確認・正式承認を取得する。
@@ -400,7 +451,15 @@ export function useReadRequirementItemWorkflowStatesProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGetQueryOptions(
@@ -412,7 +471,17 @@ export function useReadRequirementItemWorkflowStatesProjectsProjectIdRequirement
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementItemWorkflowStatesProjectsProjectIdRequirementWorkflowItemStatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -444,7 +513,18 @@ export const listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsG
 
 export const getListReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGetQueryKey =
   (projectId: number) => {
-    return [`/projects/${projectId}/requirement-workflow/recipients`] as const;
+    const queryKey = [
+      `/projects/${projectId}/requirement-workflow/recipients`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGetQueryOptions =
@@ -505,7 +585,17 @@ export const getListReviewRecipientsProjectsProjectIdRequirementWorkflowRecipien
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGetQueryResult =
@@ -564,7 +654,15 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー担当者に指定できる社内メンバーを取得する。
@@ -611,7 +709,15 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー担当者に指定できる社内メンバーを取得する。
@@ -642,7 +748,15 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー担当者に指定できる社内メンバーを取得する。
@@ -673,7 +787,15 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGetQueryOptions(
@@ -684,7 +806,17 @@ export function useListReviewRecipientsProjectsProjectIdRequirementWorkflowRecip
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listReviewRecipientsProjectsProjectIdRequirementWorkflowRecipientsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -716,9 +848,18 @@ export const listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFor
 
 export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryKey =
   (projectId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/formal-approval-recipients`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions =
@@ -779,7 +920,17 @@ export const getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflow
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryResult =
@@ -838,7 +989,15 @@ export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkf
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
@@ -885,7 +1044,15 @@ export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkf
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
@@ -916,7 +1083,15 @@ export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkf
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在この案件で正式承認できる、申請者以外の社内候補を取得する。
@@ -947,7 +1122,15 @@ export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkf
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGetQueryOptions(
@@ -958,7 +1141,17 @@ export function useListFormalApprovalRecipientsProjectsProjectIdRequirementWorkf
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listFormalApprovalRecipientsProjectsProjectIdRequirementWorkflowFormalApprovalRecipientsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1290,9 +1483,18 @@ export const readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDo
 
 export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryKey =
   (projectId: number, documentId: number) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-documents/${documentId}/formal-approval-baseline`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions =
@@ -1360,7 +1562,17 @@ export const getReadRequirementFormalApprovalBaselineProjectsProjectIdRequiremen
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryResult =
@@ -1420,7 +1632,15 @@ export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequire
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最後に正式承認された開発基準を取得する。
@@ -1468,7 +1688,15 @@ export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequire
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最後に正式承認された開発基準を取得する。
@@ -1500,7 +1728,15 @@ export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequire
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 最後に正式承認された開発基準を取得する。
@@ -1532,7 +1768,15 @@ export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequire
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGetQueryOptions(
@@ -1544,7 +1788,17 @@ export function useReadRequirementFormalApprovalBaselineProjectsProjectIdRequire
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementFormalApprovalBaselineProjectsProjectIdRequirementDocumentsDocumentIdFormalApprovalBaselineGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1898,10 +2152,19 @@ export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocum
     documentId: number,
     params?: ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-documents/${documentId}/review-management`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions =
@@ -1972,7 +2235,17 @@ export const getReadRequirementReviewManagementProjectsProjectIdRequirementDocum
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryResult =
@@ -2035,7 +2308,15 @@ export function useReadRequirementReviewManagementProjectsProjectIdRequirementDo
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 担当者、正式承認、指摘と未決事項の集計を表示する。
@@ -2084,7 +2365,15 @@ export function useReadRequirementReviewManagementProjectsProjectIdRequirementDo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 担当者、正式承認、指摘と未決事項の集計を表示する。
@@ -2117,7 +2406,15 @@ export function useReadRequirementReviewManagementProjectsProjectIdRequirementDo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 担当者、正式承認、指摘と未決事項の集計を表示する。
@@ -2150,7 +2447,15 @@ export function useReadRequirementReviewManagementProjectsProjectIdRequirementDo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGetQueryOptions(
@@ -2163,7 +2468,17 @@ export function useReadRequirementReviewManagementProjectsProjectIdRequirementDo
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementReviewManagementProjectsProjectIdRequirementDocumentsDocumentIdReviewManagementGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2219,10 +2534,19 @@ export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDoc
     documentId: number,
     params?: ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-documents/${documentId}/baseline-comparison`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions =
@@ -2293,7 +2617,17 @@ export const getReadRequirementBaselineComparisonProjectsProjectIdRequirementDoc
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryResult =
@@ -2356,7 +2690,15 @@ export function useReadRequirementBaselineComparisonProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の開発基準と保存済みの編集内容の変更点を取得する。
@@ -2405,7 +2747,15 @@ export function useReadRequirementBaselineComparisonProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の開発基準と保存済みの編集内容の変更点を取得する。
@@ -2438,7 +2788,15 @@ export function useReadRequirementBaselineComparisonProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の開発基準と保存済みの編集内容の変更点を取得する。
@@ -2471,7 +2829,15 @@ export function useReadRequirementBaselineComparisonProjectsProjectIdRequirement
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGetQueryOptions(
@@ -2484,7 +2850,17 @@ export function useReadRequirementBaselineComparisonProjectsProjectIdRequirement
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementBaselineComparisonProjectsProjectIdRequirementDocumentsDocumentIdBaselineComparisonGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2536,10 +2912,19 @@ export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQu
     projectId: number,
     params?: ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions =
@@ -2603,7 +2988,17 @@ export const getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryResult =
@@ -2665,7 +3060,15 @@ export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件または定義書の依頼を、担当・発行者で絞って取得する。
@@ -2713,7 +3116,15 @@ export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件または定義書の依頼を、担当・発行者で絞って取得する。
@@ -2745,7 +3156,15 @@ export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 案件または定義書の依頼を、担当・発行者で絞って取得する。
@@ -2777,7 +3196,15 @@ export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListRequirementWorkflowProjectsProjectIdRequirementWorkflowGetQueryOptions(
@@ -2789,7 +3216,17 @@ export function useListRequirementWorkflowProjectsProjectIdRequirementWorkflowGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listRequirementWorkflowProjectsProjectIdRequirementWorkflowGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2823,9 +3260,18 @@ export const readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestI
 
 export const getReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGetQueryKey =
   (projectId: number, requestId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGetQueryOptions =
@@ -2893,7 +3339,17 @@ export const getReadRequirementWorkflowProjectsProjectIdRequirementWorkflowReque
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGetQueryResult =
@@ -2953,7 +3409,15 @@ export function useReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指定された依頼と対象版の情報を取得する。
@@ -3001,7 +3465,15 @@ export function useReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指定された依頼と対象版の情報を取得する。
@@ -3033,7 +3505,15 @@ export function useReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指定された依頼と対象版の情報を取得する。
@@ -3065,7 +3545,15 @@ export function useReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGetQueryOptions(
@@ -3077,7 +3565,17 @@ export function useReadRequirementWorkflowProjectsProjectIdRequirementWorkflowRe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementWorkflowProjectsProjectIdRequirementWorkflowRequestIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3133,10 +3631,19 @@ export const getReadRequirementWorkflowContentProjectsProjectIdRequirementWorkfl
     requestId: string,
     params?: ReadRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}/content`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGetQueryOptions =
@@ -3207,7 +3714,17 @@ export const getReadRequirementWorkflowContentProjectsProjectIdRequirementWorkfl
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGetQueryResult =
@@ -3270,7 +3787,15 @@ export function useReadRequirementWorkflowContentProjectsProjectIdRequirementWor
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー対象の範囲と選択済み添付の固定内容を表示する。
@@ -3319,7 +3844,15 @@ export function useReadRequirementWorkflowContentProjectsProjectIdRequirementWor
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー対象の範囲と選択済み添付の固定内容を表示する。
@@ -3352,7 +3885,15 @@ export function useReadRequirementWorkflowContentProjectsProjectIdRequirementWor
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビュー対象の範囲と選択済み添付の固定内容を表示する。
@@ -3385,7 +3926,15 @@ export function useReadRequirementWorkflowContentProjectsProjectIdRequirementWor
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGetQueryOptions(
@@ -3398,7 +3947,17 @@ export function useReadRequirementWorkflowContentProjectsProjectIdRequirementWor
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readRequirementWorkflowContentProjectsProjectIdRequirementWorkflowRequestIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3432,9 +3991,18 @@ export const previewRequirementFormalApprovalDecisionProjectsProjectIdRequiremen
 
 export const getPreviewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGetQueryKey =
   (projectId: number, requestId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}/formal-approval-decision`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getPreviewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGetQueryOptions =
@@ -3502,7 +4070,17 @@ export const getPreviewRequirementFormalApprovalDecisionProjectsProjectIdRequire
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type PreviewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGetQueryResult =
@@ -3562,7 +4140,15 @@ export function usePreviewRequirementFormalApprovalDecisionProjectsProjectIdRequ
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 承認する固定版、操作可否、前回の基準を表示する。
@@ -3610,7 +4196,15 @@ export function usePreviewRequirementFormalApprovalDecisionProjectsProjectIdRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 承認する固定版、操作可否、前回の基準を表示する。
@@ -3642,7 +4236,15 @@ export function usePreviewRequirementFormalApprovalDecisionProjectsProjectIdRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 承認する固定版、操作可否、前回の基準を表示する。
@@ -3674,7 +4276,15 @@ export function usePreviewRequirementFormalApprovalDecisionProjectsProjectIdRequ
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getPreviewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGetQueryOptions(
@@ -3686,7 +4296,17 @@ export function usePreviewRequirementFormalApprovalDecisionProjectsProjectIdRequ
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof previewRequirementFormalApprovalDecisionProjectsProjectIdRequirementWorkflowRequestIdFormalApprovalDecisionGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3900,10 +4520,19 @@ export const getReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRe
     requestId: string,
     params?: ReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}/review-progress`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGetQueryOptions =
@@ -3974,7 +4603,17 @@ export const getReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRe
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGetQueryResult =
@@ -4037,7 +4676,15 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の全体進捗と画面に表示する個別要件の状態を返す。
@@ -4086,7 +4733,15 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の全体進捗と画面に表示する個別要件の状態を返す。
@@ -4119,7 +4774,15 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の全体進捗と画面に表示する個別要件の状態を返す。
@@ -4152,7 +4815,15 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGetQueryOptions(
@@ -4165,7 +4836,17 @@ export function useReadWorkflowReviewProgressProjectsProjectIdRequirementWorkflo
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readWorkflowReviewProgressProjectsProjectIdRequirementWorkflowRequestIdReviewProgressGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4672,10 +5353,19 @@ export const getListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowReq
     requestId: string,
     params?: ListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}/review-threads`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGetQueryOptions =
@@ -4746,7 +5436,17 @@ export const getListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowReq
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGetQueryResult =
@@ -4809,7 +5509,15 @@ export function useListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflow
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューに寄せられたコメントと修正依頼を取得する。
@@ -4858,7 +5566,15 @@ export function useListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューに寄せられたコメントと修正依頼を取得する。
@@ -4891,7 +5607,15 @@ export function useListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * レビューに寄せられたコメントと修正依頼を取得する。
@@ -4924,7 +5648,15 @@ export function useListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflow
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGetQueryOptions(
@@ -4937,7 +5669,17 @@ export function useListWorkflowReviewThreadsProjectsProjectIdRequirementWorkflow
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listWorkflowReviewThreadsProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5146,10 +5888,19 @@ export const getReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequ
     threadId: string,
     params?: ReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/requirement-workflow/${requestId}/review-threads/${threadId}`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGetQueryOptions =
@@ -5225,7 +5976,17 @@ export const getReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequ
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGetQueryResult =
@@ -5289,7 +6050,15 @@ export function useReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowR
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘と、付随する操作履歴を取得する。
@@ -5339,7 +6108,15 @@ export function useReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘と、付随する操作履歴を取得する。
@@ -5373,7 +6150,15 @@ export function useReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 指摘と、付随する操作履歴を取得する。
@@ -5407,7 +6192,15 @@ export function useReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowR
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGetQueryOptions(
@@ -5421,7 +6214,17 @@ export function useReadWorkflowReviewThreadProjectsProjectIdRequirementWorkflowR
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readWorkflowReviewThreadProjectsProjectIdRequirementWorkflowRequestIdReviewThreadsThreadIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

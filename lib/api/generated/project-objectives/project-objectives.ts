@@ -34,7 +34,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -48,11 +54,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -107,7 +115,14 @@ export const readProjectObjectivesProjectsProjectIdObjectivesGet = async (
 export const getReadProjectObjectivesProjectsProjectIdObjectivesGetQueryKey = (
   projectId: number,
 ) => {
-  return [`/projects/${projectId}/objectives`] as const;
+  const queryKey = [`/projects/${projectId}/objectives`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getReadProjectObjectivesProjectsProjectIdObjectivesGetQueryOptions =
@@ -160,7 +175,15 @@ export const getReadProjectObjectivesProjectsProjectIdObjectivesGetQueryOptions 
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadProjectObjectivesProjectsProjectIdObjectivesGetQueryResult =
@@ -213,7 +236,13 @@ export function useReadProjectObjectivesProjectsProjectIdObjectivesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で読める目標と出典だけを取得する。
@@ -256,7 +285,13 @@ export function useReadProjectObjectivesProjectsProjectIdObjectivesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で読める目標と出典だけを取得する。
@@ -283,7 +318,13 @@ export function useReadProjectObjectivesProjectsProjectIdObjectivesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で読める目標と出典だけを取得する。
@@ -310,7 +351,13 @@ export function useReadProjectObjectivesProjectsProjectIdObjectivesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadProjectObjectivesProjectsProjectIdObjectivesGetQueryOptions(
@@ -321,7 +368,15 @@ export function useReadProjectObjectivesProjectsProjectIdObjectivesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof readProjectObjectivesProjectsProjectIdObjectivesGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -506,10 +561,19 @@ export const getReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetQu
     projectId: number,
     params?: ReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/objectives/events`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetQueryOptions =
@@ -573,7 +637,17 @@ export const getReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetQu
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetQueryResult =
@@ -635,7 +709,15 @@ export function useReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGe
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 認可した案件の業務履歴をページ取得する。
@@ -683,7 +765,15 @@ export function useReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 認可した案件の業務履歴をページ取得する。
@@ -715,7 +805,15 @@ export function useReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 認可した案件の業務履歴をページ取得する。
@@ -747,7 +845,15 @@ export function useReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGe
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGetQueryOptions(
@@ -759,7 +865,17 @@ export function useReadProjectObjectiveEventsProjectsProjectIdObjectivesEventsGe
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readProjectObjectiveEventsProjectsProjectIdObjectivesEventsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

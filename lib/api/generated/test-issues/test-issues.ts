@@ -35,7 +35,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -49,11 +55,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -111,7 +119,18 @@ export const listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet =
 
 export const getListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGetQueryKey =
   (projectId: number, designId: number) => {
-    return [`/projects/${projectId}/test-designs/${designId}/issues`] as const;
+    const queryKey = [
+      `/projects/${projectId}/test-designs/${designId}/issues`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGetQueryOptions =
@@ -179,7 +198,17 @@ export const getListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGetQueryResult =
@@ -239,7 +268,15 @@ export function useListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計書内の不具合関連を一括で返す。
@@ -287,7 +324,15 @@ export function useListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計書内の不具合関連を一括で返す。
@@ -319,7 +364,15 @@ export function useListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 設計書内の不具合関連を一括で返す。
@@ -351,7 +404,15 @@ export function useListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGetQueryOptions(
@@ -363,7 +424,17 @@ export function useListDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listDesignIssuesProjectsProjectIdTestDesignsDesignIdIssuesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -399,9 +470,18 @@ export const listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssues
 
 export const getListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGetQueryKey =
   (projectId: number, designId: number, caseId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/test-designs/${designId}/cases/${caseId}/issues`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGetQueryOptions =
@@ -474,7 +554,17 @@ export const getListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIss
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGetQueryResult =
@@ -535,7 +625,15 @@ export function useListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseId
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ケースに関連する不具合を返す。
@@ -584,7 +682,15 @@ export function useListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ケースに関連する不具合を返す。
@@ -617,7 +723,15 @@ export function useListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * ケースに関連する不具合を返す。
@@ -650,7 +764,15 @@ export function useListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGetQueryOptions(
@@ -663,7 +785,17 @@ export function useListCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseId
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listCaseIssuesProjectsProjectIdTestDesignsDesignIdCasesCaseIdIssuesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -993,7 +1125,18 @@ export const listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet =
 
 export const getListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGetQueryKey =
   (projectId: number, taskId: number) => {
-    return [`/projects/${projectId}/tasks/${taskId}/test-cases`] as const;
+    const queryKey = [
+      `/projects/${projectId}/tasks/${taskId}/test-cases`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGetQueryOptions =
@@ -1061,7 +1204,17 @@ export const getListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGetQueryO
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGetQueryResult =
@@ -1121,7 +1274,15 @@ export function useListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 不具合タスクから関連ケースを逆引きする。
@@ -1169,7 +1330,15 @@ export function useListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 不具合タスクから関連ケースを逆引きする。
@@ -1201,7 +1370,15 @@ export function useListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 不具合タスクから関連ケースを逆引きする。
@@ -1233,7 +1410,15 @@ export function useListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGetQueryOptions(
@@ -1245,7 +1430,17 @@ export function useListIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listIssueTestCasesProjectsProjectIdTasksTaskIdTestCasesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1301,10 +1496,19 @@ export const getReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetQ
     designId: number,
     params?: ReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/test-designs/${designId}/progress`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetQueryOptions =
@@ -1375,7 +1579,17 @@ export const getReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetQ
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetQueryResult =
@@ -1438,7 +1652,15 @@ export function useReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressG
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効なケースの最新状態と関連不具合を集計する。
@@ -1487,7 +1709,15 @@ export function useReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効なケースの最新状態と関連不具合を集計する。
@@ -1520,7 +1750,15 @@ export function useReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効なケースの最新状態と関連不具合を集計する。
@@ -1553,7 +1791,15 @@ export function useReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressG
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressGetQueryOptions(
@@ -1566,7 +1812,17 @@ export function useReadTestProgressProjectsProjectIdTestDesignsDesignIdProgressG
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readTestProgressProjectsProjectIdTestDesignsDesignIdProgressGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

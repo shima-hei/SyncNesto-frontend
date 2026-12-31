@@ -49,7 +49,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -63,11 +69,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -125,9 +133,18 @@ export const readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNex
 
 export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryKey =
   (projectId: number, approvalId: string) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/fixed-approvals/${approvalId}/next-actions`,
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions =
@@ -195,7 +212,17 @@ export const getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalId
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryResult =
@@ -255,7 +282,15 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で利用できる既存画面への次操作を返す。
@@ -303,7 +338,15 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で利用できる既存画面への次操作を返す。
@@ -335,7 +378,15 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の権限で利用できる既存画面への次操作を返す。
@@ -367,7 +418,15 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGetQueryOptions(
@@ -379,7 +438,17 @@ export function useReadApprovalNextActionsProjectsProjectIdFixedApprovalsApprova
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readApprovalNextActionsProjectsProjectIdFixedApprovalsApprovalIdNextActionsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -701,10 +770,17 @@ export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryKey = (
   projectId: number,
   params?: ListFixedApprovalsProjectsProjectIdFixedApprovalsGetParams,
 ) => {
-  return [
+  const queryKey = [
     `/projects/${projectId}/fixed-approvals`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions =
@@ -761,7 +837,17 @@ export const getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryResult =
@@ -818,7 +904,13 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 新旧の依頼を、許可された集合と件数だけで一覧する。
@@ -864,7 +956,13 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 新旧の依頼を、許可された集合と件数だけで一覧する。
@@ -894,7 +992,13 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
 };
 /**
  * 新旧の依頼を、許可された集合と件数だけで一覧する。
@@ -924,7 +1028,13 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListFixedApprovalsProjectsProjectIdFixedApprovalsGetQueryOptions(
@@ -936,7 +1046,15 @@ export function useListFixedApprovalsProjectsProjectIdFixedApprovalsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof listFixedApprovalsProjectsProjectIdFixedApprovalsGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -988,10 +1106,19 @@ export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQue
     projectId: number,
     params?: ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/fixed-approvals/basis`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions =
@@ -1055,7 +1182,17 @@ export const getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryResult =
@@ -1117,7 +1254,15 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 個別合意の根拠と例外を、集合hash付きのページで取得する。
@@ -1165,7 +1310,15 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 個別合意の根拠と例外を、集合hash付きのページで取得する。
@@ -1197,7 +1350,15 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 個別合意の根拠と例外を、集合hash付きのページで取得する。
@@ -1229,7 +1390,15 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGetQueryOptions(
@@ -1241,7 +1410,17 @@ export function useReadFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalBasisProjectsProjectIdFixedApprovalsBasisGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1293,10 +1472,19 @@ export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApprov
     projectId: number,
     params?: ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/fixed-approvals/approver-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions =
@@ -1360,7 +1548,17 @@ export const getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApprov
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryResult =
@@ -1420,7 +1618,15 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全対象を読めて判断できる、別の本人だけを候補にする。
@@ -1468,7 +1674,15 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全対象を読めて判断できる、別の本人だけを候補にする。
@@ -1500,7 +1714,15 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 全対象を読めて判断できる、別の本人だけを候補にする。
@@ -1532,7 +1754,15 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGetQueryOptions(
@@ -1544,7 +1774,17 @@ export function useListFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApp
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof listFixedApprovalCandidatesProjectsProjectIdFixedApprovalsApproverCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1578,7 +1818,18 @@ export const readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet =
 
 export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryKey =
   (projectId: number, approvalId: string) => {
-    return [`/projects/${projectId}/fixed-approvals/${approvalId}`] as const;
+    const queryKey = [
+      `/projects/${projectId}/fixed-approvals/${approvalId}`,
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryOptions =
@@ -1646,7 +1897,17 @@ export const getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryResult =
@@ -1706,7 +1967,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1754,7 +2023,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1786,7 +2063,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 固定した内容と、実actorを持つ業務履歴を取得する。
@@ -1818,7 +2103,15 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGetQueryOptions(
@@ -1830,7 +2123,17 @@ export function useReadFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readFixedApprovalProjectsProjectIdFixedApprovalsApprovalIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2605,10 +2908,19 @@ export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImpor
     importId: string,
     params?: ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/projects/${projectId}/approval-migrations/${importId}`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions =
@@ -2679,7 +2991,17 @@ export const getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImpor
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type ReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryResult =
@@ -2742,7 +3064,15 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 取り込んだ証拠を元対象の削除後もページ取得する。
@@ -2791,7 +3121,15 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 取り込んだ証拠を元対象の削除後もページ取得する。
@@ -2824,7 +3162,15 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 取り込んだ証拠を元対象の削除後もページ取得する。
@@ -2857,7 +3203,15 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGetQueryOptions(
@@ -2870,7 +3224,17 @@ export function useReadLegacyApprovalImportProjectsProjectIdApprovalMigrationsIm
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readLegacyApprovalImportProjectsProjectIdApprovalMigrationsImportIdGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

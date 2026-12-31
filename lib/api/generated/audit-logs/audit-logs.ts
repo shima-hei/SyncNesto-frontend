@@ -84,7 +84,15 @@ export const listAuditLogsTenantsCurrentAuditLogsGet = async (
 export const getListAuditLogsTenantsCurrentAuditLogsGetQueryKey = (
   params?: ListAuditLogsTenantsCurrentAuditLogsGetParams,
 ) => {
-  return [`/tenants/current/audit-logs`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/tenants/current/audit-logs`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions = <
@@ -121,7 +129,13 @@ export const getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions = <
     Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListAuditLogsTenantsCurrentAuditLogsGetQueryResult = NonNullable<
@@ -159,7 +173,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -190,7 +208,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -213,7 +235,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 };
 /**
  * 組織管理者が監査記録を期間・操作者・操作・案件で検索する。
@@ -236,7 +262,11 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListAuditLogsTenantsCurrentAuditLogsGetQueryOptions(
     params,
@@ -246,7 +276,13 @@ export function useListAuditLogsTenantsCurrentAuditLogsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAuditLogsTenantsCurrentAuditLogsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -55,7 +55,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -69,11 +75,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -140,7 +148,15 @@ export const sharedPublicationsSharedPublicationsGet = async (
 export const getSharedPublicationsSharedPublicationsGetQueryKey = (
   params?: SharedPublicationsSharedPublicationsGetParams,
 ) => {
-  return [`/shared/publications`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/shared/publications`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getSharedPublicationsSharedPublicationsGetQueryOptions = <
@@ -177,7 +193,13 @@ export const getSharedPublicationsSharedPublicationsGetQueryOptions = <
     Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+      TError
+    >;
+  };
 };
 
 export type SharedPublicationsSharedPublicationsGetQueryResult = NonNullable<
@@ -215,7 +237,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -246,7 +272,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -269,7 +299,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 };
 /**
  * 認証済み本人へ現在許可された集合だけを返す。
@@ -292,7 +326,11 @@ export function useSharedPublicationsSharedPublicationsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getSharedPublicationsSharedPublicationsGetQueryOptions(
     params,
@@ -302,7 +340,13 @@ export function useSharedPublicationsSharedPublicationsGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof sharedPublicationsSharedPublicationsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -352,10 +396,19 @@ export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryK
   (
     params?: SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/link-titles`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryOptions =
@@ -411,7 +464,17 @@ export const getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryO
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryResult =
@@ -467,7 +530,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -511,7 +582,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -539,7 +618,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Publication Link Titles */
 export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
@@ -567,7 +654,15 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGetQueryOptions(
@@ -578,7 +673,17 @@ export function useSharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationLinkTitlesSharedPublicationsLinkTitlesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -609,7 +714,14 @@ export const sharedPublicationSharedPublicationsPublicationIdGet = async (
 export const getSharedPublicationSharedPublicationsPublicationIdGetQueryKey = (
   publicationId: string,
 ) => {
-  return [`/shared/publications/${publicationId}`] as const;
+  const queryKey = [`/shared/publications/${publicationId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions =
@@ -664,7 +776,15 @@ export const getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions 
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationSharedPublicationsPublicationIdGetQueryResult =
@@ -717,7 +837,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -760,7 +886,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -787,7 +919,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 };
 /**
  * 内部originや他人の許可を含まない固定内容を返す。
@@ -814,7 +952,13 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationSharedPublicationsPublicationIdGetQueryOptions(
@@ -825,7 +969,15 @@ export function useSharedPublicationSharedPublicationsPublicationIdGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<typeof sharedPublicationSharedPublicationsPublicationIdGet>
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -877,10 +1029,19 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQue
     publicationId: string,
     params?: SharedPublicationNodesSharedPublicationsPublicationIdNodesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/nodes`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions =
@@ -944,7 +1105,17 @@ export const getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryResult =
@@ -1006,7 +1177,15 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人・sessionに結び付いた本文ページを返す。
@@ -1054,7 +1233,15 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人・sessionに結び付いた本文ページを返す。
@@ -1086,7 +1273,15 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の本人・sessionに結び付いた本文ページを返す。
@@ -1118,7 +1313,15 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationNodesSharedPublicationsPublicationIdNodesGetQueryOptions(
@@ -1130,7 +1333,17 @@ export function useSharedPublicationNodesSharedPublicationsPublicationIdNodesGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationNodesSharedPublicationsPublicationIdNodesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1190,10 +1403,19 @@ export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNod
     mockupId: string,
     params?: SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/nodes/${nodeId}/mockups/${mockupId}/preview`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions =
@@ -1269,7 +1491,17 @@ export const getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNod
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryResult =
@@ -1331,7 +1563,15 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有許可に束縛した固定モックのプレビューを取得する。
@@ -1381,7 +1621,15 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有許可に束縛した固定モックのプレビューを取得する。
@@ -1415,7 +1663,15 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 現在の共有許可に束縛した固定モックのプレビューを取得する。
@@ -1449,7 +1705,15 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGetQueryOptions(
@@ -1463,7 +1727,17 @@ export function useSharedDesignMockupPreviewSharedPublicationsPublicationIdNodes
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedDesignMockupPreviewSharedPublicationsPublicationIdNodesNodeIdMockupsMockupIdPreviewGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1495,7 +1769,16 @@ export const sharedPublicationFilesSharedPublicationsPublicationIdFilesGet =
 
 export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryKey =
   (publicationId: string) => {
-    return [`/shared/publications/${publicationId}/files`] as const;
+    const queryKey = [`/shared/publications/${publicationId}/files`] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryOptions =
@@ -1556,7 +1839,17 @@ export const getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQue
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryResult =
@@ -1615,7 +1908,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1662,7 +1963,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1693,7 +2002,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 公開添付の一覧だけを返す。新しいDL経路は含めない。
@@ -1724,7 +2041,15 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationFilesSharedPublicationsPublicationIdFilesGetQueryOptions(
@@ -1735,7 +2060,17 @@ export function useSharedPublicationFilesSharedPublicationsPublicationIdFilesGet
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFilesSharedPublicationsPublicationIdFilesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1940,10 +2275,19 @@ export const getSharedPublicationFileContentSharedPublicationsPublicationIdFiles
     fileId: string,
     params?: SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/files/${fileId}/content`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions =
@@ -2014,7 +2358,17 @@ export const getSharedPublicationFileContentSharedPublicationsPublicationIdFiles
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryResult =
@@ -2075,7 +2429,15 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 毎回認可し、採用済み固定ファイルの内容だけを返す。
@@ -2124,7 +2486,15 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 毎回認可し、採用済み固定ファイルの内容だけを返す。
@@ -2157,7 +2527,15 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 毎回認可し、採用済み固定ファイルの内容だけを返す。
@@ -2190,7 +2568,15 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGetQueryOptions(
@@ -2203,7 +2589,17 @@ export function useSharedPublicationFileContentSharedPublicationsPublicationIdFi
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationFileContentSharedPublicationsPublicationIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2255,10 +2651,19 @@ export const getSharedPublicationCommentsSharedPublicationsPublicationIdComments
     publicationId: string,
     params?: SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/comments`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions =
@@ -2322,7 +2727,17 @@ export const getSharedPublicationCommentsSharedPublicationsPublicationIdComments
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryResult =
@@ -2384,7 +2799,15 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効な閲覧許可で固定版の共有コメントを読む。
@@ -2432,7 +2855,15 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効な閲覧許可で固定版の共有コメントを読む。
@@ -2464,7 +2895,15 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 };
 /**
  * 有効な閲覧許可で固定版の共有コメントを読む。
@@ -2496,7 +2935,15 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedPublicationCommentsSharedPublicationsPublicationIdCommentsGetQueryOptions(
@@ -2508,7 +2955,17 @@ export function useSharedPublicationCommentsSharedPublicationsPublicationIdComme
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedPublicationCommentsSharedPublicationsPublicationIdCommentsGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2701,10 +3158,19 @@ export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCom
     publicationId: string,
     params?: SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/comments/mention-candidates`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions =
@@ -2768,7 +3234,17 @@ export const getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCom
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryResult =
@@ -2827,7 +3303,15 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -2872,7 +3356,15 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -2901,7 +3393,15 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment Mention Candidates */
 export function useSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet<
@@ -2930,7 +3430,15 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGetQueryOptions(
@@ -2942,7 +3450,17 @@ export function useSharedCommentMentionCandidatesSharedPublicationsPublicationId
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentMentionCandidatesSharedPublicationsPublicationIdCommentsMentionCandidatesGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3557,10 +4075,19 @@ export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsC
     fileId: string,
     params?: SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetParams,
   ) => {
-    return [
+    const queryKey = [
       `/shared/publications/${publicationId}/comments/${commentId}/files/${fileId}/content`,
       ...(params ? [params] : []),
     ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
   };
 
 export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions =
@@ -3636,7 +4163,17 @@ export const getSharedCommentFileContentSharedPublicationsPublicationIdCommentsC
       >,
       TError,
       TData
-    > & { queryKey: DataTag<QueryKey, TData, TError> };
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+          >
+        >,
+        TError
+      >;
+    };
   };
 
 export type SharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryResult =
@@ -3697,7 +4234,15 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -3744,7 +4289,15 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -3775,7 +4328,15 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 };
 /** @summary Shared Comment File Content */
 export function useSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet<
@@ -3806,7 +4367,15 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+      >
+    >,
+    TError
+  >;
 } {
   const queryOptions =
     getSharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGetQueryOptions(
@@ -3820,7 +4389,17 @@ export function useSharedCommentFileContentSharedPublicationsPublicationIdCommen
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof sharedCommentFileContentSharedPublicationsPublicationIdCommentsCommentIdFilesFileIdContentGet
+        >
+      >,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

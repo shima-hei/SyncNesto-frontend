@@ -45,7 +45,13 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 const getHeaders = (
-  ...sources: (RequestInit["headers"] | Record<string, string | undefined>)[]
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
 ) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -59,11 +65,13 @@ const getHeaders = (
               source as Iterable<Iterable<string>>,
               (entry) => Array.from(entry) as [string, string],
             )
-          : Object.entries<string | readonly string[] | undefined>(source);
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
       if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, value]);
+        layer.push([name, typeof value === "object" ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -110,7 +118,12 @@ export const listMyTenantsTenantsGet = async (
 };
 
 export const getListMyTenantsTenantsGetQueryKey = () => {
-  return [`/tenants`] as const;
+  const queryKey = [`/tenants`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListMyTenantsTenantsGetQueryOptions = <
@@ -139,7 +152,13 @@ export const getListMyTenantsTenantsGetQueryOptions = <
     Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListMyTenantsTenantsGetQueryResult = NonNullable<
@@ -175,7 +194,11 @@ export function useListMyTenantsTenantsGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+    TError
+  >;
 };
 /**
  * 本人の有効な組織を一覧する。
@@ -205,7 +228,11 @@ export function useListMyTenantsTenantsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+    TError
+  >;
 };
 /**
  * 本人の有効な組織を一覧する。
@@ -227,7 +254,11 @@ export function useListMyTenantsTenantsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+    TError
+  >;
 };
 /**
  * 本人の有効な組織を一覧する。
@@ -249,14 +280,24 @@ export function useListMyTenantsTenantsGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+    TError
+  >;
 } {
   const queryOptions = getListMyTenantsTenantsGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyTenantsTenantsGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -385,7 +426,12 @@ export const listManagedTenantsTenantsManagementGet = async (
 };
 
 export const getListManagedTenantsTenantsManagementGetQueryKey = () => {
-  return [`/tenants/management`] as const;
+  const queryKey = [`/tenants/management`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListManagedTenantsTenantsManagementGetQueryOptions = <
@@ -416,7 +462,13 @@ export const getListManagedTenantsTenantsManagementGetQueryOptions = <
     Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListManagedTenantsTenantsManagementGetQueryResult = NonNullable<
@@ -453,7 +505,11 @@ export function useListManagedTenantsTenantsManagementGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
 };
 /**
  * 運営者向けの組織メタデータ一覧。
@@ -483,7 +539,11 @@ export function useListManagedTenantsTenantsManagementGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
 };
 /**
  * 運営者向けの組織メタデータ一覧。
@@ -505,7 +565,11 @@ export function useListManagedTenantsTenantsManagementGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
 };
 /**
  * 運営者向けの組織メタデータ一覧。
@@ -527,7 +591,11 @@ export function useListManagedTenantsTenantsManagementGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListManagedTenantsTenantsManagementGetQueryOptions(options);
@@ -535,7 +603,13 @@ export function useListManagedTenantsTenantsManagementGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listManagedTenantsTenantsManagementGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -788,7 +862,12 @@ export const getTenantTenantsCurrentGet = async (
 };
 
 export const getGetTenantTenantsCurrentGetQueryKey = () => {
-  return [`/tenants/current`] as const;
+  const queryKey = [`/tenants/current`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getGetTenantTenantsCurrentGetQueryOptions = <
@@ -817,7 +896,13 @@ export const getGetTenantTenantsCurrentGetQueryOptions = <
     Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+      TError
+    >;
+  };
 };
 
 export type GetTenantTenantsCurrentGetQueryResult = NonNullable<
@@ -854,7 +939,11 @@ export function useGetTenantTenantsCurrentGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+    TError
+  >;
 };
 /**
  * 検証済みの現在の組織を返す。
@@ -884,7 +973,11 @@ export function useGetTenantTenantsCurrentGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+    TError
+  >;
 };
 /**
  * 検証済みの現在の組織を返す。
@@ -906,7 +999,11 @@ export function useGetTenantTenantsCurrentGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+    TError
+  >;
 };
 /**
  * 検証済みの現在の組織を返す。
@@ -928,14 +1025,24 @@ export function useGetTenantTenantsCurrentGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+    TError
+  >;
 } {
   const queryOptions = getGetTenantTenantsCurrentGetQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTenantTenantsCurrentGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1065,7 +1172,12 @@ export const listMembersTenantsCurrentMembersGet = async (
 };
 
 export const getListMembersTenantsCurrentMembersGetQueryKey = () => {
-  return [`/tenants/current/members`] as const;
+  const queryKey = [`/tenants/current/members`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+    ErrorType<HTTPValidationError>
+  >;
 };
 
 export const getListMembersTenantsCurrentMembersGetQueryOptions = <
@@ -1095,7 +1207,13 @@ export const getListMembersTenantsCurrentMembersGetQueryOptions = <
     Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+      TError
+    >;
+  };
 };
 
 export type ListMembersTenantsCurrentMembersGetQueryResult = NonNullable<
@@ -1132,7 +1250,11 @@ export function useListMembersTenantsCurrentMembersGet<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+    TError
+  >;
 };
 /**
  * 組織内ユーザーを一覧する。
@@ -1162,7 +1284,11 @@ export function useListMembersTenantsCurrentMembersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+    TError
+  >;
 };
 /**
  * 組織内ユーザーを一覧する。
@@ -1184,7 +1310,11 @@ export function useListMembersTenantsCurrentMembersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+    TError
+  >;
 };
 /**
  * 組織内ユーザーを一覧する。
@@ -1206,7 +1336,11 @@ export function useListMembersTenantsCurrentMembersGet<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+    TError
+  >;
 } {
   const queryOptions =
     getListMembersTenantsCurrentMembersGetQueryOptions(options);
@@ -1214,7 +1348,13 @@ export function useListMembersTenantsCurrentMembersGet<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMembersTenantsCurrentMembersGet>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1572,7 +1712,7 @@ export const getCreateUserTenantsCurrentUsersPostUrl = () => {
 };
 
 /**
- * 組織内の新規ユーザーを登録する。
+ * 組織内の新規ユーザーを登録し、本人へ初回設定リンクを送る。
  * @summary Create User
  */
 export const createUserTenantsCurrentUsersPost = async (
@@ -1646,7 +1786,7 @@ export type CreateUserTenantsCurrentUsersPostMutationVariables = {
 };
 
 /**
- * 組織内の新規ユーザーを登録する。
+ * 組織内の新規ユーザーを登録し、本人へ初回設定リンクを送る。
  * @summary Create User
  */
 export const useCreateUserTenantsCurrentUsersPost = <
