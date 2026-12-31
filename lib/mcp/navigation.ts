@@ -33,9 +33,10 @@ export function mcpPluginInstallUrl(
 export function mcpCallbackUrl(value: string, expected: string): string {
   const url = new URL(value);
   const callback = new URL(expected);
+  // Claude Codeはlocalhostを使う。接続元ごとの可否はAPIが判定する。
   const loopback =
     callback.protocol === "http:" &&
-    callback.hostname === "127.0.0.1" &&
+    ["127.0.0.1", "localhost"].includes(callback.hostname) &&
     !!callback.port &&
     /^\/callback(?:\/[A-Za-z0-9_-]{1,100})?$/.test(callback.pathname);
   const openai =
