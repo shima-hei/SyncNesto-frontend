@@ -385,7 +385,13 @@ export function useSharedPublicationBodyImageSharedPublicationsPublicationIdNode
 export const getPlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPostUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
   ) => {
     return `/projects/${projectId}/body-images/${kind}/upload-plan`;
   };
@@ -397,7 +403,13 @@ export const getPlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPostUrl =
 export const planBodyImageProjectsProjectIdBodyImagesKindUploadPlanPost =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
     fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FileUploadPlan> => {
@@ -490,7 +502,13 @@ export type PlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPostMutationEr
 export type PlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design" | "document";
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa";
     data: BodyType<FileUploadRequest>;
   };
 
@@ -536,7 +554,13 @@ export const usePlanBodyImageProjectsProjectIdBodyImagesKindUploadPlanPost = <
 export const getCompleteBodyImageProjectsProjectIdBodyImagesKindUploadCompletePostUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
   ) => {
     return `/projects/${projectId}/body-images/${kind}/upload-complete`;
   };
@@ -548,7 +572,13 @@ export const getCompleteBodyImageProjectsProjectIdBodyImagesKindUploadCompletePo
 export const completeBodyImageProjectsProjectIdBodyImagesKindUploadCompletePost =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CommentImageRead> => {
@@ -644,7 +674,13 @@ export type CompleteBodyImageProjectsProjectIdBodyImagesKindUploadCompletePostMu
 export type CompleteBodyImageProjectsProjectIdBodyImagesKindUploadCompletePostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design" | "document";
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa";
     data: BodyType<FileUploadComplete>;
   };
 
@@ -687,7 +723,13 @@ export const useCompleteBodyImageProjectsProjectIdBodyImagesKindUploadCompletePo
   };
 export const getUploadBodyImageProjectsProjectIdBodyImagesKindUploadPostUrl = (
   projectId: number,
-  kind: "task" | "requirement" | "specification" | "test_design" | "document",
+  kind:
+    | "task"
+    | "requirement"
+    | "specification"
+    | "test_design"
+    | "document"
+    | "qa",
 ) => {
   return `/projects/${projectId}/body-images/${kind}/upload`;
 };
@@ -698,7 +740,13 @@ export const getUploadBodyImageProjectsProjectIdBodyImagesKindUploadPostUrl = (
  */
 export const uploadBodyImageProjectsProjectIdBodyImagesKindUploadPost = async (
   projectId: number,
-  kind: "task" | "requirement" | "specification" | "test_design" | "document",
+  kind:
+    | "task"
+    | "requirement"
+    | "specification"
+    | "test_design"
+    | "document"
+    | "qa",
   bodyUploadBodyImageProjectsProjectIdBodyImagesKindUploadPost: BodyUploadBodyImageProjectsProjectIdBodyImagesKindUploadPost,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<CommentImageRead> => {
@@ -793,7 +841,13 @@ export type UploadBodyImageProjectsProjectIdBodyImagesKindUploadPostMutationErro
 export type UploadBodyImageProjectsProjectIdBodyImagesKindUploadPostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design" | "document";
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa";
     data: BodyType<BodyUploadBodyImageProjectsProjectIdBodyImagesKindUploadPost>;
   };
 
@@ -837,7 +891,13 @@ export const useUploadBodyImageProjectsProjectIdBodyImagesKindUploadPost = <
 export const getDiscardBodyImageProjectsProjectIdBodyImagesKindImageIdDeleteUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
     imageId: string,
   ) => {
     return `/projects/${projectId}/body-images/${kind}/${imageId}`;
@@ -850,7 +910,13 @@ export const getDiscardBodyImageProjectsProjectIdBodyImagesKindImageIdDeleteUrl 
 export const discardBodyImageProjectsProjectIdBodyImagesKindImageIdDelete =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design" | "document",
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa",
     imageId: string,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<void> => {
@@ -939,7 +1005,13 @@ export type DiscardBodyImageProjectsProjectIdBodyImagesKindImageIdDeleteMutation
 export type DiscardBodyImageProjectsProjectIdBodyImagesKindImageIdDeleteMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design" | "document";
+    kind:
+      | "task"
+      | "requirement"
+      | "specification"
+      | "test_design"
+      | "document"
+      | "qa";
     imageId: string;
   };
 

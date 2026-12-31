@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { quoteMarkdownSource } from "@/lib/comments/markdown-source-range";
 import { bodyImagePrefix } from "@/lib/markdown-body-images";
-import { PublicationImageScope } from "@/components/shared/forms/markdown-image";
+import { SharedImagePath } from "@/components/shared/forms/markdown-image";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import type { PublicationNodeRead } from "@/lib/api/generated/model";
 import type { Content } from "@/features/specifications/lib/specification";
@@ -65,6 +65,9 @@ const labels: Record<string, string> = {
   detail_type: "詳細の種類",
   detail_json: "種別別の詳細",
 };
+
+const sharedImagePath = (publicationId: string, nodeId: string) =>
+  `/shared/publications/${publicationId}/nodes/${nodeId}/body-images`;
 
 function quoteLocation(node: PublicationNodeRead, field: string) {
   if (!publicationQuoteFields[node.node_kind]?.includes(field)) return {};
@@ -148,10 +151,10 @@ export function PublicNode({
     ([key, value]) => !body.includes(key) && value != null && value !== "",
   );
   return (
-    <PublicationImageScope.Provider
+    <SharedImagePath.Provider
       value={
         sharedPublicationId
-          ? { publicationId: sharedPublicationId, nodeId: node.id }
+          ? sharedImagePath(sharedPublicationId, node.id)
           : null
       }
     >
@@ -313,7 +316,7 @@ export function PublicNode({
           </details>
         )}
       </article>
-    </PublicationImageScope.Provider>
+    </SharedImagePath.Provider>
   );
 }
 
@@ -536,10 +539,10 @@ export function PublicationBody({
               : undefined;
           return node.node_kind === "test_design" ? (
             <section key={node.id} id={`public-node-${node.id}`}>
-              <PublicationImageScope.Provider
+              <SharedImagePath.Provider
                 value={
                   sharedPublicationId
-                    ? { publicationId: sharedPublicationId, nodeId: node.id }
+                    ? sharedImagePath(sharedPublicationId, node.id)
                     : null
                 }
               >
@@ -559,7 +562,7 @@ export function PublicationBody({
                     </span>
                   }
                 />
-              </PublicationImageScope.Provider>
+              </SharedImagePath.Provider>
               <AddQuote action={action} field="title" />
             </section>
           ) : (

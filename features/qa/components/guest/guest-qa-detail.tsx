@@ -2,13 +2,15 @@
 
 import { ArrowLeftIcon, ReplyIcon } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useContext, useId, useRef, useState } from "react";
 
+import { CommentImageGallery } from "@/components/shared/comments/comment-image-gallery";
 import { CommentMessage } from "@/components/shared/comments/comment-message";
 import { StatusIndicator } from "@/components/shared/display/status-badge";
 import { DataLoadError } from "@/components/shared/feedback/data-load-error";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { FormSubmitButton } from "@/components/shared/forms/form-submit-button";
+import { SharedImagePath } from "@/components/shared/forms/markdown-image";
 import { MarkdownPreview } from "@/components/shared/forms/markdown-textarea";
 import { PageHeader } from "@/components/shared/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -93,8 +95,10 @@ export function GuestQaDetail({
   const item = value?.item;
   const isAsker = item?.asker?.id === user?.id;
   const isAnswerer = item?.answerer?.id === user?.id;
+  // 質問・回答・顧客向けコメントに載っている画像だけを返す共有用の取得先。
+  const imagePath = `/shared/projects/${participationId}/qa-items/${qaId}/images`;
   return (
-    <>
+    <SharedImagePath.Provider value={imagePath}>
       <Button asChild variant="ghost" size="sm" className="w-fit">
         <Link href={guestQaListHref(participationId)} prefetch={false}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -244,7 +248,7 @@ export function GuestQaDetail({
         )}
       </div>
       <QaActionDialog request={action} onClose={() => setAction(null)} />
-    </>
+    </SharedImagePath.Provider>
   );
 }
 
@@ -469,6 +473,7 @@ function GuestComment({
   comment: QaCommentRead;
   reply?: boolean;
 }) {
+  const imagePath = useContext(SharedImagePath);
   return (
     <CommentMessage
       author={comment.created_by?.name}
@@ -478,6 +483,10 @@ function GuestComment({
       <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
         {comment.body}
       </p>
+      <CommentImageGallery
+        images={comment.images}
+        imagePath={(image) => `${imagePath}/${image}`}
+      />
     </CommentMessage>
   );
 }

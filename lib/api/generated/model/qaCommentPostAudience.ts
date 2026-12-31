@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type QaCommentCreateAudience =
-  (typeof QaCommentCreateAudience)[keyof typeof QaCommentCreateAudience];
+export type QaCommentPostAudience =
+  (typeof QaCommentPostAudience)[keyof typeof QaCommentPostAudience];
 
-export const QaCommentCreateAudience = {
+export const QaCommentPostAudience = {
   internal: "internal",
   customer: "customer",
 } as const;

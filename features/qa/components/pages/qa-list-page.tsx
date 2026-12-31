@@ -62,6 +62,7 @@ import {
   QA_SCOPES,
   QA_STATUS_LABELS,
   QA_STATUS_TONES,
+  QA_VISIBILITY_LABELS,
   qaDetailHref,
   qaListHref,
   type QaScope,
@@ -69,6 +70,8 @@ import {
 } from "../../lib/qa";
 import { qaKeys, refreshQa } from "../../lib/qa-keys";
 import { QaCreateForm } from "../forms/qa-create-form";
+import { QaQuickAddRow } from "../forms/qa-quick-add-row";
+import { QaCategoryDialog } from "../sections/qa-category-dialog";
 import { QaDueDate } from "../sections/qa-due-date";
 import { QaExportMenu } from "../sections/qa-export-menu";
 import { QaImportDialog } from "../sections/qa-import-dialog";
@@ -292,6 +295,16 @@ export function QaListPage({ projectId }: { projectId: number }) {
                     label={String(projectId)}
                   />
                 )}
+                {permissions.canManage && internalUser ? (
+                  <QaCategoryDialog
+                    projectId={projectId}
+                    onDeleted={(id) => {
+                      if (id !== categoryId) return;
+                      setCategory(ALL);
+                      resetPage();
+                    }}
+                  />
+                ) : null}
                 {canCreateQa(currentProjectRole) && internalUser ? (
                   <QaImportDialog projectId={projectId} />
                 ) : null}
@@ -515,6 +528,17 @@ export function QaListPage({ projectId }: { projectId: number }) {
                   }
                 />
               )}
+              {canCreateQa(currentProjectRole) && !query.isPending ? (
+                <QaQuickAddRow
+                  projectId={projectId}
+                  visibilityLabel={
+                    QA_VISIBILITY_LABELS[internalUser ? "internal" : "customer"]
+                  }
+                  visibleIds={items.map(({ id }) => id)}
+                  detailHref={detailHref}
+                  onCreated={() => refreshQa(cache, projectId)}
+                />
+              ) : null}
               <DataPagination
                 page={page}
                 pageSize={QA_PAGE_SIZE}

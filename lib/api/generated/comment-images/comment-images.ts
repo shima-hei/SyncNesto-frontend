@@ -85,7 +85,7 @@ const withQueryKey = <T extends object, K>(
 export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
   ) => {
     return `/projects/${projectId}/comment-images/${kind}/upload-plan`;
   };
@@ -97,7 +97,7 @@ export const getPlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
 export const planCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
     fileUploadRequest: FileUploadRequest,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<FileUploadPlan> => {
@@ -193,7 +193,7 @@ export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMuta
 export type PlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
     data: BodyType<FileUploadRequest>;
   };
 
@@ -237,7 +237,7 @@ export const usePlanCommentImageProjectsProjectIdCommentImagesKindUploadPlanPost
 export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
   ) => {
     return `/projects/${projectId}/comment-images/${kind}/upload-complete`;
   };
@@ -249,7 +249,7 @@ export const getCompleteCommentImageProjectsProjectIdCommentImagesKindUploadComp
 export const completeCommentImageProjectsProjectIdCommentImagesKindUploadCompletePost =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
     fileUploadComplete: FileUploadComplete,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CommentImageRead> => {
@@ -345,7 +345,7 @@ export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadComplete
 export type CompleteCommentImageProjectsProjectIdCommentImagesKindUploadCompletePostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
     data: BodyType<FileUploadComplete>;
   };
 
@@ -389,7 +389,7 @@ export const useCompleteCommentImageProjectsProjectIdCommentImagesKindUploadComp
 export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUrl =
   (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
   ) => {
     return `/projects/${projectId}/comment-images/${kind}/upload`;
   };
@@ -401,7 +401,7 @@ export const getUploadCommentImageProjectsProjectIdCommentImagesKindUploadPostUr
 export const uploadCommentImageProjectsProjectIdCommentImagesKindUploadPost =
   async (
     projectId: number,
-    kind: "task" | "requirement" | "specification" | "test_design",
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa",
     bodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost: BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost,
     options?: Parameters<typeof apiClient>[1],
   ): Promise<CommentImageRead> => {
@@ -497,7 +497,7 @@ export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutati
 export type UploadCommentImageProjectsProjectIdCommentImagesKindUploadPostMutationVariables =
   {
     projectId: number;
-    kind: "task" | "requirement" | "specification" | "test_design";
+    kind: "task" | "requirement" | "specification" | "test_design" | "qa";
     data: BodyType<BodyUploadCommentImageProjectsProjectIdCommentImagesKindUploadPost>;
   };
 

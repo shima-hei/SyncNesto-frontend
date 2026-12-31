@@ -33,8 +33,8 @@ import type {
   QaCategoryRead,
   QaCategoryUpdate,
   QaChangeLogList,
-  QaCommentCreate,
   QaCommentList,
+  QaCommentPost,
   QaCommentRead,
   QaCommentUpdate,
   QaGuestAnswererList,
@@ -3366,7 +3366,7 @@ export const getCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostUrl = (
 export const createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = async (
   projectId: number,
   qaId: number,
-  qaCommentCreate: QaCommentCreate,
+  qaCommentPost: QaCommentPost,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<QaCommentRead> => {
   return apiClient<QaCommentRead>(
@@ -3381,7 +3381,7 @@ export const createQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = async (
         { "Content-Type": "application/json" },
         options?.headers,
       ),
-      body: JSON.stringify(qaCommentCreate),
+      body: JSON.stringify(qaCommentPost),
     },
   );
 };
@@ -3448,11 +3448,11 @@ export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationResul
     >
   >;
 export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationBody =
-  BodyType<QaCommentCreate>;
+  BodyType<QaCommentPost>;
 export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationError =
   ErrorType<HTTPValidationError>;
 export type CreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPostMutationVariables =
-  { projectId: number; qaId: number; data: BodyType<QaCommentCreate> };
+  { projectId: number; qaId: number; data: BodyType<QaCommentPost> };
 
 /** @summary Create Qa Comment */
 export const useCreateQaCommentProjectsProjectIdQaItemsQaIdCommentsPost = <

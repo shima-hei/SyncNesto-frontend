@@ -41,6 +41,10 @@ export function notificationMessage(notification: NotificationRead) {
       return `${actor_name}さんが「${target_title}」の回答を差し戻しました`;
     case "qa_resolved":
       return `${actor_name}さんが「${target_title}」を解決済みにしました`;
+    case "qa_due":
+      return `「${target_title}」の回答希望日が近づいています`;
+    case "todo_due":
+      return `ToDo「${target_title}」の期限が近づいています`;
     case "design_proxy_approved":
       return `${actor_name}さんが「${target_title}」の承認をあなたの代理で記録しました`;
   }
@@ -91,6 +95,8 @@ export function notificationHref(
       return task_id ? `${base}/tasks/${task_id}` : null;
     case "qa_item":
       return `${base}/qa/${targetId}`;
+    case "todo":
+      return `${base}/todos`;
     case "specification": {
       const path = `${base}/specifications/${targetId}`;
       return subject_type === "revision" && subject_id
