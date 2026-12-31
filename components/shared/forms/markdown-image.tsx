@@ -176,7 +176,7 @@ function AuthorizedImage({
     return (
       <span
         ref={anchor}
-        className="block h-6 w-full overflow-hidden rounded-sm border bg-muted/35"
+        className="block h-18 w-full overflow-hidden rounded-sm border bg-muted/35"
         data-anchor-ignore=""
         data-anchor-image=""
       >

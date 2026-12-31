@@ -5,6 +5,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { layoutsForState } from "@/features/specifications/lib/screen-layouts";
 import { FormApiError } from "@/components/shared/forms/form-api-error";
 import { MarkdownImage } from "@/components/shared/forms/markdown-image";
 import { discardBodyImage, uploadBodyImage } from "@/lib/api/body-image-upload";
@@ -17,6 +19,12 @@ import { bodyImagePrefix } from "@/lib/markdown-body-images";
 import { previewMockup } from "../../lib/workspace";
 import { MockupPreviewFrame } from "./mockup-preview-frame";
 import { LayoutAnnotations, type AnnotationChange } from "./layout-annotations";
+
+export const layoutKindLabels = {
+  html: "HTML",
+  wireframe: "ワイヤーフレーム",
+  image: "画像",
+} satisfies Record<RepresentativePreview["kind"], string>;
 
 const WireframePreview = dynamic(() =>
   import("./wireframe-editor").then((module) => module.WireframeEditor),
@@ -62,6 +70,7 @@ export function ScreenRepresentativePreview({
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [stateId, setStateId] = useState("");
+  const [layoutKind, setLayoutKind] = useState<RepresentativePreview["kind"]>();
   const id = useId();
   const latest = useRef({ onChange, projectId, content });
   const mounted = useRef(false);
@@ -88,6 +97,7 @@ export function ScreenRepresentativePreview({
         throw new Error("参考画像は15枚まで登録できます。");
       }
       setStateId("");
+      setLayoutKind(undefined);
       latest.current.onChange({ kind: "image", target_id: image.id }, [
         ...layouts,
         {
@@ -115,24 +125,17 @@ export function ScreenRepresentativePreview({
       !state.event_id &&
       !state.audience,
   );
-  const stateImage =
-    stateId && images.find((image) => image.state_id === stateId);
-  const stateHtml =
-    stateId && content.mockups?.find((mockup) => mockup.state_id === stateId);
-  const stateBoard =
-    stateId && content.artboards?.find((board) => board.state_id === stateId);
-  const stateLayouts: RepresentativePreview[] = [];
+  // 画面設計タブでは、状態を選ぶまで上部の選択欄が種類を決める。
+  const layouts = embedded && !stateId ? [] : layoutsForState(content, stateId);
+  const stateLayouts = stateId ? layouts : [];
   const focusImage = content.annotations?.find(
     (item) => item.id === focusAnnotation && item.target_kind === "image",
   );
-  if (stateBoard && stateBoard.id)
-    stateLayouts.push({ kind: "wireframe", target_id: stateBoard.id });
-  if (stateHtml && stateHtml.id)
-    stateLayouts.push({ kind: "html", target_id: stateHtml.id });
-  if (stateImage)
-    stateLayouts.push({ kind: "image", target_id: stateImage.image_id });
   const choice =
-    stateLayouts.find((layout) => layout.kind === representative?.kind) ??
+    layouts.find((layout) => layout.kind === layoutKind) ??
+    stateLayouts.find(
+      (layout) => layout.kind === (shownLayout ?? representative)?.kind,
+    ) ??
     stateLayouts[0] ??
     (focusImage &&
       ({ kind: "image", target_id: focusImage.target_id } as const)) ??
@@ -208,6 +211,7 @@ export function ScreenRepresentativePreview({
                       (item) => `image:${item.image_id}` === value,
                     );
                     setStateId("");
+                    setLayoutKind(undefined);
                     preview.reset();
                     if (board?.id)
                       onChange({ kind: "wireframe", target_id: board.id });
@@ -299,23 +303,44 @@ export function ScreenRepresentativePreview({
               )}
             </div>
           )}
-          {!!states.length && (
+          {(!!states.length || layouts.length > 1) && (
             <div className="flex flex-wrap items-end gap-3 text-xs">
-              <label className="grid gap-1">
-                プレビューする状態
-                <select
-                  className="h-8 rounded border bg-background px-2"
-                  value={stateId}
-                  onChange={(event) => setStateId(event.target.value)}
+              {!!states.length && (
+                <label className="grid gap-1">
+                  プレビューする状態
+                  <select
+                    className="h-8 rounded border bg-background px-2"
+                    value={stateId}
+                    onChange={(event) => setStateId(event.target.value)}
+                  >
+                    <option value="">代表プレビュー</option>
+                    {states.map((state) => (
+                      <option key={state.id} value={state.id}>
+                        {state.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {layouts.length > 1 && (
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  size="sm"
+                  value={choice?.kind}
+                  aria-label="表示するレイアウトの種類"
+                  onValueChange={(value) => {
+                    if (value)
+                      setLayoutKind(value as RepresentativePreview["kind"]);
+                  }}
                 >
-                  <option value="">代表プレビュー</option>
-                  {states.map((state) => (
-                    <option key={state.id} value={state.id}>
-                      {state.name}
-                    </option>
+                  {layouts.map(({ kind }) => (
+                    <ToggleGroupItem key={kind} value={kind}>
+                      {layoutKindLabels[kind]}
+                    </ToggleGroupItem>
                   ))}
-                </select>
-              </label>
+                </ToggleGroup>
+              )}
               {!readOnly && activeImage && (
                 <label className="grid gap-1">
                   画像を表示する状態

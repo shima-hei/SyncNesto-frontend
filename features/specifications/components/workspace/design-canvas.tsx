@@ -50,6 +50,7 @@ import type {
   DesignEdge,
   DesignNode,
   PlacementInput,
+  ScreenThumbnailLayer,
 } from "@/lib/api/generated/model";
 import { specificationCode, specificationHref } from "../../lib/specification";
 import { screenKinds } from "../../lib/workspace";
@@ -94,14 +95,49 @@ type DiagramNode = Pick<
   | "column_count"
   | "foreign_key_count"
   | "thumbnail"
-  | "thumbnail_html"
   | "thumbnail_image_id"
   | "subtype"
 >;
 const nodeWidth = screenNodeWidth;
 const nodeHeight = 96;
+const previewNodeHeight = 126;
 const step = 12;
 const edgeKey = (edge: DesignEdge) => `${edge.source_id}:${edge.id}`;
+
+/** 画面の上部を、縦横比を保って描く。 */
+function ScreenThumbnail({ layers }: { layers: ScreenThumbnailLayer[] }) {
+  return (
+    <svg
+      viewBox="0 0 100 60"
+      role="img"
+      aria-label="代表レイアウトの縮小図"
+      className="aspect-5/3 h-18 self-start rounded-sm border bg-muted/35 text-foreground"
+    >
+      {layers.map((layer, index) => {
+        const text = layer.kind === "text" || layer.kind === "p";
+        const solid = ["button", "heading"].includes(layer.kind);
+        const height = layer.height * 60;
+        // 文字は行の高さいっぱいに塗ると詰まって見えるため、細い帯にする。
+        const shown = text ? Math.min(height * 0.5, 1.4) : height;
+        return (
+          <rect
+            key={index}
+            x={layer.x * 100}
+            y={layer.y * 60 + (text ? (height - shown) / 2 : 0)}
+            width={layer.width * 100}
+            height={shown}
+            rx="0.4"
+            fill={text || solid ? "currentColor" : "none"}
+            fillOpacity={text ? 0.3 : 0.5}
+            stroke={text || solid ? "none" : "currentColor"}
+            strokeOpacity={layer.kind === "container" ? 0.2 : 0.45}
+            strokeWidth="0.4"
+          />
+        );
+      })}
+    </svg>
+  );
+}
 
 function defaultPosition(index: number): Position {
   return { x: 36 + (index % 3) * 294, y: 40 + Math.floor(index / 3) * 194 };
@@ -413,7 +449,7 @@ export function DesignCanvas({
           {
             width: measured.get(node.id)?.width || nodeWidth,
             height: Math.max(
-              previewNodes && node.id > 0 ? 108 : nodeHeight,
+              previewNodes && node.id > 0 ? previewNodeHeight : nodeHeight,
               measured.get(node.id)?.height ?? 0,
             ),
           },
@@ -2095,7 +2131,7 @@ export function DesignCanvas({
                     width: nodeWidth,
                     minHeight: screenDiagram
                       ? previewNodes && node.id > 0
-                        ? 108
+                        ? previewNodeHeight
                         : nodeHeight
                       : undefined,
                   }}
@@ -2182,34 +2218,7 @@ export function DesignCanvas({
                             thumbnail
                           />
                         ) : node.thumbnail?.length ? (
-                          <svg
-                            viewBox="0 0 100 60"
-                            preserveAspectRatio="none"
-                            aria-label={
-                              node.thumbnail_html
-                                ? "代表HTMLの構成"
-                                : "代表ワイヤーフレーム"
-                            }
-                            className="h-6 w-full rounded-sm border bg-muted/35 text-foreground/40"
-                          >
-                            {node.thumbnail.map((layer, index) => (
-                              <rect
-                                key={index}
-                                x={layer.x * 100}
-                                y={layer.y * 60}
-                                width={layer.width * 100}
-                                height={layer.height * 60}
-                                stroke="currentColor"
-                                strokeWidth="1"
-                                fill={
-                                  layer.kind === "button" ||
-                                  layer.kind === "heading"
-                                    ? "currentColor"
-                                    : "none"
-                                }
-                              />
-                            ))}
-                          </svg>
+                          <ScreenThumbnail layers={node.thumbnail} />
                         ) : (
                           <AppWindowIcon
                             aria-hidden="true"
