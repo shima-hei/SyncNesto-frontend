@@ -26,12 +26,14 @@ import type {
   QaItemReadVisibility,
   QaUserRead,
 } from "@/lib/api/generated/model";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { pendingBodyImages } from "@/lib/markdown-body-images";
 
 import {
   useQaCategories,
   useRequirementDocumentOptions,
 } from "../../hooks/use-qa-options";
-import { QA_VISIBILITY_LABELS } from "../../lib/qa";
+import { PENDING_IMAGE_MESSAGE, QA_VISIBILITY_LABELS } from "../../lib/qa";
 import { QaAnswererField } from "./qa-answerer-field";
 
 export type QaItemValues = {
@@ -81,6 +83,8 @@ export function validateQaItem(values: QaItemValues): QaItemErrors {
     errors.title = "件名は255文字以内で入力してください";
   if (values.question.length > 20000)
     errors.question = "質問内容は20,000文字以内で入力してください";
+  else if (pendingBodyImages(values.question).length)
+    errors.question = PENDING_IMAGE_MESSAGE;
   if (values.impactScope.length > 2000)
     errors.impactScope = "影響範囲は2,000文字以内で入力してください";
   if (values.blocksApproval && values.requirementDocumentId === null)
@@ -112,6 +116,8 @@ export function QaItemFields({
   onChange: (values: QaItemValues) => void;
 }) {
   const id = useId();
+  // 画像の添付は社内ユーザーだけ（APIでも拒否する）。
+  const internal = useAuth().user?.user_type === "internal";
   const { categories } = useQaCategories(projectId);
   const { documents } = useRequirementDocumentOptions(
     projectId,
@@ -148,6 +154,7 @@ export function QaItemFields({
           value={values.question}
           disabled={locked}
           placeholder="確認したいこと、背景、選択肢などを書きます"
+          images={internal ? { projectId, kind: "qa" } : undefined}
           onChange={(question) => set("question", question)}
         />
         {errors.question ? <FieldError>{errors.question}</FieldError> : null}

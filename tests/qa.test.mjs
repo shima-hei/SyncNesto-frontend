@@ -27,6 +27,50 @@ const { notificationHref, notificationMessage } = load(
   "../lib/notifications/notification-display.ts",
 );
 
+const { movedCategories, nextCategoryOrder } = load(
+  "../features/qa/lib/qa-categories.ts",
+);
+
+test("分類の並べ替えは、番号が重なっていても入れ替えた順に振り直す", () => {
+  const row = (id, sort_order) => ({
+    id,
+    name: `${id}`,
+    sort_order,
+    version: 1,
+  });
+  const orders = (rows, index, direction) =>
+    movedCategories(rows, index, direction).map(({ category, sort_order }) => [
+      category.id,
+      sort_order,
+    ]);
+  assert.deepEqual(orders([row(1, 0), row(2, 0), row(3, 0)], 2, -1), [
+    [3, 1],
+    [2, 2],
+  ]);
+  // 端の分類は動かさない。
+  assert.deepEqual(orders([row(1, 0), row(2, 1)], 0, -1), []);
+  assert.equal(nextCategoryOrder([]), 0);
+  assert.equal(nextCategoryOrder([row(1, 4), row(2, 0)]), 5);
+});
+
+test("期限のお知らせは操作者を出さず、Q&AとToDoへ移動する", () => {
+  const notice = (type, target_type) => ({
+    type,
+    target_type,
+    target_id: "8",
+    target_status: "available",
+    project_id: 7,
+    context: {},
+    snapshot: { actor_name: "ユーザー", target_title: "確認" },
+  });
+  const qa = notice("qa_due", "qa_item");
+  const todo = notice("todo_due", "todo");
+  for (const item of [qa, todo])
+    assert.doesNotMatch(notificationMessage(item), /ユーザー/);
+  assert.equal(notificationHref(qa), "/projects/joined/7/qa/8");
+  assert.equal(notificationHref(todo), "/projects/joined/7/todos");
+});
+
 const values = {
   title: " 件名 ",
   question: "",
