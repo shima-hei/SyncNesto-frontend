@@ -41,7 +41,7 @@ import {
   QA_VISIBILITY_LABELS,
   qaListHref,
 } from "../../lib/qa";
-import { qaKeys } from "../../lib/qa-keys";
+import { qaKeys, refreshQa } from "../../lib/qa-keys";
 import { QaEditForm } from "../forms/qa-edit-form";
 import {
   QaActionDialog,
@@ -102,7 +102,7 @@ export function QaDetailPage({
 
   const refresh = async (saved?: QaItemRead) => {
     if (saved) cache.setQueryData(qaKeys.detail(projectId, qaId), saved);
-    await cache.invalidateQueries({ queryKey: qaKeys.all(projectId) });
+    await refreshQa(cache, projectId);
   };
   const run = (call: (version: number) => Promise<QaItemRead>) => async () => {
     try {

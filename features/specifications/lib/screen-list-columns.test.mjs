@@ -55,6 +55,22 @@ test("列幅変更では表示中の左側の列を伸縮させない", () => {
   }
 });
 
+test("画面名とURLの幅を手で変えても右端に隙間を残さない", () => {
+  for (const viewport of [1550, 2100]) {
+    for (const widths of [
+      { title: 200 },
+      { title: 200, route: 120 },
+      { title: 200, route: 120, status: 100 },
+      Object.fromEntries(visible.map((id) => [id, 90])),
+    ]) {
+      const layout = layoutScreenColumns(visible, widths, viewport);
+      assert.equal(layout.width, viewport);
+      for (const id of visible.slice(0, -1))
+        if (id in widths) assert.equal(layout.widths.get(id), widths[id]);
+    }
+  }
+});
+
 test("幅が不足しても画面名と画面種別の幅を保つ", () => {
   const compact = layoutScreenColumns(visible, {}, 1070);
   const narrow = layoutScreenColumns(visible, {}, 620);

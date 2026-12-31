@@ -47,7 +47,10 @@ import { useGridColumnDrag } from "@/components/shared/grids/use-grid-column-dra
 import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { useProjectViewPreference } from "@/hooks/use-project-view-preference";
-import { clampGridColumnWidth } from "@/lib/tables/grid-column-width";
+import {
+  clampGridColumnWidth,
+  fitGridColumnWidths,
+} from "@/lib/tables/grid-column-width";
 import { cn } from "@/lib/utils";
 import {
   useGridColumnPreferences,
@@ -295,8 +298,32 @@ export function TaskEstimateWorkbench({
     statusOption,
   ];
   const displayed = displayColumns.filter((column) => column.visible);
-  const widthOf = (column: OrderedGridColumnOption<EstimateColumn>) =>
-    preview?.column === column.id ? preview.width : column.width;
+  const widths = fitGridColumnWidths(
+    Object.fromEntries(
+      displayed.map(({ id, width }) => [
+        id,
+        preview?.column === id ? preview.width : width,
+      ]),
+    ) as Record<EstimateColumn, number>,
+    displayed.map(({ id }) => id),
+    ["title"],
+    viewportWidth,
+    (id) =>
+      preview?.column === id ||
+      (isContextColumn(id)
+        ? metadata.hasWidth(id)
+        : isResultColumn(id)
+          ? resultLayout.hasWidth(id)
+          : inputLayout.hasWidth(id)),
+    (id) =>
+      isContextColumn(id)
+        ? contextColumns[id].width
+        : isResultColumn(id)
+          ? resultColumns[id].width
+          : inputColumns[id].width,
+  );
+  const widthOf = ({ id }: OrderedGridColumnOption<EstimateColumn>) =>
+    widths[id];
   const totalWidth = displayed.reduce(
     (sum, column) => sum + widthOf(column),
     0,

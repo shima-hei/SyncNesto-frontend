@@ -39,6 +39,44 @@ test("OAuth callbackはloopbackの指定パスだけを許可", () => {
     assert.throws(() => mcpCallbackUrl(invalid, callback.split("?")[0]));
 });
 
+test("Claude Codeのlocalhost callbackも同意した正確なURLにだけ戻す", () => {
+  const expected = "http://localhost:33418/callback";
+  const value = expected + "?code=example&state=state";
+  assert.equal(mcpCallbackUrl(value, expected), value);
+  for (const invalid of [
+    value.replace("localhost", "127.0.0.1"),
+    value.replace("localhost", "localhost.evil.test"),
+    value.replace("33418", "33419"),
+    value.replace("/callback", "/evil"),
+  ])
+    assert.throws(() => mcpCallbackUrl(invalid, expected));
+  for (const target of [
+    "https://localhost:33418/callback",
+    "http://localhost/callback",
+    "http://localhost:33418/evil",
+    "http://localhost.evil.test:33418/callback",
+  ])
+    assert.throws(() => mcpCallbackUrl(target + "?code=x", target));
+});
+
+test("Claudeのcallbackは公式URLとの完全一致だけを許可", () => {
+  const expected = "https://claude.ai/api/mcp/auth_callback";
+  const value = expected + "?code=example&state=state";
+  assert.equal(mcpCallbackUrl(value, expected), value);
+  assert.throws(() =>
+    mcpCallbackUrl(value.replace("claude.ai", "claude.ai.evil.test"), expected),
+  );
+  for (const target of [
+    "http://claude.ai/api/mcp/auth_callback",
+    "https://claude.ai:443/api/mcp/auth_callback",
+    "https://claude.ai.evil.test/api/mcp/auth_callback",
+    "https://user@claude.ai/api/mcp/auth_callback",
+    "https://claude.ai/api/mcp/auth_callback/",
+    "https://claude.ai/other",
+  ])
+    assert.throws(() => mcpCallbackUrl(target + "?code=x", target));
+});
+
 test("hosted callbackは同意した正確なURLにだけ戻す", () => {
   for (const expected of [
     "https://chatgpt.com/connector_platform_oauth_redirect",

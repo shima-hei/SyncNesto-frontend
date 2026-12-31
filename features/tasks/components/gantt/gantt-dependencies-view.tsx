@@ -103,19 +103,22 @@ export function GanttDependenciesView({
   });
   const rowIds = rows.map(({ edge }) => edge.id);
   const values = new Map(rows.map(({ edge, values }) => [edge.id, values]));
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const layout = useOrderedGridColumns<keyof typeof dependencyColumns>(
     projectId,
     "planning-dependencies-columns",
     dependencyColumns,
     "source",
     "target",
+    {
+      fill: { available: viewportWidth - actionsWidth, candidates: ["target"] },
+    },
   );
   const drag = useGridColumnDrag(layout.moveColumn);
-  const {
-    width: viewportWidth,
-    elementRef,
-    measureRef,
-  } = useGridViewportWidth();
   const taskLink = usePlanningTaskLink(
     projectId,
     elementRef,

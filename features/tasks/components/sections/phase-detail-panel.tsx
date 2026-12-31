@@ -171,19 +171,20 @@ export function PhaseTaskRows({
       },
     ]),
   );
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const layout = useOrderedGridColumns<PhaseTaskColumn>(
     projectId,
     "planning-phase-tasks-columns",
     phaseTaskColumns,
     "title",
     "phase",
+    { fill: { available: viewportWidth, candidates: ["title"] } },
   );
   const drag = useGridColumnDrag(layout.moveColumn);
-  const {
-    width: viewportWidth,
-    elementRef,
-    measureRef,
-  } = useGridViewportWidth();
   const taskLink = usePlanningTaskLink(
     projectId,
     elementRef,

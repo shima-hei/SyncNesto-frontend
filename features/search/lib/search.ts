@@ -1,4 +1,6 @@
 import type { SearchItem } from "@/lib/api/generated/model/searchItem";
+import { qaDetailHref } from "@/features/qa/lib/qa";
+import { todoListHref } from "@/features/todos/lib/todo";
 import { smartLinkPath } from "@/lib/smart-links/reference";
 
 export const SEARCH_MAX_PAGE = 500;
@@ -8,6 +10,8 @@ export const searchCategories = [
   { value: "task", label: "タスク" },
   { value: "test", label: "テスト" },
   { value: "document", label: "ドキュメント" },
+  { value: "qa", label: "Q&A" },
+  { value: "todo", label: "ToDo" },
 ] as const;
 
 export type SearchCategory = (typeof searchCategories)[number]["value"];
@@ -27,6 +31,8 @@ export const searchKindLabels: Record<SearchItem["kind"], string> = {
   test_case: "テストケース",
   document: "ドキュメント",
   specification: "設計書",
+  qa_item: "Q&A",
+  todo: "ToDo",
 };
 
 export function readSearchState(
@@ -64,7 +70,12 @@ export function searchHref(state: SearchState, listSort = ""): string {
 }
 
 export function searchResultHref(item: SearchItem): string {
-  return smartLinkPath(item);
+  if (item.kind === "qa_item")
+    return qaDetailHref(item.project_id, Number(item.id));
+  // ToDoは1件ごとの画面がないため、他の人の担当も含む一覧を開く。
+  if (item.kind === "todo")
+    return `${todoListHref(item.project_id)}?assignee=all`;
+  return smartLinkPath({ ...item, kind: item.kind });
 }
 
 export function matchingParts(text: string, q: string) {
