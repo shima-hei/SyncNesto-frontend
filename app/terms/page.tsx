@@ -51,7 +51,7 @@ export default function TermsPage() {
       </PublicInformationSection>
       <PublicInformationSection title="5. AIエージェント連携と操作の確認">
         <p>
-          AIエージェント連携（Codex、ChatGPT、Claude
+          AIエージェント連携（Codex、ChatGPT、Claude、Claude
           Codeなどからの接続）は任意です。接続時に本人が選んだプロジェクトと、現在の本人権限の範囲で読み取り・作成・更新を行います。閲覧専用、テスト実行専用、匿名デモでは利用できません。
         </p>
         <p>
@@ -71,7 +71,7 @@ export default function TermsPage() {
           登録内容の権利は利用者または元の権利者に帰属します。運営者は、本サービスの保存、表示、共有、利用者が指定した連携処理、保守・安全対策に必要な範囲で取り扱います。
         </p>
         <p>
-          Codex、ChatGPT、Claude
+          Codex、ChatGPT、Claude、Claude
           Code等の外部サービスを使う場合は、そのサービスの契約・設定も適用されます。外部サービスの障害、仕様変更、利用制限によって連携を利用できなくなる場合があります。
         </p>
       </PublicInformationSection>

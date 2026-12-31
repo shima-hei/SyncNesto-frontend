@@ -59,6 +59,24 @@ test("Claude Codeのlocalhost callbackも同意した正確なURLにだけ戻す
     assert.throws(() => mcpCallbackUrl(target + "?code=x", target));
 });
 
+test("Claudeのcallbackは公式URLとの完全一致だけを許可", () => {
+  const expected = "https://claude.ai/api/mcp/auth_callback";
+  const value = expected + "?code=example&state=state";
+  assert.equal(mcpCallbackUrl(value, expected), value);
+  assert.throws(() =>
+    mcpCallbackUrl(value.replace("claude.ai", "claude.ai.evil.test"), expected),
+  );
+  for (const target of [
+    "http://claude.ai/api/mcp/auth_callback",
+    "https://claude.ai:443/api/mcp/auth_callback",
+    "https://claude.ai.evil.test/api/mcp/auth_callback",
+    "https://user@claude.ai/api/mcp/auth_callback",
+    "https://claude.ai/api/mcp/auth_callback/",
+    "https://claude.ai/other",
+  ])
+    assert.throws(() => mcpCallbackUrl(target + "?code=x", target));
+});
+
 test("hosted callbackは同意した正確なURLにだけ戻す", () => {
   for (const expected of [
     "https://chatgpt.com/connector_platform_oauth_redirect",
