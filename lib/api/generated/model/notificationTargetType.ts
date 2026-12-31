@@ -24,4 +24,5 @@ export const NotificationTargetType = {
   qa_item: "qa_item",
   qa_comment: "qa_comment",
   specification: "specification",
+  todo: "todo",
 } as const;

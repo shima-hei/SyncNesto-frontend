@@ -1706,6 +1706,306 @@ export const useWithdrawSharedQaItemSharedProjectsParticipationIdQaItemsQaIdWith
       queryClient,
     );
   };
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl =
+  (participationId: string, qaId: number, imageId: string) => {
+    return `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`;
+  };
+
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export const viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet =
+  async (
+    participationId: string,
+    qaId: number,
+    imageId: string,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<void> => {
+    return apiClient<void>(
+      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetUrl(
+        participationId,
+        qaId,
+        imageId,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey =
+  (participationId: string, qaId: number, imageId: string) => {
+    return [
+      `/shared/projects/${participationId}/qa-items/${qaId}/images/${imageId}`,
+    ] as const;
+  };
+
+export const getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    participationId: string,
+    qaId: number,
+    imageId: string,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryKey(
+        participationId,
+        qaId,
+        imageId,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >
+    > = ({ signal }) =>
+      viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet(
+        participationId,
+        qaId,
+        imageId,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        participationId !== null &&
+        participationId !== undefined &&
+        qaId !== null &&
+        qaId !== undefined &&
+        imageId !== null &&
+        imageId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+        >
+      >,
+      TError,
+      TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+  };
+
+export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+      >
+    >
+  >;
+export type ViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 顧客公開の質問に表示する画像を、毎回参加資格を確かめて配信する。
+ * @summary View Shared Qa Image
+ */
+export function useViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet<
+  TData = Awaited<
+    ReturnType<
+      typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  participationId: string,
+  qaId: number,
+  imageId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof viewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions =
+    getViewSharedQaImageSharedProjectsParticipationIdQaItemsQaIdImagesImageIdGetQueryOptions(
+      participationId,
+      qaId,
+      imageId,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListSharedQaCommentsSharedProjectsParticipationIdQaItemsQaIdCommentsGetUrl =
   (participationId: string, qaId: number) => {
     return `/shared/projects/${participationId}/qa-items/${qaId}/comments`;
