@@ -23,10 +23,14 @@ import type {
   HomeQaTodoRead,
   HomeRequirementWorkRead,
   HomeTasksRead,
+  MyWaitingRead,
+  MyWorkRead,
   ReadHomeProjectsHomeProjectsGetParams,
   ReadHomeQaTodoHomeQaTodoGetParams,
   ReadHomeRequirementWorkHomeRequirementWorkGetParams,
   ReadHomeTasksHomeTasksGetParams,
+  ReadMyWaitingHomeWaitingGetParams,
+  ReadMyWorkHomeMyWorkGetParams,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -873,6 +877,408 @@ export function useReadHomeQaTodoHomeQaTodoGet<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getReadHomeQaTodoHomeQaTodoGetQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadMyWorkHomeMyWorkGetUrl = (
+  params?: ReadMyWorkHomeMyWorkGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/home/my-work?${stringifiedParams}`
+    : `/home/my-work`;
+};
+
+/**
+ * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
+ *
+ * range_startとrange_endを指定すると、その期間に予定が重なる作業だけを返す。
+ * @summary Read My Work
+ */
+export const readMyWorkHomeMyWorkGet = async (
+  params?: ReadMyWorkHomeMyWorkGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MyWorkRead> => {
+  return apiClient<MyWorkRead>(getReadMyWorkHomeMyWorkGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadMyWorkHomeMyWorkGetQueryKey = (
+  params?: ReadMyWorkHomeMyWorkGetParams,
+) => {
+  return [`/home/my-work`, ...(params ? [params] : [])] as const;
+};
+
+export const getReadMyWorkHomeMyWorkGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWorkHomeMyWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadMyWorkHomeMyWorkGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>
+  > = ({ signal }) =>
+    readMyWorkHomeMyWorkGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ReadMyWorkHomeMyWorkGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>
+>;
+export type ReadMyWorkHomeMyWorkGetQueryError = ErrorType<HTTPValidationError>;
+
+/**
+ * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
+ *
+ * range_startとrange_endを指定すると、その期間に予定が重なる作業だけを返す。
+ * @summary Read My Work
+ */
+export function useReadMyWorkHomeMyWorkGet<
+  TData = Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ReadMyWorkHomeMyWorkGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+          TError,
+          Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
+ *
+ * range_startとrange_endを指定すると、その期間に予定が重なる作業だけを返す。
+ * @summary Read My Work
+ */
+export function useReadMyWorkHomeMyWorkGet<
+  TData = Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWorkHomeMyWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+          TError,
+          Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
+ *
+ * range_startとrange_endを指定すると、その期間に予定が重なる作業だけを返す。
+ * @summary Read My Work
+ */
+export function useReadMyWorkHomeMyWorkGet<
+  TData = Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWorkHomeMyWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 参加案件内で本人が対応する作業の全件を、期限の近い順にページで返す。
+ *
+ * range_startとrange_endを指定すると、その期間に予定が重なる作業だけを返す。
+ * @summary Read My Work
+ */
+export function useReadMyWorkHomeMyWorkGet<
+  TData = Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWorkHomeMyWorkGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWorkHomeMyWorkGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getReadMyWorkHomeMyWorkGetQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadMyWaitingHomeWaitingGetUrl = (
+  params?: ReadMyWaitingHomeWaitingGetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/home/waiting?${stringifiedParams}`
+    : `/home/waiting`;
+};
+
+/**
+ * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
+ * @summary Read My Waiting
+ */
+export const readMyWaitingHomeWaitingGet = async (
+  params?: ReadMyWaitingHomeWaitingGetParams,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<MyWaitingRead> => {
+  return apiClient<MyWaitingRead>(getReadMyWaitingHomeWaitingGetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getReadMyWaitingHomeWaitingGetQueryKey = (
+  params?: ReadMyWaitingHomeWaitingGetParams,
+) => {
+  return [`/home/waiting`, ...(params ? [params] : [])] as const;
+};
+
+export const getReadMyWaitingHomeWaitingGetQueryOptions = <
+  TData = Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWaitingHomeWaitingGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getReadMyWaitingHomeWaitingGetQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>
+  > = ({ signal }) =>
+    readMyWaitingHomeWaitingGet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ReadMyWaitingHomeWaitingGetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>
+>;
+export type ReadMyWaitingHomeWaitingGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
+ * @summary Read My Waiting
+ */
+export function useReadMyWaitingHomeWaitingGet<
+  TData = Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params: undefined | ReadMyWaitingHomeWaitingGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+          TError,
+          Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
+ * @summary Read My Waiting
+ */
+export function useReadMyWaitingHomeWaitingGet<
+  TData = Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWaitingHomeWaitingGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+          TError,
+          Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
+ * @summary Read My Waiting
+ */
+export function useReadMyWaitingHomeWaitingGet<
+  TData = Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWaitingHomeWaitingGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * 本人が出した質問・回答・依頼のうち、相手の対応を待つものを返す。
+ * @summary Read My Waiting
+ */
+export function useReadMyWaitingHomeWaitingGet<
+  TData = Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  params?: ReadMyWaitingHomeWaitingGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof readMyWaitingHomeWaitingGet>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getReadMyWaitingHomeWaitingGetQueryOptions(
     params,
     options,
   );

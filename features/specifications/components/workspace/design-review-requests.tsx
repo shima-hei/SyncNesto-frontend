@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheckIcon } from "lucide-react";
@@ -171,6 +172,7 @@ function ReviewRequestForm({
     onSuccess: async () => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: designKey(projectId) }),
+        cache.invalidateQueries({ queryKey: ["home"] }),
         cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
       ]);
       toast.success("固定版の依頼を作成しました。");
@@ -323,8 +325,9 @@ export function DesignReviewQueue({
   projectId: number;
   canEdit: boolean;
 }) {
+  const searchParams = useSearchParams();
   const [view, setView] = useState<"incoming" | "outgoing" | "history">(
-    "incoming",
+    searchParams.get("requests") === "outgoing" ? "outgoing" : "incoming",
   );
   const history = view === "history";
   const queue = useQuery({
@@ -431,6 +434,7 @@ function ReviewRequestRow({
       setCancel(false);
       await Promise.all([
         cache.invalidateQueries({ queryKey: designKey(projectId) }),
+        cache.invalidateQueries({ queryKey: ["home"] }),
         cache.invalidateQueries({ queryKey: specificationKeys.all(projectId) }),
       ]);
     },

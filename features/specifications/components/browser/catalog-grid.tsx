@@ -107,6 +107,8 @@ export function useCatalogGrid(
   >(projectId, "api-list-columns", apiListColumnDefinitions, "id", "title", {
     fill: { available, candidates: ["path", "title"] },
   });
+  const { width: dictionaryWidth, measureRef: measureDictionary } =
+    useGridViewportWidth();
   const dictionaryLayout = useOrderedGridColumns<
     keyof typeof dictionaryColumnDefinitions
   >(
@@ -115,6 +117,7 @@ export function useCatalogGrid(
     dictionaryColumnDefinitions,
     null,
     "physical",
+    { fill: { available: dictionaryWidth, candidates: ["description"] } },
   );
 
   const visibleDbColumns = dbListLayout.visible;
@@ -473,5 +476,6 @@ export function useCatalogGrid(
     listCheckbox,
     dictionaryNode,
     dictionaryLayout,
+    measureDictionary,
   } as const;
 }

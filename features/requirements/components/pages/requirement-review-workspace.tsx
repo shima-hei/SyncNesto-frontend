@@ -197,7 +197,7 @@ export function RequirementReviewWorkspace({
   function refresh() {
     return Promise.all([
       client.invalidateQueries({ queryKey: reviewKey }),
-      client.invalidateQueries({ queryKey: ["home", "requirement-work"] }),
+      client.invalidateQueries({ queryKey: ["home"] }),
       client.invalidateQueries({
         queryKey: ["requirement-workflow", projectId],
       }),

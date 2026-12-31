@@ -13,4 +13,6 @@ export interface SearchCounts {
   task?: number;
   test?: number;
   document?: number;
+  qa?: number;
+  todo?: number;
 }

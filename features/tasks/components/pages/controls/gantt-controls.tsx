@@ -23,7 +23,6 @@ import { GANTT_DISPLAY_OPTIONS } from "../../../constants/task-view-options";
 import { exportGanttCsv, exportGanttPdf } from "../../../lib/gantt-export";
 import {
   getCurrentGanttRange,
-  getTodayGanttRange,
   moveGanttRange,
 } from "../../../lib/gantt-range-controls";
 
@@ -39,6 +38,7 @@ export function GanttControls({
   filterFields,
   actions,
   onRangeChange,
+  onToday,
   onDisplayUnitChange,
   onSearchChange,
   onOpenMilestoneList,
@@ -59,6 +59,7 @@ export function GanttControls({
     range: { startDate: string; endDate: string },
     customRange?: boolean,
   ) => void;
+  onToday: () => void;
   onDisplayUnitChange: (value: string) => void;
   onSearchChange: (value: string) => void;
   onOpenMilestoneList: () => void;
@@ -85,12 +86,7 @@ export function GanttControls({
       >
         <ChevronLeftIcon />
       </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onRangeChange(getTodayGanttRange(displayUnit))}
-      >
+      <Button type="button" size="sm" variant="outline" onClick={onToday}>
         今日
       </Button>
       <Button
@@ -133,7 +129,7 @@ export function GanttControls({
         size="sm"
         variant="outline"
         className="shrink-0 sm:hidden"
-        onClick={() => onRangeChange(getTodayGanttRange(displayUnit))}
+        onClick={onToday}
       >
         今日
       </Button>

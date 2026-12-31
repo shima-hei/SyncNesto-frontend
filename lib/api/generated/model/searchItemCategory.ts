@@ -5,12 +5,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type SearchItemCategory =
-  (typeof SearchItemCategory)[keyof typeof SearchItemCategory];
-
 export const SearchItemCategory = {
   requirement: "requirement",
   task: "task",
   test: "test",
   document: "document",
+  qa: "qa",
+  todo: "todo",
 } as const;

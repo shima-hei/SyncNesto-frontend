@@ -104,7 +104,7 @@ export function useGanttSheet(
     0,
   );
   const clampSheetWidth = (width: number) =>
-    Math.max(392, Math.min(Math.round(viewportWidth * 0.72), width));
+    Math.max(416, Math.min(Math.round(viewportWidth * 0.72), width));
   const sheetWidth = sheetWidthPreview ?? (savedSheetWidth || totalColumnWidth);
   const layoutWidth = clampSheetWidth(sheetWidth);
   const methodQueries = useQueries({
@@ -131,7 +131,7 @@ export function useGanttSheet(
         if (column === "selection") return "32px";
         if (column === "wbs") return "58px";
         if (column === "start" || column === "end")
-          return `minmax(80px,${widthFor(column)}fr)`;
+          return `minmax(92px,${widthFor(column)}fr)`;
         return `minmax(${column === "task" ? 180 : 0}px,${widthFor(column)}fr)`;
       })
       .join(" "),

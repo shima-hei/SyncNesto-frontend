@@ -355,19 +355,25 @@ export function PlanningPhaseActions({
     }),
   ]);
   const phaseIds = Array.from(phaseValues.keys());
+  const {
+    width: viewportWidth,
+    elementRef,
+    measureRef,
+  } = useGridViewportWidth();
   const layout = useOrderedGridColumns<PhaseColumn>(
     projectId,
     "planning-phases-columns",
     phaseColumns,
     "name",
     "taskCount",
+    {
+      fill: {
+        available: viewportWidth - phaseActionsWidth,
+        candidates: ["name"],
+      },
+    },
   );
   const drag = useGridColumnDrag(layout.moveColumn);
-  const {
-    width: viewportWidth,
-    elementRef,
-    measureRef,
-  } = useGridViewportWidth();
   const grid = useTableGrid({
     regionRef: elementRef,
     rows: phaseIds,

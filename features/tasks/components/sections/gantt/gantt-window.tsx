@@ -29,6 +29,7 @@ import {
 } from "../../../lib/gantt-rows";
 import {
   type DateRange,
+  getTodayScrollLeft,
   getInclusiveDays,
   getTimelineWidth,
 } from "../../../lib/gantt-timeline";
@@ -389,6 +390,49 @@ export function useGanttViewport(props: TasksGanttSectionProps) {
     rowBody,
     scroll,
   } as const;
+}
+
+// 期間を指定せずに開いたとき、または「今日」を押したときは今日から見せる。
+export function useGanttToday(
+  props: TasksGanttSectionProps,
+  range: DateRange,
+  view: ReturnType<typeof useGanttViewport>,
+) {
+  const {
+    displayStart,
+    displayUnit,
+    focusTaskId,
+    isLoading,
+    onTodayShown,
+    todayStart,
+  } = props;
+  const { chartRef, layoutReady } = view;
+  const openedUnit = useRef<string>(undefined);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (isLoading || !layoutReady || !chart) return;
+    const requested = Boolean(todayStart) && todayStart === displayStart;
+    // 前回の横位置が復元済みなら、開いただけでは動かさない。
+    const opened =
+      !displayStart &&
+      !focusTaskId &&
+      openedUnit.current !== displayUnit &&
+      chart.scrollLeft === 0;
+    openedUnit.current = displayUnit;
+    if (!requested && !opened) return;
+    chart.scrollTo({ left: getTodayScrollLeft(range, displayUnit) });
+    if (requested) onTodayShown?.();
+  }, [
+    chartRef,
+    displayStart,
+    displayUnit,
+    focusTaskId,
+    isLoading,
+    layoutReady,
+    onTodayShown,
+    range,
+    todayStart,
+  ]);
 }
 
 export function useGanttTargetFocus(
