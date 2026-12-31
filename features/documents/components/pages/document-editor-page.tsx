@@ -44,7 +44,7 @@ export function DocumentEditorPage({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title={documentId ? "ドキュメント編集" : "ドキュメント登録"}
+        title={documentId ? "資料編集" : "資料登録"}
         description="Markdownで本文を作成できます。保存後に添付と関連付けを追加できます。"
       />
       {allowed ? (

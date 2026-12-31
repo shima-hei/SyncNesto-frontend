@@ -106,7 +106,7 @@ function searchColumns(q: string, remember: (key: string) => void) {
         ),
       },
       project: {
-        label: "プロジェクト",
+        label: "案件",
         width: 216,
         text: ({ item }) => [item.project_name, item.project_code].join(" "),
         render: ({ item }) => (
@@ -174,7 +174,7 @@ export function SearchPage({ state }: { state: SearchState }) {
   if (state.projectId !== undefined)
     filters.push({
       key: "project",
-      label: "プロジェクト",
+      label: "案件",
       onRemove: () => navigate({ projectId: undefined }),
     });
   const items = query.data?.items ?? [];
@@ -193,7 +193,7 @@ export function SearchPage({ state }: { state: SearchState }) {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="横断検索"
-        description="参加プロジェクトの要件・タスク・ToDo・Q&A・テスト・ドキュメントをまとめて探します。"
+        description="参加案件の要件・タスク・ToDo・Q&A・テスト・資料をまとめて探します。"
       />
       <SearchFilterBar
         searchValue={input}
@@ -237,7 +237,7 @@ export function SearchPage({ state }: { state: SearchState }) {
           </Select>
         </Field>
         <Field>
-          <FieldLabel htmlFor="search-project">プロジェクト</FieldLabel>
+          <FieldLabel htmlFor="search-project">案件</FieldLabel>
           <SearchProjectSelect
             value={state.projectId}
             onChange={(projectId) => navigate({ projectId })}
@@ -310,7 +310,7 @@ export function SearchPage({ state }: { state: SearchState }) {
           />
           {state.page >= SEARCH_MAX_PAGE ? (
             <p className="text-xs text-muted-foreground">
-              表示上限に達しました。キーワード・種類・プロジェクトで条件を絞ってください。
+              表示上限に達しました。キーワード・種類・案件で条件を絞ってください。
             </p>
           ) : null}
           {state.category || state.projectId ? (

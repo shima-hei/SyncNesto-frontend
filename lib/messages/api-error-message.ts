@@ -40,8 +40,7 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
     "判断対象・合意根拠・現在の状態が変わりました。入力を残したまま再取得し、対象を確認してください。",
   APPROVAL_MIGRATED:
     "この従来申請は新方式へ切り替え済みです。合意・承認の一覧から切替先を確認してください。",
-  LAST_PROJECT_ADMIN_REQUIRED:
-    "プロジェクト管理者を0人にすることはできません。",
+  LAST_PROJECT_ADMIN_REQUIRED: "案件管理者を0人にすることはできません。",
   EMAIL_ALREADY_REGISTERED: "このメールアドレスは既に登録されています。",
   ACCOUNT_ACTION_INVALID:
     "リンクが無効、使用済み、または期限切れです。メールを再発行してください。",

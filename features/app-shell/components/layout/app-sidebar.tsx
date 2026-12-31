@@ -322,7 +322,7 @@ function NavigationLinks({
                       href="/projects/management"
                       onClick={onSelect}
                     >
-                      プロジェクト管理
+                      案件管理
                     </AppNavigationLink>
                   </Button>
                 </>

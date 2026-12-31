@@ -84,7 +84,7 @@ export function TaskPhaseDialog({ projectId }: { projectId: number }) {
         <DialogHeader>
           <DialogTitle>工程・工数</DialogTitle>
           <DialogDescription>
-            プロジェクト全体の見積・実績を集計します。
+            案件全体の見積・実績を集計します。
           </DialogDescription>
         </DialogHeader>
         {open ? (

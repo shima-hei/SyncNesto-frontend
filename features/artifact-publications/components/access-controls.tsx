@@ -107,7 +107,7 @@ const reasonLabel = (reason: string | null | undefined) =>
     source_purged: "元の情報が完全削除されたため",
     user_unavailable: "本人の利用停止・削除のため",
     internal_membership_created: "同じ組織の社内メンバーになったため",
-    project_deleted: "プロジェクトが削除されたため",
+    project_deleted: "案件が削除されたため",
     tenant_unavailable: "組織の利用が停止されたため",
     publication_withdrawn: "公開全体が停止されたため",
     confirmed_publication: "固定内容と公開相手を確認",

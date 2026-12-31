@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/tenant-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { TENANT_SELECTION_PREFIX } from "../selection-key";
 
 type TenantContextValue = {
   tenant: TenantChoice | null;
@@ -32,7 +33,7 @@ type TenantContextValue = {
   refreshChoices: () => void;
 };
 const TenantContext = createContext<TenantContextValue | null>(null);
-const selectionKey = (userId: number) => `syncnesto:tenant:user:${userId}`;
+const selectionKey = (userId: number) => `${TENANT_SELECTION_PREFIX}${userId}`;
 
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();

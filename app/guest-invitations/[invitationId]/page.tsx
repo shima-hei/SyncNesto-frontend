@@ -4,7 +4,7 @@ import { InvitationPage } from "@/features/guest-invitations/components/invitati
 import { isGuestInvitationPath } from "@/lib/auth/return-path";
 
 export const metadata: Metadata = {
-  title: "プロジェクトへの招待",
+  title: "案件への招待",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

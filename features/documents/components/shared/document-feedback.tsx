@@ -26,7 +26,5 @@ export function DocumentLoadError({
       </div>
     );
   }
-  return (
-    <DataLoadError error={error} resourceName="ドキュメント" onRetry={retry} />
-  );
+  return <DataLoadError error={error} resourceName="資料" onRetry={retry} />;
 }

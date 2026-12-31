@@ -11,7 +11,7 @@ import { ProjectStatusBadge } from "../shared/project-status-badge";
 
 type Column = "name" | "status" | "start" | "end" | "updated";
 const columns: GridColumns<Column> = {
-  name: { label: "プロジェクト", width: 304, required: true },
+  name: { label: "案件", width: 304, required: true },
   status: { label: "ステータス", width: 152 },
   start: { label: "開始日", width: 136 },
   end: { label: "終了日", width: 136 },
@@ -59,7 +59,7 @@ export function ProjectsTable({
     <EntityListTable<ProjectListItem, Column>
       projectId="organization"
       preference={`projects:${detailBasePath}`}
-      label="プロジェクト一覧"
+      label="案件一覧"
       columns={columns}
       identifier="name"
       title="name"

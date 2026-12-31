@@ -133,7 +133,7 @@ export function DocumentForm({
       setConflict(null);
       cache.setQueryData(documentKeys.detail(projectId, saved.id), saved);
       await cache.invalidateQueries({ queryKey: documentKeys.all(projectId) });
-      toast.success("ドキュメントを保存しました。");
+      toast.success("資料を保存しました。");
       router.push(detailHref(saved.id));
     },
     onError: (error, { data }) => {

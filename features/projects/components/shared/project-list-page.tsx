@@ -101,7 +101,7 @@ export function ProjectListPage({
         actions={
           createHref ? (
             <Button asChild>
-              <Link href={to(createHref)}>プロジェクト登録</Link>
+              <Link href={to(createHref)}>案件登録</Link>
             </Button>
           ) : null
         }
@@ -116,7 +116,7 @@ export function ProjectListPage({
       >
         <Select value={status} onValueChange={handleStatusChange}>
           <SelectTrigger
-            aria-label="プロジェクトのステータス"
+            aria-label="案件のステータス"
             className="w-full sm:w-40"
           >
             <SelectValue placeholder="ステータス" />
@@ -146,7 +146,7 @@ export function ProjectListPage({
       {error ? (
         <DataLoadError
           error={error}
-          resourceName="プロジェクト"
+          resourceName="案件"
           isRetrying={isFetching}
           onRetry={() => void refetch()}
         />
@@ -159,10 +159,10 @@ export function ProjectListPage({
             to={createHref ? to : undefined}
             emptyMessage={
               q || status !== ALL_STATUSES
-                ? "条件に一致するプロジェクトがありません。"
+                ? "条件に一致する案件がありません。"
                 : memberOnly
-                  ? "参加しているプロジェクトはありません。"
-                  : "プロジェクトはまだありません。"
+                  ? "参加している案件はありません。"
+                  : "案件はまだありません。"
             }
           />
           <DataPagination

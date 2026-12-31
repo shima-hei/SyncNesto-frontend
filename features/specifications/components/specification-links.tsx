@@ -90,7 +90,7 @@ export function SpecificationLinks({
       <div>
         <h2 className="font-semibold">要件・作業・テストとつなげる</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          設計の根拠、実装タスク、確認するテストを選びます。画面が使うAPIや、添付資料のあるドキュメントも関連付けられます。
+          設計の根拠、実装タスク、確認するテストを選びます。画面が使うAPIや、添付ファイルのある資料も関連付けられます。
         </p>
       </div>
       {canEdit && (
