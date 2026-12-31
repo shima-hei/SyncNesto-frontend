@@ -30,6 +30,9 @@ export function mcpPluginInstallUrl(
   return undefined;
 }
 
+// claude.ai・デスクトップ・モバイルのコネクタで共通の公式callback。
+const CLAUDE_CALLBACK_URL = "https://claude.ai/api/mcp/auth_callback";
+
 export function mcpCallbackUrl(value: string, expected: string): string {
   const url = new URL(value);
   const callback = new URL(expected);
@@ -47,7 +50,7 @@ export function mcpCallbackUrl(value: string, expected: string): string {
   if (
     !expected ||
     /[\s\\\u0000-\u001f\u007f]/.test(expected + value) ||
-    !(loopback || openai) ||
+    !(loopback || openai || expected === CLAUDE_CALLBACK_URL) ||
     callback.username ||
     callback.password ||
     callback.search ||
