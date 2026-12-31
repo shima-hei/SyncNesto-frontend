@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   CommandIcon,
@@ -57,11 +57,6 @@ const railControl =
   "flex h-auto min-h-12 w-full flex-col gap-1 px-0.5 py-1.5 text-[0.625rem] leading-tight md:min-h-14 [&_svg]:size-5";
 const mobileControl =
   "flex h-11 w-full justify-start gap-3 px-3 text-sm [&_svg]:size-5";
-
-function subscribeHash(callback: () => void) {
-  window.addEventListener("hashchange", callback);
-  return () => window.removeEventListener("hashchange", callback);
-}
 
 export function AppSidebar({
   compact,
@@ -215,11 +210,6 @@ function NavigationLinks({
   onSelect,
 }: Props & { mobile?: boolean; expanded?: boolean; onSelect?: () => void }) {
   const pathname = usePathname();
-  const hash = useSyncExternalStore(
-    subscribeHash,
-    () => window.location.hash,
-    () => "",
-  );
   const { user } = useAuth();
   const items = getVisibleNavigationItems(
     scope === "system" ? managementNavigation : mainNavigation,
@@ -243,14 +233,10 @@ function NavigationLinks({
     >
       {items.map(({ href, title, icon: Icon }) => {
         if (!href) return null;
-        const isWork = pathname === "/" && hash === "#my-work";
         const active =
-          href === "/#my-work"
-            ? isWork
-            : (href !== "/" || !isWork) &&
-              (href === "/projects/joined"
-                ? pathname.startsWith("/projects/joined")
-                : isNavigationItemActive({ href }, pathname));
+          href === "/projects/joined"
+            ? pathname.startsWith("/projects/joined")
+            : isNavigationItemActive({ href }, pathname);
         const link = (
           <Button
             asChild

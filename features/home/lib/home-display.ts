@@ -1,8 +1,3 @@
-import type { HomeTaskRead } from "@/lib/api/generated/model";
-
-export const homeTaskHref = (task: Pick<HomeTaskRead, "id" | "project_id">) =>
-  `/projects/joined/${task.project_id}/tasks/${task.id}`;
-
 export function formatCalendarDate(date: string, header = false) {
   return new Intl.DateTimeFormat("ja-JP", {
     timeZone: "UTC",
@@ -26,4 +21,10 @@ export function formatWeekday(date: string) {
     timeZone: "UTC",
     weekday: "short",
   }).format(new Date(`${date}T00:00:00Z`));
+}
+
+export function homeGreeting(hour: number) {
+  if (hour >= 5 && hour < 11) return "おはようございます";
+  if (hour >= 11 && hour < 18) return "こんにちは";
+  return "お疲れさまです";
 }

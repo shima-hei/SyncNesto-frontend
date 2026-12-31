@@ -67,7 +67,7 @@ import {
   type QaScope,
   qaStatusFilterLabel,
 } from "../../lib/qa";
-import { qaKeys } from "../../lib/qa-keys";
+import { qaKeys, refreshQa } from "../../lib/qa-keys";
 import { QaCreateForm } from "../forms/qa-create-form";
 import { QaDueDate } from "../sections/qa-due-date";
 import { QaExportMenu } from "../sections/qa-export-menu";
@@ -543,9 +543,7 @@ export function QaListPage({ projectId }: { projectId: number }) {
             <QaCreateForm
               projectId={projectId}
               permissions={permissions}
-              onCreated={() =>
-                cache.invalidateQueries({ queryKey: qaKeys.all(projectId) })
-              }
+              onCreated={() => refreshQa(cache, projectId)}
             />
           ) : pane?.kind === "preview" ? (
             <QaPreview key={pane.id} projectId={projectId} qaId={pane.id} />

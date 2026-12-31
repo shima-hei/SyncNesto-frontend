@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+
 export const qaKeys = {
   all: (projectId: number) => ["qa", projectId] as const,
   list: (projectId: number, params: Record<string, unknown>) =>
@@ -15,3 +17,11 @@ export const qaKeys = {
   categories: (projectId: number) =>
     [...qaKeys.all(projectId), "categories"] as const,
 };
+
+// Q&Aを変えたら、案件のQ&AとHOME・自分の作業を読み直す。
+export async function refreshQa(cache: QueryClient, projectId: number) {
+  await Promise.all([
+    cache.invalidateQueries({ queryKey: qaKeys.all(projectId) }),
+    cache.invalidateQueries({ queryKey: ["home"] }),
+  ]);
+}

@@ -39,7 +39,7 @@ import { formatDate } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 
 import { QA_VISIBILITY_LABELS } from "../../lib/qa";
-import { qaKeys } from "../../lib/qa-keys";
+import { refreshQa } from "../../lib/qa-keys";
 import {
   decodeQaCsv,
   QA_IMPORT_MAX_BYTES,
@@ -133,7 +133,7 @@ export function QaImportDialog({ projectId }: { projectId: number }) {
         content: loaded.content,
         on_error: plan.onError,
       });
-      await cache.invalidateQueries({ queryKey: qaKeys.all(projectId) });
+      await refreshQa(cache, projectId);
       const codes = result.created.map((row) => row.qa_code);
       toast.success(
         `${codes.length}件の質問を登録しました（${codes[0]}${
