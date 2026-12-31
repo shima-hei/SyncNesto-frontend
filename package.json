@@ -18,10 +18,7 @@
     "@vercel/cli-config": {
       "zod": "^4.6.6"
     },
-    "source-map-js": "^1.2.2",
-    "mermaid": {
-      "katex": "0.18.2"
-    }
+    "source-map-js": "^1.2.2"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",

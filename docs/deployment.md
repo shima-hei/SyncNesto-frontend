@@ -23,7 +23,8 @@ CSP検証も更新する。
 利用者入力をglob patternとしてCLIやlintへ渡さず、サードパーティの設定・OpenAPIを
 資格情報を持つ環境で実行しない。警告を無視する設定は追加しない。
 
-MermaidのKaTeXは修正版0.18.2、source-map-jsは1.2.2以上にoverrideする。
+source-map-jsは1.2.2以上にoverrideする。Mermaid 13はKaTeXを含まないため、KaTeXのoverrideは不要。
+図の中の数式（`$$…$$`）は描画されず、入力した文字のまま表示される。
 上流が修正版を要求するようになったらoverrideを外し、描画とCSPを再確認する。
 
 `.npmrc` の `ignore-scripts=true` とCIの `npm ci --ignore-scripts` で、依存packageの
