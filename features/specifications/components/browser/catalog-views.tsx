@@ -28,8 +28,13 @@ export function renderDesignDictionaryView(
     view,
     pageSize,
   } = location;
-  const { dictionaryLayout, standardDensity, setDensity, dictionaryNode } =
-    grid;
+  const {
+    dictionaryLayout,
+    measureDictionary,
+    standardDensity,
+    setDensity,
+    dictionaryNode,
+  } = grid;
   const { matches, graph } = catalog;
   const { projectId } = props;
   function renderDictionary() {
@@ -48,40 +53,42 @@ export function renderDesignDictionaryView(
           <OrderedGridColumnSettings {...dictionaryLayout} />
           <GridDensityButton standard={standardDensity} onChange={setDensity} />
         </GridToolbar>
-        {dictionaryAll ? (
-          <div className="divide-y">
-            {matches.map((node) => (
-              <DatabaseDictionary
-                standardDensity={standardDensity}
-                layout={dictionaryLayout}
-                query={dictionarySearch}
-                key={node.id}
-                projectId={projectId}
-                node={node}
-                href={(column) => dictionaryHref(node, column)}
-              />
-            ))}
-            {!matches.length && (
-              <p className="p-3 text-sm text-muted-foreground">
-                対象となるテーブルがありません。
-              </p>
-            )}
-          </div>
-        ) : dictionaryNode ? (
-          <DatabaseDictionary
-            standardDensity={standardDensity}
-            layout={dictionaryLayout}
-            query={dictionarySearch}
-            projectId={projectId}
-            node={dictionaryNode}
-            tableTotal={graph.data?.total ?? 0}
-            href={(column) => dictionaryHref(dictionaryNode, column)}
-          />
-        ) : (
-          <p className="p-3 text-sm text-muted-foreground">
-            対象となるテーブルがありません。
-          </p>
-        )}
+        <div ref={measureDictionary}>
+          {dictionaryAll ? (
+            <div className="divide-y">
+              {matches.map((node) => (
+                <DatabaseDictionary
+                  standardDensity={standardDensity}
+                  layout={dictionaryLayout}
+                  query={dictionarySearch}
+                  key={node.id}
+                  projectId={projectId}
+                  node={node}
+                  href={(column) => dictionaryHref(node, column)}
+                />
+              ))}
+              {!matches.length && (
+                <p className="p-3 text-sm text-muted-foreground">
+                  対象となるテーブルがありません。
+                </p>
+              )}
+            </div>
+          ) : dictionaryNode ? (
+            <DatabaseDictionary
+              standardDensity={standardDensity}
+              layout={dictionaryLayout}
+              query={dictionarySearch}
+              projectId={projectId}
+              node={dictionaryNode}
+              tableTotal={graph.data?.total ?? 0}
+              href={(column) => dictionaryHref(dictionaryNode, column)}
+            />
+          ) : (
+            <p className="p-3 text-sm text-muted-foreground">
+              対象となるテーブルがありません。
+            </p>
+          )}
+        </div>
       </>
     );
   }

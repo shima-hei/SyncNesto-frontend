@@ -11,8 +11,8 @@ import type { SearchItemKind } from "./searchItemKind";
  * 本文を全件転送せず、識別情報と短い一致箇所を返す。
  */
 export interface SearchItem {
-  kind: SearchItemKind;
-  category: SearchItemCategory;
+  kind: (typeof SearchItemKind)[keyof typeof SearchItemKind];
+  category: (typeof SearchItemCategory)[keyof typeof SearchItemCategory];
   id: string;
   project_id: number;
   project_name: string;

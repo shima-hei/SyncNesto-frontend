@@ -561,12 +561,14 @@ function EffortBreakdownGrid<
       },
     ]),
   ) as GridColumns<Column>;
+  const { width, elementRef, measureRef } = useGridViewportWidth();
   const layout = useOrderedGridColumns(
     projectId,
     preference,
     definitions,
     columns[0].key,
     columns[1].key,
+    { fill: { available: width, candidates: [columns[0].key] } },
   );
   const indexes = new Map(columns.map(({ key }, index) => [key, index]));
   const value = (id: string, column: Column) => {
@@ -574,7 +576,6 @@ function EffortBreakdownGrid<
     return index === undefined ? undefined : values.get(id)?.[index];
   };
   const rowIds = rows.map(({ key }) => key);
-  const { width, elementRef, measureRef } = useGridViewportWidth();
   const grid = useTableGrid({
     regionRef: elementRef,
     rows: rowIds,

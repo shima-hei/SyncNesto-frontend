@@ -459,12 +459,14 @@ export function CasesSection({
   const requestedExecution = params.get("execution");
   const preference = onEditDesign ? "generated-cases" : "test-execution";
   const [standardDensity, setDensity] = useGridDensity(projectId, preference);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const columns = useOrderedGridColumns<CaseListColumn>(
     projectId,
     `${preference}:columns`,
     caseColumns,
     "code",
     "content",
+    { fill: { available: viewportWidth, candidates: ["content"] } },
   );
   const client = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirmAction();
@@ -477,7 +479,6 @@ export function CasesSection({
   const detailTrigger = useRef<string | null>(null);
   const detailList = useRef<HTMLDivElement | null>(null);
   const searchField = useRef<HTMLInputElement>(null);
-  const [viewportWidth, setViewportWidth] = useState(0);
   const inWorkspace = selected !== null;
   const runHeading = useRef<HTMLHeadingElement>(null);
   const accessNotice = useRef<HTMLElement>(null);

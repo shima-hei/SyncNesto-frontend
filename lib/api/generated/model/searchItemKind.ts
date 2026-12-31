@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type SearchItemKind =
-  (typeof SearchItemKind)[keyof typeof SearchItemKind];
-
 export const SearchItemKind = {
   specification: "specification",
   requirement_document: "requirement_document",
@@ -17,4 +14,6 @@ export const SearchItemKind = {
   test_item: "test_item",
   test_case: "test_case",
   document: "document",
+  qa_item: "qa_item",
+  todo: "todo",
 } as const;
