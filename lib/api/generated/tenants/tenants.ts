@@ -29,13 +29,10 @@ import type {
   TenantCreate,
   TenantIssue,
   TenantIssued,
-  TenantMemberAdd,
   TenantMemberRead,
   TenantMemberUpdate,
   TenantRead,
   TenantUpdate,
-  TenantUserCreate,
-  TenantUserCreated,
   TenantWelcomeRequest,
 } from "../model";
 
@@ -1219,113 +1216,6 @@ export function useListMembersTenantsCurrentMembersGet<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getAddMemberTenantsCurrentMembersPostUrl = () => {
-  return `/tenants/current/members`;
-};
-
-/**
- * 登録済みIdentityをメール完全一致で追加する。
- * @summary Add Member
- */
-export const addMemberTenantsCurrentMembersPost = async (
-  tenantMemberAdd: TenantMemberAdd,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantMemberRead> => {
-  return apiClient<TenantMemberRead>(
-    getAddMemberTenantsCurrentMembersPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(tenantMemberAdd),
-    },
-  );
-};
-
-export const getAddMemberTenantsCurrentMembersPostMutationKey = () =>
-  ["addMemberTenantsCurrentMembersPost"] as const;
-
-export const getAddMemberTenantsCurrentMembersPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-    TError,
-    AddMemberTenantsCurrentMembersPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-  TError,
-  AddMemberTenantsCurrentMembersPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAddMemberTenantsCurrentMembersPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-    AddMemberTenantsCurrentMembersPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return addMemberTenantsCurrentMembersPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type AddMemberTenantsCurrentMembersPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>
->;
-export type AddMemberTenantsCurrentMembersPostMutationBody =
-  BodyType<TenantMemberAdd>;
-export type AddMemberTenantsCurrentMembersPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type AddMemberTenantsCurrentMembersPostMutationVariables = {
-  data: BodyType<TenantMemberAdd>;
-};
-
-/**
- * 登録済みIdentityをメール完全一致で追加する。
- * @summary Add Member
- */
-export const useAddMemberTenantsCurrentMembersPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-      TError,
-      AddMemberTenantsCurrentMembersPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof addMemberTenantsCurrentMembersPost>>,
-  TError,
-  AddMemberTenantsCurrentMembersPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAddMemberTenantsCurrentMembersPostMutationOptions(options),
-    queryClient,
-  );
-};
 export const getUpdateMemberTenantsCurrentMembersUserIdPatchUrl = (
   userId: number,
 ) => {
@@ -1564,113 +1454,6 @@ export const useRemoveMemberTenantsCurrentMembersUserIdDelete = <
 > => {
   return useMutation(
     getRemoveMemberTenantsCurrentMembersUserIdDeleteMutationOptions(options),
-    queryClient,
-  );
-};
-export const getCreateUserTenantsCurrentUsersPostUrl = () => {
-  return `/tenants/current/users`;
-};
-
-/**
- * 組織内の新規ユーザーを登録する。
- * @summary Create User
- */
-export const createUserTenantsCurrentUsersPost = async (
-  tenantUserCreate: TenantUserCreate,
-  options?: Parameters<typeof apiClient>[1],
-): Promise<TenantUserCreated> => {
-  return apiClient<TenantUserCreated>(
-    getCreateUserTenantsCurrentUsersPostUrl(),
-    {
-      ...options,
-      method: "POST",
-      headers: getHeaders(
-        { "Content-Type": "application/json" },
-        options?.headers,
-      ),
-      body: JSON.stringify(tenantUserCreate),
-    },
-  );
-};
-
-export const getCreateUserTenantsCurrentUsersPostMutationKey = () =>
-  ["createUserTenantsCurrentUsersPost"] as const;
-
-export const getCreateUserTenantsCurrentUsersPostMutationOptions = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-    TError,
-    CreateUserTenantsCurrentUsersPostMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof apiClient>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-  TError,
-  CreateUserTenantsCurrentUsersPostMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCreateUserTenantsCurrentUsersPostMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-    CreateUserTenantsCurrentUsersPostMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return createUserTenantsCurrentUsersPost(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateUserTenantsCurrentUsersPostMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>
->;
-export type CreateUserTenantsCurrentUsersPostMutationBody =
-  BodyType<TenantUserCreate>;
-export type CreateUserTenantsCurrentUsersPostMutationError =
-  ErrorType<HTTPValidationError>;
-export type CreateUserTenantsCurrentUsersPostMutationVariables = {
-  data: BodyType<TenantUserCreate>;
-};
-
-/**
- * 組織内の新規ユーザーを登録する。
- * @summary Create User
- */
-export const useCreateUserTenantsCurrentUsersPost = <
-  TError = ErrorType<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-      TError,
-      CreateUserTenantsCurrentUsersPostMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof createUserTenantsCurrentUsersPost>>,
-  TError,
-  CreateUserTenantsCurrentUsersPostMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCreateUserTenantsCurrentUsersPostMutationOptions(options),
     queryClient,
   );
 };
