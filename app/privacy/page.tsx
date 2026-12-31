@@ -101,7 +101,7 @@ export default function PrivacyPage() {
       </PublicInformationSection>
       <PublicInformationSection title="AIエージェント連携で渡る情報">
         <p>
-          AIエージェント連携は任意です。本人が選んだプロジェクトと現在の本人権限の範囲で、要求した業務情報・操作結果が、接続に使ったAIサービスへ渡ります。CodexまたはChatGPTから接続した場合はOpenAIのサービスへ、Claude
+          AIエージェント連携は任意です。本人が選んだプロジェクトと現在の本人権限の範囲で、要求した業務情報・操作結果が、接続に使ったAIサービスへ渡ります。CodexまたはChatGPTから接続した場合はOpenAIのサービスへ、ClaudeまたはClaude
           Codeから接続した場合はAnthropicのサービスへ渡ります。本文、担当者候補、投稿者などに含まれる個人情報が応答に含まれる場合があります。
         </p>
         <p>

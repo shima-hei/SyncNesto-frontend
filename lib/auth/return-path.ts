@@ -3,7 +3,7 @@ import { mcpReturnPath } from "@/lib/mcp/navigation";
 export const LOGIN_RETURN_HEADER = "x-syncnesto-return-path";
 
 const isProtectedPagePath = (value: string): boolean =>
-  /^\/(?:projects\/(?:joined|management)(?:\/[A-Za-z0-9_-]+)*|system(?:\/[A-Za-z0-9_-]+)*|organization(?:\/audit-logs)?|account|notifications|search|entry|forbidden)?$/.test(
+  /^\/(?:projects\/(?:joined|management)(?:\/[A-Za-z0-9_-]+)*|system(?:\/[A-Za-z0-9_-]+)*|organization(?:\/audit-logs)?|account|notifications|search|my-work|entry|forbidden)?$/.test(
     value,
   );
 

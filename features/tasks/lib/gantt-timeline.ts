@@ -365,6 +365,18 @@ export const getTodayLeft = (range: DateRange) => {
   return `${Math.min((offset / totalDays) * 100, 100)}%`;
 };
 
+// 今日の少し前から見えるように、ガントを開くときの横位置を求める。
+export const getTodayScrollLeft = (
+  range: DateRange,
+  displayUnit: GanttDisplayUnit,
+  now = new Date(),
+) => {
+  const today = toCalendarDate(now);
+  if (today < range.start || today > range.end) return 0;
+  const offset = daysBetween(range.start, today) / getInclusiveDays(range);
+  return Math.max(0, offset * getTimelineWidth(range, displayUnit) - 72);
+};
+
 export const getMilestoneLeft = (
   milestone: MilestoneRead,
   range: DateRange,

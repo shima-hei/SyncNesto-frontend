@@ -56,7 +56,7 @@ const { getBreadcrumbItems, breadcrumbResourceLabel } = load(
 test("daily navigation is direct and keeps existing routes", () => {
   assert.equal(
     mainNavigation.map((item) => `${item.title}:${item.href}`).join(","),
-    "ホーム:/,案件:/projects/joined,自分の作業:/#my-work,検索:/search",
+    "ホーム:/,案件:/projects/joined,自分の作業:/my-work,検索:/search",
   );
   assert.equal(
     mainNavigation.some((item) => item.children?.length),

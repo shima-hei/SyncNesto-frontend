@@ -193,7 +193,7 @@ export function SearchPage({ state }: { state: SearchState }) {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="横断検索"
-        description="参加プロジェクトの要件・タスク・テスト・ドキュメントをまとめて探します。"
+        description="参加プロジェクトの要件・タスク・ToDo・Q&A・テスト・ドキュメントをまとめて探します。"
       />
       <SearchFilterBar
         searchValue={input}

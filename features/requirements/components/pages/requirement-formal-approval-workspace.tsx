@@ -96,7 +96,7 @@ export function RequirementFormalApprovalWorkspace({
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey }),
-        client.invalidateQueries({ queryKey: ["home", "requirement-work"] }),
+        client.invalidateQueries({ queryKey: ["home"] }),
         client.invalidateQueries({
           queryKey: ["requirement-workflow", projectId],
         }),

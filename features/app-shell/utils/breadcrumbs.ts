@@ -91,6 +91,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   joined: "プロジェクト",
   management: "プロジェクト管理",
   members: "メンバー",
+  "my-work": "自分の作業",
   navigation: "案件メニュー設定",
   notifications: "通知",
   organization: "組織",

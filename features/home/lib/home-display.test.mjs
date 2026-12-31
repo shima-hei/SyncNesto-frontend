@@ -5,7 +5,7 @@ import {
   formatCalendarDate,
   formatLongDate,
   formatWeekday,
-  homeTaskHref,
+  homeGreeting,
 } from "./home-display.ts";
 
 test("calendar dates retain their day in negative-offset browser environments", () => {
@@ -22,9 +22,13 @@ test("calendar dates retain their day in negative-offset browser environments", 
   }
 });
 
-test("task rows keep the existing project-scoped detail route", () => {
-  assert.equal(
-    homeTaskHref({ id: 12, project_id: 7 }),
-    "/projects/joined/7/tasks/12",
-  );
+test("あいさつは時刻の境目で切り替わる", () => {
+  assert.deepEqual([4, 5, 10, 11, 17, 18].map(homeGreeting), [
+    "お疲れさまです",
+    "おはようございます",
+    "おはようございます",
+    "こんにちは",
+    "こんにちは",
+    "お疲れさまです",
+  ]);
 });
