@@ -39,7 +39,7 @@ export const mainNavigation: AppNavigationItem[] = [
   },
   {
     title: "自分の作業",
-    href: "/#my-work",
+    href: "/my-work",
     icon: ListTodoIcon,
   },
   {

@@ -3,8 +3,8 @@ import {
   StatusIndicator,
 } from "@/components/shared/display/status-badge";
 
-import { formatCalendarDate } from "../../lib/home-display";
-import { daysUntil } from "../../lib/home-work";
+import { formatCalendarDate } from "@/features/home/lib/home-display";
+import { daysUntil } from "../../lib/my-work";
 
 export function DueLabel({
   dueDate,

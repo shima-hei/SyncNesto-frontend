@@ -23,7 +23,6 @@ import { GANTT_DISPLAY_OPTIONS } from "../../../constants/task-view-options";
 import { exportGanttCsv, exportGanttPdf } from "../../../lib/gantt-export";
 import {
   getCurrentGanttRange,
-  getTodayGanttRange,
   moveGanttRange,
 } from "../../../lib/gantt-range-controls";
 
