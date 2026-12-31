@@ -21,7 +21,9 @@ import {
   getTenantSelectionSnapshot,
   subscribeTenantSelection,
 } from "@/lib/api/tenant-context";
+import { externalImageHost } from "@/lib/external-images";
 import { bodyImageId, bodyImagePrefix } from "@/lib/markdown-body-images";
+import { ExternalImageGate } from "./external-image-gate";
 
 // 招待ゲストの画面では、通常の本文画像APIの代わりに共有用の取得先を使う。
 export const SharedImagePath = createContext<string | null>(null);
@@ -76,7 +78,16 @@ export function MarkdownImage({
       </span>
     );
   }
-  return <ExternalImage key={src} src={src} alt={alt} label={label} />;
+  return (
+    <ExternalImageGate
+      key={src}
+      source={src}
+      label={alt || "画像"}
+      host={externalImageHost(src)}
+    >
+      <ExternalImage src={src} alt={alt} label={label} />
+    </ExternalImageGate>
+  );
 }
 
 function ExternalImage({

@@ -453,7 +453,7 @@ function AssumptionDialog({
               <option value="">出典なし</option>
               <option value="task">タスク</option>
               <option value="requirement">要件</option>
-              <option value="document">案件文書</option>
+              <option value="document">案件の資料</option>
             </select>
           </label>
           {sourceKind === "task" && (
@@ -476,22 +476,22 @@ function AssumptionDialog({
             <div className="grid gap-1">
               <Input
                 type="search"
-                aria-label="案件文書を検索"
+                aria-label="案件の資料を検索"
                 value={documentSearch}
                 onChange={(event) => setDocumentSearch(event.target.value)}
               />
               <select
-                aria-label="出典文書"
+                aria-label="出典の資料"
                 className={selectStyle}
                 value={sourceId}
                 onChange={(event) => setSourceId(event.target.value)}
               >
-                <option value="">出典文書を選択</option>
+                <option value="">出典の資料を選択</option>
                 {sourceId &&
                   !documents.data?.items.some(
                     (doc) => String(doc.id) === sourceId,
                   ) && (
-                    <option value={sourceId}>選択中の文書 #{sourceId}</option>
+                    <option value={sourceId}>選択中の資料 #{sourceId}</option>
                   )}
                 {documents.data?.items.map((doc) => (
                   <option key={doc.id} value={doc.id}>
@@ -501,7 +501,7 @@ function AssumptionDialog({
               </select>
               {documents.error && (
                 <p role="alert" className="text-sm text-destructive">
-                  案件文書を取得できませんでした。
+                  案件の資料を取得できませんでした。
                 </p>
               )}
             </div>

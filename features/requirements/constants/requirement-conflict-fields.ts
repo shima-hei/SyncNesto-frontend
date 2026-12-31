@@ -21,7 +21,7 @@ export const REQUIREMENT_CONFLICT_FIELD_LABELS = {
 
 export const REQUIREMENT_DOCUMENT_CONFLICT_FIELD_LABELS = {
   title: "タイトル",
-  documentCode: "ドキュメントコード",
+  documentCode: "文書コード",
   status: "ステータス",
   purpose: "目的",
   projectGoal: "案件ゴール",

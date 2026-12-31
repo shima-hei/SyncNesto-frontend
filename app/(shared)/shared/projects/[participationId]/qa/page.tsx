@@ -15,10 +15,7 @@ export default async function Page({
   if (!UUID.test(participationId)) notFound();
   return (
     <>
-      <PageHeader
-        title="Q&A"
-        description="プロジェクトの担当者との質問と回答です。"
-      />
+      <PageHeader title="Q&A" description="案件の担当者との質問と回答です。" />
       <Suspense>
         <GuestQaList participationId={participationId} />
       </Suspense>

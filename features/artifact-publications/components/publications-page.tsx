@@ -236,7 +236,7 @@ export function PublicationsPage({ projectId }: { projectId: number }) {
         <Alert>
           <AlertTitle>内部メンバーの管理者・マネージャー向けです</AlertTitle>
           <AlertDescription>
-            現在のプロジェクト権限を確認してください。
+            現在の案件権限を確認してください。
           </AlertDescription>
         </Alert>
       ) : source ? (

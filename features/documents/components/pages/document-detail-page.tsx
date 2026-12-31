@@ -59,7 +59,7 @@ export function DocumentDetailPage({
       deleteDocument(projectId, documentId, { version }),
     onSuccess: async () => {
       await cache.invalidateQueries({ queryKey: documentKeys.all(projectId) });
-      toast.success("ドキュメントを削除しました。");
+      toast.success("資料を削除しました。");
       router.push(returnTo);
     },
     onError: (error) => {
@@ -152,7 +152,7 @@ export function DocumentDetailPage({
         onOpenChange={(next) => {
           if (!next) setDeleting(null);
         }}
-        title="ドキュメントを削除しますか"
+        title="資料を削除しますか"
         description="本文・添付・版履歴が閲覧できなくなり、一覧からも除かれます。保持期限内はごみ箱から復元できます。"
         confirmLabel="削除"
         destructive

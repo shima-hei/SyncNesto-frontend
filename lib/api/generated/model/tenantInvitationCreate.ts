@@ -4,12 +4,12 @@
  * Syncnesto API
  * OpenAPI spec version: 0.1.0
  */
-import type { TenantUserCreateRoleKey } from "./tenantUserCreateRoleKey";
+import type { TenantInvitationCreateRoleKey } from "./tenantInvitationCreateRoleKey";
 
 /**
- * 新しいIdentityと現在の組織への所属を一緒に登録する。
+ * 登録の有無を問わず、同じ入力で招待する。
  */
-export interface TenantUserCreate {
+export interface TenantInvitationCreate {
   email: string;
   /**
    * @minLength 1
@@ -18,5 +18,5 @@ export interface TenantUserCreate {
   display_name: string;
   department?: string | null;
   position?: string | null;
-  role_key?: TenantUserCreateRoleKey;
+  role_key?: TenantInvitationCreateRoleKey;
 }

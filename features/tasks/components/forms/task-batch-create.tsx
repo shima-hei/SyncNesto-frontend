@@ -223,9 +223,7 @@ export function TaskBatchCreate({
         <SheetHeader className="border-b pe-14">
           <SheetTitle>タスクを表から登録</SheetTitle>
           <SheetDescription>
-            {parentTitle
-              ? `「${parentTitle}」の子タスク`
-              : "このプロジェクトのタスク"}
+            {parentTitle ? `「${parentTitle}」の子タスク` : "この案件のタスク"}
             を作成します。1回につき20件まで。
           </SheetDescription>
         </SheetHeader>

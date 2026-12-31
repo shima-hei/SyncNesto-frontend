@@ -97,7 +97,7 @@ export function RequirementDocumentsPage({
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="要件定義"
-        description="プロジェクトの要件定義書と要件を管理します。"
+        description="案件の要件定義書と要件を管理します。"
         actions={
           canCreateRequirement(currentProjectRole) ? (
             <Button asChild>

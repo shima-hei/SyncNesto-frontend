@@ -36,7 +36,7 @@ export function JoinedProjectDetailPage({ projectId }: { projectId: number }) {
   if (error || !project)
     return (
       <DataLoadError
-        resourceName="プロジェクト情報"
+        resourceName="案件情報"
         error={error}
         onRetry={() => void refetch()}
         isRetrying={isFetching}
@@ -71,10 +71,10 @@ function ProjectOverview({ project }: { project: ProjectRead }) {
   };
   const data = overview.data;
   const pending = overview.isPending ? (
-    <Skeleton className="h-32" aria-label="プロジェクト状況を読み込み中" />
+    <Skeleton className="h-32" aria-label="案件状況を読み込み中" />
   ) : (
     <DataLoadError
-      resourceName="プロジェクト状況"
+      resourceName="案件状況"
       error={overview.error}
       onRetry={() => void overview.refetch()}
       isRetrying={overview.isFetching}
@@ -189,10 +189,7 @@ const browserToday = (timeZone: string) =>
 
 function JoinedProjectDetailSkeleton() {
   return (
-    <div
-      className="flex flex-col gap-5"
-      aria-label="プロジェクト概要を読み込み中"
-    >
+    <div className="flex flex-col gap-5" aria-label="案件概要を読み込み中">
       <Skeleton className="h-16 w-full max-w-2xl" />
       <Skeleton className="h-72 w-full" />
       <Skeleton className="h-44 w-full" />

@@ -209,7 +209,7 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
 
   return (
     <PublicActionShell
-      title="プロジェクトへの招待"
+      title="案件への招待"
       description="招待内容を確認して、参加するかどうかを選んでください。"
       loginHref={login}
     >
@@ -364,7 +364,7 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
                   {info.current_user_name}（あなた）として参加します。
                 </p>
                 <Button disabled={busy} onClick={() => setConfirm("accept")}>
-                  このプロジェクトに参加する
+                  この案件に参加する
                 </Button>
               </div>
             ) : info.next_step === "wrong_account" ? (
@@ -436,7 +436,7 @@ export function InvitationPage({ invitationId }: { invitationId: string }) {
         onOpenChange={(open) => !open && !busy && setConfirm(null)}
         title={
           confirm === "accept"
-            ? "このプロジェクトに参加しますか？"
+            ? "この案件に参加しますか？"
             : "今回は参加を辞退しますか？"
         }
         description={

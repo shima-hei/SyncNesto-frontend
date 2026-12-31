@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Syncnesto", template: "%s | Syncnesto" },
-  description: "プロジェクト・要件・タスク・テストを一元管理するSyncnesto。",
+  description: "案件・要件・タスク・テストを一元管理するSyncnesto。",
 };
 
 export default async function RootLayout({

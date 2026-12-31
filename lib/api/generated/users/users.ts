@@ -665,11 +665,12 @@ export const getUpdateUserUsersUserIdPatchUrl = (userId: number) => {
 };
 
 /**
- * ユーザーを更新する。
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
  *
  * Args:
  *     user_id: 更新対象ユーザーID。
  *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
  *     current_user: 認可済みユーザー。
  *     db: DBセッション。
  *
@@ -746,11 +747,12 @@ export type UpdateUserUsersUserIdPatchMutationVariables = {
 };
 
 /**
- * ユーザーを更新する。
+ * ユーザーを更新し、メールアドレスの変更は元のアドレスへ知らせる。
  *
  * Args:
  *     user_id: 更新対象ユーザーID。
  *     user_in: ユーザー更新リクエストの入力値。
+ *     background: 応答後に通知を送るタスク。
  *     current_user: 認可済みユーザー。
  *     db: DBセッション。
  *

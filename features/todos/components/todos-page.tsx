@@ -1,10 +1,6 @@
 "use client";
 
-import { useId } from "react";
-
 import { PageHeader } from "@/components/shared/layout/page-header";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -29,16 +25,10 @@ export function TodosPage({ projectId }: { projectId: number }) {
   const canEdit = canEditTodo(currentProjectRole);
   const [stateParam, setState] = useUrlFilterState("state", "all");
   const [assigneeParam, setAssignee] = useUrlFilterState("assignee", "me");
-  const [hideDoneParam, setHideDone] = useUrlFilterState("hideDone", "");
   const state = parseTodoState(stateParam);
   const assignee = parseTodoAssignee(assigneeParam);
-  const showDone = hideDoneParam !== "true";
-  const hideDoneId = useId();
-  // 「すべて」で完了済みを隠すときは未完了だけを取る。件数はAPIが状態に関係なく返す。
-  const query = useTodos(projectId, {
-    state: state === "all" && !showDone ? "open" : state,
-    assignee,
-  });
+  // 件数はAPIが状態に関係なく返す。
+  const query = useTodos(projectId, { state, assignee });
   const counts = query.data;
   const progress = counts
     ? todoProgress(counts.open_count, counts.done_count)
@@ -109,18 +99,6 @@ export function TodosPage({ projectId }: { projectId: number }) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          {state === "all" ? (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={hideDoneId}
-                checked={showDone}
-                onCheckedChange={(checked) =>
-                  setHideDone(checked === true ? "" : "true")
-                }
-              />
-              <Label htmlFor={hideDoneId}>完了済みを表示</Label>
-            </div>
-          ) : null}
         </div>
       </div>
       <TodoList

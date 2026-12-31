@@ -56,7 +56,7 @@ export function McpConsent({
         <CardContent className="flex flex-col gap-5">
           <p className="text-sm">
             <strong>{userName}</strong>{" "}
-            として、選択したプロジェクトへのアクセスを許可します。
+            として、選択した案件へのアクセスを許可します。
           </p>
           <div className="rounded-md border bg-muted/40 p-4 text-sm">
             <p>
@@ -81,7 +81,7 @@ export function McpConsent({
             className="flex flex-col gap-3"
           >
             <legend className="mb-2 text-sm font-medium">
-              許可するプロジェクト（同じ組織内で選択）
+              許可する案件（同じ組織内で選択）
             </legend>
             {consent.isPending ? (
               <p role="status">権限を確認しています…</p>
@@ -119,7 +119,7 @@ export function McpConsent({
             ))}
             {!consent.isPending && !consent.error && !projects.length ? (
               <p className="text-sm text-muted-foreground">
-                接続できるプロジェクトがありません。閲覧専用・テスト実行専用の権限では接続できません。
+                接続できる案件がありません。閲覧専用・テスト実行専用の権限では接続できません。
               </p>
             ) : null}
           </fieldset>
@@ -151,7 +151,7 @@ export function McpConsent({
               }
               onClick={() => void finish(true)}
             >
-              {pending ? "処理中…" : "選択したプロジェクトに接続"}
+              {pending ? "処理中…" : "選択した案件に接続"}
             </Button>
           </div>
         </CardContent>

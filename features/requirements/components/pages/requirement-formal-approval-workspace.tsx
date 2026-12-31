@@ -388,7 +388,7 @@ export function RequirementFormalApprovalWorkspace({
         <footer className="grid gap-3">
           <p className="text-sm text-muted-foreground">
             {viewedTarget
-              ? "この版の要件定義書を、プロジェクトの開発基準として正式に承認します。"
+              ? "この版の要件定義書を、案件の開発基準として正式に承認します。"
               : "承認・差し戻しの前に、対象版の全文を表示してください。"}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
