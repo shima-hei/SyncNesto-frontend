@@ -36,6 +36,7 @@ test("通常業務画面のpath・query・fragmentを保持し、認証ループ
     "/organization/audit-logs?actor=7",
     "/account?tab=profile",
     "/notifications",
+    "/my-work?view=plan&kind=task",
     "/search?q=%2F%2Fevil.test",
     "/entry",
     "/",
