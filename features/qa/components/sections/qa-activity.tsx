@@ -107,6 +107,7 @@ export function QaActivity({
           <CommentMessage
             author={comment.created_by?.name ?? "投稿者不明"}
             createdAt={comment.created_at}
+            images={comment.images}
             reply={Boolean(comment.parent_comment_id)}
             menu={
               canComment && mine ? (
@@ -149,6 +150,7 @@ export function QaActivity({
             projectId={projectId}
             allowCustomer={allowCustomer}
             fixedAudience
+            allowImages={false}
             initial={{
               body: comment.body,
               mentions: comment.mentions,
@@ -189,9 +191,10 @@ export function QaActivity({
             fixedAudience
             initial={{ audience: comment.audience }}
             submitLabel="返信"
-            onSubmit={async (values) => {
+            onSubmit={async (values, imageIds) => {
               await createComment(projectId, item.id, {
                 body: values.body,
+                image_ids: imageIds,
                 mentions: values.mentions,
                 parent_comment_id: comment.id,
               });
@@ -241,9 +244,10 @@ export function QaActivity({
         <QaCommentForm
           projectId={projectId}
           allowCustomer={allowCustomer}
-          onSubmit={async (values) => {
+          onSubmit={async (values, imageIds) => {
             await createComment(projectId, item.id, {
               body: values.body,
+              image_ids: imageIds,
               mentions: values.mentions,
               audience: values.audience,
             });

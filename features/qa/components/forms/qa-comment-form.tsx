@@ -3,6 +3,10 @@
 import { useId, useRef, useState } from "react";
 
 import {
+  CommentComposeTools,
+  useCommentComposeMedia,
+} from "@/components/shared/comments/comment-compose-media";
+import {
   CommentComposer,
   CommentSubmit,
 } from "@/components/shared/comments/comment-composer";
@@ -15,6 +19,8 @@ import type {
   CommentMentionOccurrence,
   QaCommentReadAudience,
 } from "@/lib/api/generated/model";
+import { useAuth } from "@/features/auth/providers/auth-provider";
+import { reconcileMentions } from "@/lib/comments/mentions";
 
 export type QaCommentValues = {
   body: string;
@@ -28,6 +34,7 @@ export function QaCommentForm({
   initial,
   allowCustomer,
   fixedAudience = false,
+  allowImages = true,
   submitLabel = "コメントを投稿",
   onSubmit,
   onSuccess,
@@ -36,8 +43,10 @@ export function QaCommentForm({
   initial?: Partial<QaCommentValues>;
   allowCustomer: boolean;
   fixedAudience?: boolean;
+  // 編集では添付画像を変えない。
+  allowImages?: boolean;
   submitLabel?: string;
-  onSubmit: (values: QaCommentValues) => Promise<unknown>;
+  onSubmit: (values: QaCommentValues, imageIds: string[]) => Promise<unknown>;
   onSuccess?: () => void;
 }) {
   const bodyId = useId();
@@ -51,7 +60,16 @@ export function QaCommentForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const inFlight = useRef(false);
-  useInspectorFormState(values.body !== defaults.body, pending);
+  // 画像の添付は社内ユーザーだけ（APIでも拒否する）。
+  const internal = useAuth().user?.user_type === "internal";
+  const media = useCommentComposeMedia(
+    projectId,
+    allowImages && internal ? "qa" : undefined,
+  );
+  useInspectorFormState(
+    values.body !== defaults.body || media.images.length > 0,
+    pending,
+  );
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +78,10 @@ export function QaCommentForm({
     setPending(true);
     setError(null);
     try {
-      await onSubmit(values);
+      const saved = await media.send(async (imageIds) => {
+        await onSubmit(values, imageIds);
+      });
+      if (!saved) return;
       setValues({ ...defaults, audience: values.audience });
       onSuccess?.();
     } catch (caught) {
@@ -72,7 +93,7 @@ export function QaCommentForm({
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} {...media.formEvents}>
       <CommentComposer>
         <FieldGroup className="gap-2">
           {allowCustomer && !fixedAudience ? (
@@ -119,11 +140,29 @@ export function QaCommentForm({
             />
           </Field>
           <FormApiError error={error} />
-          <div className="flex justify-end">
+          <CommentComposeTools
+            media={media}
+            body={values.body}
+            editor={() =>
+              document.getElementById(bodyId) as HTMLTextAreaElement | null
+            }
+            onLinkChange={({ value, start, end }) =>
+              setValues((current) => ({
+                ...current,
+                body: value,
+                mentions: reconcileMentions(
+                  current.body,
+                  value,
+                  current.mentions,
+                  { start, end },
+                ),
+              }))
+            }
+          >
             <CommentSubmit pending={pending} body={values.body}>
               {submitLabel}
             </CommentSubmit>
-          </div>
+          </CommentComposeTools>
         </FieldGroup>
       </CommentComposer>
     </form>

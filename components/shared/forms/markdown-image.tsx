@@ -23,10 +23,8 @@ import {
 } from "@/lib/api/tenant-context";
 import { bodyImageId, bodyImagePrefix } from "@/lib/markdown-body-images";
 
-export const PublicationImageScope = createContext<{
-  publicationId: string;
-  nodeId: string;
-} | null>(null);
+// 招待ゲストの画面では、通常の本文画像APIの代わりに共有用の取得先を使う。
+export const SharedImagePath = createContext<string | null>(null);
 
 export function MarkdownImage({
   src,
@@ -39,7 +37,7 @@ export function MarkdownImage({
   inert?: boolean;
   thumbnail?: boolean;
 }) {
-  const publication = useContext(PublicationImageScope);
+  const sharedPath = useContext(SharedImagePath);
   const tenant = useSyncExternalStore(
     subscribeTenantSelection,
     getTenantSelectionSnapshot,
@@ -60,9 +58,7 @@ export function MarkdownImage({
   }
   const id = bodyImageId(src);
   if (id) {
-    const path = publication
-      ? `/shared/publications/${publication.publicationId}/nodes/${publication.nodeId}/body-images/${id}`
-      : `/body-images/${id}`;
+    const path = `${sharedPath ?? "/body-images"}/${id}`;
     return (
       <AuthorizedImage
         key={`${tenant}:${path}`}
