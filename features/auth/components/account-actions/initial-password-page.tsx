@@ -20,6 +20,7 @@ import {
   validateNewPassword,
   type NewPasswordErrors,
 } from "./new-password-fields";
+import { ConfirmDialog } from "@/components/shared/dialogs/confirm-dialog";
 import { useLogout } from "../../hooks/use-logout";
 import { PublicActionShell } from "./public-action-shell";
 
@@ -147,6 +148,7 @@ export function InitialPasswordPage({
             別のアカウントでログイン
           </Button>
           <FormApiError error={logout.error} />
+          <ConfirmDialog {...logout.confirmDialogProps} />
         </div>
       )}
     </PublicActionShell>

@@ -231,9 +231,7 @@ export function GuestProject({ participationId }: { participationId: string }) {
               </TabsList>
               <TabsContent value="overview" className="grid gap-5 py-4">
                 <section className="grid gap-3">
-                  <h2 className="text-base font-semibold">
-                    プロジェクトについて
-                  </h2>
+                  <h2 className="text-base font-semibold">案件について</h2>
                   <p className="max-w-prose text-sm leading-6 whitespace-pre-wrap break-words">
                     {value.description || "公開用の説明は設定されていません。"}
                   </p>

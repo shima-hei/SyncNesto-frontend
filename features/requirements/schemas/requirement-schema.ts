@@ -6,9 +6,7 @@ import { VALIDATION_MESSAGES } from "@/lib/messages/validation-message";
 export const requirementDocumentSchema = z.object({
   standardChapters: z.boolean().optional(),
   title: z.string().min(1, VALIDATION_MESSAGES.required("タイトル")),
-  documentCode: z
-    .string()
-    .min(1, VALIDATION_MESSAGES.required("ドキュメントコード")),
+  documentCode: z.string().min(1, VALIDATION_MESSAGES.required("文書コード")),
   status: z.string().min(1, VALIDATION_MESSAGES.selectRequired("ステータス")),
   purpose: z.string(),
   projectGoal: z.string().max(20000).optional(),

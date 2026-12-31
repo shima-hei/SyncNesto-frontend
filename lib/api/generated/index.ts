@@ -50,6 +50,7 @@ export * from "./specifications/specifications";
 export * from "./system-management/system-management";
 export * from "./task-estimates/task-estimates";
 export * from "./tasks/tasks";
+export * from "./tenant-invitations/tenant-invitations";
 export * from "./tenants/tenants";
 export * from "./test-collaboration/test-collaboration";
 export * from "./test-designs/test-designs";

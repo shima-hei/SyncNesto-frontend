@@ -891,7 +891,7 @@ export function SpecificationFields({
               onChange={(value) => set("authorization", value)}
               readOnly={readOnly}
               onReview={onReview}
-              placeholder="例: このプロジェクトの編集権限を持つメンバー…"
+              placeholder="例: この案件の編集権限を持つメンバー…"
             />
             <Fields
               title="リクエスト項目"

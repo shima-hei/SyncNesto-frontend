@@ -3,8 +3,8 @@ import { ProjectListPage } from "@/features/projects/components/shared/project-l
 export default function Page() {
   return (
     <ProjectListPage
-      title="プロジェクト"
-      description="参加しているプロジェクトの作業領域へ移動します。"
+      title="案件"
+      description="参加している案件の作業領域へ移動します。"
       detailBasePath="/projects/joined"
       memberOnly
     />

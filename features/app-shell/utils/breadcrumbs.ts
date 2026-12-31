@@ -73,7 +73,7 @@ const RESOURCE_SEGMENTS: Record<
   items: { label: "要件詳細", type: "requirement" },
   specifications: { label: "設計書詳細", type: "specification" },
   "test-designs": { label: "テスト設計書詳細", type: "test-design" },
-  documents: { label: "ドキュメント詳細", type: "document" },
+  documents: { label: "資料詳細", type: "document" },
   qa: { label: "Q&A詳細", type: "qa" },
 };
 
@@ -84,19 +84,19 @@ const SEGMENT_LABELS: Record<string, string> = {
   "artifact-publications": "公開内容を確認",
   "fixed-approvals": "合意・承認",
   "audit-logs": "監査ログ",
-  documents: "ドキュメント",
+  documents: "資料",
   specifications: "設計",
   forbidden: "アクセス権限なし",
   help: "ヘルプ",
-  joined: "プロジェクト",
-  management: "プロジェクト管理",
+  joined: "案件",
+  management: "案件管理",
   members: "メンバー",
   "my-work": "自分の作業",
   navigation: "案件メニュー設定",
   notifications: "通知",
   organization: "組織",
   tenants: "全体の組織管理",
-  projects: "プロジェクト",
+  projects: "案件",
   planning: "計画",
   qa: "Q&A",
   todos: "ToDo",
@@ -226,7 +226,7 @@ const getDynamicBreadcrumbItem = ({
 
   if (isProjectIdSegment(previousSegment)) {
     return {
-      label: "プロジェクト詳細",
+      label: "案件詳細",
       href,
       dynamicType: "project",
       dynamicId: id,
@@ -259,7 +259,7 @@ const getDynamicBreadcrumbItem = ({
 const getNewPageLabel = (previousSegment?: string) => {
   const labels: Record<string, string> = {
     items: "要件登録",
-    management: "プロジェクト登録",
+    management: "案件登録",
     requirements: "要件定義書登録",
     specifications: "設計書を作成",
     users: "ユーザー登録",

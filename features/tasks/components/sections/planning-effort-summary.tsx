@@ -243,17 +243,26 @@ export function PlanningEffortSummary({
             },
           ] as const
         ).map((x) => {
-          const style = {
-            background: `var(--status-${x.tone}-bg)`,
-            color: `var(--status-${x.tone}-fg)`,
-            borderColor: `var(--status-${x.tone}-border)`,
-          };
+          // 対象がなければ、注意を促す色や印を付けない。
+          const style =
+            x.count > 0
+              ? {
+                  background: `var(--status-${x.tone}-bg)`,
+                  color: `var(--status-${x.tone}-fg)`,
+                  borderColor: `var(--status-${x.tone}-border)`,
+                }
+              : undefined;
           const card =
             "flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2.5 text-left";
           const content = (
             <>
-              <span className="flex items-center gap-1.5 text-xs">
-                <TriangleAlertIcon size={15} />
+              <span
+                className={cn(
+                  "flex items-center gap-1.5 text-xs",
+                  !x.count && "text-muted-foreground",
+                )}
+              >
+                {x.count > 0 && <TriangleAlertIcon size={15} />}
                 {x.label}
               </span>
               <strong className="block pt-1 text-xl tabular-nums">
@@ -279,15 +288,9 @@ export function PlanningEffortSummary({
               {content}
             </Link>
           ) : (
-            <button
-              key={x.key}
-              type="button"
-              disabled
-              className={card}
-              style={style}
-            >
+            <div key={x.key} className={cn(card, "bg-card")}>
               {content}
-            </button>
+            </div>
           );
         })}
       </div>

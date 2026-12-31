@@ -52,7 +52,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
 
   const loadError = (
     <DataLoadError
-      resourceName="プロジェクト情報"
+      resourceName="案件情報"
       error={error}
       isRetrying={isFetching}
       onRetry={() => void refetch()}
@@ -69,7 +69,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
         actions={
           <>
             <Button asChild variant="outline">
-              <Link href={returnTo}>プロジェクト一覧へ戻る</Link>
+              <Link href={returnTo}>案件一覧へ戻る</Link>
             </Button>
             <Button asChild variant="outline">
               <Link
@@ -124,7 +124,7 @@ export function ProjectDetailPage({ projectId }: ProjectDetailPageProps) {
       <ResourceDeleteDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        resourceName="プロジェクト"
+        resourceName="案件"
         description="削除すると元に戻せません。関連するメンバー情報も利用できなくなります。"
         isPending={isDeletePending}
         onConfirm={deleteProject}

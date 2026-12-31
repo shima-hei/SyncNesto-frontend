@@ -99,7 +99,7 @@ export function GuestQaList({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {embedded ? (
           <p className="text-sm text-muted-foreground">
-            プロジェクトの担当者との質問と回答です。
+            案件の担当者との質問と回答です。
           </p>
         ) : (
           <span />

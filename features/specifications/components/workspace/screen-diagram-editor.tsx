@@ -1790,11 +1790,11 @@ export function ScreenDiagramEditor({
                       <DataLoadError
                         error={all.error}
                         isRetrying={all.isFetching}
-                        resourceName="プロジェクトの遷移"
+                        resourceName="案件の遷移"
                         onRetry={() => void all.refetch()}
                       />
                     ) : (
-                      "プロジェクトの遷移を読み込み中…"
+                      "案件の遷移を読み込み中…"
                     )}
                     <Button
                       size="sm"

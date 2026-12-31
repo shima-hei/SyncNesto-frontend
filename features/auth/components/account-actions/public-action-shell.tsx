@@ -16,11 +16,13 @@ export function PublicActionShell({
   description,
   children,
   loginHref = "/login",
+  loginLabel = "ログイン画面へ",
 }: {
   title: string;
   description: string;
   children: ReactNode;
   loginHref?: string;
+  loginLabel?: string;
 }) {
   return (
     <main className="relative flex min-h-svh items-center justify-center bg-muted px-4 py-16 sm:px-6">
@@ -38,7 +40,7 @@ export function PublicActionShell({
         <CardFooter>
           <Button asChild variant="outline" className="w-full">
             <Link href={loginHref} prefetch={false}>
-              ログイン画面へ
+              {loginLabel}
             </Link>
           </Button>
         </CardFooter>

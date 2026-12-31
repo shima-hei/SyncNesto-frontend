@@ -26,7 +26,7 @@ export function ProjectNavigationPage({ projectId }: { projectId: number }) {
     return <Skeleton className="h-48 w-full max-w-2xl" />;
   const loadError = (
     <DataLoadError
-      resourceName="プロジェクト情報"
+      resourceName="案件情報"
       error={error}
       isRetrying={isFetching}
       onRetry={() => void refetch()}

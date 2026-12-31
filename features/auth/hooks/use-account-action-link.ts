@@ -6,11 +6,24 @@ import {
   type AccountActionInspection,
 } from "../lib/account-action-api";
 
+type InspectOptions = { signal: AbortSignal };
+
 export function useAccountActionLink() {
+  return useMailLink<AccountActionInspection>(accountActionApi.inspect);
+}
+
+/** メールのリンクに付いたtokenをメモリだけに持ち、inspectで内容を確認する。 */
+export function useMailLink<Inspection>(
+  inspect: (
+    body: { token: string },
+    options: InspectOptions,
+  ) => Promise<Inspection>,
+) {
+  const inspectRef = useRef(inspect);
   const token = useRef<string | null | undefined>(undefined);
   const generation = useRef(0);
   const [state, setState] = useState<{
-    inspection: AccountActionInspection | null;
+    inspection: Inspection | null;
     error: Error | null;
     revision: number;
   }>({ inspection: null, error: null, revision: 0 });
@@ -39,7 +52,7 @@ export function useAccountActionLink() {
             "メール内のリンクを開いてください。リンクがない場合は再発行してください。",
           );
         // トークンはURL・永続ストレージ・QueryClientへ保存しない。
-        const inspection = await accountActionApi.inspect(
+        const inspection = await inspectRef.current(
           { token: currentToken },
           { signal: request.signal },
         );

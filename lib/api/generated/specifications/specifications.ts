@@ -1894,18 +1894,9 @@ export const specificationApprovalRequestProjectsProjectIdSpecificationsSpecific
 
 export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryKey =
   (projectId: number, specificationId: number) => {
-    const queryKey = [
+    return [
       `/projects/${projectId}/specifications/${specificationId}/approval-request`,
     ] as const;
-    return queryKey as DataTag<
-      typeof queryKey,
-      Awaited<
-        ReturnType<
-          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-        >
-      >,
-      ErrorType<HTTPValidationError>
-    >;
   };
 
 export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryOptions =
@@ -1973,17 +1964,7 @@ export const getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpeci
       >,
       TError,
       TData
-    > & {
-      queryKey: DataTag<
-        QueryKey,
-        Awaited<
-          ReturnType<
-            typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-          >
-        >,
-        TError
-      >;
-    };
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
   };
 
 export type SpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryResult =
@@ -2043,15 +2024,7 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-      >
-    >,
-    TError
-  >;
+  queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
  * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
@@ -2099,15 +2072,7 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-      >
-    >,
-    TError
-  >;
+  queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
  * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
@@ -2139,15 +2104,7 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-      >
-    >,
-    TError
-  >;
+  queryKey: DataTag<QueryKey, TData, TError>;
 };
 /**
  * 対応待ちの承認依頼を取得する。ない場合はnullを返す。
@@ -2179,15 +2136,7 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<
-      ReturnType<
-        typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-      >
-    >,
-    TError
-  >;
+  queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions =
     getSpecificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGetQueryOptions(
@@ -2199,17 +2148,7 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<
-        ReturnType<
-          typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
-        >
-      >,
-      TError
-    >;
-  };
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

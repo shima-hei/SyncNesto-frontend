@@ -34,6 +34,7 @@ test("通常業務画面のpath・query・fragmentを保持し、認証ループ
     "/projects/management/5/members",
     "/system/users/7",
     "/organization/audit-logs?actor=7",
+    "/organization-invitations",
     "/account?tab=profile",
     "/notifications",
     "/my-work?view=plan&kind=task",
@@ -60,6 +61,7 @@ test("通常業務画面のpath・query・fragmentを保持し、認証ループ
     "/mcp/authorize?request_id=wrong",
     "/shared/publications?next=//evil.test",
     "/guest-invitations/11111111-1111-1111-1111-111111111111#token=secret",
+    "/organization-invitations/11111111-1111-1111-1111-111111111111#token=secret",
   ])
     assert.equal(paths.loginReturnPath(invalid), undefined, invalid);
 });
@@ -75,6 +77,17 @@ test("顧客のレビューと正式承認は認証の戻り先に依頼URLを�
     assert.equal(paths.loginReturnPath(href + "/decision"), undefined);
     assert.equal(paths.loginReturnPath(href + "?next=//evil.test"), undefined);
   }
+});
+
+test("組織への招待は、届いた一覧だけをログイン後の戻り先にする", () => {
+  const link = "/organization-invitations/11111111-1111-1111-1111-111111111111";
+  assert.equal(paths.isTenantInvitationPath(link), true);
+  assert.equal(paths.loginReturnPath(link), undefined);
+  assert.equal(
+    paths.loginReturnPath("/organization-invitations"),
+    "/organization-invitations",
+  );
+  assert.equal(paths.isTenantInvitationPath(link + "/x"), false);
 });
 
 test("proxyは受信した戻り先headerを信用せず実リクエストのqueryまで設定する", () => {

@@ -40,9 +40,7 @@ export function ProjectForm(props: ManagementFormProps<ProjectFormValues>) {
           <>
             {" "}
             <Field data-invalid={errors.projectCode ? true : undefined}>
-              <FieldLabel htmlFor={projectCodeId}>
-                プロジェクトコード
-              </FieldLabel>
+              <FieldLabel htmlFor={projectCodeId}>案件コード</FieldLabel>
               <Input
                 id={projectCodeId}
                 value={values.projectCode}
@@ -56,7 +54,7 @@ export function ProjectForm(props: ManagementFormProps<ProjectFormValues>) {
               ) : null}
             </Field>
             <Field data-invalid={errors.name ? true : undefined}>
-              <FieldLabel htmlFor={nameId}>プロジェクト名</FieldLabel>
+              <FieldLabel htmlFor={nameId}>案件名</FieldLabel>
               <Input
                 id={nameId}
                 value={values.name}

@@ -182,11 +182,16 @@ export function VerificationEditor({
   const payload = record(row.fixed_subject.payload);
   const fixedDescription = text(payload.description);
   const fixedAcceptance = text(payload.acceptance_criteria);
+  const rememberVersion = () => {
+    // ログアウトで下書きを消した後は、画面を離れるときにも書き戻さない。
+    if (userId && getDraftSession(userId))
+      localStorage.setItem(pointer, String(version));
+  };
   const persist = () => {
     if (userId && dirty && !saved.current) {
       try {
         writeStoredDraft(userId, scope, rows, 1, getDraftSession(userId));
-        localStorage.setItem(pointer, String(version));
+        rememberVersion();
       } catch {
         toast.error(
           "この端末に下書きを残せません。共有の確認表へ保存してから移動してください。",
@@ -200,7 +205,7 @@ export function VerificationEditor({
     if (!dirty) return;
     const pointerTimer = window.setTimeout(() => {
       try {
-        localStorage.setItem(pointer, String(version));
+        rememberVersion();
       } catch {
         /* 保存できる場合だけ復元先を記録する。 */
       }
@@ -209,7 +214,7 @@ export function VerificationEditor({
       if (userId && !saved.current) {
         try {
           writeStoredDraft(userId, scope, rows, 1, getDraftSession(userId));
-          localStorage.setItem(pointer, String(version));
+          rememberVersion();
         } catch {
           /* beforeunloadの確認を維持する。 */
         }

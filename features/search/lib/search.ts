@@ -9,7 +9,7 @@ export const searchCategories = [
   { value: "requirement", label: "要件" },
   { value: "task", label: "タスク" },
   { value: "test", label: "テスト" },
-  { value: "document", label: "ドキュメント" },
+  { value: "document", label: "資料" },
   { value: "qa", label: "Q&A" },
   { value: "todo", label: "ToDo" },
 ] as const;
@@ -29,7 +29,7 @@ export const searchKindLabels: Record<SearchItem["kind"], string> = {
   test_design: "テスト設計書",
   test_item: "テスト項目",
   test_case: "テストケース",
-  document: "ドキュメント",
+  document: "資料",
   specification: "設計書",
   qa_item: "Q&A",
   todo: "ToDo",

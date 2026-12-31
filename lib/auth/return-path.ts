@@ -3,12 +3,18 @@ import { mcpReturnPath } from "@/lib/mcp/navigation";
 export const LOGIN_RETURN_HEADER = "x-syncnesto-return-path";
 
 const isProtectedPagePath = (value: string): boolean =>
-  /^\/(?:projects\/(?:joined|management)(?:\/[A-Za-z0-9_-]+)*|system(?:\/[A-Za-z0-9_-]+)*|organization(?:\/audit-logs)?|account|notifications|search|my-work|entry|forbidden)?$/.test(
+  /^\/(?:projects\/(?:joined|management)(?:\/[A-Za-z0-9_-]+)*|system(?:\/[A-Za-z0-9_-]+)*|organization(?:\/audit-logs)?|organization-invitations|account|notifications|search|my-work|entry|forbidden)?$/.test(
     value,
   );
 
 export const isGuestInvitationPath = (value: string): boolean =>
   /^\/guest-invitations\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+    value,
+  );
+
+/** メールのリンクで開く、ログイン前の組織招待の画面。 */
+export const isTenantInvitationPath = (value: string): boolean =>
+  /^\/organization-invitations\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
     value,
   );
 

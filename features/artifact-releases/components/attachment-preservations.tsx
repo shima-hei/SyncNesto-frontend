@@ -217,7 +217,7 @@ export function AttachmentPreservations({
         <CardHeader>
           <CardTitle>2. 固定版に残す添付を選ぶ</CardTitle>
           <CardDescription>
-            プロジェクト資料の添付を最大20件選べます。本文の保存時点と、ここで選ぶ添付の時点は別です。
+            案件の資料の添付を最大20件選べます。本文の保存時点と、ここで選ぶ添付の時点は別です。
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">

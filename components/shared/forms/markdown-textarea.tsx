@@ -54,6 +54,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { BodyImageScope } from "@/lib/markdown-body-images";
 import { useMarkdownImageInsert } from "./markdown-image-insert";
+import { mayLoadExternalImage } from "@/lib/external-images";
+import { ExternalImageGate } from "./external-image-gate";
 import { MarkdownImage } from "./markdown-image";
 import { rehypeQuoteSourcePositions } from "@/lib/comments/markdown-source-range";
 import {
@@ -568,7 +570,17 @@ export function MarkdownPreview({
               const content = rawContent.replace(/\n$/, "");
 
               if (language === "mermaid" && !inert) {
-                return <MermaidDiagram chart={content} />;
+                return mayLoadExternalImage(content) ? (
+                  <ExternalImageGate
+                    key={content}
+                    source={content}
+                    label="外部の画像を含む可能性がある図"
+                  >
+                    <MermaidDiagram chart={content} />
+                  </ExternalImageGate>
+                ) : (
+                  <MermaidDiagram chart={content} />
+                );
               }
 
               if (language || isCodeBlock) {

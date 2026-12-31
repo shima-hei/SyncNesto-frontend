@@ -23,6 +23,7 @@ import { CURRENT_USER_MESSAGES } from "../constants/current-user-messages";
 import {
   browserLoginReturnPath,
   isGuestInvitationPath,
+  isTenantInvitationPath,
   withLoginReturnTo,
 } from "@/lib/auth/return-path";
 
@@ -49,7 +50,9 @@ const PUBLIC_AUTH_PATHS = new Set([
   "/mfa/recover",
 ]);
 const isPublicAuthPath = (path: string) =>
-  PUBLIC_AUTH_PATHS.has(path) || isGuestInvitationPath(path);
+  PUBLIC_AUTH_PATHS.has(path) ||
+  isGuestInvitationPath(path) ||
+  isTenantInvitationPath(path);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -60,7 +63,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useCurrentUser(
       !pathname.startsWith("/mfa") &&
         !PUBLIC_INFORMATION_PATHS.has(pathname) &&
-        !isGuestInvitationPath(pathname),
+        !isGuestInvitationPath(pathname) &&
+        !isTenantInvitationPath(pathname),
     );
 
   const handleSessionInvalid = useCallback(() => {
