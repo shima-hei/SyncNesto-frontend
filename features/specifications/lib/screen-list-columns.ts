@@ -1,4 +1,8 @@
-import { clampGridColumnWidth } from "../../../lib/tables/grid-column-width";
+import {
+  clampGridColumnWidth,
+  remainderColumn,
+} from "../../../lib/tables/grid-column-width";
+
 export const screenColumns = {
   id: { label: "画面ID", width: 110 },
   title: { label: "画面名", width: 230 },
@@ -135,6 +139,8 @@ export function layoutScreenColumns(
       remaining -= next - initial;
     }
   }
+  const last = remainderColumn(visible, (id) => overrides[id] !== undefined);
+  if (remaining > 0 && last) widths.set(last, widths.get(last)! + remaining);
   return {
     widths,
     width:

@@ -21,6 +21,10 @@ new Function("module", "exports", "require", source)(
   loaded,
   loaded.exports,
   (path) => {
+    if (path === "@/features/qa/lib/qa")
+      return { qaDetailHref: (project, id) => `/p/${project}/qa/${id}` };
+    if (path === "@/features/todos/lib/todo")
+      return { todoListHref: (project) => `/p/${project}/todos` };
     assert.equal(path, "@/lib/smart-links/reference");
     return { smartLinkPath };
   },
@@ -87,6 +91,15 @@ test("要件・テスト項目・ケースは親の安定IDを含む詳細URLへ
   assert.equal(
     searchResultHref({ ...base, kind: "test_case", id: "uuid-123" }),
     "/projects/joined/4/test-cases?design=8&case=uuid-123",
+  );
+});
+
+test("Q&Aは詳細、ToDoは担当を絞らない一覧へ移動する", () => {
+  const base = { project_id: 4, container_id: null, id: "12" };
+  assert.equal(searchResultHref({ ...base, kind: "qa_item" }), "/p/4/qa/12");
+  assert.equal(
+    searchResultHref({ ...base, kind: "todo" }),
+    "/p/4/todos?assignee=all",
   );
 });
 

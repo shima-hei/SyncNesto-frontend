@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRightIcon,
   SettingsIcon,
@@ -14,6 +15,8 @@ import {
   canUpdateDocument,
   canViewProjectFeature,
 } from "@/features/auth/utils/authorization";
+import { specificationKeys } from "@/features/specifications/lib/specification";
+import { readSpecificationProjectsProjectIdSpecificationsSpecificationIdGet as readSpecification } from "@/lib/api/generated/specifications/specifications";
 import { cn } from "@/lib/utils";
 
 import {
@@ -24,6 +27,7 @@ import {
   getJoinedProjectHref,
   getProjectSection,
   getProjectSectionHref,
+  getSpecificationId,
   isJoinedProjectNavigationActive,
   projectNavigationSections,
   projectSubviewLinks,
@@ -81,6 +85,19 @@ function ProjectNavigation({
   const handlers = useProjectViewNavigation();
   const navigation = project?.navigation ?? defaultProjectNavigation;
   const activeSection = getProjectSection(pathname, projectId);
+  // 詳細画面のURLは種類を持たないため、開いている設計書から判断する。
+  const specificationId = getSpecificationId(pathname, projectId);
+  const specification = useQuery({
+    queryKey: specificationKeys.detail(projectId, specificationId ?? 0),
+    queryFn: ({ signal }) =>
+      readSpecification(projectId, specificationId ?? 0, { signal }),
+    enabled: specificationId !== null,
+    retry: false,
+  });
+  const designKind =
+    specificationId === null
+      ? (params.get("kind") ?? "all")
+      : specification.data?.content.type;
 
   const management = [
     { path: "members", label: "メンバー", icon: UsersIcon },
@@ -111,7 +128,7 @@ function ProjectNavigation({
                   : `specifications?kind=${value}`,
               label,
               view: value,
-              current: (params.get("kind") ?? "all") === value,
+              current: designKind === value,
             }))
           : key === "planning"
             ? planningSubviewLinks.map(({ value, label }) => ({

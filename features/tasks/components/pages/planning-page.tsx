@@ -35,7 +35,10 @@ import { usePlanningPhases } from "../../hooks/use-planning-phases";
 import { useTaskUserMap } from "../../hooks/use-task-user-map";
 import { useTaskPlanning } from "../../hooks/use-task-planning";
 import { useTaskStatusFilter } from "../../hooks/use-task-status-filter";
-import { extendLegacyGanttRange } from "../../lib/gantt-range-controls";
+import {
+  extendLegacyGanttRange,
+  getTodayGanttRange,
+} from "../../lib/gantt-range-controls";
 import type { GanttEffortUnit } from "../../lib/gantt-display";
 import { matchesTaskStatus } from "../../lib/task-list-filters";
 import {
@@ -168,6 +171,7 @@ export function PlanningPage({ projectId }: { projectId: number }) {
     "",
   );
   const [ganttStartDate] = useUrlFilterState("ganttStartDate", "");
+  const [todayStart, setTodayStart] = useState<string | null>(null);
   const [requestedEndDate] = useUrlFilterState("ganttEndDate", "");
   const customGanttRange = searchParams.get("ganttRangeMode") === "custom";
   const [unit, setGanttDisplayUnit] = useUrlFilterState(
@@ -367,6 +371,11 @@ export function PlanningPage({ projectId }: { projectId: number }) {
       gantt={shown}
       milestones={milestones}
       onRangeChange={setRange}
+      onToday={() => {
+        const today = getTodayGanttRange(ganttDisplayUnit);
+        setTodayStart(today.startDate);
+        setRange(today);
+      }}
       onDisplayUnitChange={setGanttDisplayUnit}
       onSearchChange={setSearch}
       onOpenMilestoneList={() => setMilestoneListDialogOpen(true)}
@@ -590,6 +599,8 @@ export function PlanningPage({ projectId }: { projectId: number }) {
                 isGanttLoading || isGanttPlaceholder || (ownTasks && !user)
               }
               displayUnit={ganttDisplayUnit}
+              todayStart={todayStart}
+              onTodayShown={() => setTodayStart(null)}
               displayStart={ganttStartDate}
               displayEnd={ganttEndDate}
               onRangeChange={(range) => setRange(range, true)}

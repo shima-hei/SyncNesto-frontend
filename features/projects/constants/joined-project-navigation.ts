@@ -143,6 +143,16 @@ export function getJoinedProjectId(pathname: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+export function getSpecificationId(
+  pathname: string,
+  projectId: number,
+): number | null {
+  const base = getJoinedProjectHref(projectId, "specifications/");
+  if (!pathname.startsWith(base)) return null;
+  const segment = pathname.slice(base.length).split("/", 1)[0];
+  return /^[1-9]\d*$/.test(segment) ? Number(segment) : null;
+}
+
 export function isJoinedProjectNavigationActive(
   pathname: string,
   href: string,

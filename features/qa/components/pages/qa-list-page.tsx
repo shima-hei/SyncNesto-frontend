@@ -85,13 +85,13 @@ type Column =
   | "updated";
 
 const columns: GridColumns<Column> = {
-  code: { label: "ID", width: 88, required: true },
-  title: { label: "件名", width: 320, required: true },
+  code: { label: "ID", width: 80, required: true },
+  title: { label: "件名", width: 240, required: true },
   status: { label: "状態", width: 112 },
-  answerer: { label: "回答者", width: 148 },
-  asker: { label: "質問者", width: 148 },
-  due: { label: "回答希望日", width: 120 },
-  category: { label: "分類", width: 120 },
+  answerer: { label: "回答者", width: 132 },
+  asker: { label: "質問者", width: 132 },
+  due: { label: "回答希望日", width: 160 },
+  category: { label: "分類", width: 112 },
   updated: { label: "更新日時", width: 152 },
 };
 
@@ -589,7 +589,7 @@ function renderCell(
         <UserDisplay name={item.asker?.name} emptyLabel="質問者不明" truncate />
       );
     case "due":
-      return <QaDueDate item={item} />;
+      return <QaDueDate item={item} compact />;
     case "category":
       return <span className="truncate">{item.category?.name ?? "—"}</span>;
     case "updated":

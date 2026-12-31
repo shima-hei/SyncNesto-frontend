@@ -12,6 +12,7 @@ import { useGanttInspector } from "./gantt/gantt-detail";
 import {
   useGanttViewport,
   useGanttTargetFocus,
+  useGanttToday,
   useGanttRowNavigation,
   getGanttRetention,
   GanttWindow,
@@ -37,6 +38,7 @@ export function TasksGanttSection(props: TasksGanttSectionProps) {
   const links = useGanttDependencies(view, props, model, reveal);
   const calendar = useGanttCalendar(view, props, links, model);
   const detail = useGanttInspector(props, links, view, model);
+  useGanttToday(props, links.range, view);
   const creation = useGanttCreation(props, view, model, reveal, detail);
   const rows = useGanttRows(creation, model, props, links);
   const sheet = useGanttSheet(props, view, rows);

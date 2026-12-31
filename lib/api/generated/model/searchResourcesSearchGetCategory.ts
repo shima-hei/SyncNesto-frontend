@@ -14,4 +14,6 @@ export const SearchResourcesSearchGetCategory = {
   task: "task",
   test: "test",
   document: "document",
+  qa: "qa",
+  todo: "todo",
 } as const;

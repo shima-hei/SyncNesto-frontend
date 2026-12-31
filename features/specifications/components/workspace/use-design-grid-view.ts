@@ -44,17 +44,18 @@ export function useDesignGridView<T>(
       },
     ]),
   );
+  const [width, setWidth] = useState(0);
   const grid = useOrderedGridColumns<string>(
     scope,
     preference,
     definitions,
     primary,
     defaults[1]?.key ?? null,
+    { fill: { available: width - 40, candidates: [primary] } },
   );
   const [standard, setStandard] = useGridDensity(scope, preference);
   const drag = useGridColumnDrag(grid.moveColumn);
   const container = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
   useEffect(() => {
     const node = container.current;
     if (!node) return;

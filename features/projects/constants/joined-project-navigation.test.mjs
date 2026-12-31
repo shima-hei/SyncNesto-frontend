@@ -31,6 +31,7 @@ const {
   getJoinedProjectId,
   getProjectSection,
   getProjectSectionHref,
+  getSpecificationId,
   isJoinedProjectNavigationActive: active,
   projectNavigationSections,
 } = load(
@@ -95,6 +96,15 @@ test("選択済みの初期画面は親ナビに適用し、直接URLの分類�
     getProjectSection("/projects/joined/7/test-designs", 7),
     "tests",
   );
+});
+
+test("設計書の詳細だけを種類の判定対象にする", () => {
+  const base = "/projects/joined/7/specifications";
+  assert.equal(getSpecificationId(`${base}/12`, 7), 12);
+  assert.equal(getSpecificationId(`${base}/12/history`, 7), 12);
+  for (const path of [base, `${base}/new`, `${base}/0`, "/projects/joined/7"])
+    assert.equal(getSpecificationId(path, 7), null);
+  assert.equal(getSpecificationId(`${base}/12`, 8), null);
 });
 
 test("深いURLの現在地を判定し、概要・別案件・類似prefixを誤選択しない", () => {

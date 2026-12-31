@@ -3,10 +3,7 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
-  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
@@ -15,6 +12,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import type { GridColumns } from "@/hooks/use-grid-column-preferences";
 import type { ViewScope } from "@/hooks/use-project-view-preference";
+import { useGridViewportWidth } from "@/hooks/use-grid-viewport-width";
 import { useOrderedGridColumns } from "@/hooks/use-ordered-grid-columns";
 import { useUrlFilterState } from "@/hooks/use-url-filter-state";
 import {
@@ -179,12 +177,19 @@ export function EntityListTable<
         : projectId,
     [projectId, variant],
   );
+  const {
+    width: viewport,
+    elementRef: contentRef,
+    measureRef,
+  } = useGridViewportWidth();
+  const actionsWidth = rowActions ? actionWidth : 0;
   const grid = useOrderedGridColumns(
     viewScope,
     preference,
     columns,
     identifier,
     pinnable,
+    { fill: { available: viewport - actionsWidth, candidates: [title] } },
   );
   const [standard, setStandard] = useGridDensity(viewScope, preference);
   const [sort, setSort] = useUrlFilterState(sortParam, "");
@@ -195,17 +200,6 @@ export function EntityListTable<
     ? orderList(originalRows, localOrder.fields, order)
     : originalRows;
   const drag = useGridColumnDrag(grid.moveColumn);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState(0);
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-    const measure = () => setViewport(content.clientWidth);
-    const observer = new ResizeObserver(measure);
-    measure();
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, []);
   const fixed = grid.columns.filter((column) => column.fixed && column.visible);
   const offsets = new Map<Column, number>();
   let occupied = 0;
@@ -215,7 +209,6 @@ export function EntityListTable<
     offsets.set(column.id, occupied);
     occupied += width;
   }
-  const actionsWidth = rowActions ? actionWidth : 0;
   const totalWidth = grid.visible.reduce(
     (sum, id) => sum + grid.widths[id],
     actionsWidth,
@@ -403,14 +396,12 @@ export function EntityListTable<
         }
       >
         <div
-          ref={contentRef}
           className={cn(
             "min-w-0 rounded-md border [&>[data-slot=table-container]]:scroll-ps-(--entity-fixed-width) [&_[data-grid-selected=true]]:bg-accent",
             !rows.length && "@container/entity-list",
           )}
           style={
             {
-              maxWidth: totalWidth + 2,
               "--entity-detail-width":
                 rowDetails && viewport ? viewport + "px" : undefined,
               "--entity-fixed-width": `${occupied}px`,
@@ -438,6 +429,8 @@ export function EntityListTable<
             if (left < occupied) host.scrollLeft += left - occupied;
           }}
           {...(clipboardValue && cells.viewport)}
+          // cells.viewportのrefより後に置き、幅の計測も続ける。
+          ref={measureRef}
         >
           <Table
             aria-label={label}

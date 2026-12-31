@@ -29,6 +29,9 @@ export type TasksGanttSectionProps = {
   visibilityScope: string;
   isLoading: boolean;
   displayUnit: GanttDisplayUnit;
+  /** 「今日」を押したときの表示開始日。この範囲を描いたら今日へ移動する。 */
+  todayStart?: string | null;
+  onTodayShown?: () => void;
   displayStart: string;
   displayEnd: string;
   onRangeChange: (range: { startDate: string; endDate: string }) => void;
