@@ -50,7 +50,7 @@ import {
 import { DesignBulkGroups } from "../workspace/design-bulk-groups";
 import { DesignStatusBadge } from "../workspace/design-status-badge";
 import {
-  DesignImplementationBadge,
+  DesignImplementationBadges,
   DesignImplementationMenu,
 } from "../workspace/design-implementation-status";
 import { implementationFilterLabels } from "../../lib/implementation-status";
@@ -137,9 +137,11 @@ export function renderCatalogActionsView(
             />
             {rowsSelected.selected.length > 0 && (
               <DesignImplementationMenu
-                bulk="outline"
+                variant="outline"
                 projectId={projectId}
-                ids={rowsSelected.selected}
+                rows={rowsSelected.selected.flatMap(
+                  (id) => listNodes.get(id) ?? [],
+                )}
               />
             )}
           </>
@@ -697,11 +699,7 @@ export function renderCatalogResultsView(
                   ),
                   groups: <ResultText value={groupLabel(node)} />,
                   status: <DesignStatusBadge status={node.status} />,
-                  implementation: (
-                    <DesignImplementationBadge
-                      status={node.implementation_status}
-                    />
-                  ),
+                  implementation: <DesignImplementationBadges row={node} />,
                 };
                 return (
                   <Fragment key={node.id}>
@@ -759,11 +757,7 @@ export function renderCatalogResultsView(
                 foreignKeys: node.foreign_key_count ?? "—",
                 logical: node.logical_relation_count ?? "—",
                 status: <DesignStatusBadge status={node.status} />,
-                implementation: (
-                  <DesignImplementationBadge
-                    status={node.implementation_status}
-                  />
-                ),
+                implementation: <DesignImplementationBadges row={node} />,
                 updated: (
                   <time
                     className="block truncate text-xs text-muted-foreground"

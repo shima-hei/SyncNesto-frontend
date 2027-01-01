@@ -22,8 +22,10 @@ import type {
 
 import type {
   DeleteSpecificationProjectsProjectIdSpecificationsSpecificationIdDeleteParams,
+  DesignChangesRead,
   HTTPValidationError,
   ListSpecificationsProjectsProjectIdSpecificationsGetParams,
+  ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
   RelatedSpecificationsProjectsProjectIdSpecificationsRelatedGetParams,
   SpecificationApprovalRequestRead,
   SpecificationCommentCreate,
@@ -42,6 +44,7 @@ import type {
   SpecificationRevisionSummary,
   SpecificationStatusUpdate,
   SpecificationUpdate,
+  SpecificationWithdraw,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -2439,6 +2442,388 @@ export function useSpecificationApprovalRequestProjectsProjectIdSpecificationsSp
       Awaited<
         ReturnType<
           typeof specificationApprovalRequestProjectsProjectIdSpecificationsSpecificationIdApprovalRequestGet
+        >
+      >,
+      TError
+    >;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetUrl =
+  (
+    projectId: number,
+    specificationId: number,
+    params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  ) => {
+    const normalizedParams = new URLSearchParams();
+
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined) {
+        normalizedParams.append(key, value === null ? "null" : String(value));
+      }
+    });
+
+    const stringifiedParams = normalizedParams.toString();
+
+    return stringifiedParams.length > 0
+      ? `/projects/${projectId}/specifications/${specificationId}/changes?${stringifiedParams}`
+      : `/projects/${projectId}/specifications/${specificationId}/changes`;
+  };
+
+/**
+ * 今の実装と現在の設計の違いを、項目の単位で取得する。
+ * @summary Read Specification Changes
+ */
+export const readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet =
+  async (
+    projectId: number,
+    specificationId: number,
+    params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<DesignChangesRead> => {
+    return apiClient<DesignChangesRead>(
+      getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetUrl(
+        projectId,
+        specificationId,
+        params,
+      ),
+      {
+        ...options,
+        method: "GET",
+      },
+    );
+  };
+
+export const getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryKey =
+  (
+    projectId: number,
+    specificationId: number,
+    params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  ) => {
+    const queryKey = [
+      `/projects/${projectId}/specifications/${specificationId}/changes`,
+      ...(params ? [params] : []),
+    ] as const;
+    return queryKey as DataTag<
+      typeof queryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+        >
+      >,
+      ErrorType<HTTPValidationError>
+    >;
+  };
+
+export const getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryOptions =
+  <
+    TData = Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >,
+    TError = ErrorType<HTTPValidationError>,
+  >(
+    projectId: number,
+    specificationId: number,
+    params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+    options?: {
+      query?: Partial<
+        UseQueryOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+            >
+          >,
+          TError,
+          TData
+        >
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+  ) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+      queryOptions?.queryKey ??
+      getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryKey(
+        projectId,
+        specificationId,
+        params,
+      );
+
+    const queryFn: QueryFunction<
+      Awaited<
+        ReturnType<
+          typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+        >
+      >
+    > = ({ signal }) =>
+      readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet(
+        projectId,
+        specificationId,
+        params,
+        { signal, ...requestOptions },
+      );
+
+    return {
+      queryKey,
+      queryFn,
+      enabled:
+        projectId !== null &&
+        projectId !== undefined &&
+        specificationId !== null &&
+        specificationId !== undefined,
+      ...queryOptions,
+    } as UseQueryOptions<
+      Awaited<
+        ReturnType<
+          typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+        >
+      >,
+      TError,
+      TData
+    > & {
+      queryKey: DataTag<
+        QueryKey,
+        Awaited<
+          ReturnType<
+            typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+          >
+        >,
+        TError
+      >;
+    };
+  };
+
+export type ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >
+  >;
+export type ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryError =
+  ErrorType<HTTPValidationError>;
+
+/**
+ * 今の実装と現在の設計の違いを、項目の単位で取得する。
+ * @summary Read Specification Changes
+ */
+export function useReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  params:
+    | undefined
+    | ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 今の実装と現在の設計の違いを、項目の単位で取得する。
+ * @summary Read Specification Changes
+ */
+export function useReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<
+            ReturnType<
+              typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+            >
+          >,
+          TError,
+          Awaited<
+            ReturnType<
+              typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+            >
+          >
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 今の実装と現在の設計の違いを、項目の単位で取得する。
+ * @summary Read Specification Changes
+ */
+export function useReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >,
+    TError
+  >;
+};
+/**
+ * 今の実装と現在の設計の違いを、項目の単位で取得する。
+ * @summary Read Specification Changes
+ */
+export function useReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet<
+  TData = Awaited<
+    ReturnType<
+      typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+    >
+  >,
+  TError = ErrorType<HTTPValidationError>,
+>(
+  projectId: number,
+  specificationId: number,
+  params?: ReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<
+          ReturnType<
+            typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+          >
+        >,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<
+      ReturnType<
+        typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
+      >
+    >,
+    TError
+  >;
+} {
+  const queryOptions =
+    getReadSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGetQueryOptions(
+      projectId,
+      specificationId,
+      params,
+      options,
+    );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<
+        ReturnType<
+          typeof readSpecificationChangesProjectsProjectIdSpecificationsSpecificationIdChangesGet
         >
       >,
       TError
@@ -4973,6 +5358,155 @@ export const useUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecific
   > => {
     return useMutation(
       getUpdateSpecificationStatusProjectsProjectIdSpecificationsSpecificationIdStatusPatchMutationOptions(
+        options,
+      ),
+      queryClient,
+    );
+  };
+export const getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostUrl =
+  (projectId: number, specificationId: number) => {
+    return `/projects/${projectId}/specifications/${specificationId}/withdraw-revision`;
+  };
+
+/**
+ * 改修案をすべて取りやめる。途中の版は版履歴に残す。
+ * @summary Withdraw Specification Revision
+ */
+export const withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost =
+  async (
+    projectId: number,
+    specificationId: number,
+    specificationWithdraw: SpecificationWithdraw,
+    options?: Parameters<typeof apiClient>[1],
+  ): Promise<SpecificationRead> => {
+    return apiClient<SpecificationRead>(
+      getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostUrl(
+        projectId,
+        specificationId,
+      ),
+      {
+        ...options,
+        method: "POST",
+        headers: getHeaders(
+          { "Content-Type": "application/json" },
+          options?.headers,
+        ),
+        body: JSON.stringify(specificationWithdraw),
+      },
+    );
+  };
+
+export const getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationKey =
+  () =>
+    [
+      "withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost",
+    ] as const;
+
+export const getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationOptions =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(options?: {
+    mutation?: UseMutationOptions<
+      Awaited<
+        ReturnType<
+          typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+        >
+      >,
+      TError,
+      WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  }): UseMutationOptions<
+    Awaited<
+      ReturnType<
+        typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+      >
+    >,
+    TError,
+    WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables,
+    TContext
+  > => {
+    const mutationKey =
+      getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationKey();
+    const { mutation: mutationOptions, request: requestOptions } = options
+      ? options.mutation &&
+        "mutationKey" in options.mutation &&
+        options.mutation.mutationKey
+        ? options
+        : { ...options, mutation: { ...options.mutation, mutationKey } }
+      : { mutation: { mutationKey }, request: undefined };
+
+    const mutationFn: MutationFunction<
+      Awaited<
+        ReturnType<
+          typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+        >
+      >,
+      WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables
+    > = (props) => {
+      const { projectId, specificationId, data } = props ?? {};
+
+      return withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost(
+        projectId,
+        specificationId,
+        data,
+        requestOptions,
+      );
+    };
+
+    return { mutationFn, ...mutationOptions };
+  };
+
+export type WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationResult =
+  NonNullable<
+    Awaited<
+      ReturnType<
+        typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+      >
+    >
+  >;
+export type WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationBody =
+  BodyType<SpecificationWithdraw>;
+export type WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationError =
+  ErrorType<HTTPValidationError>;
+export type WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables =
+  {
+    projectId: number;
+    specificationId: number;
+    data: BodyType<SpecificationWithdraw>;
+  };
+
+/**
+ * 改修案をすべて取りやめる。途中の版は版履歴に残す。
+ * @summary Withdraw Specification Revision
+ */
+export const useWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost =
+  <TError = ErrorType<HTTPValidationError>, TContext = unknown>(
+    options?: {
+      mutation?: UseMutationOptions<
+        Awaited<
+          ReturnType<
+            typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+          >
+        >,
+        TError,
+        WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables,
+        TContext
+      >;
+      request?: SecondParameter<typeof apiClient>;
+    },
+    queryClient?: QueryClient,
+  ): UseMutationResult<
+    Awaited<
+      ReturnType<
+        typeof withdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPost
+      >
+    >,
+    TError,
+    WithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationVariables,
+    TContext
+  > => {
+    return useMutation(
+      getWithdrawSpecificationRevisionProjectsProjectIdSpecificationsSpecificationIdWithdrawRevisionPostMutationOptions(
         options,
       ),
       queryClient,

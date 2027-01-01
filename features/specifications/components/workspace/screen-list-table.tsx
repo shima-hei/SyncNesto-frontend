@@ -8,7 +8,7 @@ import { OrderedGridColumnSettings } from "@/components/shared/grids/ordered-gri
 import { GridColumnResizeHandle } from "@/components/shared/grids/grid-column-resize-handle";
 import Link from "next/link";
 import {
-  DesignImplementationBadge,
+  DesignImplementationBadges,
   DesignImplementationMenu,
 } from "./design-implementation-status";
 import {
@@ -1411,7 +1411,7 @@ export function ScreenListTable({
         </div>
       );
     if (column === "implementation_status")
-      return <DesignImplementationBadge status={row.implementation_status} />;
+      return <DesignImplementationBadges row={row} />;
     return (
       <time
         dateTime={row.updated_at}
@@ -1651,9 +1651,9 @@ export function ScreenListTable({
                 ))}
               {canEdit && (
                 <DesignImplementationMenu
-                  bulk="ghost"
+                  variant="ghost"
                   projectId={projectId}
-                  ids={checked.map((row) => row.id)}
+                  rows={checked}
                   disabled={!!batch.edits.length || bulkSaving || pending}
                   allowOpen={allowDeparture}
                   onBusy={setBulkSaving}

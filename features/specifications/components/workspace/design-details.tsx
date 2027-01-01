@@ -70,6 +70,8 @@ import {
 } from "../specification-fields";
 import { DesignReferenceField } from "./design-reference-field";
 import { DesignGrid, DesignGridScope } from "./design-grid";
+import { stepKinds } from "../../lib/design-revision";
+import { ChangedValueNote } from "./design-revision-editing";
 import { DesignFormats } from "./design-formats";
 import { ApiReferenceDocument } from "./api-schema-reference";
 import { ApiOperationEditor } from "./api-operation-editor";
@@ -125,20 +127,6 @@ const actions = [
   "SET NULL",
   "SET DEFAULT",
 ] as const;
-const stepKinds = {
-  validation: "入力検証",
-  condition: "条件判定",
-  api: "API呼び出し",
-  set_value: "値の設定",
-  message: "メッセージ",
-  state: "状態変更",
-  transition: "画面遷移",
-  db_read: "DB参照",
-  db_write: "DB更新",
-  auth: "認証・認可",
-  transaction: "トランザクション",
-  other: "その他",
-} as const;
 type Review = (path: string, context?: string | DesignReviewQuote) => void;
 
 export const designTabs = {
@@ -1120,6 +1108,7 @@ function ApiContract({
 
 function Property({
   label,
+  path,
   value,
   readOnly,
   onChange,
@@ -1127,6 +1116,8 @@ function Property({
 }: {
   multiline?: boolean;
   label: string;
+  /** 編集中に変えた値を、比べる相手と並べる欄だけに指定する。 */
+  path?: string;
   value?: string | null;
   readOnly: boolean;
   onChange: (value: string) => void;
@@ -1142,6 +1133,7 @@ function Property({
           event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
         ) => onChange(event.target.value)}
       />
+      {!readOnly && <ChangedValueNote path={path} />}
     </label>
   );
 }
@@ -1522,10 +1514,12 @@ export function ScreenElementField({
     list: "一覧",
     decoration: "装飾",
   } as const;
+  const path = (key: string) => `content/fields/${field.id}/${key}`;
   return (
     <div className="space-y-2 border-t pt-2">
       <Property
         label="項目名"
+        path={path("name")}
         value={field.name}
         readOnly={readOnly}
         onChange={(name) => update({ ...field, name })}
@@ -1552,10 +1546,12 @@ export function ScreenElementField({
           ))}
         </DefinitionSelect>
       </label>
+      {!readOnly && <ChangedValueNote path={path("category")} />}
       {field.category === "input" && (
         <>
           <Property
             label="入力形式"
+            path={path("data_type")}
             value={field.data_type}
             readOnly={readOnly}
             onChange={(data_type) => update({ ...field, data_type })}
@@ -1571,8 +1567,10 @@ export function ScreenElementField({
             />
             必須
           </label>
+          {!readOnly && <ChangedValueNote path={path("required")} />}
           <Property
             label="入力制約"
+            path={path("constraints")}
             multiline
             value={field.constraints}
             readOnly={readOnly}
@@ -1584,6 +1582,7 @@ export function ScreenElementField({
         <>
           <Property
             label="選択肢"
+            path={path("choices")}
             value={field.choices?.join(", ")}
             readOnly={readOnly}
             onChange={(choices) =>
@@ -1626,6 +1625,7 @@ export function ScreenElementField({
       )}
       <Property
         label="項目の仕様"
+        path={path("description")}
         multiline
         value={field.description}
         readOnly={readOnly}

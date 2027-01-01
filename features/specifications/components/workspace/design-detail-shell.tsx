@@ -6,6 +6,7 @@ import { InspectorFormRegistration } from "@/components/shared/detail/inspector-
 
 export function DesignDetailShell({
   title,
+  badges,
   code,
   identifier,
   returnHref,
@@ -17,6 +18,7 @@ export function DesignDetailShell({
   children,
 }: {
   title: string;
+  badges?: ReactNode;
   code: string;
   identifier?: string;
   returnHref: string;
@@ -33,8 +35,8 @@ export function DesignDetailShell({
         data-design-header=""
         className="@container top-0 z-20 min-w-0 border-b bg-background md:sticky"
       >
-        <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 @xl:flex-nowrap @xl:py-0">
-          <div className="flex min-w-0 basis-full items-center gap-2 @xl:flex-1">
+        <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 @4xl:flex-nowrap @4xl:py-0">
+          <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 @2xl:flex-nowrap @4xl:flex-1">
             <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
               <Link
                 href={returnHref}
@@ -49,21 +51,26 @@ export function DesignDetailShell({
               {code}
             </span>
             <h1
-              className="min-w-0 flex-1 text-base font-semibold wrap-anywhere @xl:truncate"
+              className="min-w-0 max-w-[calc(100%-7rem)] text-base font-semibold wrap-anywhere @2xl:max-w-none @2xl:truncate"
               title={title}
             >
               {title}
             </h1>
+            {badges && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {badges}
+              </div>
+            )}
             {identifier && (
               <span
-                className="hidden max-w-56 shrink-0 truncate font-mono text-xs text-muted-foreground @3xl:inline"
+                className="hidden max-w-56 shrink-0 truncate font-mono text-xs text-muted-foreground @6xl:inline"
                 title={identifier}
               >
                 {identifier}
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 @xl:shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 @4xl:shrink-0">
             {actions}
           </div>
         </div>

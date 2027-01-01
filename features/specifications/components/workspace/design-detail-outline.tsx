@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { StatusBadge } from "@/components/shared/display/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -8,11 +9,14 @@ export function DesignDetailOutline({
   kind,
   sections,
   active,
+  changed,
   onSelect,
 }: {
   kind: "API" | "DB";
   sections: readonly (readonly [string, string])[];
   active: string;
+  /** 編集中に内容を変えた区分。 */
+  changed?: ReadonlySet<string>;
   onSelect: (section: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -43,6 +47,11 @@ export function DesignDetailOutline({
               onClick={() => onSelect(key)}
             >
               {label}
+              {changed?.has(key) && (
+                <StatusBadge tone="changed" className="ml-auto">
+                  変更
+                </StatusBadge>
+              )}
             </Button>
           </li>
         ))}

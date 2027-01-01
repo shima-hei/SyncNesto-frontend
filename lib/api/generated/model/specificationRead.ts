@@ -16,10 +16,14 @@ import type { SpecificationReadStatus } from "./specificationReadStatus";
  */
 export interface SpecificationRead {
   assignee_id?: number | null;
+  /** 実装済みの版から変わった項目の数。1以上が改修予定 */
+  change_count?: number;
   content: ApiSpecification | ScreenSpecification | DatabaseSpecification;
   created_by: number;
   id: number;
   implementation_status?: SpecificationReadImplementationStatus;
+  implemented_at?: string | null;
+  implemented_version?: number | null;
   kind: SpecificationReadKind;
   project_id: number;
   status: SpecificationReadStatus;
