@@ -1,7 +1,7 @@
 "use client";
 
 import { CommentContent } from "@/components/shared/comments/comment-content";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CommentInlineHeader } from "@/components/shared/comments/comment-inline-header";
 import { CommentThreadList } from "@/components/shared/comments/comment-thread-list";
@@ -49,7 +49,11 @@ type RequirementTargetCommentsSectionProps = {
   headerAction?: React.ReactNode;
   onReanchor?: (comment: RequirementTargetCommentRead) => void;
   anchorEditor?: React.ReactNode;
+  focusRequest?: CommentFocusRequest | null;
 };
+
+/** 同じコメントを続けて選んでも反応するよう、要求ごとに新しい値を渡す。 */
+export type CommentFocusRequest = { commentId: number };
 
 export function RequirementTargetCommentsSection({
   projectId,
@@ -68,7 +72,9 @@ export function RequirementTargetCommentsSection({
   headerAction,
   onReanchor,
   anchorEditor,
+  focusRequest = null,
 }: RequirementTargetCommentsSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const { user } = useAuth();
   const { currentProjectRole } = useCurrentProjectRole(projectId);
   const canModerateComments = currentProjectRole?.role?.key === "project_admin";
@@ -78,7 +84,16 @@ export function RequirementTargetCommentsSection({
     useState<RequirementTargetCommentRead | null>(null);
   const { comments, isLoading, unavailable, error, isFetching, refetch } =
     useTargetComments(projectId, targetType, targetId);
-  const [filter, setFilter] = useState("all");
+  const [filterState, setFilterState] = useState({
+    value: "all",
+    focusRequest,
+  });
+  // 本文から未解決の指摘を開いたときは、「解決済み」の絞り込みで隠さない。
+  const filter =
+    filterState.value === "resolved" &&
+    filterState.focusRequest !== focusRequest
+      ? "all"
+      : filterState.value;
   const actionableRoots = comments.filter(
     (comment) => !comment.parent_comment_id && isActionableComment(comment),
   );
@@ -109,6 +124,15 @@ export function RequirementTargetCommentsSection({
     isPending: isStatePending,
   } = useToggleTargetCommentState(projectId, targetType, targetId);
 
+  useEffect(() => {
+    if (!focusRequest || isLoading) return;
+    const element = sectionRef.current?.querySelector<HTMLElement>(
+      `[data-comment-id="${focusRequest.commentId}"]`,
+    );
+    element?.scrollIntoView({ block: "nearest" });
+    element?.focus({ preventScroll: true });
+  }, [focusRequest, isLoading]);
+
   const loadError = error && (
     <DataLoadError
       resourceName="コメント"
@@ -132,7 +156,7 @@ export function RequirementTargetCommentsSection({
           type="single"
           value={filter}
           onValueChange={(value) => {
-            if (value) setFilter(value);
+            if (value) setFilterState({ value, focusRequest });
           }}
           size="sm"
           aria-label="指摘コメントの表示"
@@ -164,20 +188,26 @@ export function RequirementTargetCommentsSection({
       canReplyComment={() => canComment}
       loadingFallback={<RequirementSectionSkeleton />}
       renderCommentBody={({ comment, onEdit, onReply }) => (
-        <CommentBody
-          comment={comment}
-          canComment={canComment}
-          canMutate={canMutateComment(comment)}
-          isStatePending={isStatePending}
-          onEdit={onEdit}
-          onReply={onReply}
-          onDelete={setDeleteTarget}
-          onResolve={resolveTargetComment}
-          onReopen={reopenTargetComment}
-          onTargetAnchorClick={onTargetAnchorClick}
-          getTargetAnchorStatus={getTargetAnchorStatus}
-          onReanchor={onReanchor}
-        />
+        <div
+          data-comment-id={comment.id}
+          tabIndex={-1}
+          className="min-w-0 scroll-my-24 rounded-md outline-none focus:bg-[color-mix(in_oklab,var(--status-warning-bg)_60%,transparent)]"
+        >
+          <CommentBody
+            comment={comment}
+            canComment={canComment}
+            canMutate={canMutateComment(comment)}
+            isStatePending={isStatePending}
+            onEdit={onEdit}
+            onReply={onReply}
+            onDelete={setDeleteTarget}
+            onResolve={resolveTargetComment}
+            onReopen={reopenTargetComment}
+            onTargetAnchorClick={onTargetAnchorClick}
+            getTargetAnchorStatus={getTargetAnchorStatus}
+            onReanchor={onReanchor}
+          />
+        </div>
       )}
       renderEditForm={({ comment, editVersion, conflict, onClose }) => (
         <>
@@ -246,6 +276,7 @@ export function RequirementTargetCommentsSection({
 
   return (
     <section
+      ref={sectionRef}
       className={cn("flex min-h-0 min-w-0 flex-col", className)}
       aria-label={embedded ? title : undefined}
     >
