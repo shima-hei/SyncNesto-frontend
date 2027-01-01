@@ -74,7 +74,7 @@ export function searchResultHref(item: SearchItem): string {
     return qaDetailHref(item.project_id, Number(item.id));
   // ToDoは1件ごとの画面がないため、他の人の担当も含む一覧を開く。
   if (item.kind === "todo")
-    return `${todoListHref(item.project_id)}?assignee=all`;
+    return `${todoListHref(item.project_id)}?assignee=all&todo=${item.id}`;
   return smartLinkPath({ ...item, kind: item.kind });
 }
 

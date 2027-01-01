@@ -99,7 +99,7 @@ test("Q&Aは詳細、ToDoは担当を絞らない一覧へ移動する", () => {
   assert.equal(searchResultHref({ ...base, kind: "qa_item" }), "/p/4/qa/12");
   assert.equal(
     searchResultHref({ ...base, kind: "todo" }),
-    "/p/4/todos?assignee=all",
+    "/p/4/todos?assignee=all&todo=12",
   );
 });
 

@@ -5,7 +5,7 @@ import {
 } from "@/features/requirements/lib/requirement-workflow-review";
 import { specificationHref } from "@/features/specifications/lib/specification";
 import { getTaskStatusLabel } from "@/features/tasks/constants/task-options";
-import { todoListHref } from "@/features/todos/lib/todo";
+import { todoHref } from "@/features/todos/lib/todo";
 import type {
   MyWaitingItem,
   MyWorkItem,
@@ -54,7 +54,7 @@ export function toWorkItem(item: MyWorkItem): WorkItem {
       href:
         item.kind === "task"
           ? `/projects/joined/${item.project_id}/tasks/${id}`
-          : todoListHref(item.project_id),
+          : todoHref(item.project_id, id),
       actionLabel: "開く",
       editable:
         item.can_update && item.version !== null
