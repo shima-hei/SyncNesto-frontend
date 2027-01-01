@@ -248,7 +248,11 @@
     --muted-foreground: oklch(0.525 0 0);
   }
 }
-::highlight(document-review-quote) {
+::highlight(document-comment-mark) {
   background-color: var(--status-warning-bg);
-  color: var(--status-warning-fg);
+  text-decoration: underline 1px var(--status-warning-chart);
+}
+::highlight(document-review-quote) {
+  background-color: var(--status-warning-border);
+  color: var(--foreground);
 }

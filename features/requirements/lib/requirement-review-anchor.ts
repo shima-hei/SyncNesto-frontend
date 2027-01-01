@@ -170,6 +170,37 @@ export const getUnresolvedReviewAnchors = (
     .filter(isRequirementReviewTargetAnchor);
 };
 
+export type DocumentCommentMark = {
+  commentId: number;
+  anchorKey: string;
+  anchor: RequirementReviewTargetAnchor;
+};
+
+/** 本文に目印を付ける、未解決の指摘だけを取り出す。 */
+export const getDocumentCommentMarks = (
+  comments: RequirementTargetCommentRead[],
+  documentId: number,
+): DocumentCommentMark[] =>
+  comments.flatMap((comment) => {
+    const anchor = comment.target_anchor;
+    if (
+      comment.is_resolved ||
+      comment.parent_comment_id != null ||
+      !isRequirementReviewTargetAnchor(anchor) ||
+      anchor.scope !== "document_preview" ||
+      (anchor.document_id != null && anchor.document_id !== documentId) ||
+      !anchor.quote
+    )
+      return [];
+    return [
+      {
+        commentId: comment.id,
+        anchorKey: getRequirementReviewAnchorKey(anchor),
+        anchor,
+      },
+    ];
+  });
+
 export const getReviewHighlightQuotes = ({
   targetAnchors,
   scope,
